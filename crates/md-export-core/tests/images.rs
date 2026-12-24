@@ -11,7 +11,7 @@ fn folder() -> TempDir {
     let folder = tempfile::tempdir().unwrap();
     let docs = folder.path().join("docs");
     fs::create_dir_all(docs.join("a b")).unwrap();
-    fs::write(folder.path().join("secret.png"), PNG).unwrap();
+    fs::write(folder.path().join("outside.png"), PNG).unwrap();
     fs::write(docs.join("a b/in.png"), PNG).unwrap();
     fs::write(docs.join("in.gif"), b"GIF89a").unwrap();
     folder
@@ -76,13 +76,13 @@ fn what_cannot_be_drawn_becomes_a_link() {
 #[test]
 fn files_outside_the_root_are_refused() {
     let folder = folder();
-    let secret = folder.path().join("secret.png");
-    let secret = secret.to_str().unwrap().replace('\\', "/"); // a backslash is an escape
+    let outside = folder.path().join("outside.png");
+    let outside = outside.to_str().unwrap().replace('\\', "/"); // a backslash is an escape
     for (url, cause) in [
-        ("../secret.png", "outside the image root"),
-        ("a%20b/../../secret.png", "outside the image root"),
-        ("%2e%2e/secret.png", "outside the image root"),
-        (&secret, "outside the image root"),
+        ("../outside.png", "outside the image root"),
+        ("a%20b/../../outside.png", "outside the image root"),
+        ("%2e%2e/outside.png", "outside the image root"),
+        (&outside, "outside the image root"),
         ("missing.png", "not found"),
         ("a%20b", "not found"),
         ("asset:x", "a name for plugins"),
@@ -98,10 +98,10 @@ fn files_outside_the_root_are_refused() {
 fn symbolic_links_may_not_lead_outside() {
     let folder = folder();
     let docs = folder.path().join("docs");
-    std::os::unix::fs::symlink("../secret.png", docs.join("out.png")).unwrap();
+    std::os::unix::fs::symlink("../outside.png", docs.join("out.png")).unwrap();
     std::os::unix::fs::symlink("..", docs.join("up")).unwrap();
     std::os::unix::fs::symlink("a b/in.png", docs.join("within.png")).unwrap();
-    for url in ["out.png", "up/secret.png"] {
+    for url in ["out.png", "up/outside.png"] {
         let error = load(folder.path(), &format!("![a]({url})")).unwrap_err();
         assert!(error.contains("outside the image root"), "{url}: {error}");
     }
