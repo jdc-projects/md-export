@@ -50,7 +50,8 @@ run = ["cargo fmt --all", "npx --no-install prettier --write ."]
 
 [tasks.test]
 description = "Build the binary, then run every test"
-run = ["cargo build --locked --package md-export", "cargo test --locked --workspace"]
+# Building everything at once keeps Cargo from compiling dependencies again with the tests' features.
+run = ["cargo build --locked --workspace --all-targets", "cargo test --locked --workspace"]
 
 [tasks.test.env]
 CARGO_TARGET_DIR = "{{config_root}}/target"
@@ -71,7 +72,7 @@ podman run --rm --init \
   --env CARGO_TARGET_DIR=/target --env MD_EXPORT_BIN=/target/debug/md-export \
   --env RUSTUP_TOOLCHAIN=$rust \
   docker.io/library/rust:$rust-slim-trixie \
-  sh -c "cargo build --locked --package md-export && cargo test --locked --workspace"
+  sh -c "cargo build --locked --workspace --all-targets && cargo test --locked --workspace"
 '''
 
 [tasks.unit]
