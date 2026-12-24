@@ -15,3 +15,5 @@ Format: **State** (`open`, `decided` or `superseded`), **Context**, **Decision**
 | [0005](0005-plugin-model.md)    | Plugins as separate programs exchanging JSON | decided |
 | [0006](0006-document-model.md)  | mdast as the document model                  | decided |
 | [0007](0007-markdown-parser.md) | Markdown parser                              | open    |
+| [0008](0008-black-box-tests.md) | Black-box tests in pytest                    | decided |
+| [0009](0009-tool-versions.md)   | `mise` for tools and tasks                   | decided |
