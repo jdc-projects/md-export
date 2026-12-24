@@ -56,6 +56,19 @@ run = ["cargo build --locked --package md-export", "cargo test --locked --worksp
 CARGO_TARGET_DIR = "{{config_root}}/target"
 MD_EXPORT_BIN = "{{config_root}}/target/debug/md-export{% if os() == 'windows' %}.exe{% endif %}"
 
+[tasks.test-linux]
+description = "Run every test on Linux, in a Podman container"
+run = '''
+rust=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+podman run --rm --init \
+  --volume "{{config_root}}:/src:ro" --workdir /src \
+  --volume md-export-target:/target --volume md-export-cargo:/usr/local/cargo/registry \
+  --env CARGO_TARGET_DIR=/target --env MD_EXPORT_BIN=/target/debug/md-export \
+  --env RUSTUP_TOOLCHAIN=$rust \
+  docker.io/library/rust:$rust-slim-trixie \
+  sh -c "cargo build --locked --package md-export && cargo test --locked --workspace"
+'''
+
 [tasks.unit]
 description = "Run the tests that do not need the binary"
 run = "cargo test --locked --workspace --exclude md-export-tests"
