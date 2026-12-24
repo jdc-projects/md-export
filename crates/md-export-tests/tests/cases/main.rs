@@ -7,7 +7,7 @@ use std::{
     error::Error,
     fs,
     io::Write,
-    path::Path,
+    path::{Path, PathBuf},
     process::{Command, Output, Stdio},
 };
 
@@ -55,8 +55,11 @@ fn run(path: &Path) -> datatest_stable::Result<()> {
         return Ok(());
     }
 
-    let (folder, output) = start(&case, source)?;
-    let stderr = String::from_utf8_lossy(&output.stderr);
+    let home = tempfile::tempdir()?;
+    let user = user_folder(home.path(), source)?;
+    let (folder, output) = start(&case, source, home.path())?;
+    let shown = |text| shown(text, &user);
+    let stderr = shown(&output.stderr);
     if output.status.code() != Some(case.expect.code) {
         return Err(format!("{}, not {}\n{stderr}", output.status, case.expect.code).into());
     }
@@ -70,7 +73,7 @@ fn run(path: &Path) -> datatest_stable::Result<()> {
         return Err(format!("stderr has {lines} lines:\n{stderr}").into());
     }
     if case.pdf.as_ref().is_none_or(|pdf| pdf.file != "-") {
-        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stdout = shown(&output.stdout);
         check("stdout", &stdout, &case.expect.stdout)?;
     }
     let Some(expected) = &case.pdf else {
@@ -79,7 +82,7 @@ fn run(path: &Path) -> datatest_stable::Result<()> {
 
     let pdf = expected.read(folder.path(), &output)?;
     expected.check(&pdf)?;
-    let (folder, output) = start(&case, source)?;
+    let (folder, output) = start(&case, source, home.path())?;
     if pdf != expected.read(folder.path(), &output)? {
         return Err("a second run gave different bytes".into());
     }
@@ -89,8 +92,36 @@ fn run(path: &Path) -> datatest_stable::Result<()> {
     Ok(())
 }
 
+/// Makes the user config directory, with what the case has for it.
+fn user_folder(home: &Path, source: &Path) -> Result<PathBuf> {
+    let global = if cfg!(windows) {
+        PathBuf::from(env::var_os("ProgramFiles").ok_or("ProgramFiles is not set")?)
+    } else {
+        "/etc".into()
+    };
+    let global = global.join("md-export");
+    if global.exists() {
+        let global = global.display();
+        return Err(format!("{global} exists: move it away, as every case would use it").into());
+    }
+
+    let user = home.join(".config").join("md-export");
+    fs::create_dir_all(&user)?;
+    let given = source.join("user");
+    if given.is_dir() {
+        copy(&given, &user)?;
+    }
+    Ok(user)
+}
+
+/// The output, with `USER/` for the user config directory, which differs each time.
+fn shown(output: &[u8], user: &Path) -> String {
+    let user = user.join(""); // ends it with a separator
+    String::from_utf8_lossy(output).replace(&user.display().to_string(), "USER/")
+}
+
 /// Runs the binary in a copy of the case's directory.
-fn start(case: &Case, source: &Path) -> Result<(TempDir, Output)> {
+fn start(case: &Case, source: &Path, home: &Path) -> Result<(TempDir, Output)> {
     let binary =
         env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set: use `mise run test`")?;
     let folder = tempfile::tempdir()?;
@@ -106,6 +137,10 @@ fn start(case: &Case, source: &Path) -> Result<(TempDir, Output)> {
     let mut child = Command::new(binary)
         .args(&case.args)
         .env("SOURCE_DATE_EPOCH", "1769850000") // 2026-01-31T09:00:00Z
+        .env_remove("MD_EXPORT_CONFIG")
+        .env("HOME", home)
+        .env("XDG_CONFIG_HOME", home.join(".config"))
+        .env("APPDATA", home.join(".config"))
         .envs(&case.env)
         .current_dir(folder.path())
         .stdin(Stdio::piped())

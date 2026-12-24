@@ -1,0 +1,7 @@
+args = ["config", "check"]
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.toml: version: "]
+stderr_lines = 1

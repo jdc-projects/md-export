@@ -1,0 +1,6 @@
+args = ["config", "check"]
+
+[expect]
+code = 0
+stdout = ["# Config file: USER/md-export.yaml\n", "paper: \"a5\"  # USER/md-export.yaml\n"]
+stderr = []

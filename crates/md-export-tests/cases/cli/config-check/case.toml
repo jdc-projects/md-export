@@ -3,6 +3,7 @@ args = ["config", "check"]
 [expect]
 code = 0
 stdout = [
+  "# Config file: md-export.toml\n",
   "plugins.pdf.options.paper = \"a5\"  # md-export.toml\n",
   "plugins.pdf.options.margin = \"20mm\"  # default\n",
 ]

@@ -1,0 +1,7 @@
+args = ["config", "check"]
+env = { XDG_CONFIG_HOME = "elsewhere" }
+
+[expect]
+code = 0
+stdout = ["# Config file: USER/md-export.yaml\n", "paper: \"a5\"  # USER/md-export.yaml\n"]
+stderr = []

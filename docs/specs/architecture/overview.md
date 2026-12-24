@@ -46,6 +46,9 @@ plugins/mermaid/
 plugins/pdf/
 ```
 
+On Windows this may be the folder of the [global config](configuration.md#precedence) too, so an upgrade or removal leaves
+that file alone.
+
 Its parts are found beside the real `md-export` program, following links to it, and never through the
 current directory or `PATH`.
 

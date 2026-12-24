@@ -1,0 +1,7 @@
+args = ["config", "check", "--config", "missing.toml"]
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR missing.toml: "]
+stderr_lines = 1

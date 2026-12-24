@@ -1,0 +1,6 @@
+args = ["config", "check", "--config", "named.toml"]
+
+[expect]
+code = 0
+stdout = ["# Config file: named.toml\n", "paper = \"a4\"  # default\n"]
+stderr = []

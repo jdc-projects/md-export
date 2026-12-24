@@ -19,6 +19,15 @@ pub(crate) enum Command {
     Check,
 }
 
+/// Where a config was found.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Place {
+    Named,
+    Local,
+    User,
+    Global,
+}
+
 /// The config file in use, if there is one.
 pub(crate) struct Source {
     name: String,
@@ -30,19 +39,23 @@ impl Source {
     pub(crate) fn find(named: Option<&Path>) -> Result<Self, Failure> {
         let variable = env::var_os("MD_EXPORT_CONFIG").filter(|value| !value.is_empty());
         let named = named.map(PathBuf::from).or(variable.map(PathBuf::from));
-        let is_named = named.is_some();
-        let Some(path) = named.map_or_else(discover, |path| Ok(Some(path)))? else {
+        let folders = [
+            (Place::Local, Some(PathBuf::new())),
+            (Place::User, user_folder()),
+            (Place::Global, global_folder()),
+        ];
+        let Some((place, path)) = choose(named, folders)? else {
             return Ok(Self {
                 name: String::new(),
                 text: None,
                 folder: PathBuf::new(),
             });
         };
-        let name = path.display().to_string().replace(char::is_control, "?");
+        let name = shown(&path);
         let wrong = |message: String| Failure::Usage(format!("{name}: {message}"));
         let format = SettingsFormat::of(&path)
             .ok_or_else(|| wrong("must end in .yaml, .yml or .toml".into()))?;
-        let text = read(&path, is_named).map_err(|error| wrong(error.to_string()))?;
+        let text = read(&path, place).map_err(|error| wrong(error.to_string()))?;
         Ok(Self {
             name,
             text: Some((text, format)),
@@ -89,22 +102,80 @@ fn without_prefix(path: PathBuf) -> PathBuf {
     }
 }
 
-fn discover() -> Result<Option<PathBuf>, Failure> {
-    let mut found = DISCOVERED.into_iter().filter(|name| {
-        let missing = fs::metadata(name).err();
-        missing.is_none_or(|error| error.kind() != io::ErrorKind::NotFound)
-    });
-    match (found.next(), found.next()) {
-        (Some(one), Some(other)) => Err(Failure::Usage(format!(
-            "{one} and {other} are both here; remove one, or name one with --config"
-        ))),
-        (one, _) => Ok(one.map(PathBuf::from)),
+/// The first config there is, looking in `folders` in order. They are never merged.
+fn choose(
+    named: Option<PathBuf>,
+    folders: [(Place, Option<PathBuf>); 3],
+) -> Result<Option<(Place, PathBuf)>, Failure> {
+    if let Some(path) = named {
+        return Ok(Some((Place::Named, path)));
     }
+    for (place, folder) in folders {
+        if let Some(path) = folder.map_or(Ok(None), |folder| discover(&folder))? {
+            return Ok(Some((place, path)));
+        }
+    }
+    Ok(None)
+}
+
+/// Where the user's own settings are, unless the system does not say.
+fn user_folder() -> Option<PathBuf> {
+    let settings = if cfg!(windows) {
+        folder_in("APPDATA")
+    } else {
+        let home = || env::home_dir().filter(|home| home.is_absolute());
+        folder_in("XDG_CONFIG_HOME").or_else(|| Some(home()?.join(".config")))
+    };
+    Some(settings?.join("md-export"))
+}
+
+fn global_folder() -> Option<PathBuf> {
+    let settings = if cfg!(windows) {
+        folder_in("ProgramFiles")
+    } else {
+        Some("/etc".into())
+    };
+    Some(settings?.join("md-export"))
+}
+
+/// A relative folder is ignored, as the XDG specification asks: it would depend on the current one.
+fn folder_in(variable: &str) -> Option<PathBuf> {
+    let folder = env::var_os(variable).map(PathBuf::from);
+    folder.filter(|folder| folder.is_absolute())
+}
+
+fn discover(folder: &Path) -> Result<Option<PathBuf>, Failure> {
+    let mut found = vec![];
+    for path in DISCOVERED.map(|name| folder.join(name)) {
+        // Not `metadata`, for which a link to nothing would be missing.
+        match fs::symlink_metadata(&path) {
+            Ok(_) => found.push(path),
+            Err(error) if is_missing(&error) => {}
+            Err(error) => return Err(Failure::Usage(format!("{}: {error}", shown(&path)))),
+        }
+    }
+    if let [one, other, ..] = &found[..] {
+        return Err(Failure::Usage(format!(
+            "{} and {} both exist; remove one, or name one with --config",
+            shown(one),
+            shown(other)
+        )));
+    }
+    Ok(found.pop())
+}
+
+fn is_missing(error: &io::Error) -> bool {
+    use io::ErrorKind::{NotADirectory, NotFound};
+    matches!(error.kind(), NotFound | NotADirectory) // the latter as a home may be /dev/null
+}
+
+fn shown(path: &Path) -> String {
+    path.display().to_string().replace(char::is_control, "?")
 }
 
 /// Only a file the user named may be a device or pipe, as reading one can wait for ever.
-fn read(path: &Path, is_named: bool) -> io::Result<String> {
-    if !is_named && !fs::metadata(path)?.is_file() {
+fn read(path: &Path, place: Place) -> io::Result<String> {
+    if place != Place::Named && !fs::metadata(path)?.is_file() {
         return Err(io::Error::other("not an ordinary file"));
     }
     let mut data = vec![];
@@ -122,7 +193,55 @@ pub(crate) fn check(named: Option<&Path>) -> Result<(), Failure> {
     for warning in warnings {
         warn!("{}: {warning}", source.name);
     }
-    let text = config.describe(&source.name);
+    let file = source.text.as_ref().map_or("none", |_| &source.name);
+    let text = format!("# Config file: {file}\n{}", config.describe(&source.name));
     let written = io::stdout().lock().write_all(text.as_bytes());
     written.map_err(|error| Failure::Document(format!("stdout: {error}")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PLACES: [Place; 4] = [Place::Named, Place::Local, Place::User, Place::Global];
+
+    #[test]
+    fn the_first_place_with_a_config_applies() {
+        for present in 0..1 << PLACES.len() {
+            let root = tempfile::tempdir().unwrap();
+            let folders = PLACES.map(|place| root.path().join(format!("{place:?}")));
+            let mut expected = None;
+            let given = folders.iter().enumerate().rev();
+            for (index, folder) in given.filter(|(index, _)| present & (1 << index) != 0) {
+                let file = folder.join(DISCOVERED[index % DISCOVERED.len()]);
+                fs::create_dir(folder).unwrap();
+                fs::write(&file, "").unwrap();
+                expected = Some((PLACES[index], file));
+            }
+            let [named, local, user, global] = folders;
+            let named = named.join(DISCOVERED[0]);
+            let folders = [
+                (Place::Local, Some(local)),
+                (Place::User, Some(user)),
+                (Place::Global, Some(global)),
+            ];
+            let found = choose(named.exists().then_some(named), folders);
+            assert_eq!(found.ok(), Some(expected), "{present:04b}");
+        }
+    }
+
+    #[test]
+    fn a_folder_that_is_unknown_or_a_file_has_no_config() {
+        let root = tempfile::tempdir().unwrap();
+        let file = root.path().join("file");
+        fs::write(&file, "").unwrap();
+        fs::write(root.path().join("md-export.yml"), "").unwrap();
+        let folders = [
+            (Place::Local, Some(file)),
+            (Place::User, None),
+            (Place::Global, Some(root.path().into())),
+        ];
+        let expected = (Place::Global, root.path().join("md-export.yml"));
+        assert_eq!(choose(None, folders).ok(), Some(Some(expected)));
+    }
 }

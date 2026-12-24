@@ -72,8 +72,9 @@ One config file applies: the first of these that exists. The rest are ignored, n
 | 1     | Named  | `--config`, or else `MD_EXPORT_CONFIG`                                                            |
 | 2     | Local  | The current directory                                                                             |
 | 3     | User   | `$XDG_CONFIG_HOME/md-export`, by default `~/.config/md-export`; on Windows, `%APPDATA%\md-export` |
-| 4     | Global | `/etc/md-export`; on Windows, `%ProgramData%\md-export`                                           |
+| 4     | Global | `/etc/md-export`; on Windows, `%ProgramFiles%\md-export`                                          |
 
+- Only administrators can write to the global place, as its config can add programs that anyone on the computer then runs.
 - A named config can have any name. The others are `md-export.yaml`, `md-export.yml` or `md-export.toml`, and more than one
   in the same place is an error.
 - A named config that is missing, or any config that cannot be used, is an error, and the next is not tried.
