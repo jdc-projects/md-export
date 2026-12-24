@@ -29,6 +29,41 @@ pub(super) fn main_font(is_mono: bool) -> &'static str {
     if is_mono { MONO } else { SANS }
 }
 
+const ROOT_SIZE: f64 = 16.0;
+
+/// A CSS length or font size in pixels, where the text around it is `size`.
+fn length(text: &str, size: f64) -> Option<f64> {
+    let text = text.trim().to_ascii_lowercase();
+    let split = text
+        .find(|c: char| c.is_ascii_alphabetic() || c == '%')
+        .unwrap_or(text.len());
+    let (number, unit) = text.split_at(split);
+    let unit = match unit {
+        "" | "px" => 1.0,
+        "em" => size,
+        "%" => size / 100.0,
+        "ex" | "ch" => size / 2.0,
+        "rem" => ROOT_SIZE,
+        "pt" => 4.0 / 3.0,
+        "pc" => 16.0,
+        "in" => 96.0,
+        "cm" => 96.0 / 2.54,
+        "mm" => 96.0 / 25.4,
+        "xx-small" => return Some(9.0),
+        "x-small" => return Some(10.0),
+        "small" => return Some(13.0),
+        "medium" => return Some(ROOT_SIZE),
+        "large" => return Some(18.0),
+        "x-large" => return Some(24.0),
+        "xx-large" => return Some(32.0),
+        "smaller" => return Some(size / 1.2),
+        "larger" => return Some(size * 1.2),
+        _ => return None,
+    };
+    let pixels = number.trim().parse::<f64>().ok()? * unit;
+    (pixels.is_finite() && pixels >= 0.0).then_some(pixels)
+}
+
 /// Names a font that has every character for each part of the text.
 pub(super) fn label(svg: &str) -> Result<Labelled, String> {
     let mut reader = Reader::from_str(svg);
@@ -87,8 +122,8 @@ pub(super) struct Element {
     role: Role,
     pub(super) is_mono: bool,
     pub(super) style: Style,
-    /// `None` for a size not in pixels.
-    pub(super) size: Option<f64>,
+    /// In pixels.
+    pub(super) size: f64,
     pub(super) spacing: f64,
     /// How much of a line is before its position: none, half or all.
     pub(super) anchor: f64,
@@ -125,7 +160,7 @@ impl Labeller {
 
     fn current(&self) -> Element {
         self.open.last().copied().unwrap_or(Element {
-            size: Some(16.0),
+            size: ROOT_SIZE,
             ..Element::default()
         })
     }
@@ -136,6 +171,7 @@ impl Labeller {
             element.role = Role::Drawn;
             self.start = Some(0.0);
         }
+        let mut spacing = None;
         let mut clean = BytesStart::new(tag.name().as_ref().to_owned());
         for attribute in tag.attributes() {
             let attribute = attribute.map_err(|e| e.to_string())?;
@@ -151,8 +187,12 @@ impl Labeller {
                 "aria-roledescription" if self.open.is_empty() => {
                     self.kind = value.clone().into_owned();
                 }
-                "font-size" => element.size = number(),
-                "letter-spacing" => element.spacing = number().unwrap_or_default(),
+                "font-size" => {
+                    // Given in pixels, so that what is placed is also what is drawn.
+                    element.size = length(&value, element.size).unwrap_or(element.size);
+                    value = element.size.to_string().into();
+                }
+                "letter-spacing" => spacing = Some(value.clone().into_owned()),
                 "font-weight" => {
                     element.style.bold =
                         value == "bold" || number().is_some_and(|weight| weight >= 600.0);
@@ -172,6 +212,9 @@ impl Labeller {
                 _ => {}
             }
             clean.push_attribute((attribute.key.as_ref(), &*value));
+        }
+        if let Some(spacing) = spacing {
+            element.spacing = length(&spacing, element.size).unwrap_or_default();
         }
         Ok((clean, element))
     }
@@ -198,5 +241,48 @@ impl Labeller {
             start: self.start.take(),
             shift: std::mem::take(&mut self.shift),
         }));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::length;
+
+    #[test]
+    fn lengths_become_pixels() {
+        let cases = [
+            ("20", 20.0),
+            (" 20PX ", 20.0),
+            ("1.5em", 15.0),
+            ("150%", 15.0),
+            ("3ex", 15.0),
+            ("3ch", 15.0),
+            ("2rem", 32.0),
+            ("12pt", 16.0),
+            ("2pc", 32.0),
+            ("0.5in", 48.0),
+            ("2.54cm", 96.0),
+            ("25.4mm", 96.0),
+            ("xx-small", 9.0),
+            ("x-small", 10.0),
+            ("small", 13.0),
+            ("medium", 16.0),
+            ("large", 18.0),
+            ("x-large", 24.0),
+            ("xx-large", 32.0),
+            ("smaller", 10.0 / 1.2),
+            ("larger", 12.0),
+            ("0", 0.0),
+        ];
+        for (text, pixels) in cases {
+            let actual = length(text, 10.0);
+            assert!(
+                actual.is_some_and(|actual| (actual - pixels).abs() < 1e-9),
+                "{text}: {actual:?}"
+            );
+        }
+        for text in ["", "em", "-1px", "2vw", "1e999px", "inherit"] {
+            assert_eq!(length(text, 10.0), None, "{text}");
+        }
     }
 }

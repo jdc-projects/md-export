@@ -87,21 +87,20 @@ pub(crate) fn run(args: &Args) -> Result<(), Failure> {
     let files = Directory::new(root, base)
         .map_err(|error| Failure::Usage(format!("image root {}: {error}", root.display())))?;
 
-    let stdout = take_stdout().map_err(|error| document(&error))?;
     let converted =
-        convert(&markdown, format.into(), date, &files, Settings::default()).map_err(|error| {
-            match error {
+        quietly(|| convert(&markdown, format.into(), date, &files, Settings::default())).map_err(
+            |error| match error {
                 Error::Plugin { .. } => Failure::Plugin(format!("{name}: {error}")),
                 _ => document(&error),
-            }
-        })?;
+            },
+        )?;
     for warning in &converted.warnings {
         warn!("{name}: {warning}");
     }
     if args.strict && !converted.warnings.is_empty() {
         return Err(document(&"has warnings, which --strict does not allow"));
     }
-    write(&output, &converted.data, stdout)
+    write(&output, &converted.data)
         .map_err(|error| Failure::Document(format!("{}: {error}", output.display())))
 }
 
@@ -153,17 +152,25 @@ fn read(input: &Path) -> io::Result<String> {
     fs::read_to_string(input)
 }
 
-/// Leaves nowhere for others to print, as Typst's SVG library does for some emoji, which would damage the output.
-fn take_stdout() -> io::Result<File> {
+/// Discards what `work` prints, as Typst's SVG library does for some emoji, which would damage the output.
+fn quietly<T>(work: impl FnOnce() -> T) -> T {
     let nowhere = if cfg!(windows) { "NUL" } else { "/dev/null" };
-    let nowhere = OpenOptions::new().write(true).open(nowhere)?;
-    FileDescriptor::redirect_stdio(&nowhere, StdioDescriptor::Stdout)
-        .and_then(|stdout| stdout.as_file())
-        .map_err(io::Error::other)
+    let redirect = |to: &File| FileDescriptor::redirect_stdio(to, StdioDescriptor::Stdout);
+    let stdout = OpenOptions::new()
+        .write(true)
+        .open(nowhere)
+        .map(|to| redirect(&to));
+    let result = work();
+    if let Ok(Ok(stdout)) = stdout {
+        // If this fails, so does writing to it, which is reported.
+        let _ = FileDescriptor::redirect_stdio(&stdout, StdioDescriptor::Stdout);
+    }
+    result
 }
 
-fn write(output: &Path, data: &[u8], mut stdout: File) -> io::Result<()> {
+fn write(output: &Path, data: &[u8]) -> io::Result<()> {
     if is_dash(output) {
+        let mut stdout = io::stdout().lock();
         stdout.write_all(data)?;
         return stdout.flush();
     }

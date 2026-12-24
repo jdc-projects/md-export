@@ -19,7 +19,7 @@ use unicode_segmentation::UnicodeSegmentation;
 pub(crate) const SANS: &str = "Arimo";
 pub(crate) const MONO: &str = "DejaVu Sans Mono";
 const SERIF: &str = "Libertinus Serif";
-const EMOJI: &str = "Noto Color Emoji";
+pub(crate) const EMOJI: &str = "Noto Color Emoji";
 
 macro_rules! embed {
     ($($file:literal),+ $(,)?) => {

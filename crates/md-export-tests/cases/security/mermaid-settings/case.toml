@@ -19,4 +19,4 @@ stderr_lines = 11
 [pdf]
 file = "page.pdf"
 pages = 1
-text = []
+text = ["Drawn as ever"]

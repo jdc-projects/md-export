@@ -10,7 +10,12 @@ mod pdf;
 mod svg;
 mod transform;
 
-use std::{fmt, panic, thread};
+use std::{
+    any::Any,
+    fmt,
+    panic::{self, AssertUnwindSafe},
+    thread,
+};
 
 use jiff::Timestamp;
 use md_export_contract::Node;
@@ -102,12 +107,21 @@ fn run(
     })?;
     info_span!("images")
         .in_scope(|| load_images(&mut document.root, files, &mut assets, &mut warnings))?;
-    let bytes = info_span!("render", plugin = "pdf")
-        .in_scope(|| pdf::render(&document, &assets, date, &mut warnings))?;
+    let bytes = info_span!("render", plugin = "pdf").in_scope(|| {
+        let render = || pdf::render(&document, &assets, date, &mut warnings);
+        // Typst's SVG library can, for joined emoji among other fonts.
+        panic::catch_unwind(AssertUnwindSafe(render)).unwrap_or_else(|panic| Err(crash(&*panic)))
+    })?;
     Ok(Output {
         data: bytes,
         warnings,
     })
+}
+
+fn crash(panic: &(dyn Any + Send)) -> Error {
+    let message = panic.downcast_ref::<String>().map(String::as_str);
+    let message = message.or(panic.downcast_ref::<&str>().copied());
+    Error::Render(format!("crashed: {}", message.unwrap_or("unknown cause")))
 }
 
 /// The options in a built-in plugin's manifest.

@@ -27,6 +27,9 @@ struct Case {
     /// Symbolic links to make first, by name, as Git on Windows may not.
     #[serde(default)]
     links: BTreeMap<String, String>,
+    /// Whether the case only makes sense on Linux and macOS.
+    #[serde(default)]
+    unix_only: bool,
     expect: Expect,
     pdf: Option<pdf::Expect>,
 }
@@ -45,6 +48,10 @@ fn run(path: &Path) -> datatest_stable::Result<()> {
     let case: Case = toml::from_str(&fs::read_to_string(path)?)?;
     let source = path.parent().ok_or("a case needs a directory")?;
 
+    if case.unix_only && !cfg!(unix) {
+        return Ok(());
+    }
+
     let (folder, output) = start(&case, source)?;
     let stderr = String::from_utf8_lossy(&output.stderr);
     if output.status.code() != Some(case.expect.code) {
@@ -59,9 +66,12 @@ fn run(path: &Path) -> datatest_stable::Result<()> {
     {
         return Err(format!("stderr has {lines} lines:\n{stderr}").into());
     }
-    let Some(expected) = &case.pdf else {
+    if case.pdf.as_ref().is_none_or(|pdf| pdf.file != "-") {
         let stdout = String::from_utf8_lossy(&output.stdout);
-        return check("stdout", &stdout, &case.expect.stdout);
+        check("stdout", &stdout, &case.expect.stdout)?;
+    }
+    let Some(expected) = &case.pdf else {
+        return Ok(());
     };
 
     let pdf = expected.read(folder.path(), &output)?;

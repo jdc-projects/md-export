@@ -16,6 +16,14 @@ flowchart LR
   a["a👩‍🚀b👨‍👩‍👧c🇬🇧d1️⃣e🛠️f"] --> b["`**bold 👩‍🚀** and *italic 🚀* end`"] --> c["שלום, 👩‍🚀 עולם! 🚀 ok"]
 ```
 
+```mermaid
+flowchart LR
+  a["abc 👩‍🚀 def 1️⃣ go"]:::em --> b["abc 👩‍🚀 def 1️⃣ go"]:::pt --> c["ab 👩‍🚀 cd"]:::wide --> d["مرحبا (بك) [100] «بك»"]
+  classDef em font-size:1.2em
+  classDef pt font-size:12pt
+  classDef wide letter-spacing:4px
+```
+
 > - In a list, in a quote:
 >
 >   ```Mermaid

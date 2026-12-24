@@ -8,5 +8,5 @@ stderr = []
 [pdf]
 file = "page.pdf"
 pages = 1
-text = []
+text = ["Tools &", "Ελληνικά,", "é ≤ → ✓ café", "Ready?"]
 alts = ["Launch: From plan to orbit", "Diagram (sequence)"]

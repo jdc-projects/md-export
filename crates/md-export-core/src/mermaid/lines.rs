@@ -10,9 +10,10 @@ use quick_xml::{
     events::{BytesEnd, BytesStart, BytesText, Event},
 };
 use unicode_bidi::{BidiInfo, Level};
+use unicode_segmentation::UnicodeSegmentation;
 
 use super::labels::{Element, main_font};
-use crate::fonts::{Run, runs};
+use crate::fonts::{EMOJI, Run, runs};
 
 pub(super) enum Item {
     Tag(Event<'static>),
@@ -81,9 +82,8 @@ fn write(writer: &mut Output, event: Event<'_>) -> Result<(), String> {
 }
 
 fn write_part(writer: &mut Output, part: &Part, element: &Element) -> Result<(), String> {
-    // On its own, a part would have its last space or full stop on the right.
-    let is_marked =
-        part.x.is_some() && part.is_backwards && part.run.text.contains(char::is_alphabetic);
+    // On its own, a part would run left to right from its last space, or throughout if it has only brackets.
+    let is_marked = part.x.is_some() && part.is_backwards && part.run.family != EMOJI;
     let mark = if is_marked { "\u{200f}" } else { "" };
     let text = format!("{mark}{}{mark}", part.run.text);
     let text = Event::Text(BytesText::new(&text));
@@ -110,13 +110,11 @@ fn place(line: &[&Piece]) -> Vec<Part> {
     let mixed = parts
         .windows(2)
         .any(|two| two[0].run.family != two[1].run.family);
-    let is_sized = line.iter().all(|piece| piece.element.size.is_some());
-    if mixed && is_sized {
+    if mixed {
         let width = |part: &Part| {
             let element = &line[part.piece].element;
-            let letters = u32::try_from(part.run.text.chars().count()).unwrap_or_default();
-            part.run.width(element.style) * element.size.unwrap_or_default()
-                + element.spacing * f64::from(letters)
+            let letters = u32::try_from(part.run.text.graphemes(true).count()).unwrap_or_default();
+            part.run.width(element.style) * element.size + element.spacing * f64::from(letters)
         };
         let widths: Vec<f64> = parts.iter().map(width).collect();
         let shifts: f64 = line.iter().map(|piece| piece.shift).sum();

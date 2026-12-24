@@ -9,7 +9,7 @@ use crate::Result;
 #[serde(deny_unknown_fields)]
 pub(crate) struct Expect {
     /// Where the PDF is, or `-` for stdout.
-    file: String,
+    pub(crate) file: String,
     pages: usize,
     /// Each must appear, whatever the whitespace.
     text: Vec<String>,

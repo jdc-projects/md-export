@@ -8,5 +8,5 @@ stderr = ["WARN page.md: line 3: mermaid: an image's references to other files a
 [pdf]
 file = "page.pdf"
 pages = 1
-text = ["Text"]
+text = ["Text", "Remote", "Local"]
 look = false

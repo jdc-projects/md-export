@@ -1,0 +1,14 @@
+args = ["convert", "-", "--format", "pdf", "-o", "/dev/stdout"]
+stdin = "Hello"
+unix_only = true
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "-"
+pages = 1
+text = ["Hello"]
+look = false

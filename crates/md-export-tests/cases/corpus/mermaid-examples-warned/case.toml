@@ -14,5 +14,36 @@ stderr_lines = 52
 [pdf]
 file = "page.pdf"
 pages = 10
-text = []
+# The longest label of each, or another where the text extractor cannot read it.
+text = [
+  "Tools",
+  "Database",
+  "Shape2",
+  "Class01",
+  "DELIVERY-ADDRESS",
+  "User Icon",
+  "My example imagelabel",
+  "A fa:fa-camera-retro perhaps?",
+  "fab:fa-truck-bold acustom icon",
+  "SanFrancisco",
+  "Receive request",
+  "changes requested",
+  "pays with",
+  "LINE_ITEM",
+  "Text: Customers can complete an order",
+  "Complete checkout",
+  "Release",
+  "Automatically placed",
+  "Alpha",
+  "Group One",
+  "British popular psychologyauthor Tony Buzan",
+  "fa fa-skull",
+  "Not Important",
+  "environment variables",
+  "Dockerfile",
+  "package.json",
+  "Missing iconfallback",
+  "**Literal markers**",
+  "Formatted labelwith a physical linebreak",
+]
 look = false
