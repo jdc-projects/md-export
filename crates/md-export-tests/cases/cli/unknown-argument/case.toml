@@ -1,0 +1,6 @@
+args = ["--nonsense"]
+
+[expect]
+code = 2
+stdout = []
+stderr = ["--nonsense", "Usage: md-export"]

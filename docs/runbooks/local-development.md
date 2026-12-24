@@ -12,10 +12,23 @@ Install `rustup` from [rustup.rs](https://rustup.rs) and `mise` by its
 [installation guide](https://mise.jdx.dev/installing-mise.html), open a new terminal, then:
 
 ```bash
-rustup update stable
-rustup default stable
+mise trust
+mise install
+mise run setup
 ```
+
+This installs the pinned tools and the [Git hooks](../specs/testing/guardrails.md#git-hooks). `rustup` installs
+the pinned Rust the first time `cargo` runs.
+
+| Command          | Does                                                   |
+| ---------------- | ------------------------------------------------------ |
+| `mise run check` | Runs every gate; do this before opening a pull request |
+| `mise run test`  | Builds the binary and runs every test                  |
+| `mise run fix`   | Formats everything                                     |
+| `mise tasks`     | Lists the rest                                         |
+
+To update a tool, change `mise.toml`, then run `mise lock`.
 
 ## Validation
 
-`cargo --version`, `cargo clippy --version` and `mise --version` each print a version.
+`mise run check` passes.

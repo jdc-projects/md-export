@@ -1,0 +1,32 @@
+// Fails when a Mermaid block in the documentation does not render.
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import mermaid from "mermaid";
+
+const files = execFileSync("git", [
+  "ls-files",
+  "-z",
+  "--cached",
+  "--others",
+  "--exclude-standard",
+  "*.md",
+])
+  .toString()
+  .split("\0")
+  .filter(Boolean);
+
+let count = 0;
+for (const file of files) {
+  for (const [, source] of readFileSync(file, "utf8").matchAll(
+    /^```mermaid\r?\n([\s\S]*?)^```/gm,
+  )) {
+    count++;
+    try {
+      await mermaid.render(`diagram${count}`, source);
+    } catch (error) {
+      console.error(`${file}: ${error.message}`);
+      process.exitCode = 1;
+    }
+  }
+}
+console.log(`${count} diagrams in ${files.length} files`);

@@ -1,0 +1,19 @@
+lefthook: mise exec -- lefthook
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: rustfmt
+      glob: "*.rs"
+      run: rustfmt --check --edition 2024 {staged_files}
+    - name: prettier
+      glob: "*.{md,yml,yaml,json,mjs}"
+      run: npx --no-install prettier --check {staged_files}
+    - name: typos
+      run: typos --force-exclude {staged_files}
+    - name: gitleaks
+      run: gitleaks git --staged --redact --no-banner --log-level warn
+
+pre-push:
+  jobs:
+    - run: mise run pre-push

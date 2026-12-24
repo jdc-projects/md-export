@@ -1,0 +1,6 @@
+args = ["--help"]
+
+[expect]
+code = 0
+stdout = ["Converts Markdown", "Usage: md-export"]
+stderr = []

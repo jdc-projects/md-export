@@ -1,0 +1,9 @@
+{
+  "name": "md-export-checks",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "mermaid": "^13.0.0",
+    "prettier": "^3.10.3"
+  }
+}

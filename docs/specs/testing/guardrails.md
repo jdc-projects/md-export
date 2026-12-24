@@ -14,7 +14,7 @@ An exception names the single finding it covers and says why.
 | Duplication             | `jscpd`                                                                                     |
 | Plugin contract changes | Generated JSON Schemas compared with the committed ones                                     |
 | Spelling                | `typos`                                                                                     |
-| Documentation           | `lychee` for links; every Mermaid block renders; `rustdoc` warnings                         |
+| Documentation           | `lychee` for links within the repository; every Mermaid block renders; `rustdoc` warnings   |
 | Workflows               | `actionlint`, `zizmor`                                                                      |
 | Dependencies            | `cargo-deny`: advisories, licences, sources, duplicate versions                             |
 | Code security           | CodeQL, in CI only                                                                          |
@@ -39,5 +39,5 @@ decides.
 
 ## Tool versions
 
-`mise` installs every tool at an exact version, with a checksum where it is a downloaded binary, and CI
-installs from the lockfile only. The Rust version is in `rust-toolchain.toml`.
+`mise` installs every tool at an exact version, with a checksum, except Prettier and Mermaid, which come
+from npm. CI installs from the lockfiles only. The Rust version is in `rust-toolchain.toml`.

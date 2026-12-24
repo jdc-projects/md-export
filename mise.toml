@@ -1,0 +1,95 @@
+min_version = "2026.12.16"
+
+[settings]
+lockfile = true
+minimum_release_age = "7d"
+
+[tools]
+node = "24.24.0"
+actionlint = "1.7.12"
+cargo-deny = "0.22.3"
+"aqua:bnjbvr/cargo-machete" = "0.10.1"
+gitleaks = "8.30.1"
+jscpd = "5.4.4"
+lefthook = "2.3.3"
+lychee = "0.24.2"
+typos = "1.53.0"
+zizmor = "1.33.1"
+
+[tasks.setup]
+description = "Install the checks and the Git hooks"
+run = ["npm ci", "lefthook install"]
+
+[tasks.check]
+description = "Run every gate"
+depends = ["gates", "test"]
+
+[tasks.gates]
+description = "Run every gate except the tests"
+depends = [
+  "format",
+  "clippy",
+  "rustdoc",
+  "unused",
+  "duplicates",
+  "typos",
+  "links",
+  "diagrams",
+  "workflows",
+  "dependencies",
+  "secrets",
+]
+
+[tasks.pre-push]
+description = "Run the quick gates"
+depends = ["format", "clippy", "unit", "secrets"]
+
+[tasks.fix]
+description = "Format everything"
+run = ["cargo fmt --all", "npx --no-install prettier --write ."]
+
+[tasks.test]
+description = "Build the binary, then run every test"
+run = ["cargo build --locked --package md-export", "cargo test --locked --workspace"]
+
+[tasks.test.env]
+CARGO_TARGET_DIR = "{{config_root}}/target"
+MD_EXPORT_BIN = "{{config_root}}/target/debug/md-export{% if os() == 'windows' %}.exe{% endif %}"
+
+[tasks.unit]
+description = "Run the tests that do not need the binary"
+run = "cargo test --locked --workspace --exclude md-export-tests"
+
+[tasks.format]
+run = ["cargo fmt --all --check", "npx --no-install prettier --check ."]
+
+[tasks.clippy]
+run = "cargo clippy --locked --workspace --all-targets -- --deny warnings"
+
+[tasks.rustdoc]
+env = { RUSTDOCFLAGS = "--deny warnings" }
+run = "cargo doc --locked --workspace --no-deps --document-private-items"
+
+[tasks.unused]
+run = "cargo-machete"
+
+[tasks.duplicates]
+run = "jscpd ."
+
+[tasks.typos]
+run = "typos"
+
+[tasks.links]
+run = "lychee --offline --include-fragments --no-progress --exclude-path node_modules './**/*.md'"
+
+[tasks.diagrams]
+run = "node scripts/check-diagrams.mjs"
+
+[tasks.workflows]
+run = ["actionlint", "zizmor --offline --persona pedantic ."]
+
+[tasks.dependencies]
+run = "cargo-deny --locked check"
+
+[tasks.secrets]
+run = "gitleaks git --redact --no-banner --log-level warn"
