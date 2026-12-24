@@ -22,6 +22,9 @@ pages = 1
 text = ["Each must appear"]             # whitespace is ignored
 ```
 
+A `user/` directory in the case fills its user config directory, which is empty otherwise. In the output, `USER/` stands
+for the path of that directory. The tests fail on a computer with a global config, as every case would use it.
+
 The other `[pdf]` checks are in [`pdf.rs`](tests/cases/pdf.rs).
 
 The `mermaid-examples` cases hold every example in the documentation of Mermaid 13.0.0, which is under the MIT

@@ -2,5 +2,5 @@ args = ["config", "check"]
 
 [expect]
 code = 0
-stdout = ["paper: \"a4\"  # default\n"]
+stdout = ["# Config file: none\n", "paper: \"a4\"  # default\n"]
 stderr = []

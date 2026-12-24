@@ -1,0 +1,8 @@
+contract: 1
+name: echo
+kind: transform
+runtime: bun
+main: plugin.js
+match:
+  - type: code
+    lang: echo

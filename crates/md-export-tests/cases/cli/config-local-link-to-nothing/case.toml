@@ -1,0 +1,8 @@
+args = ["config", "check"]
+links = { "md-export.toml" = "missing.toml" }
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.toml: "]
+stderr_lines = 1

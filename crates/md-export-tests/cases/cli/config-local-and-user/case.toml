@@ -1,0 +1,6 @@
+args = ["config", "check"]
+
+[expect]
+code = 0
+stdout = ["# Config file: md-export.toml\n", "margin = \"5mm\"  # md-export.toml\n", "paper = \"a4\"  # default\n"]
+stderr = []
