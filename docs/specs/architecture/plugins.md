@@ -40,10 +40,13 @@ sequenceDiagram
 ## Images
 
 - Transforms return self-contained SVG (no CSS variables, scripts or external references) or PNG.
-- Asset names are local to a response; the core makes them unique.
-- Before rendering, the core loads the document's own images too, so every image a renderer sees is
+- A name in a response's own `assets` refers to that asset, and the core makes it unique. Any other
+  name must be one already in the nodes the plugin received, and is kept. A response may not redefine
+  a name it received.
+- Before rendering, the core loads the document's own images too and turns reference-style images into
+  ordinary ones, so every image a renderer sees is
   `asset:<name>`, in SVG, PNG or JPEG. Every renderer supports all three.
-- `asset:` in the source Markdown is an error.
+- An image URL starting `asset:` in the source Markdown is an error.
 
 ## Manifest
 
@@ -112,7 +115,8 @@ exit, invalid response or timeout fails the plugin.
 ```
 
 Every requested ID appears in exactly one of `replacements` or `errors`. Errors and warnings may give
-a source `line`; otherwise the core uses the node's position. Warnings need no ID.
+a `line` in the Markdown file; otherwise the core uses the node's position. Replacements without a
+position inherit the original node's. Warnings need no ID.
 
 A render request has `kind: "render"`, `format`, `options`, `document` (the tree) and `assets`. Its
 response has `output` (base64) or `errors` without IDs, and `warnings`.

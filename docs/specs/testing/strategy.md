@@ -13,8 +13,8 @@ Test features and outcomes, not implementation.
 | End to end | The built binary: arguments, exit codes, stdin and stdout, a plugin in another language                                                                        |
 | Mutation   | Matching, replacing and contract validation                                                                                                                    |
 
-- Unit, contract, corpus, PDF and end-to-end suites run on macOS, Linux and Windows. Visual tests run on
-  all three against the same approved images. Converting twice on one platform gives the same bytes.
+- Unit, contract, security, corpus, PDF and end-to-end suites run on macOS, Linux and Windows. Visual tests run on
+  all three against the same approved images. Converting twice with a fixed date on one platform gives the same bytes.
 - Every fixed rendering bug adds its document to the corpus.
 - Tests need no network.
 

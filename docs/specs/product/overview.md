@@ -31,6 +31,6 @@ first; the design allows other outputs, other diagram languages and other front 
 | `md-export plugins check`                 | Starts each configured plugin and converts its sample, if it has one |
 | `md-export config check`                  | Validates the config and prints the effective values                 |
 
-`-` as input or output means stdin or stdout. Without `-o`, the PDF goes beside the input, or to
-stdout for stdin. `--format` picks the format when there is no extension. Errors name the file, line
+`-` as input or output means stdin or stdout. Without `-o`, the output goes beside the
+input, or to stdout for stdin. `--format` overrides the extension; with neither, the format is PDF. Errors name the file, line
 and cause.

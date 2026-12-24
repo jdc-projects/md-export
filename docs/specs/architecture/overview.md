@@ -23,8 +23,8 @@ A Cargo workspace:
 | `md-export-core`     | Pipeline, parsing, config, external plugin runner, built-in plugins   |
 | `md-export`          | CLI: arguments, files, terminal output and exit codes only            |
 
-The core takes a document, a config and a way to load images, and returns bytes and warnings. It
-never prints, exits or reads arguments, so a server can call it as the CLI does.
+The core takes a document, a config, a date and a way to load images, and returns bytes and warnings.
+It never prints, exits, or reads arguments, the environment or the clock, so a server can call it as the CLI does.
 
 ## Technology
 
@@ -40,13 +40,13 @@ never prints, exits or reads arguments, so a server can call it as the CLI does.
 
 ## Document handling
 
-| Case                     | Behaviour                                                                                                                                                                           |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local images             | SVG, PNG or JPEG inside the image root: the document's directory (the current one for stdin), or `--image-root`. Links are resolved before checking. Missing or outside is an error |
-| Remote images            | Never fetched; replaced by a link, with a warning. Includes any URL and Windows network paths. Other local image types are treated the same                                         |
-| References inside an SVG | Never loaded; left out, with a warning                                                                                                                                              |
-| Raw HTML                 | `<br>` is a line break; anything else is left out, with a warning                                                                                                                   |
-| Front matter             | `title`, `author`, `date` and `lang` become document metadata                                                                                                                       |
-| Fonts                    | Embedded; system fonts fill in missing characters, with a warning, or are used when the config names one                                                                            |
-| Creation date            | `SOURCE_DATE_EPOCH` when set, otherwise now                                                                                                                                         |
-| Text in the document     | Always passed to Typst as data, never as Typst source                                                                                                                               |
+| Case                     | Behaviour                                                                                                                                                                                    |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local images             | SVG, PNG or JPEG inside the image root: the document's directory (the current one for stdin), or `--image-root`. Symbolic links are resolved before checking. Missing or outside is an error |
+| Remote images            | Never fetched; replaced by a link, with a warning. Includes any URL and Windows network paths. Other local image types are treated the same                                                  |
+| References inside an SVG | Never loaded; left out, with a warning                                                                                                                                                       |
+| Raw HTML                 | `<br>` is a line break; anything else is left out, with a warning                                                                                                                            |
+| Front matter             | `title`, `author`, `date` and `lang` become document metadata                                                                                                                                |
+| Fonts                    | Embedded; system fonts fill in missing characters, with a warning, or are used when the config names one                                                                                     |
+| Creation date            | Front matter `date`, then `SOURCE_DATE_EPOCH`, then now; the front end passes the last two to the core                                                                                       |
+| Text in the document     | Always passed to Typst as data, never as Typst source                                                                                                                                        |
