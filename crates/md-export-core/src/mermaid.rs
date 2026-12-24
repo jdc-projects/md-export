@@ -248,6 +248,24 @@ mod tests {
         }
     }
 
+    #[test]
+    fn shadows_are_an_option() {
+        let plain = "flowchart LR\n a --> b";
+        let coloured = "---\nconfig:\n  theme: neo\n  themeVariables:\n    primaryColor: '#ff0000'\n---\nflowchart LR\n a --> b";
+        for source in [plain, coloured] {
+            for shadows in [false, true] {
+                let mut request = request(source);
+                request.options["shadows"] = shadows.into();
+                request.options["config"] = json!({ "themeVariables": { "lineColor": "#123456" } });
+                let response = Mermaid::default().run(&request).unwrap();
+                let image = response.assets.values().next().unwrap();
+                let svg = String::from_utf8_lossy(&image.data);
+                assert_eq!(svg.contains("drop-shadow"), shadows, "{source}");
+                assert!(svg.contains("#123456"), "{source}");
+            }
+        }
+    }
+
     fn engine(timeout: u64, memory: usize) -> Engine {
         Engine::new(Duration::from_millis(timeout), memory << 20).unwrap()
     }
