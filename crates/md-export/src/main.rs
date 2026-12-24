@@ -1,12 +1,73 @@
 #![warn(dead_code_pub_in_binary)] // a false alarm in libraries, so not set for the workspace
 
-use clap::Parser;
+mod convert;
+
+use std::{io::stderr, process::ExitCode};
+
+use clap::{ArgAction, Parser, Subcommand, ValueEnum};
+use tracing::error;
+use tracing_subscriber::{EnvFilter, fmt::format::FmtSpan};
 
 /// Converts Markdown to other formats.
 #[derive(Parser)]
 #[command(version, arg_required_else_help = true)]
-struct Cli {}
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
 
-fn main() {
-    Cli::parse();
+    /// Show how long each stage takes; twice for more detail
+    #[arg(short, long, global = true, action = ArgAction::Count)]
+    verbose: u8,
+
+    /// How to write warnings, errors and logs
+    #[arg(long, global = true, value_enum, default_value = "text")]
+    log_format: LogFormat,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    Convert(convert::Args),
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum LogFormat {
+    Text,
+    Json,
+}
+
+/// The exit codes other than 0, which `clap` also follows for wrong arguments.
+enum Failure {
+    Document(String),
+    Usage(String),
+}
+
+fn main() -> ExitCode {
+    let cli = Cli::parse();
+    start_logs(cli.verbose, cli.log_format);
+    let Command::Convert(args) = cli.command;
+    let (message, code) = match convert::run(&args) {
+        Ok(()) => return ExitCode::SUCCESS,
+        Err(Failure::Document(message)) => (message, 1),
+        Err(Failure::Usage(message)) => (message, 2),
+    };
+    error!("{message}");
+    ExitCode::from(code)
+}
+
+fn start_logs(verbose: u8, format: LogFormat) {
+    let level = ["warn", "info", "debug"][usize::from(verbose.min(2))];
+    let logs = tracing_subscriber::fmt()
+        .with_env_filter(EnvFilter::new(format!(
+            "off,md_export={level},md_export_core={level}"
+        )))
+        .with_span_events(FmtSpan::CLOSE)
+        .with_writer(stderr);
+    match format {
+        LogFormat::Text => logs
+            .with_timer(())
+            .with_target(false)
+            .with_ansi(false)
+            .init(),
+        LogFormat::Json => logs.json().init(),
+    }
 }

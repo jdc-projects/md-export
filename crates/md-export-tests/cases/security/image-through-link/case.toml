@@ -1,0 +1,7 @@
+args = ["convert", "docs/page.md"]
+links = { "docs/inside.png" = "../secret.png" }
+
+[expect]
+code = 1
+stdout = []
+stderr = ["outside the image root"]

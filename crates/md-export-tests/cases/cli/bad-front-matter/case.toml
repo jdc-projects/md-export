@@ -1,0 +1,6 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 1
+stdout = []
+stderr = ["ERROR page.md: line "]

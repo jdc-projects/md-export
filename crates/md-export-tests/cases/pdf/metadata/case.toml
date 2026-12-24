@@ -1,0 +1,19 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Text"]
+absent = ["The title"]
+lang = "en-GB"
+
+[pdf.info]
+Title = "The title"
+Author = "Ann Author, Bob Writer"
+CreationDate = "D:20251225000000Z"
+Creator = "md-export"

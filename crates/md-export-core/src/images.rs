@@ -112,12 +112,17 @@ impl Loader<'_> {
             return Ok(Some(Asset {
                 format: ImageFormat::Svg,
                 data: cleaned.data,
+                inline: None,
             }));
         } else {
             self.warn(line, format!("image {path} is not an SVG, PNG or JPEG"));
             return Ok(None);
         };
-        Ok(Some(Asset { format, data }))
+        Ok(Some(Asset {
+            format,
+            data,
+            inline: None,
+        }))
     }
 
     fn warn(&mut self, line: usize, message: String) {

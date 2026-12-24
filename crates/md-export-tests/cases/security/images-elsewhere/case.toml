@@ -1,0 +1,13 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = ["page.md: line 1: ", "page.md: line 2: ", "page.md: line 3: ", "page.md: line 4: ", "page.md: line 5: "]
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Web Data File Share Backslashes"]
+urls = ["https://example.com/a.png"]
+look = false

@@ -9,8 +9,8 @@ use serde::Deserialize;
 
 use crate::{Error, Warning};
 
-/// Deeper documents risk exhausting the stack in this program, plugins and the PDF engine.
-const MAX_DEPTH: usize = 100;
+/// Typst allows about 80 nested calls, and drawing a level takes up to two.
+const MAX_DEPTH: usize = 32;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Document {

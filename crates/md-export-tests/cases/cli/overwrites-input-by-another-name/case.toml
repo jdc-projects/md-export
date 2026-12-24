@@ -1,0 +1,6 @@
+args = ["convert", "page.md", "-o", "./page.md", "--format", "pdf"]
+
+[expect]
+code = 2
+stdout = []
+stderr = ["page.md would overwrite itself"]

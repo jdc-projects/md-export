@@ -1,0 +1,6 @@
+args = ["convert", "page.md", "--strict"]
+
+[expect]
+code = 1
+stdout = []
+stderr = ["WARN page.md: line 1: ", "--strict"]

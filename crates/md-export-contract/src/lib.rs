@@ -137,10 +137,19 @@ pub enum Kind {
 }
 
 /// An image a node refers to as `asset:<name>`.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Asset {
     pub format: ImageFormat,
     pub data: Vec<u8>,
+    pub inline: Option<Inline>,
+}
+
+/// The size of an image that belongs in a line of text, in ems of that text.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Inline {
+    pub height: f64,
+    /// How much of the height is below the baseline.
+    pub depth: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -150,61 +159,43 @@ pub enum ImageFormat {
     Jpeg,
 }
 
+macro_rules! children {
+    ($kind:expr, $none:expr) => {
+        match $kind {
+            Kind::Root { children }
+            | Kind::Paragraph { children }
+            | Kind::Heading { children, .. }
+            | Kind::Blockquote { children }
+            | Kind::List { children, .. }
+            | Kind::ListItem { children, .. }
+            | Kind::Emphasis { children }
+            | Kind::Strong { children }
+            | Kind::Delete { children }
+            | Kind::Link { children, .. }
+            | Kind::FootnoteDefinition { children, .. }
+            | Kind::Table { children, .. }
+            | Kind::TableRow { children }
+            | Kind::TableCell { children }
+            | Kind::ContainerDirective { children, .. } => children,
+            Kind::ThematicBreak
+            | Kind::Code { .. }
+            | Kind::Html { .. }
+            | Kind::Text { .. }
+            | Kind::InlineCode { .. }
+            | Kind::Break
+            | Kind::Image { .. }
+            | Kind::FootnoteReference { .. } => $none,
+        }
+    };
+}
+
 impl Node {
     #[must_use]
     pub fn children(&self) -> &[Node] {
-        match &self.kind {
-            Kind::Root { children }
-            | Kind::Paragraph { children }
-            | Kind::Heading { children, .. }
-            | Kind::Blockquote { children }
-            | Kind::List { children, .. }
-            | Kind::ListItem { children, .. }
-            | Kind::Emphasis { children }
-            | Kind::Strong { children }
-            | Kind::Delete { children }
-            | Kind::Link { children, .. }
-            | Kind::FootnoteDefinition { children, .. }
-            | Kind::Table { children, .. }
-            | Kind::TableRow { children }
-            | Kind::TableCell { children }
-            | Kind::ContainerDirective { children, .. } => children,
-            Kind::ThematicBreak
-            | Kind::Code { .. }
-            | Kind::Html { .. }
-            | Kind::Text { .. }
-            | Kind::InlineCode { .. }
-            | Kind::Break
-            | Kind::Image { .. }
-            | Kind::FootnoteReference { .. } => &[],
-        }
+        children!(&self.kind, &[])
     }
 
     pub fn children_mut(&mut self) -> &mut [Node] {
-        match &mut self.kind {
-            Kind::Root { children }
-            | Kind::Paragraph { children }
-            | Kind::Heading { children, .. }
-            | Kind::Blockquote { children }
-            | Kind::List { children, .. }
-            | Kind::ListItem { children, .. }
-            | Kind::Emphasis { children }
-            | Kind::Strong { children }
-            | Kind::Delete { children }
-            | Kind::Link { children, .. }
-            | Kind::FootnoteDefinition { children, .. }
-            | Kind::Table { children, .. }
-            | Kind::TableRow { children }
-            | Kind::TableCell { children }
-            | Kind::ContainerDirective { children, .. } => children,
-            Kind::ThematicBreak
-            | Kind::Code { .. }
-            | Kind::Html { .. }
-            | Kind::Text { .. }
-            | Kind::InlineCode { .. }
-            | Kind::Break
-            | Kind::Image { .. }
-            | Kind::FootnoteReference { .. } => &mut [],
-        }
+        children!(&mut self.kind, &mut [])
     }
 }

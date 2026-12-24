@@ -1,0 +1,131 @@
+mod look;
+mod pdf;
+
+use std::{
+    collections::BTreeMap,
+    env,
+    error::Error,
+    fs,
+    io::Write,
+    path::Path,
+    process::{Command, Output, Stdio},
+};
+
+use serde::Deserialize;
+use tempfile::TempDir;
+
+type Result<T> = std::result::Result<T, Box<dyn Error>>;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Case {
+    args: Vec<String>,
+    #[serde(default)]
+    stdin: String,
+    #[serde(default)]
+    env: BTreeMap<String, String>,
+    /// Symbolic links to make first, by name, as Git on Windows may not.
+    #[serde(default)]
+    links: BTreeMap<String, String>,
+    expect: Expect,
+    pdf: Option<pdf::Expect>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Expect {
+    code: i32,
+    stdout: Vec<String>,
+    stderr: Vec<String>,
+}
+
+fn run(path: &Path) -> datatest_stable::Result<()> {
+    let case: Case = toml::from_str(&fs::read_to_string(path)?)?;
+    let source = path.parent().ok_or("a case needs a directory")?;
+
+    let (folder, output) = start(&case, source)?;
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    if output.status.code() != Some(case.expect.code) {
+        return Err(format!("{}, not {}\n{stderr}", output.status, case.expect.code).into());
+    }
+    check("stderr", &stderr, &case.expect.stderr)?;
+    let Some(expected) = &case.pdf else {
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        return check("stdout", &stdout, &case.expect.stdout);
+    };
+
+    let pdf = expected.read(folder.path(), &output)?;
+    expected.check(&pdf)?;
+    let (folder, output) = start(&case, source)?;
+    if pdf != expected.read(folder.path(), &output)? {
+        return Err("a second run gave different bytes".into());
+    }
+    if expected.look {
+        look::check(&pdf, source)?;
+    }
+    Ok(())
+}
+
+/// Runs the binary in a copy of the case's directory.
+fn start(case: &Case, source: &Path) -> Result<(TempDir, Output)> {
+    let binary =
+        env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set: use `mise run test`")?;
+    let folder = tempfile::tempdir()?;
+    copy(source, folder.path())?;
+    for (name, target) in &case.links {
+        link(Path::new(target), &folder.path().join(name))?;
+    }
+    let mut child = Command::new(binary)
+        .args(&case.args)
+        .env("SOURCE_DATE_EPOCH", "1769850000") // 2026-01-31T09:00:00Z
+        .envs(&case.env)
+        .current_dir(folder.path())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    // Closing it fails if the program ended without reading, which is not a problem.
+    let _ = child
+        .stdin
+        .take()
+        .map(|mut stdin| stdin.write_all(case.stdin.as_bytes()));
+    Ok((folder, child.wait_with_output()?))
+}
+
+fn copy(from: &Path, to: &Path) -> Result<()> {
+    for entry in fs::read_dir(from)? {
+        let entry = entry?;
+        let to = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            fs::create_dir(&to)?;
+            copy(&entry.path(), &to)?;
+        } else {
+            fs::copy(entry.path(), to)?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn link(target: &Path, name: &Path) -> Result<()> {
+    Ok(std::os::unix::fs::symlink(target, name)?)
+}
+
+#[cfg(windows)]
+fn link(target: &Path, name: &Path) -> Result<()> {
+    Ok(std::os::windows::fs::symlink_file(target, name)?)
+}
+
+fn check(name: &str, actual: &str, expected: &[String]) -> Result<()> {
+    if expected.is_empty() && !actual.is_empty() {
+        return Err(format!("{name} should be empty:\n{actual}").into());
+    }
+    match expected.iter().find(|text| !actual.contains(*text)) {
+        Some(missing) => Err(format!("{name} lacks {missing:?}:\n{actual}").into()),
+        None => Ok(()),
+    }
+}
+
+datatest_stable::harness! {
+    { test = run, root = "cases", pattern = r"case\.toml$" },
+}

@@ -155,7 +155,7 @@ impl Cleaner {
             let end = url.find(')').map_or(url.len(), |end| end + 1);
             let target = url[4..end].trim_end_matches(')').trim();
             match self.reference(target.trim_matches(['"', '\''])) {
-                Some(kept) => clean.push_str(&format!("url({kept})")),
+                Some(kept) => clean.extend(["url(", &kept, ")"]),
                 None => clean.push_str("none"),
             }
             rest = &url[end..];

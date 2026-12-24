@@ -1,0 +1,6 @@
+args = ["convert", "page.md", "--image-root", "missing"]
+
+[expect]
+code = 2
+stdout = []
+stderr = ["image root missing: "]

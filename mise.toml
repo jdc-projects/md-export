@@ -56,6 +56,11 @@ run = ["cargo build --locked --package md-export", "cargo test --locked --worksp
 CARGO_TARGET_DIR = "{{config_root}}/target"
 MD_EXPORT_BIN = "{{config_root}}/target/debug/md-export{% if os() == 'windows' %}.exe{% endif %}"
 
+[tasks.approve]
+description = "Replace the approved pages with what is drawn now"
+run = "mise run test"
+env = { MD_EXPORT_APPROVE = "1" }
+
 [tasks.test-linux]
 description = "Run every test on Linux, in a Podman container"
 run = '''
@@ -93,7 +98,7 @@ run = "jscpd ."
 run = "typos --hidden --exclude .git/"
 
 [tasks.links]
-run = 'lychee --hidden --offline --include-fragments --no-progress --exclude-path node_modules "./**/*.md"'
+run = 'lychee --hidden --offline --include-fragments --no-progress --exclude-path node_modules --exclude-path md-export-tests/cases "./**/*.md"'
 
 [tasks.diagrams]
 run = "node scripts/check-diagrams.mjs"

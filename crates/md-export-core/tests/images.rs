@@ -38,12 +38,13 @@ fn local_images_become_assets_once() {
     let png = Asset {
         format: ImageFormat::Png,
         data: PNG.into(),
+        inline: None,
     };
     assert_eq!(
         assets.into_iter().collect::<Vec<_>>(),
         [("image1".into(), png)]
     );
-    assert!(warnings.is_empty());
+    assert_eq!(warnings, [""; 0]);
 }
 
 #[test]

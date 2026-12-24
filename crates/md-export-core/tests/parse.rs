@@ -1,7 +1,7 @@
 use md_export_contract::Kind;
 use md_export_core::{Document, Metadata, parse};
 
-const MAX_DEPTH: usize = 100;
+const MAX_DEPTH: usize = 32;
 
 fn read(markdown: &str) -> (Document, Vec<String>) {
     let mut warnings = vec![];

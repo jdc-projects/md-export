@@ -1,0 +1,13 @@
+args = ["convert", "docs/page.md", "--image-root", "."]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "docs/page.pdf"
+pages = 1
+text = []
+tags = ["Figure"]
+look = false
