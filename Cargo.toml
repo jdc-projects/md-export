@@ -17,6 +17,7 @@ toml = "1"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+dead_code_pub_in_binary = "warn"
 unreachable_pub = "warn"
 
 [workspace.lints.clippy]
