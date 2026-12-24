@@ -1,15 +1,21 @@
-use std::collections::{HashMap, HashSet};
+use std::{
+    collections::{HashMap, HashSet},
+    ops::RangeInclusive,
+    str::FromStr,
+};
 
 use comrak::html::Anchorizer;
 use jiff::{Timestamp, tz::TimeZone};
 use md_export_contract::{ImageFormat, Kind, Node};
 use percent_encoding::percent_decode_str;
+use serde::Deserialize;
 use serde_json::{Value, json};
 use tracing::debug_span;
 use typst::{
     Library, LibraryExt, World,
     diag::{FileError, FileResult, SourceDiagnostic},
     foundations::{Bytes, Datetime, Duration, Smart},
+    layout::{Abs, Paper},
     syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot},
     text::{Font, FontBook},
     utils::LazyHash,
@@ -26,18 +32,102 @@ use crate::{
 const TEMPLATE: &str = include_str!("pdf.typ");
 /// Typst refuses longer ones.
 const LONGEST_URL: usize = 8000;
-const MANIFEST: &str = include_str!("pdf.toml");
+pub(crate) const MANIFEST: &str = include_str!("pdf.toml");
 
-/// Draws the document as a PDF, created at `date`.
+/// The least width and height that margins may leave, in millimetres.
+const LEAST_SPACE: f64 = 10.0;
+/// The least margin that page numbers fit in, in millimetres.
+const LEAST_FOOTER: f64 = 5.0;
+const FONT_SIZES: RangeInclusive<f64> = 1.0..=100.0;
+
+#[derive(Deserialize)]
+struct Options {
+    paper: String,
+    margin: String,
+    font: String,
+    font_size: String,
+    page_numbers: bool,
+    code_theme: String,
+}
+
+fn wrong(option: &str, message: impl Into<String>) -> Error {
+    Error::option("pdf", option, message)
+}
+
+impl Options {
+    /// What the template reads, with lengths in points.
+    fn view(&self) -> Result<Value, Error> {
+        let paper = Paper::from_str(&self.paper)
+            .map_err(|_| wrong("paper", format!("unknown paper {:?}", self.paper)))?;
+        let margin = length("margin", &self.margin)?;
+        let space = paper.width().min(paper.height()) - margin * 2.0;
+        if margin < Abs::zero() {
+            return Err(wrong("margin", "must not be negative"));
+        }
+        if self.page_numbers && margin < Abs::mm(LEAST_FOOTER) {
+            let message =
+                format!("needs {LEAST_FOOTER}mm for page numbers, unless `page_numbers = false`");
+            return Err(wrong("margin", message));
+        }
+        if space < Abs::mm(LEAST_SPACE) {
+            let message = format!(
+                "{:?} does not leave {LEAST_SPACE}mm of the paper",
+                self.margin
+            );
+            return Err(wrong("margin", message));
+        }
+        let size = length("font_size", &self.font_size)?.to_pt();
+        if !FONT_SIZES.contains(&size) {
+            return Err(wrong("font_size", "must be from 1pt to 100pt"));
+        }
+        let is_dark = match self.code_theme.as_str() {
+            "light" => false,
+            "dark" => true,
+            _ => return Err(wrong("code_theme", "must be \"light\" or \"dark\"")),
+        };
+        Ok(json!({
+            "paper": self.paper.to_lowercase(),
+            "margin": margin.to_pt(),
+            "font": self.font,
+            "font_size": size,
+            "page_numbers": self.page_numbers,
+            "dark_code": is_dark,
+        }))
+    }
+}
+
+type ToLength = fn(f64) -> Abs;
+
+fn length(option: &str, text: &str) -> Result<Abs, Error> {
+    let units: [(&str, ToLength); 4] = [
+        ("mm", Abs::mm),
+        ("cm", Abs::cm),
+        ("in", Abs::inches),
+        ("pt", Abs::pt),
+    ];
+    let read = |(unit, to_length): &(&str, ToLength)| {
+        let number: f64 = text.strip_suffix(unit)?.trim_end().parse().ok()?;
+        number.is_finite().then(|| to_length(number))
+    };
+    units.iter().find_map(read).ok_or_else(|| {
+        let message = format!("{text:?} is not a length in mm, cm, in or pt, such as \"20mm\"");
+        wrong(option, message)
+    })
+}
+
+/// Draws the document as a PDF, created at `date`, with every option in the plugin's manifest.
 ///
 /// # Errors
-/// If the document cannot be drawn.
+/// If the document cannot be drawn, or an option has a bad value.
 pub fn render(
     document: &Document,
     assets: &Assets,
     date: Timestamp,
+    options: &Value,
     warnings: &mut Vec<Warning>,
 ) -> Result<Vec<u8>, Error> {
+    let options = Options::deserialize(options).map_err(|e| Error::Render(e.to_string()))?;
+    let view = options.view()?;
     let mut texts = vec![];
     collect_text(&document.root, &mut texts);
     let drawings: Vec<_> = assets
@@ -46,7 +136,8 @@ pub fn render(
         .map(|asset| svg::text(&asset.data))
         .collect();
     texts.extend(drawings.iter().map(String::as_str));
-    let choice = fonts::choose(texts.into_iter());
+    let choice = fonts::choose_for(&options.font, texts.into_iter())
+        .ok_or_else(|| wrong("font", format!("no font named {:?} here", options.font)))?;
     let mut warn = |message| {
         warnings.push(Warning {
             line: None,
@@ -76,7 +167,7 @@ pub fn render(
         "title": metadata.title,
         "authors": metadata.authors,
         "lang": metadata.lang,
-        "options": crate::defaults(MANIFEST)?,
+        "options": view,
         "inline": inline,
     });
     let world = Sources::new(&input, assets, choice.fonts);

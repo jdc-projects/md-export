@@ -1,0 +1,13 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = ["WARN page.md: line 8: mermaid: Unknown layout \"tree\""]
+stderr_lines = 1
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Idea", "First", "Third"]
+look = false

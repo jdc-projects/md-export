@@ -60,6 +60,7 @@ pub fn apply(
         message,
     };
     let response = transform.run(&request).map_err(failed)?;
+    check_options(name, &response)?;
     check_ids(&request, &response).map_err(failed)?;
 
     let lines: HashMap<_, _> = request
@@ -101,6 +102,37 @@ pub fn apply(
     }
     swap_root(root, transform.matches(), swaps);
     Ok(())
+}
+
+/// Whether the transform accepts these options, and what it warns of, without any document.
+pub(crate) fn try_options(
+    transform: &dyn Transform,
+    options: &Value,
+) -> Result<Vec<Warning>, Error> {
+    let name = transform.name();
+    let request = Request {
+        date: Timestamp::UNIX_EPOCH.to_string(),
+        options: options.clone(),
+        nodes: vec![],
+    };
+    let response = transform.run(&request).map_err(|message| Error::Plugin {
+        name: name.into(),
+        message,
+    })?;
+    check_options(name, &response)?;
+    let warnings = response.warnings.into_iter().map(|problem| Warning {
+        line: None,
+        message: format!("{name}: {}", problem.message),
+    });
+    Ok(warnings.collect())
+}
+
+fn check_options(name: &str, response: &Response) -> Result<(), Error> {
+    let mut errors = response.errors.iter();
+    match errors.find_map(|error| Some((error.option.as_ref()?, &error.message))) {
+        Some((option, message)) => Err(Error::option(name, option, message)),
+        None => Ok(()),
+    }
 }
 
 type Swaps = BTreeMap<String, Vec<Node>>;

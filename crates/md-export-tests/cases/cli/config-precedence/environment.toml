@@ -1,0 +1,2 @@
+version = 1
+plugins.pdf.options.margin = "5mm"

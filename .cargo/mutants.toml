@@ -5,5 +5,5 @@ examine_globs = [
 ]
 test_package = ["md-export-core"]
 additional_cargo_args = ["--locked"]
-additional_cargo_test_args = ["--test", "transform"]
+additional_cargo_test_args = ["--test", "transform", "--test", "config"]
 profile = "dev"

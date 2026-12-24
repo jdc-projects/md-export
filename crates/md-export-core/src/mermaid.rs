@@ -8,7 +8,9 @@ use std::time::{Duration, Instant};
 use md_export_contract::{
     Asset, ImageFormat, Kind, Match, Matched, Node, Problem, Replacement, Request, Response,
 };
-use rquickjs::{CatchResultExt, CaughtError, Context, Ctx, Function, Persistent, Promise, Runtime};
+use rquickjs::{
+    Array, CatchResultExt, CaughtError, Context, Ctx, Function, Persistent, Promise, Runtime,
+};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -32,14 +34,14 @@ pub(crate) struct Mermaid {
     memory: usize,
 }
 
-impl Default for Mermaid {
-    fn default() -> Self {
+impl Mermaid {
+    pub(crate) fn new(timeout: Duration) -> Self {
         Self {
             matches: [Match {
                 kind: "code".into(),
                 lang: Some("mermaid".into()),
             }],
-            timeout: Duration::from_secs(60),
+            timeout,
             memory: 512 << 20,
         }
     }
@@ -56,8 +58,19 @@ impl Transform for Mermaid {
 
     fn run(&self, request: &Request) -> Result<Response, String> {
         let engine = Engine::new(self.timeout, self.memory)?;
-        let draw = engine.start(UTC, &request.options, &request.date)?;
-        let mut response = Response::default();
+        let (checked, draw) = engine.start(UTC, &request.options, &request.date)?;
+        let mut response = Response {
+            errors: checked.errors.into_iter().map(Problem::from).collect(),
+            warnings: checked.warnings.into_iter().map(Problem::from).collect(),
+            ..Response::default()
+        };
+        if request.nodes.is_empty() {
+            let possible = checked.possible.into_iter().map(Problem::from);
+            response.warnings.extend(possible);
+        }
+        if !response.errors.is_empty() {
+            return Ok(response);
+        }
         for Matched { id, node } in &request.nodes {
             let Kind::Code { value, .. } = &node.kind else {
                 return Err("was sent something other than code".into());
@@ -69,6 +82,31 @@ impl Transform for Mermaid {
             answer(&mut response, id, first, drawing)?;
         }
         Ok(response)
+    }
+}
+
+/// What `host.js` makes of the options.
+#[derive(Deserialize)]
+struct Checked {
+    errors: Vec<OptionMessage>,
+    warnings: Vec<OptionMessage>,
+    /// Only told when there is no diagram to show whether they apply.
+    possible: Vec<OptionMessage>,
+}
+
+#[derive(Deserialize)]
+struct OptionMessage {
+    option: String,
+    message: String,
+}
+
+impl From<OptionMessage> for Problem {
+    fn from(OptionMessage { option, message }: OptionMessage) -> Self {
+        Self {
+            option: Some(option),
+            message: shorten(&message),
+            ..Self::default()
+        }
     }
 }
 
@@ -91,6 +129,7 @@ fn answer(response: &mut Response, id: &str, first: usize, drawing: Drawing) -> 
         id: Some(id.into()),
         message: shorten(&message.message),
         line: message.line.map(|line| first + line),
+        ..Problem::default()
     };
     match drawing {
         Drawing::Failed { error } => response.errors.push(problem(error)),
@@ -177,17 +216,22 @@ impl Engine {
     }
 
     /// Loads Mermaid after `before`, and gives the function that draws a diagram.
-    fn start(&self, before: &str, options: &Value, date: &str) -> Result<Draw, String> {
-        self.run(|js| {
+    fn start(&self, before: &str, options: &Value, date: &str) -> Result<(Checked, Draw), String> {
+        let (checked, draw) = self.run(|js| {
             js.eval::<(), _>("globalThis.self = globalThis")?;
             js.eval::<(), _>(before)?;
             js.eval::<(), _>(BUNDLE)?;
             let host: Function<'_> = js.eval(HOST)?;
             let options = js.json_parse(options.to_string())?;
-            let draw: Function<'_> =
+            let started: Promise<'_> =
                 host.call((options, date, Function::new(js.clone(), width)?))?;
-            Ok(Persistent::save(js, draw))
-        })
+            let started: Array<'_> = started.finish()?;
+            let checked: String = started.get(0)?;
+            let draw: Function<'_> = started.get(1)?;
+            Ok((checked, Persistent::save(js, draw)))
+        })?;
+        let checked = serde_json::from_str(&checked).map_err(|e| e.to_string())?;
+        Ok((checked, draw))
     }
 
     fn draw(&self, draw: &Draw, source: &str) -> Result<Drawing, String> {
@@ -228,6 +272,7 @@ mod tests {
     use super::*;
 
     const DATE: &str = "2026-01-31T09:00:00Z";
+    const MINUTE: Duration = Duration::from_mins(1);
 
     fn request(source: &str) -> Request {
         let kind = Kind::Code {
@@ -257,7 +302,7 @@ mod tests {
                 let mut request = request(source);
                 request.options["shadows"] = shadows.into();
                 request.options["config"] = json!({ "themeVariables": { "lineColor": "#123456" } });
-                let response = Mermaid::default().run(&request).unwrap();
+                let response = Mermaid::new(MINUTE).run(&request).unwrap();
                 let image = response.assets.values().next().unwrap();
                 let svg = String::from_utf8_lossy(&image.data);
                 assert_eq!(svg.contains("drop-shadow"), shadows, "{source}");
@@ -289,7 +334,7 @@ mod tests {
     fn a_limit_fails_the_whole_request() {
         let slow = Mermaid {
             timeout: Duration::from_millis(1),
-            ..Mermaid::default()
+            ..Mermaid::new(MINUTE)
         };
         let error = slow.run(&request("pie\n \"a\": 1"));
         assert_eq!(error, Err("took longer than 1ms".into()));
@@ -297,7 +342,7 @@ mod tests {
         for megabytes in [8, 16, 24] {
             let small = Mermaid {
                 memory: megabytes << 20,
-                ..Mermaid::default()
+                ..Mermaid::new(MINUTE)
             };
             let error = small.run(&request("pie\n \"a\": 1"));
             assert_eq!(error, Err("ran out of memory".into()), "{megabytes}");
@@ -314,7 +359,7 @@ mod tests {
 
             let open = "subgraph s\n".repeat(5000);
             let source = format!("flowchart TB\n{open}x\n{}", "end\n".repeat(5000));
-            let response = Mermaid::default().run(&request(&source)).unwrap();
+            let response = Mermaid::new(MINUTE).run(&request(&source)).unwrap();
             assert_eq!(response.errors.len(), 1, "{:?}", response.errors);
         };
         let thread = std::thread::Builder::new().stack_size(crate::STACK);
@@ -339,7 +384,7 @@ mod tests {
         "#;
         let engine = engine(60_000, 512);
         let options = json!({ "theme": "default", "config": {} });
-        let draw = engine
+        let (_, draw) = engine
             .start(&format!("{REFUSE}{UTC}"), &options, DATE)
             .unwrap();
         for source in [

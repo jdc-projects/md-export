@@ -1,0 +1,9 @@
+version = 1
+
+[plugins.pdf.options]
+paper = "a5"
+margin = "0.5in"
+font = "Arimo"
+font_size = "14pt"
+page_numbers = false
+code_theme = "dark"

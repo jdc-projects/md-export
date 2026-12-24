@@ -41,7 +41,7 @@ pub struct Matched {
     pub node: Node,
 }
 
-/// What a transform answers: each ID exactly once, in `replacements` or `errors`.
+/// What a transform answers: each ID exactly once, in `replacements` or `errors`, unless an option is wrong.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Response {
     pub replacements: Vec<Replacement>,
@@ -56,10 +56,12 @@ pub struct Replacement {
     pub nodes: Vec<Node>,
 }
 
-/// An error, which needs an ID, or a warning, which need not have one.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// An error, which needs an ID or an option, or a warning, which needs neither.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Problem {
     pub id: Option<String>,
+    /// The option with a bad value, dotted if it is inside a table. Stops the conversion.
+    pub option: Option<String>,
     pub message: String,
     /// In the document; by default the node's first.
     pub line: Option<usize>,

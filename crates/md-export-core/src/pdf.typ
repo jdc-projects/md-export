@@ -1,12 +1,16 @@
 #let doc = json("document.json")
 #let options = doc.options
-#let size = eval(options.font_size)
+#let size = options.font_size * 1pt
 
 #set document(title: doc.title, author: doc.authors)
 #set page(
   paper: options.paper,
-  margin: eval(options.margin),
+  margin: options.margin * 1pt,
   numbering: if options.page_numbers { "1 / 1" },
+  footer: if options.page_numbers {
+    // Small enough for the margin.
+    context align(center, text(size: calc.min(size, 0.5pt * options.margin), box(counter(page).display(both: true))))
+  },
 )
 // Without the other embedded fonts, fonts from this computer could draw characters those have.
 #let embedded = ("Libertinus Serif", "DejaVu Sans Mono", "Noto Color Emoji")
@@ -33,6 +37,32 @@
   body
 }
 #let cell(body) = layout(area => breakable(area.width, 2, body))
+
+// Typst's own theme in the colours of GitHub's dark one. Typst only takes themes in this XML.
+#let dark = {
+  let text = "#e6edf3"
+  let rule(scope, ..settings) = {
+    let settings = settings.named().pairs().map(((key, value)) => "<key>" + key + "</key><string>" + value + "</string>")
+    let scope = if scope != none { "<key>scope</key><string>" + scope + "</string>" }
+    "<dict>" + scope + "<key>settings</key><dict>" + settings.join() + "</dict></dict>"
+  }
+  let rules = (
+    rule(none, foreground: text),
+    rule("comment, markup.raw", foreground: "#9198a1"),
+    rule("markup.bold, markup.heading, entity.name.section, markup.list.term", fontStyle: "bold"),
+    rule("markup.italic", fontStyle: "italic"),
+    rule("markup.underline", fontStyle: "underline"),
+    rule("constant, constant.character.escape, support.macro, entity.name.label, markup.other.reference", foreground: "#79c0ff"),
+    rule("keyword, constant.language, variable.language, storage.type, storage.modifier", foreground: "#ff7b72"),
+    rule("string, punctuation.definition.math", foreground: "#a5d6ff"),
+    rule("entity.name, variable.function, support, entity.other, meta.interpolation", foreground: "#d2a8ff"),
+    rule("punctuation.definition.list, meta.annotation, meta.diff.range", foreground: "#d2a8ff"),
+    rule("markup.inserted, meta.diff.header.to-file", foreground: "#7ee787"),
+    rule("markup.deleted, meta.diff.header.from-file", foreground: "#ffa198"),
+    rule("meta.mapping.key.json string.quoted.double.json", foreground: "#7ee787"),
+  )
+  (text: text, theme: bytes("<plist version=\"1.0\"><dict><key>settings</key><array>" + rules.join() + "</array></dict></plist>"))
+}
 
 #let boxes = (
   note: rgb("#0969da"),
@@ -91,7 +121,10 @@
   else if kind == "span" { inner() }
   else if kind == "inlineCode" { raw(node.value) }
   else if kind == "code" {
-    block(fill: luma(246), inset: 8pt, radius: 3pt, width: 100%, raw(node.value, lang: node.lang, block: true))
+    let show-code = raw.with(node.value, lang: node.lang, block: true)
+    let (fill, code) = if options.dark_code { (rgb("#0d1117"), text(fill: rgb(dark.text), show-code(theme: dark.theme))) }
+    else { (luma(246), show-code()) }
+    block(fill: fill, inset: 8pt, radius: 3pt, width: 100%, code)
   }
   else if kind == "break" { [ ]; linebreak() }
   else if kind == "thematicBreak" { line(length: 100%, stroke: 0.5pt + luma(180)) }
@@ -141,4 +174,4 @@
   else if kind == "root" { inner() }
 }
 // Narrower than the page, as text may be in a list or box.
-#context breakable(0.8 * (page.width - 2 * eval(options.margin)), 30, draw(doc.root))
+#context breakable(0.8 * (page.width - 2pt * options.margin), 30, draw(doc.root))

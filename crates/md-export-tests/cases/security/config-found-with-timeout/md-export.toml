@@ -1,0 +1,4 @@
+version = 1
+
+[plugins.mermaid]
+timeout = "2m"

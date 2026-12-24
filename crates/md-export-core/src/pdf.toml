@@ -1,3 +1,5 @@
+name = "pdf"
+
 [defaults]
 paper = "a4"
 margin = "20mm"

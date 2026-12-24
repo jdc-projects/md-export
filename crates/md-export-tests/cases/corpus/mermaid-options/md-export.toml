@@ -1,0 +1,10 @@
+version = 1
+
+[plugins.mermaid.options]
+theme = "neo"
+shadows = true
+
+[plugins.mermaid.options.config]
+nope = 1
+flowchart = { nodeSpacing = 100 }
+themeVariables = { lineColor = "#ff0000" }

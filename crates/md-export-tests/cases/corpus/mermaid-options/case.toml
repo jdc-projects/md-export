@@ -1,0 +1,12 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = ["WARN page.md: mermaid: Unknown config key \"nope\"."]
+stderr_lines = 1
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["First", "Second", "Other"]

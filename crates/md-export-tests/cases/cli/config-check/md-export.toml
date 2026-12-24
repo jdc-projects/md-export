@@ -1,0 +1,7 @@
+version = 1
+
+[plugins.pdf.options]
+paper = "a5"
+
+[plugins.mermaid.options.config]
+nope = 1
