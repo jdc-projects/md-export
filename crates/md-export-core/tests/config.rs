@@ -1,6 +1,6 @@
 use std::{fs, path::Path};
 
-use md_export_core::{Config, Error, Installed, SettingsFormat};
+use md_export_core::{Config, Error, Installed, SettingsFormat, check};
 use tempfile::TempDir;
 
 fn read(text: &str, format: SettingsFormat, folder: &Path) -> Result<Config, Error> {
@@ -504,4 +504,16 @@ fn a_broken_installation_is_an_error() {
     let folder = tempfile::tempdir().unwrap();
     let error = Installed::read(folder.path()).unwrap_err().to_string();
     assert!(error.starts_with("installation: "), "{error}");
+}
+
+/// Neither program of this installation exists.
+#[test]
+fn checking_starts_every_enabled_plugin() {
+    for (settings, expected) in [
+        ("", "shapes: cannot start "),
+        ("plugins.shapes.enabled = false", "print: cannot start "),
+    ] {
+        let error = check(&parse(settings).unwrap()).unwrap_err().to_string();
+        assert!(error.starts_with(expected), "{error}");
+    }
 }

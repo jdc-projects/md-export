@@ -14,7 +14,6 @@ use md_export_text::{
 use percent_encoding::percent_decode_str;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use tracing::debug_span;
 use typst::{
     Library, LibraryExt, World,
     diag::{FileError, FileResult, SourceDiagnostic},
@@ -179,7 +178,7 @@ fn choose_fonts(
 }
 
 fn draw(world: &Sources, date: Timestamp, warnings: &mut Vec<Problem>) -> Result<Vec<u8>, Problem> {
-    let compiled = debug_span!("layout").in_scope(|| typst::compile::<PagedDocument>(world));
+    let compiled = typst::compile::<PagedDocument>(world);
     let found = compiled.warnings.iter();
     warnings.extend(found.map(|warning| problem(warning.message.as_str())));
     let pages = compiled.output.map_err(|errors| failure(&errors))?;
@@ -189,9 +188,7 @@ fn draw(world: &Sources, date: Timestamp, warnings: &mut Vec<Problem>) -> Result
         tagged: true,
         ..PdfOptions::default()
     };
-    debug_span!("export")
-        .in_scope(|| typst_pdf::pdf(&pages, &options))
-        .map_err(|errors| failure(&errors))
+    typst_pdf::pdf(&pages, &options).map_err(|errors| failure(&errors))
 }
 
 fn failure(errors: &[SourceDiagnostic]) -> Problem {

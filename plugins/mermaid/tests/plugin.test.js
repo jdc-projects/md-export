@@ -16,7 +16,7 @@ const run = async (args, { input = "", env = { TZ: "UTC" } } = {}) => {
     stderr: "pipe",
   });
   const [output, log] = await Promise.all([child.stdout.text(), child.stderr.text()]);
-  expect(log).toBe("");
+  expect(log).toMatch(/^(diagram on line \d+\n)*$/);
   expect(await child.exited).toBe(0);
   return output;
 };
@@ -126,7 +126,12 @@ test.concurrent("warnings about the config are given once", async () => {
 test.concurrent("too long a key in the config is an error there", async () => {
   const { errors } = await ask({ config: { ["a".repeat(60_000)]: 1 } }, []);
   expect(errors).toEqual([{ option: "config", message: expect.any(String) }]);
-  expect(errors[0].message.length).toBeLessThanOrEqual(301);
+});
+
+test.concurrent("a long message is cut", async () => {
+  const { errors } = await ask({ theme: "x".repeat(1000) }, []);
+  expect(errors[0].message).toHaveLength(301);
+  expect(errors[0].message).toEndWith("x…");
 });
 
 test.concurrent("deep nesting is an error, not a crash", async () => {

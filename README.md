@@ -10,6 +10,8 @@ mise run dist
 target/dist/md-export convert document.md
 ```
 
+This is a development build, so large documents take longer than they will in a release.
+
 See the [documentation](docs/README.md).
 
 ## Licence

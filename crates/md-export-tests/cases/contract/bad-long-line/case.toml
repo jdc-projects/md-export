@@ -1,0 +1,19 @@
+# A plugin may log the whole document in one line.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "```x\na\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { bad: { path: bad } } }"
+"bad/md-export-plugin.yaml" = '''
+contract: 1
+name: bad
+kind: transform
+command: [node, -e, "console.error('a'.repeat(300) + 'b'); process.exitCode = 1"]
+match: [{ type: code, lang: x }]
+'''
+
+[expect]
+code = 3
+stdout = []
+stderr = ["aaa\n"]
+stderr_lines = 1

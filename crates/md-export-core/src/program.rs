@@ -28,6 +28,8 @@ const GRACE: Duration = Duration::from_secs(1);
 const LARGEST_MANIFEST: u64 = 1 << 20;
 /// Lines of a plugin's log in the message about its failure.
 const LOG_LINES: usize = 20;
+/// Characters of each, as a line may hold the whole document.
+const LOG_WIDTH: usize = 300;
 const MANIFESTS: [&str; 3] = [
     "md-export-plugin.yaml",
     "md-export-plugin.yml",
@@ -248,6 +250,8 @@ impl Program {
                 command.env_remove(name);
             }
         }
+        // It would otherwise keep a copy of large scripts for the user.
+        command.env("BUN_RUNTIME_TRANSPILER_CACHE_PATH", "0");
         command
     }
 
@@ -375,8 +379,14 @@ fn read_answer<R: DeserializeOwned>(output: &[u8]) -> Result<R, String> {
 fn explain(message: String, log: &str) -> String {
     let lines: Vec<_> = log.trim().lines().collect();
     let last = &lines[lines.len().saturating_sub(LOG_LINES)..];
-    let is_shown = |c: &char| !c.is_control() || matches!(c, '\n' | '\t');
-    let last: String = last.join("\n").chars().filter(is_shown).collect();
+    let last: Vec<String> = last
+        .iter()
+        .map(|line| {
+            let shown = line.chars().filter(|c| !c.is_control() || *c == '\t');
+            shown.take(LOG_WIDTH).collect()
+        })
+        .collect();
+    let last = last.join("\n");
     match lines.len() {
         0 => message,
         1 => format!("{message}: {last}"),

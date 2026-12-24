@@ -8,7 +8,7 @@ args = ["convert", "page.md"]
 contract: 1
 name: bad
 kind: transform
-command: [node, -e, "require(\"child_process\").spawn(process.execPath, [\"-e\", \"setTimeout(() => {}, 20000)\"], { stdio: \"inherit\" }).unref(); console.error(\"the cause\"); process.exit(1)"]
+command: [node, -e, "require(\"child_process\").spawn(process.execPath, [\"-e\", \"setTimeout(() => console.error(1), 20000)\"], { stdio: \"inherit\" }).unref(); console.error(\"the cause\"); process.exit(1)"]
 match: [{ type: code, lang: x }]
 '''
 

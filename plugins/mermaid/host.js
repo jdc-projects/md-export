@@ -2,7 +2,7 @@
 import "./utc.js"; // first, as Mermaid must not see the usual dates
 const { width } = require("./text.node");
 
-// Not imported, as Bun would then keep a copy in the user's cache.
+// Not imported, as it is a script that Bun would first have to translate.
 (0, eval)(await Bun.file(`${import.meta.dir}/mermaid.min.js`).text());
 const { mermaid } = globalThis;
 

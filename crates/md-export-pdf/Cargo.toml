@@ -16,7 +16,6 @@ md-export-text = { path = "../md-export-text" }
 percent-encoding.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tracing.workspace = true
 typst.workspace = true
 typst-layout.workspace = true
 typst-pdf.workspace = true

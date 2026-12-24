@@ -1945,7 +1945,6 @@ dependencies = [
  "percent-encoding",
  "serde",
  "serde_json",
- "tracing",
  "typst",
  "typst-layout",
  "typst-pdf",

@@ -31,6 +31,7 @@ const given = new Set(warnings);
 const now = Date.parse(date);
 for (const { id, node } of errors.length ? [] : nodes) {
   const first = node.position?.start.line ?? 1;
+  console.error(`diagram on line ${first}`); // shown if md-export has to stop this, or it crashes
   const problem = ({ message, line }) => ({ id, message, line: line && first + line });
   const drawing = await draw(node.value, now);
   if (drawing.error) {
