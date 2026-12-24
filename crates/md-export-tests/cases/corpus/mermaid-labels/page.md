@@ -13,7 +13,7 @@ Nothing may be lost where fonts are mixed, whichever way the text runs:
 
 ```mermaid
 flowchart LR
-  a["a👩‍🚀b👨‍👩‍👧c🇬🇧d1️⃣e🛠️f"] --> b["`**bold 👩‍🚀** and *italic 🚀* end`"] --> c["שלום 👩‍🚀 עולם"]
+  a["a👩‍🚀b👨‍👩‍👧c🇬🇧d1️⃣e🛠️f"] --> b["`**bold 👩‍🚀** and *italic 🚀* end`"] --> c["שלום, 👩‍🚀 עולם! 🚀 ok"]
 ```
 
 > - In a list, in a quote:

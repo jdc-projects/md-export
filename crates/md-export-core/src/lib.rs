@@ -1,4 +1,5 @@
-//! Converts Markdown documents. Never prints, exits, or reads arguments, the environment or the clock.
+//! Converts Markdown documents. Never prints, exits, or reads arguments or the environment, and uses the clock only
+//! for time limits.
 
 mod files;
 mod fonts;

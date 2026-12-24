@@ -24,12 +24,12 @@ sequenceDiagram
   Core->>Renderer: Finished document and images
 ```
 
-- **Matching** is by node type and, for code blocks, language. Of nested matches, only the outermost
+- **Matching** is by node type and, for code blocks, language, in any case. Of nested matches, only the outermost
   is sent; the plugin handles any inside it. Nodes carry their mdast `position`.
 - **Matching `root`** sends the whole document, for features such as a table of contents or custom
   inline syntax. It must be replaced by exactly one `root`.
 - **Replacements** are [nodes](#nodes) valid where the original was: blocks for a block, inline
-  for inline. Renderers therefore know nothing about transforms.
+  for inline, and never `html`. Renderers therefore know nothing about transforms.
 - **Each transform runs once**, apart from [asking for files](#files), sees the results of those before it, and gets all its matches in one
   request. With no matches it does not run.
 - **Two transforms claiming the same code block language** is a config error; disable the built-in
@@ -153,8 +153,10 @@ Runs Mermaid's own published bundle in an embedded JavaScript engine.
   resource limits. Setting `theme`, or any setting Mermaid reserves for its host, inside `config` is an error.
 - **Text is measured and drawn with the embedded fonts**, whatever family a diagram or config names,
   through Mermaid's `measurer`. `deterministic` stays off, since it overrides `measurer`.
-- **Each run of text in the SVG names one font that covers all of it.** Typst's own fallback inside SVGs
-  draws boxes for joined emoji. Measuring uses the same runs.
+- **Each run of text in the SVG names one font that covers all of it**, and has its own position where a line
+  needs several. Typst's SVG library otherwise draws boxes for joined emoji, or loses the characters around them.
+  Measuring uses the same runs.
+- **The alternative text** is the diagram's `accTitle` and `accDescr`, or else its type.
 - **Mermaid's warnings** become md-export warnings, such as an unknown setting. So do layouts and icon packs
   that Mermaid publishes separately: they are not included, and it falls back to simpler ones.
 - **The engine** has no file or network access. Its memory limit is fixed, and `timeout` applies to the

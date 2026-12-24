@@ -324,6 +324,7 @@ fn images_get_names_of_their_own() {
     assert_eq!(done.assets["image1"], svg("old"));
     assert_eq!(done.assets["image2"], svg("A"));
     assert_eq!(done.assets["image3"], svg("B"));
+    assert_eq!(done.warnings, [""; 0]);
 }
 
 #[test]

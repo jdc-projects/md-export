@@ -36,6 +36,7 @@ struct Part {
     piece: usize,
     at: usize,
     run: Run,
+    is_backwards: bool,
     x: Option<f64>,
 }
 
@@ -80,7 +81,12 @@ fn write(writer: &mut Output, event: Event<'_>) -> Result<(), String> {
 }
 
 fn write_part(writer: &mut Output, part: &Part, element: &Element) -> Result<(), String> {
-    let text = Event::Text(BytesText::new(&part.run.text));
+    // On its own, a part would have its last space or full stop on the right.
+    let is_marked =
+        part.x.is_some() && part.is_backwards && part.run.text.contains(char::is_alphabetic);
+    let mark = if is_marked { "\u{200f}" } else { "" };
+    let text = format!("{mark}{}{mark}", part.run.text);
+    let text = Event::Text(BytesText::new(&text));
     let mut tag = BytesStart::new("tspan");
     if let Some(x) = part.x {
         tag.push_attribute(("x", format!("{x:.3}").as_str()));
@@ -138,7 +144,7 @@ fn split(line: &[&Piece]) -> Vec<Part> {
         let (levels, directions) = info.visual_runs(paragraph, paragraph.range.clone());
         for range in directions {
             let is_backwards = levels[range.start].is_rtl();
-            let mut found = split_range(line, range);
+            let mut found = split_range(line, range, is_backwards);
             if is_backwards {
                 found.reverse();
             }
@@ -148,7 +154,7 @@ fn split(line: &[&Piece]) -> Vec<Part> {
     parts
 }
 
-fn split_range(line: &[&Piece], range: Range<usize>) -> Vec<Part> {
+fn split_range(line: &[&Piece], range: Range<usize>, is_backwards: bool) -> Vec<Part> {
     let mut parts = vec![];
     let mut before = 0;
     for (index, piece) in line.iter().enumerate() {
@@ -166,6 +172,7 @@ fn split_range(line: &[&Piece], range: Range<usize>) -> Vec<Part> {
                 piece: index,
                 at,
                 run,
+                is_backwards,
                 x: None,
             });
             at = next;

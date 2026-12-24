@@ -1,6 +1,6 @@
 # Guardrails
 
-One command, `mise run check`, runs every gate locally except CodeQL, and CI runs the same tasks. Warnings fail.
+One command, `mise run check`, runs every gate locally except CodeQL and mutation, and CI runs the same tasks. Warnings fail.
 An exception names the single finding it covers and says why.
 
 | Concern                 | Tool                                                                                        |
@@ -19,7 +19,7 @@ An exception names the single finding it covers and says why.
 | Dependencies            | `cargo-deny`: advisories, licences, sources, duplicate versions                             |
 | Code security           | CodeQL, in CI only                                                                          |
 | Secrets                 | `gitleaks`; GitHub push protection                                                          |
-| Mutation                | `cargo-mutants`                                                                             |
+| Mutation                | `cargo-mutants`, in CI only                                                                 |
 
 **If the project gains containers or infrastructure as code, their gates come with them in the same
 change:** at least `hadolint` and `trivy` for images, and `checkov` with the tool's own validation for

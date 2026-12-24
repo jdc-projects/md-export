@@ -10,6 +10,7 @@ const files = execFileSync("git", [
   "--others",
   "--exclude-standard",
   "*.md",
+  ":!crates/md-export-tests/cases",
 ])
   .toString()
   .split("\0")
