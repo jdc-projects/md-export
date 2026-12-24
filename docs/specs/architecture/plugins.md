@@ -89,7 +89,8 @@ have no file access, the same ability.
 
 ## Manifest
 
-An external plugin is a directory containing `md-export-plugin.yaml`:
+An external plugin is a directory containing one manifest, in YAML or TOML: `md-export-plugin.yaml`,
+`md-export-plugin.yml` or `md-export-plugin.toml`. It is read by the [same rules](configuration.md#formats) as the config, and more than one is an error. The examples here are in YAML:
 
 ```yaml
 contract: 1
@@ -103,8 +104,6 @@ match:
 defaults:
   theme: default
 ```
-
-It may instead be `md-export-plugin.yml` or `md-export-plugin.toml`, read by the [same rules](configuration.md#formats) as the config; more than one is an error.
 
 `enabled: false` leaves the plugin off until the config turns it on.
 

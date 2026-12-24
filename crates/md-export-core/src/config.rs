@@ -8,7 +8,7 @@ use serde_json::{Map, Value};
 
 use crate::{
     Error, OnError, SettingsFormat, Transform,
-    format::join,
+    format::{check_filled, join},
     mermaid::{self, Mermaid},
     pdf,
 };
@@ -86,10 +86,13 @@ impl Config {
         let given = format.read(text)?;
         // First, as nothing else can be judged without it.
         match given.get("version") {
-            Some(version) if version.as_i64() == Some(VERSION) => Self::build(given, format, trust),
+            Some(version) if version.as_i64() == Some(VERSION) => {
+                check_filled(&given, "")?;
+                Self::build(given, format, trust)
+            }
             Some(other) => Err(wrong(
                 "version",
-                format!("{other} is not supported, only {VERSION}"),
+                format!("{:.20} is not supported, only {VERSION}", other.to_string()),
             )),
             None => Err(wrong(
                 "version",

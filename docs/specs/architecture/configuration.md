@@ -52,7 +52,9 @@ YAML is read strictly, so that a slip does not go unnoticed:
 
 - An empty value is an error, as `lineColor: #ff0000` is empty: `#` starts a comment, so colours need quotes.
 - Anchors, aliases, `<<`, custom tags, repeated keys and a second document are errors.
-- Only `true` and `false` are booleans; `yes` and `no` are text.
+- `yes`, `no`, `0755` and `1_000` are text, not booleans or numbers.
+
+In TOML, a date or time without quotes is an error.
 
 ## Precedence
 

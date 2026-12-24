@@ -66,7 +66,7 @@ impl Options {
         }
         if self.page_numbers && margin < Abs::mm(LEAST_FOOTER) {
             let message =
-                format!("needs {LEAST_FOOTER}mm for page numbers, unless `page_numbers = false`");
+                format!("needs {LEAST_FOOTER}mm for page numbers, unless `page_numbers` is false");
             return Err(wrong("margin", message));
         }
         if space < Abs::mm(LEAST_SPACE) {

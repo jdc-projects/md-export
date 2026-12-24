@@ -13,11 +13,15 @@ fn parse(text: &str, trust: Trust) -> Result<Config, Error> {
     config
 }
 
-/// JSON is YAML too, but for this character.
+/// JSON is YAML too, but for some characters.
 fn to_yaml(text: &str) -> String {
     let table: toml::Table = toml::from_str(text).unwrap();
     let json = serde_json::to_string(&table).unwrap();
-    json.replace('\u{7f}', "\\u007f")
+    ['\u{7f}', '\u{9b}', '\u{ffff}']
+        .into_iter()
+        .fold(json, |json, c| {
+            json.replace(c, &format!("\\u{:04x}", u32::from(c)))
+        })
 }
 
 /// What the settings are, whichever format they came from.
@@ -119,8 +123,21 @@ fn yaml_mistakes_name_the_key_or_line() {
         ("# nothing", "version: missing"),
         ("version: 2", "version: 2 is not supported, only 1"),
         ("version: 1.0", "version: 1.0 is not supported"),
-        ("just text", "line 1: expected settings such as"),
-        ("- 1", "line 1: expected settings such as"),
+        ("just text", "version: missing"),
+        ("- 1", "version: missing"),
+        ("version: 2\nnew:", "version: 2 is not supported"),
+        ("version: 1\n1: a\n\"1\": b", "line 1: \"1\" is there twice"),
+        ("version: 1\n~: a", "line 2: a key is empty"),
+        (
+            "version: 1\non_error: .inf",
+            "line 2: .inf is not a number to use here",
+        ),
+        ("version: 1\non_error: 0755", "on_error: must be"),
+        ("version: 1\non_error: 1_000", "on_error: must be"),
+        (
+            "version: 1\non_error: 1000",
+            "on_error: expected a string, not a number",
+        ),
         ("version: 1\non_error:", "on_error: empty"),
         ("version: 1\ntransforms: [~]", "transforms: empty"),
         (
@@ -129,8 +146,11 @@ fn yaml_mistakes_name_the_key_or_line() {
         ),
         (&format!("{pdf}options: &a {{}}"), "line 4: anchors"),
         (&format!("{pdf}options: *a"), "line 4: anchors"),
-        (&format!("{pdf}<<: {{}}"), "line 4: "),
-        (&format!("{pdf}options: !mine {{}}"), "line 4: "),
+        (&format!("{pdf}<<: {{}}"), "line 4: `<<` is not allowed"),
+        (
+            &format!("{pdf}options: !mine {{}}"),
+            "line 4: unsupported tag",
+        ),
         (
             &format!("{pdf}enabled: true\n    enabled: true"),
             "line 5: \"enabled\" is there twice",
@@ -155,7 +175,6 @@ fn yaml_mistakes_name_the_key_or_line() {
     ] {
         let error = yaml(text).expect_err(text).to_string();
         assert!(error.starts_with(expected), "{text:.200}: {error}");
-        eprintln!("{error}");
     }
 }
 
@@ -306,6 +325,10 @@ fn needs_a_version_it_knows() {
             "line 3: unclosed array, expected `]`",
         ),
         (
+            "version = 1\na = 00:00:30",
+            "a: a date or time needs quotes",
+        ),
+        (
             "version = 1\n[a]\nb = [inf]",
             "a.b: inf is not a number to use here",
         ),
@@ -390,7 +413,8 @@ fn questionable_mermaid_settings_are_warnings() {
 
 #[test]
 fn unusual_keys_and_values_can_be_read_back() {
-    let settings = r#""a\u007f\"b\n" = "\u007f\u0085\n"
+    let settings = r#""a\u007f\"b\n" = "\u007f\u0085\u009b\uffff\n"
+"<<" = 1
 "" = "x"
 "null" = "null"
 "1" = "1"
