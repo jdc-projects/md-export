@@ -94,7 +94,7 @@
     )
   }
   else if kind == "link" {
-    if "target" in node { link(label(node.target), inner()) } else { link(node.url, inner()) }
+    if node.target != none { link(label(node.target), inner()) } else { link(node.url, inner()) }
   }
   else if kind == "image" { box(picture(node)) }
   else if kind == "list" {

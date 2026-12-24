@@ -3,6 +3,7 @@ use std::collections::{HashMap, HashSet};
 use comrak::html::Anchorizer;
 use jiff::{Timestamp, tz::TimeZone};
 use md_export_contract::{ImageFormat, Kind, Node};
+use percent_encoding::percent_decode_str;
 use serde_json::{Value, json};
 use tracing::debug_span;
 use typst::{
@@ -22,6 +23,8 @@ use crate::{
 };
 
 const TEMPLATE: &str = include_str!("pdf.typ");
+/// Typst refuses longer ones.
+const LONGEST_URL: usize = 8000;
 const MANIFEST: &str = include_str!("pdf.toml");
 
 /// Draws the document as a PDF, created at `date`.
@@ -157,22 +160,19 @@ impl Links {
         view
     }
 
-    /// Turns links to headings that do not exist into plain text, and warns of them.
+    /// Turns links that lead nowhere into plain text, and warns of them.
     fn missing(&self, view: &mut Value) -> Vec<Warning> {
         let mut missing = vec![];
-        let target = view["url"].as_str().and_then(|url| url.strip_prefix('#'));
-        if let Some(target) = target
-            && view["type"] == "link"
-        {
-            let target = target.to_owned();
-            if self.ids.contains(&target) {
-                view["target"] = target.into();
-            } else {
-                view["type"] = "span".into();
-                missing.push(Warning {
-                    line: view["line"].as_u64().and_then(|line| line.try_into().ok()),
-                    message: format!("link to a heading that does not exist: #{target}"),
-                });
+        if view["type"] == "link" {
+            match self.target(view["url"].as_str().unwrap_or_default()) {
+                Ok(target) => view["target"] = target.into(),
+                Err(message) => {
+                    view["type"] = "span".into();
+                    missing.push(Warning {
+                        line: view["line"].as_u64().and_then(|line| line.try_into().ok()),
+                        message,
+                    });
+                }
             }
         }
         if let Some(children) = view.get_mut("children").and_then(Value::as_array_mut) {
@@ -181,6 +181,25 @@ impl Links {
             }
         }
         missing
+    }
+
+    /// The heading a link leads to, if it is not to somewhere else.
+    fn target(&self, url: &str) -> Result<Option<String>, String> {
+        if url.is_empty() {
+            return Err("link without an address".into());
+        }
+        if url.len() > LONGEST_URL {
+            return Err(format!("link longer than {LONGEST_URL} bytes"));
+        }
+        let Some(id) = url.strip_prefix('#') else {
+            return Ok(None);
+        };
+        let id = percent_decode_str(id).decode_utf8_lossy();
+        if self.ids.contains(&*id) {
+            Ok(Some(id.into_owned()))
+        } else {
+            Err(format!("link to a heading that does not exist: #{id}"))
+        }
     }
 }
 

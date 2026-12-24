@@ -17,7 +17,7 @@ const SCALE: f32 = 1.5;
 const SHADE: u8 = 48;
 const PIXELS: usize = 20;
 
-/// Compares each page with `page-1.png` and so on, or replaces those if `MD_EXPORT_APPROVE` is set.
+/// Compares each page with `page-1.png` and so on, or replaces those that differ if `MD_EXPORT_APPROVE` is set.
 pub(crate) fn check(pdf: &[u8], source: &Path) -> Result<()> {
     let pdf = Pdf::new(pdf.to_vec()).map_err(|error| format!("cannot draw: {error:?}"))?;
     let cache = RenderCache::new();
@@ -37,14 +37,17 @@ pub(crate) fn check(pdf: &[u8], source: &Path) -> Result<()> {
         };
         let name = format!("page-{}.png", index + 1);
         let approved = source.join(&name);
+        let Err(problem) = page.compare(&approved) else {
+            continue;
+        };
         if env::var_os("MD_EXPORT_APPROVE").is_some() {
             page.write(&approved)?;
-        } else if let Err(problem) = page.compare(&approved) {
-            let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(source);
-            fs::create_dir_all(&folder)?;
-            page.write(&folder.join(&name))?;
-            wrong.push(format!("{name} {problem}: see {}", folder.display()));
+            continue;
         }
+        let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(source);
+        fs::create_dir_all(&folder)?;
+        page.write(&folder.join(&name))?;
+        wrong.push(format!("{name} {problem}: see {}", folder.display()));
     }
     if wrong.is_empty() {
         return Ok(());
