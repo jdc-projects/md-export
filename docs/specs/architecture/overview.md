@@ -9,7 +9,7 @@ flowchart LR
   render <--> extr[External renderers]
 ```
 
-Every stage works on one document tree, [mdast](https://github.com/syntax-tree/mdast), plus the
+Every stage works on one document tree, mdast (the Markdown syntax tree format), plus the
 images it refers to. Transforms and renderers follow the [plugin contract](plugins.md), whether
 built in or external.
 
@@ -40,11 +40,13 @@ never prints, exits or reads arguments, so a server can call it as the CLI does.
 
 ## Document handling
 
-| Case                 | Behaviour                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------- |
-| Local images         | Loaded relative to the document; missing is an error                                              |
-| Remote images        | Never fetched; replaced by a link, with a warning                                                 |
-| Raw HTML             | `<br>` is a line break; anything else is left out, with a warning                                 |
-| Front matter         | `title`, `author`, `date` and `lang` become document metadata                                     |
-| Fonts                | Embedded, for the same output everywhere; system fonts fill in missing characters, with a warning |
-| Text in the document | Always passed to Typst as data, never as Typst source                                             |
+| Case                     | Behaviour                                                                                                                                                                           |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local images             | SVG, PNG or JPEG inside the image root: the document's directory (the current one for stdin), or `--image-root`. Links are resolved before checking. Missing or outside is an error |
+| Remote images            | Never fetched; replaced by a link, with a warning. Includes any URL and Windows network paths. Other local image types are treated the same                                         |
+| References inside an SVG | Never loaded; left out, with a warning                                                                                                                                              |
+| Raw HTML                 | `<br>` is a line break; anything else is left out, with a warning                                                                                                                   |
+| Front matter             | `title`, `author`, `date` and `lang` become document metadata                                                                                                                       |
+| Fonts                    | Embedded; system fonts fill in missing characters, with a warning, or are used when the config names one                                                                            |
+| Creation date            | `SOURCE_DATE_EPOCH` when set, otherwise now                                                                                                                                         |
+| Text in the document     | Always passed to Typst as data, never as Typst source                                                                                                                               |

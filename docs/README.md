@@ -8,5 +8,6 @@
 
 - No code lives under `docs/`.
 - Specs link only to other specs. Everything else links to the specs rather than repeating them.
-- Every change checks these documents for consistency. A spec change the code does not yet meet gets a ticket.
+- Every change checks these documents for consistency. See the
+  [workflow](specs/development/workflow.md#changes).
 - Prefer Mermaid diagrams and tables to prose where they are easier to read.

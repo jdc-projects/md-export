@@ -4,7 +4,7 @@ One TOML file covers styling, behaviour and plugins. Everything has a default, s
 
 ```toml
 version = 1
-on_error = "fail"                     # or "warn": keep the original code block
+on_error = "fail"                     # or "warn"
 
 [pdf]
 paper = "a4"
@@ -21,10 +21,15 @@ theme = "default"
 [[plugins]]
 path = "./plugins/plantuml"
 options = { theme = "plain" }
-timeout = "60s"
+timeout = "60s"                       # the default
 ```
 
-Transforms run built-in first, then in the order of `[[plugins]]`. An unknown key is an error.
+Relative paths resolve against the config file's directory. An unknown key is an error.
+
+- **Order:** `[[plugins]]` transforms run first, in the order listed, then the built-in ones, so a
+  plugin can produce Mermaid for the built-in transform to draw.
+- **`on_error`** covers errors a transform reports for a node: `warn` keeps that node unchanged. A
+  plugin that itself fails, or a renderer error, always stops the conversion.
 
 ## Precedence
 
@@ -42,4 +47,5 @@ not start one unnoticed.
 | `md-export.toml` in the directory | Yes                   | No: stops, and says to use `--config` |
 | Front matter                      | No                    | No                                    |
 
-`version` follows the same rule as the plugin contract: a breaking change raises it.
+`plugins check` follows the same rule. `version` works as the plugin contract's does: a breaking change
+raises it.

@@ -24,15 +24,26 @@ sequenceDiagram
   Core->>Renderer: Finished document and images
 ```
 
-- **Matching** is by node type and, for code blocks, language. Matching `root` gives the plugin the
-  whole document, for features such as a table of contents or custom inline syntax.
-- **Replacements** are standard mdast nodes, so renderers know nothing about transforms.
-- **Images** are self-contained SVG (no CSS variables, scripts or external references) or PNG.
-  Every renderer supports both.
+- **Matching** is by node type and, for code blocks, language. Of nested matches, only the outermost
+  is sent. Nodes carry their mdast `position`.
+- **Matching `root`** sends the whole document, for features such as a table of contents or custom
+  inline syntax. It must be replaced by exactly one `root`.
+- **Replacements** are standard mdast nodes, valid where the original was: blocks for a block, inline
+  for inline. Renderers therefore know nothing about transforms.
 - **Each transform runs once**, sees the results of those before it, and gets all its matches in one
   request. With no matches it does not run.
-- **Two transforms claiming the same code block language** is a config error, unless the config
-  turns one off.
+- **Two transforms claiming the same code block language** is a config error; disable the built-in
+  one to replace it.
+- **A configured renderer replaces the built-in one** for its format. Two configured for one format
+  is a config error.
+
+## Images
+
+- Transforms return self-contained SVG (no CSS variables, scripts or external references) or PNG.
+- Asset names are local to a response; the core makes them unique.
+- Before rendering, the core loads the document's own images too, so every image a renderer sees is
+  `asset:<name>`, in SVG, PNG or JPEG. Every renderer supports all three.
+- `asset:` in the source Markdown is an error.
 
 ## Manifest
 
@@ -43,15 +54,17 @@ contract = 1
 name = "plantuml"
 kind = "transform"
 command = ["node", "plugin.js"]
+sample = "sample.md"                  # optional: converted by `plugins check`
 
 [[match]]
 type = "code"
 lang = "plantuml"
 ```
 
-A renderer has `format = "docx"` instead of `[[match]]`. The command runs in the plugin's
-directory, without a shell. A plugin brings its own runtime or uses an installed one; a missing one
-is reported by name.
+A renderer has `format = "docx"` instead of `[[match]]`. The command runs in the plugin's directory,
+without a shell. A program given with a path separator is relative to that directory; otherwise it is
+found on `PATH`. On Windows, anything but an `.exe` needs its extension. A plugin brings its own
+runtime or uses an installed one; a missing one is reported by name.
 
 ## Messages
 
@@ -67,10 +80,16 @@ exit, invalid response or timeout fails the plugin.
     {
       "id": "n1",
       "node": { "type": "code", "lang": "plantuml", "value": "A -> B" }
+    },
+    {
+      "id": "n2",
+      "node": { "type": "code", "lang": "plantuml", "value": "A ~~ B" }
     }
   ]
 }
 ```
+
+(`position` is left out here for brevity.)
 
 ```json
 {
@@ -78,19 +97,25 @@ exit, invalid response or timeout fails the plugin.
   "replacements": [
     {
       "id": "n1",
-      "nodes": [{ "type": "image", "url": "asset:d1", "alt": "A to B" }]
+      "nodes": [
+        {
+          "type": "paragraph",
+          "children": [{ "type": "image", "url": "asset:d1", "alt": "A to B" }]
+        }
+      ]
     }
   ],
   "assets": { "d1": { "type": "image/svg+xml", "data": "<base64>" } },
-  "errors": [{ "id": "n2", "message": "Unknown arrow" }]
+  "errors": [{ "id": "n2", "message": "Unknown arrow", "line": 12 }],
+  "warnings": []
 }
 ```
 
-Every requested ID appears in exactly one of `replacements` or `errors`. The core turns an error's
-ID into a file and line.
+Every requested ID appears in exactly one of `replacements` or `errors`. Errors and warnings may give
+a source `line`; otherwise the core uses the node's position. Warnings need no ID.
 
 A render request has `kind: "render"`, `format`, `options`, `document` (the tree) and `assets`. Its
-response has `output`, base64, or `errors` with no ID.
+response has `output` (base64) or `errors` without IDs, and `warnings`.
 
 ## Versioning
 

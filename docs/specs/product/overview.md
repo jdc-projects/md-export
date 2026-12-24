@@ -9,7 +9,8 @@ first; the design allows other outputs, other diagram languages and other front 
   browser, runtime or network.
 - **Never quietly wrong:** a diagram that fails stops the conversion unless the user asks otherwise.
 - **Extensible in any language:** a plugin is any program that speaks the contract.
-- **Repeatable:** the same input, config and date give the same output on every platform.
+- **Repeatable:** with the embedded fonts and a fixed date, the same input and config give the same
+  bytes on one platform and the same appearance on all of them.
 
 ## Version 1
 
@@ -23,11 +24,13 @@ first; the design allows other outputs, other diagram languages and other front 
 
 ## Commands
 
-| Command                                   | Does                                                         |
-| ----------------------------------------- | ------------------------------------------------------------ |
-| `md-export convert <input> [-o <output>]` | Converts one document; the output extension picks the format |
-| `md-export plugins list`                  | Lists built-in and configured plugins                        |
-| `md-export plugins check`                 | Runs each configured plugin on a small sample                |
-| `md-export config check`                  | Validates the config and prints the effective values         |
+| Command                                   | Does                                                                 |
+| ----------------------------------------- | -------------------------------------------------------------------- |
+| `md-export convert <input> [-o <output>]` | Converts one document; the output extension picks the format         |
+| `md-export plugins list`                  | Lists built-in and configured plugins                                |
+| `md-export plugins check`                 | Starts each configured plugin and converts its sample, if it has one |
+| `md-export config check`                  | Validates the config and prints the effective values                 |
 
-`-` as input or output means stdin or stdout. Errors name the file, line and cause.
+`-` as input or output means stdin or stdout. Without `-o`, the PDF goes beside the input, or to
+stdout for stdin. `--format` picks the format when there is no extension. Errors name the file, line
+and cause.
