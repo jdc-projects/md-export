@@ -31,13 +31,26 @@ fn draws_boxes_and_images_in_lines() {
         root,
         metadata: Metadata::default(),
     };
-    let assets = Assets::from([("formula".into(), formula)]);
-    let mut warnings = vec![];
-    let date = "2026-01-31T09:00:00Z".parse().unwrap();
-    let pdf = render_pdf(&document, &assets, date, &mut warnings).unwrap();
-    assert_eq!(warnings, []);
-    assert!(pdf.starts_with(b"%PDF-"));
-    if let Some(path) = std::env::var_os("SAVE_PDF") {
-        std::fs::write(path, pdf).unwrap();
+    let draw = |formula: Asset| {
+        let assets = Assets::from([("formula".into(), formula)]);
+        let mut warnings = vec![];
+        let date = "2026-01-31T09:00:00Z".parse().unwrap();
+        let pdf = render_pdf(&document, &assets, date, &mut warnings).unwrap();
+        assert_eq!(warnings, []);
+        pdf
+    };
+    let pdf = draw(formula.clone());
+    let text = pdf_extract::extract_text_from_mem(&pdf).unwrap();
+    for title in ["Note", "Tip", "Important", "Warning", "Caution", "Other"] {
+        assert!(text.contains(title), "{title}: {text}");
+    }
+    assert_eq!(text.matches("Inside").count(), 6, "{text}");
+
+    for (height, depth) in [(1.0, 0.5), (1.5, 0.0)] {
+        let other = Asset {
+            inline: Some(Inline { height, depth }),
+            ..formula.clone()
+        };
+        assert_ne!(draw(other), pdf, "{height} {depth} changes nothing");
     }
 }

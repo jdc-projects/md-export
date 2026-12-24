@@ -11,3 +11,4 @@ pages = 1
 text = ["In a line"]
 tags = ["Figure"]
 urls = ["https://example.com"]
+alts = ["An SVG", "icon", "linked", "Wide", "cell"]

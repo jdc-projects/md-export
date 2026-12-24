@@ -21,3 +21,9 @@ https://example.com/a/line/without/any/spaces/that/is/much/too/long/to/fit/on/on
 │ box  │ ✓ │
 └──────┴───┘
 ```
+
+```go
+if ok {
+	return
+}
+```

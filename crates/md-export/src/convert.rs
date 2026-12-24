@@ -7,6 +7,7 @@ use std::{
 use clap::ValueEnum;
 use jiff::Timestamp;
 use md_export_core::{Directory, convert};
+use tempfile::NamedTempFile;
 use tracing::warn;
 
 use crate::Failure;
@@ -150,5 +151,35 @@ fn write(output: &Path, data: &[u8]) -> io::Result<()> {
         stdout.write_all(data)?;
         return stdout.flush();
     }
-    fs::write(output, data)
+    let output = output.canonicalize().unwrap_or_else(|_| output.into());
+    let existing = fs::metadata(&output).ok();
+    if existing
+        .as_ref()
+        .is_some_and(|existing| !existing.is_file())
+    {
+        return fs::write(output, data);
+    }
+    // Written beside it first, so that a full disk does not cost the previous version.
+    let folder = output.parent().filter(|folder| *folder != Path::new(""));
+    let mut file = new_file(folder.unwrap_or(Path::new(".")))?;
+    file.write_all(data)?;
+    if let Some(existing) = existing {
+        file.as_file().set_permissions(existing.permissions())?;
+    }
+    file.persist(output)?;
+    Ok(())
+}
+
+#[cfg(unix)]
+fn new_file(folder: &Path) -> io::Result<NamedTempFile> {
+    use std::os::unix::fs::PermissionsExt;
+
+    tempfile::Builder::new()
+        .permissions(fs::Permissions::from_mode(0o666)) // less the user's umask
+        .tempfile_in(folder)
+}
+
+#[cfg(not(unix))]
+fn new_file(folder: &Path) -> io::Result<NamedTempFile> {
+    NamedTempFile::new_in(folder)
 }

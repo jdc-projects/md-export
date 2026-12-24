@@ -12,6 +12,9 @@ use crate::{Error, Warning};
 /// Typst allows about 80 nested calls, and drawing a level takes up to two.
 const MAX_DEPTH: usize = 32;
 
+/// More could not fit on a page, and every short row is filled up to its table's width.
+const MAX_COLUMNS: usize = 100;
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Document {
     pub root: Node,
@@ -29,11 +32,11 @@ pub struct Metadata {
 /// Reads Markdown as GitHub does, with optional front matter.
 ///
 /// # Errors
-/// If the front matter is not valid, or the document is nested too deeply.
+/// If the front matter is not valid, the document is nested too deeply, or a table is too wide.
 pub fn parse(markdown: &str, warnings: &mut Vec<Warning>) -> Result<Document, Error> {
     let arena = Arena::new();
     let root = parse_document(&arena, markdown, &options());
-    check_depth(root)?;
+    check_size(root)?;
     let mut parser = Parser {
         metadata: Metadata::default(),
         warnings,
@@ -64,16 +67,41 @@ fn options() -> Options<'static> {
 }
 
 /// Walks without recursion, as the document may be nested deeply enough to exhaust the stack.
-fn check_depth(root: Source<'_>) -> Result<(), Error> {
-    let mut pending = vec![(root, 0)];
-    while let Some((node, depth)) = pending.pop() {
+fn check_size(root: Source<'_>) -> Result<(), Error> {
+    let too_deep = |line| Error::Document {
+        line,
+        message: format!("nested more than {MAX_DEPTH} levels deep"),
+    };
+    let mut pending = vec![(root, 0, false)];
+    let mut deepest_note = 0;
+    let mut deepest_reference = (0, 1);
+    while let Some((node, depth, in_note)) = pending.pop() {
+        let line = position(node).start.line;
         if depth > MAX_DEPTH {
+            return Err(too_deep(line));
+        }
+        let value = &node.data().value;
+        if let NodeValue::Table(table) = value
+            && table.num_columns > MAX_COLUMNS
+        {
             return Err(Error::Document {
-                line: position(node).start.line,
-                message: format!("nested more than {MAX_DEPTH} levels deep"),
+                line,
+                message: format!("table with more than {MAX_COLUMNS} columns"),
             });
         }
-        pending.extend(node.children().map(|child| (child, depth + 1)));
+        if matches!(value, NodeValue::FootnoteReference(_)) {
+            deepest_reference = deepest_reference.max((depth, line));
+        }
+        let in_note = in_note || matches!(value, NodeValue::FootnoteDefinition(_));
+        if in_note {
+            deepest_note = deepest_note.max(depth);
+        }
+        pending.extend(node.children().map(|child| (child, depth + 1, in_note)));
+    }
+    // A note is drawn where it is referred to.
+    let (depth, line) = deepest_reference;
+    if depth > 0 && depth + deepest_note > MAX_DEPTH {
+        return Err(too_deep(line));
     }
     Ok(())
 }
@@ -157,14 +185,18 @@ impl Parser<'_> {
         if !only_comment {
             self.warnings.push(Warning {
                 line: Some(line),
-                message: format!(
-                    "HTML is left out: {}",
-                    html.lines().next().unwrap_or_default()
-                ),
+                message: format!("HTML is left out: {}", tag_name(html)),
             });
         }
         None
     }
+}
+
+/// Only the name, as the rest is the document's content.
+fn tag_name(html: &str) -> String {
+    let is_name = |c: &char| c.is_ascii_alphanumeric() || "</!-".contains(*c);
+    let name: String = html.chars().take_while(is_name).take(30).collect();
+    name + ">"
 }
 
 fn leaf(node: Source<'_>) -> Option<Kind> {
@@ -300,9 +332,21 @@ fn front_matter(text: &str) -> Result<Metadata, Error> {
     if yaml.trim().is_empty() {
         return Ok(Metadata::default());
     }
-    let front: FrontMatter = serde_saphyr::from_str(yaml).map_err(|e| error(e.to_string()))?;
+    // A snippet would show the document's content.
+    let options = serde_saphyr::options! { with_snippet: false };
+    let front: FrontMatter =
+        serde_saphyr::from_str_with_options(yaml, options).map_err(|cause| Error::Document {
+            line: cause
+                .location()
+                .and_then(|location| location.line().try_into().ok())
+                .unwrap_or(1),
+            message: format!("front matter: {}", cause.without_snippet()),
+        })?;
     let date = front.date.map(|date| {
         timestamp(&date).ok_or_else(|| error(format!("{date:?} is not a date such as 2026-01-31")))
+    });
+    let lang = front.lang.filter(|lang| !lang.is_empty()).map(|lang| {
+        language(&lang).ok_or_else(|| error(format!("{lang:?} is not a language such as en-GB")))
     });
     Ok(Metadata {
         title: front.title,
@@ -312,8 +356,21 @@ fn front_matter(text: &str) -> Result<Metadata, Error> {
             Authors::Many(authors) => authors,
         },
         date: date.transpose()?,
-        lang: front.lang,
+        lang: lang.transpose()?,
     })
+}
+
+/// Checks only the form of a tag such as `en`, `en-GB` or `zh-Hans-CN`.
+fn language(text: &str) -> Option<String> {
+    let tag = text.replace('_', "-");
+    let mut parts = tag.split('-');
+    let is_language = parts.next().is_some_and(|part| {
+        (2..=3).contains(&part.len()) && part.bytes().all(|b| b.is_ascii_alphabetic())
+    });
+    let is_part = |part: &str| {
+        (1..=8).contains(&part.len()) && part.bytes().all(|b| b.is_ascii_alphanumeric())
+    };
+    (is_language && parts.all(is_part)).then_some(tag)
 }
 
 /// A date or time without a zone is taken as UTC, so the result does not depend on the computer.

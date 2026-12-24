@@ -59,6 +59,7 @@ fn what_cannot_be_drawn_becomes_a_link() {
         "%2F%2Fserver/share/a.png",
         r"\\\\server\share\a.png",
         r"/\\server/a.png",
+        "%5C%3F%3F%5CUNC%5Cserver%5Cshare%5Ca.png",
         "in.gif",
     ] {
         let (tree, assets, warnings) = load(folder.path(), &format!("![alt]({url})")).unwrap();
@@ -76,11 +77,12 @@ fn what_cannot_be_drawn_becomes_a_link() {
 fn files_outside_the_root_are_refused() {
     let folder = folder();
     let secret = folder.path().join("secret.png");
+    let secret = secret.to_str().unwrap().replace('\\', "/"); // a backslash is an escape
     for (url, cause) in [
         ("../secret.png", "outside the image root"),
         ("a%20b/../../secret.png", "outside the image root"),
         ("%2e%2e/secret.png", "outside the image root"),
-        (secret.to_str().unwrap(), "outside the image root"),
+        (&secret, "outside the image root"),
         ("missing.png", "not found"),
         ("a%20b", "not found"),
         ("asset:x", "a name for plugins"),
@@ -120,13 +122,16 @@ fn svgs_keep_what_is_inside_them() {
     for body in [
         "<use href=\"#a\"/>",
         "<a href=\"https://keep.me\"><path/></a>",
-        "<rect fill=\"url(#g)\"/>",
-        "<style>rect{fill:url(#g)}</style>",
+        "<rect fill=\"url(&quot;#g&quot;)\"/>",
+        "<style>/* url(a) @import */rect{fill:url(\"#g\")}</style>",
+        "<style>@font-face{src:url(\"data:font/woff2;base64,AAAA\")}</style>",
+        "<g aria-label=\"call url(x) now\"/>",
         "<image href=\"data:image/png;base64,AAAA\"/>",
         "<text>url(http://just.text) &amp; more</text>",
     ] {
         let (data, warnings) = svg(body).unwrap();
-        assert!(data.contains(body), "{body}: {data}");
+        let plain = |text: &str| text.replace("&quot;", "\"");
+        assert!(plain(&data).contains(&plain(body)), "{body}: {data}");
         assert_eq!(warnings, 0, "{body}");
     }
 }
@@ -140,6 +145,9 @@ fn svgs_lose_what_they_would_load() {
         r#"<rect fill="URL( 'http://bad.example' )"/>"#,
         r#"<rect style="fill:url(bad.svg#g)"/>"#,
         "<style>@import 'bad.css'; rect{}</style>",
+        "<style>@import url('bad?a;b&amp;c;d'); rect{}</style>",
+        "<style>rect{fill:u&#114;l(bad)}</style>",
+        "<style>' \n rect{fill:url(bad)}</style>",
         "<style><![CDATA[rect{fill:url(bad)}]]></style>",
         r#"<image href="&#98;ad.png"/>"#,
         r#"<image href="data:image/svg+xml;charset=utf-8,%3Csvg%3E%3Cimage href='bad'/%3E%3C/svg%3E"/>"#,
@@ -161,4 +169,18 @@ fn broken_and_hostile_svgs_are_errors() {
         let error = load(folder.path(), "![a](a.svg)").unwrap_err();
         assert!(error.starts_with("line 1: image a.svg: "), "{error}");
     }
+}
+
+#[test]
+fn removing_an_import_keeps_the_rules_after_it() {
+    let import = "@import 'https://fonts.example/css?family=A:wght@400;700&amp;b';";
+    let (data, _) = svg(&format!("<style>{import}.t{{fill:blue}}</style>")).unwrap();
+    assert!(data.contains("<style>.t{fill:blue}</style>"), "{data}");
+}
+
+#[test]
+fn xmp_metadata_is_dropped_quietly() {
+    let (data, warnings) = svg("<metadata><?xpacket begin=''?></metadata><path/>").unwrap();
+    assert!(data.contains("<path/>"), "{data}");
+    assert_eq!(warnings, 0);
 }

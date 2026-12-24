@@ -8,18 +8,31 @@
   margin: eval(options.margin),
   numbering: if options.page_numbers { "1 / 1" },
 )
-#set text(font: options.font, size: size)
+// Without the other embedded fonts, fonts from this computer could draw characters those have.
+#let embedded = ("Libertinus Serif", "DejaVu Sans Mono", "Noto Color Emoji")
+#set text(font: (options.font, ..embedded), size: size)
 #let (language, ..subtags) = if doc.lang == none { ("en",) } else { doc.lang.split("-") }
 #set text(lang: lower(language), region: subtags.find(tag => tag.len() == 2))
-#show raw: set text(font: "DejaVu Sans Mono", size: 0.85em)
+#let side = if lower(language) in ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi") { "right" } else { "left" }
+#show raw: set text(font: ("DejaVu Sans Mono", ..embedded), size: 0.85em)
+#set raw(tab-size: 4)
 #show link: set text(fill: rgb("#0550ae"))
 #show heading: set block(above: 1.4em, below: 0.8em, sticky: true)
 #show quote.where(block: true): it => block(
   spacing: 1.2em,
-  inset: (left: 10pt, y: 2pt), stroke: (left: 2pt + luma(200)), it.body,
+  inset: ((side): 10pt, y: 2pt), stroke: ((side): 2pt + luma(200)), it.body,
 )
 #show table.cell.where(y: 0): strong
 #set table(stroke: 0.5pt + luma(200), inset: 6pt)
+
+// Lets a word wider than `width` break anywhere. Unlike a zero-width space, an empty box is not copied with the text.
+#let breakable(width, shortest, body) = {
+  show regex("\\S{" + str(shortest) + ",}"): it => context {
+    if measure(it).width > width { it.text.clusters().join(box()) } else { it }
+  }
+  body
+}
+#let cell(body) = layout(area => breakable(area.width, 2, body))
 
 #let boxes = (
   note: rgb("#0969da"),
@@ -49,12 +62,12 @@
   }
 }
 
-#let checkbox(checked) = box(
+#let checkbox(checked) = figure(alt: if checked { "Done" } else { "Not done" }, box(
   width: 0.75em, height: 0.75em, stroke: 0.6pt, radius: 1.5pt, baseline: 0.05em,
   if checked { place(center + horizon, curve(
     stroke: 0.9pt, curve.move((0em, 0.2em)), curve.line((0.17em, 0.37em)), curve.line((0.45em, 0em)),
   )) },
-)
+))
 
 #let draw(node) = {
   let kind = node.type
@@ -80,7 +93,7 @@
   else if kind == "code" {
     block(fill: luma(246), inset: 8pt, radius: 3pt, width: 100%, raw(node.value, lang: node.lang, block: true))
   }
-  else if kind == "break" { linebreak() }
+  else if kind == "break" { [ ]; linebreak() }
   else if kind == "thematicBreak" { line(length: 100%, stroke: 0.5pt + luma(180)) }
   else if kind == "blockquote" {
     quote(block: true, inner())
@@ -89,7 +102,7 @@
     let colour = boxes.at(node.name, default: luma(120))
     let title = node.attributes.at("title", default: none)
     block(
-      width: 100%, inset: 10pt, radius: 2pt, fill: colour.lighten(93%), stroke: (left: 3pt + colour),
+      width: 100%, inset: 10pt, radius: 2pt, fill: colour.lighten(93%), stroke: ((side): 3pt + colour),
       { if title != none { block(text(fill: colour, strong(title))) }; inner() },
     )
   }
@@ -108,11 +121,11 @@
     else { list(tight: not node.spread, ..items) }
   }
   else if kind == "table" {
-    let cells = row => row.children.map(cell => for child in cell.at("children", default: ()) { draw(child) })
+    let cells = row => row.children.map(node => cell(for child in node.at("children", default: ()) { draw(child) }))
     let (head, ..rows) = node.children
     table(
       columns: head.children.len(),
-      align: node.align.map(side => if side == "right" { right } else if side == "center" { center } else { left }),
+      align: node.align.map(side => if side == "right" { right } else if side == "center" { center } else if side == "left" { left } else { start }),
       table.header(..cells(head)),
       ..rows.map(cells).flatten(),
     )
@@ -120,11 +133,12 @@
   else if kind == "footnoteReference" {
     // A second reference shares the first one's note.
     context {
-      let mark = label("note-" + node.identifier)
+      let mark = label("note:" + node.identifier) // no heading has a colon
       if query(selector(mark).before(here())).len() > 0 { footnote(mark) }
       else [#footnote(beside(notes.at(node.identifier)))#mark]
     }
   }
   else if kind == "root" { inner() }
 }
-#draw(doc.root)
+// Narrower than the page, as text may be in a list or box.
+#context breakable(0.8 * (page.width - 2 * eval(options.margin)), 30, draw(doc.root))

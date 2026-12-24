@@ -20,6 +20,7 @@ use typst_pdf::PdfOptions;
 use crate::{
     Assets, Document, Error, Warning,
     fonts::{self, Fonts},
+    svg,
 };
 
 const TEMPLATE: &str = include_str!("pdf.typ");
@@ -39,12 +40,12 @@ pub fn render(
 ) -> Result<Vec<u8>, Error> {
     let mut texts = vec![];
     collect_text(&document.root, &mut texts);
-    texts.extend(
-        assets
-            .values()
-            .filter(|asset| asset.format == ImageFormat::Svg)
-            .filter_map(|asset| str::from_utf8(&asset.data).ok()),
-    );
+    let drawings: Vec<_> = assets
+        .values()
+        .filter(|asset| asset.format == ImageFormat::Svg)
+        .map(|asset| svg::text(&asset.data))
+        .collect();
+    texts.extend(drawings.iter().map(String::as_str));
     let choice = fonts::choose(texts.into_iter());
     let mut warn = |message| {
         warnings.push(Warning {
@@ -118,6 +119,9 @@ fn collect_text<'a>(node: &'a Node, texts: &mut Vec<&'a str>) {
     if let Kind::Text { value } | Kind::InlineCode { value } | Kind::Code { value, .. } = &node.kind
     {
         texts.push(value);
+    }
+    if let Kind::ContainerDirective { attributes, .. } = &node.kind {
+        texts.extend(attributes.title.as_deref());
     }
     for child in node.children() {
         collect_text(child, texts);

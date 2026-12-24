@@ -11,3 +11,4 @@ pages = 1
 text = ["this heading, its twin and nowhere. Café, empty and too long."]
 urls = ["https://example.com/a?b=c&d=%20e", "https://example.org", "http://www.example.net", "mailto:a@example.com", "https://example.com/reference"]
 tags = ["Link"]
+headings = ["a-heading", "a-heading-1", "café"]

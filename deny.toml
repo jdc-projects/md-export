@@ -40,6 +40,7 @@ skip = [
   { crate = "phf_generator@0.13.1", reason = "Used by Typst" },
   { crate = "phf_shared@0.13.1", reason = "Used by Typst" },
   { crate = "quick-xml@0.38.4", reason = "Used by Typst, through citationberg" },
+  { crate = "rand_core@0.6.4", reason = "Used by Typst, through lipsum" },
   { crate = "serde_spanned@0.6.9", reason = "Used by Typst, through toml" },
   { crate = "syn@2.0.119", reason = "Used by Typst" },
   { crate = "toml@0.8.23", reason = "Used by Typst" },

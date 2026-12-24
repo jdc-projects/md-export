@@ -2,7 +2,8 @@ use base64::{Engine, prelude::BASE64_STANDARD};
 use percent_encoding::percent_decode_str;
 use quick_xml::{
     Reader, Writer, XmlVersion,
-    events::{BytesStart, BytesText, Event},
+    escape::resolve_predefined_entity,
+    events::{BytesRef, BytesStart, BytesText, Event},
 };
 
 /// SVGs embedded inside one another deeper than this are removed.
@@ -34,14 +35,51 @@ pub(crate) fn clean(data: &[u8]) -> Result<Cleaned, String> {
     clean_nested(data, 0)
 }
 
+/// The text an SVG draws, with its tags.
+pub(crate) fn text(data: &[u8]) -> String {
+    let mut reader = Reader::from_str(str::from_utf8(data).unwrap_or_default());
+    let mut found = String::new();
+    loop {
+        match reader.read_event() {
+            Ok(Event::Text(text)) => found.push_str(&text),
+            Ok(Event::CData(text)) => found.push_str(&text),
+            Ok(Event::GeneralRef(entity)) => found.push_str(&resolve(&entity)),
+            Ok(Event::Eof) | Err(_) => return found,
+            Ok(_) => {}
+        }
+    }
+}
+
+fn resolve(entity: &BytesRef<'_>) -> String {
+    match entity.resolve_char_ref() {
+        Ok(Some(character)) => character.into(),
+        _ => resolve_predefined_entity(entity).unwrap_or_default().into(),
+    }
+}
+
 fn clean_nested(data: &[u8], depth: usize) -> Result<Cleaned, String> {
     let text = str::from_utf8(data).map_err(|e| e.to_string())?;
     let mut reader = Reader::from_str(text);
     let mut writer = Writer::new(Vec::with_capacity(data.len()));
     let mut cleaner = Cleaner { depth, removed: 0 };
-    let mut in_style = false;
+    let mut style: Option<String> = None;
     loop {
         let event = reader.read_event().map_err(|e| e.to_string())?;
+        if let Some(css) = &mut style {
+            // Cleaned as a whole, as a reference may be split between these.
+            match &event {
+                Event::Text(text) => css.push_str(text),
+                Event::CData(text) => css.push_str(text),
+                Event::GeneralRef(entity) => css.push_str(&resolve(entity)),
+                _ => {}
+            }
+            if !matches!(event, Event::Start(_) | Event::End(_) | Event::Eof) {
+                continue;
+            }
+            let css = Event::Text(BytesText::new(&cleaner.css(css)).into_owned());
+            writer.write_event(css).map_err(|e| e.to_string())?;
+            style = None;
+        }
         let event = match event {
             Event::Eof => break,
             // Entities could hide a reference from the checks below.
@@ -49,25 +87,15 @@ fn clean_nested(data: &[u8], depth: usize) -> Result<Cleaned, String> {
                 return Err("SVGs that declare entities are not supported".into());
             }
             Event::DocType(_) => continue,
-            Event::PI(_) => {
-                cleaner.removed += 1;
+            Event::PI(instruction) => {
+                cleaner.removed += usize::from(instruction.starts_with("xml-stylesheet"));
                 continue;
             }
             Event::Start(tag) => {
-                in_style = tag.local_name().as_ref() == "style";
+                style = (tag.local_name().as_ref() == "style").then(String::new);
                 Event::Start(cleaner.tag(&tag)?)
             }
             Event::Empty(tag) => Event::Empty(cleaner.tag(&tag)?),
-            Event::End(tag) => {
-                in_style = false;
-                Event::End(tag)
-            }
-            Event::Text(text) if in_style => {
-                Event::Text(BytesText::from_escaped(cleaner.css(&text)))
-            }
-            Event::CData(text) if in_style => {
-                Event::Text(BytesText::new(&cleaner.css(&text)).into_owned())
-            }
             other => other,
         };
         writer.write_event(event).map_err(|e| e.to_string())?;
@@ -98,6 +126,9 @@ impl Cleaner {
                 "href" if is_link => Some(value.into_owned()),
                 "href" | "src" => self.reference(&value),
                 "base" => self.remove(),
+                name if name.starts_with("aria-") || name.starts_with("data-") => {
+                    Some(value.into_owned())
+                }
                 _ => Some(self.css(&value)),
             };
             if let Some(value) = value {
@@ -131,7 +162,10 @@ impl Cleaner {
         } else {
             percent_decode_str(body).collect()
         };
-        if head.starts_with("image/") && !head.contains("svg") && !is_svg(&data) {
+        let is_plain = ["image/", "font/", "application/font", "application/x-font"]
+            .iter()
+            .any(|kind| head.starts_with(kind));
+        if is_plain && !head.contains("svg") && !is_svg(&data) {
             return Some(value.into());
         }
         if self.depth == MAX_EMBEDDED || !is_svg(&data) {
@@ -147,29 +181,77 @@ impl Cleaner {
 
     /// Replaces `url(...)` with `none`, and drops imports, unless they stay inside the file.
     fn css(&mut self, css: &str) -> String {
+        let lower = css.to_ascii_lowercase();
         let mut clean = String::with_capacity(css.len());
-        let mut rest = css;
-        while let Some(at) = find(rest, "url(") {
-            let (before, url) = rest.split_at(at);
-            clean.push_str(before);
-            let end = url.find(')').map_or(url.len(), |end| end + 1);
-            let target = url[4..end].trim_end_matches(')').trim();
-            match self.reference(target.trim_matches(['"', '\''])) {
-                Some(kept) => clean.extend(["url(", &kept, ")"]),
-                None => clean.push_str("none"),
+        let mut at = 0;
+        while at < css.len() {
+            let rest = &lower[at..];
+            let end = at + token(rest);
+            if rest.starts_with("url(") {
+                let target = css[at + 4..end].trim_end_matches(')').trim();
+                match self.reference(target.trim_matches(['"', '\''])) {
+                    // Quoted, as cleaning may have added characters that need it.
+                    Some(kept) => clean.extend(["url(\"", &kept.replace('"', "%22"), "\")"]),
+                    None => clean.push_str("none"),
+                }
+            } else if rest.starts_with("@import") {
+                self.removed += 1;
+            } else {
+                clean.push_str(&css[at..end]);
             }
-            rest = &url[end..];
-        }
-        clean.push_str(rest);
-        while let Some(at) = find(&clean, "@import") {
-            self.removed += 1;
-            let end = clean[at..]
-                .find(';')
-                .map_or(clean.len(), |end| at + end + 1);
-            clean.replace_range(at..end, "");
+            at = end;
         }
         clean
     }
+}
+
+/// The length of the comment, string, `url(...)`, `@import ...;` or other character that `css` starts with.
+fn token(css: &str) -> usize {
+    if let Some(comment) = css.strip_prefix("/*") {
+        return comment.find("*/").map_or(css.len(), |end| end + 4);
+    }
+    if css.starts_with("url(") {
+        return until(css, 4, ')');
+    }
+    if css.starts_with("@import") {
+        return until(css, 7, ';');
+    }
+    match css.chars().next() {
+        Some(quote @ ('"' | '\'')) => string(css, quote),
+        Some(other) => other.len_utf8(),
+        None => 0,
+    }
+}
+
+/// The length up to and including `last`, outside any string.
+fn until(css: &str, start: usize, last: char) -> usize {
+    let mut at = start;
+    while let Some(next) = css[at..].chars().next() {
+        at += match next {
+            '"' | '\'' => string(&css[at..], next),
+            _ => next.len_utf8(),
+        };
+        if next == last {
+            break;
+        }
+    }
+    at
+}
+
+/// A string ends at its quote, or at the end of the line if that is missing.
+fn string(css: &str, quote: char) -> usize {
+    let mut characters = css.char_indices().skip(1);
+    while let Some((at, next)) = characters.next() {
+        match next {
+            '\\' => {
+                characters.next();
+            }
+            '\n' => return at,
+            _ if next == quote => return at + 1,
+            _ => {}
+        }
+    }
+    css.len()
 }
 
 fn find(text: &str, lowercase: &str) -> Option<usize> {

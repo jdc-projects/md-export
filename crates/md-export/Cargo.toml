@@ -11,6 +11,7 @@ publish.workspace = true
 clap.workspace = true
 jiff.workspace = true
 md-export-core = { path = "../md-export-core" }
+tempfile.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 

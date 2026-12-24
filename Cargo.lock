@@ -1733,6 +1733,7 @@ dependencies = [
  "clap",
  "jiff",
  "md-export-core",
+ "tempfile",
  "tracing",
  "tracing-subscriber",
 ]
@@ -1754,6 +1755,7 @@ dependencies = [
  "fontdb",
  "jiff",
  "md-export-contract",
+ "pdf-extract",
  "percent-encoding",
  "quick-xml 0.42.0",
  "serde",

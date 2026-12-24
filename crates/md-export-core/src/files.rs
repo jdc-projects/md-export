@@ -65,7 +65,7 @@ impl Files for Directory {
 
 /// On Windows, even looking for such a file sends the user's credentials to the server it names.
 pub(crate) fn is_network(path: &str) -> bool {
+    // `\\server`, `\\?\UNC\server` and `\??\UNC\server`, with either slash.
     let mut start = path.chars();
-    let mut slash = || matches!(start.next(), Some('/' | '\\'));
-    slash() && slash()
+    matches!(start.next(), Some('/' | '\\')) && matches!(start.next(), Some('/' | '\\' | '?'))
 }

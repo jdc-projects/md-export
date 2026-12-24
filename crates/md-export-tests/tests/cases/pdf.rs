@@ -24,6 +24,12 @@ pub(crate) struct Expect {
     /// Web addresses that must be linked to.
     #[serde(default)]
     urls: Vec<String>,
+    /// Alternative texts that must be used.
+    #[serde(default)]
+    alts: Vec<String>,
+    /// Headings that must be linked to, by the names GitHub gives them.
+    #[serde(default)]
+    headings: Vec<String>,
     #[serde(default)]
     info: std::collections::BTreeMap<String, String>,
     lang: Option<String>,
@@ -77,7 +83,9 @@ impl Expect {
             same("language", &actual, expected)?;
         }
         has_all("tags", &values(&pdf, b"S"), &self.tags)?;
-        has_all("web addresses", &values(&pdf, b"URI"), &self.urls)
+        has_all("web addresses", &values(&pdf, b"URI"), &self.urls)?;
+        has_all("links to headings", &values(&pdf, b"Dest"), &self.headings)?;
+        has_all("alternative texts", &values(&pdf, b"Alt"), &self.alts)
     }
 }
 

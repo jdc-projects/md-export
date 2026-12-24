@@ -25,4 +25,4 @@ What each release holds is in the [roadmap](roadmap.md).
 
 `-` as input or output means stdin or stdout. Without `-o`, the output goes beside the
 input, or to stdout for stdin. `--format` overrides the extension; with neither, the format is PDF. Errors name the file, line
-and cause.
+and cause. A failed conversion leaves any earlier output as it was.

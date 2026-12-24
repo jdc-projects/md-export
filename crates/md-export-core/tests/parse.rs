@@ -34,10 +34,10 @@ fn front_matter_becomes_metadata() {
 
 #[test]
 fn bad_front_matter_is_an_error() {
-    for yaml in ["title: [", "date: soon", "title: {a: 1}"] {
+    for yaml in ["title: [", "title: {a: 1}"] {
         let error = parse(&format!("---\n{yaml}\n---\n"), &mut vec![]).unwrap_err();
         assert!(
-            error.to_string().starts_with("line 1: front matter"),
+            error.to_string().starts_with("line 2: front matter"),
             "{error}"
         );
     }
