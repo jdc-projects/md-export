@@ -1,9 +1,14 @@
 //! Converts Markdown documents. Never prints, exits, or reads arguments, the environment or the clock.
 
+mod files;
+mod images;
 mod parse;
+mod svg;
 
 use std::fmt;
 
+pub use files::{Directory, FileError, Files};
+pub use images::{Assets, load as load_images};
 pub use parse::{Document, Metadata, parse};
 
 /// Something the reader of the output should know about, that did not stop the conversion.

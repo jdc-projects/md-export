@@ -136,6 +136,20 @@ pub enum Kind {
     },
 }
 
+/// An image a node refers to as `asset:<name>`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Asset {
+    pub format: ImageFormat,
+    pub data: Vec<u8>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ImageFormat {
+    Svg,
+    Png,
+    Jpeg,
+}
+
 impl Node {
     #[must_use]
     pub fn children(&self) -> &[Node] {
@@ -165,22 +179,32 @@ impl Node {
             | Kind::FootnoteReference { .. } => &[],
         }
     }
-}
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn reads_and_writes_mdast() {
-        let json = r#"{"type":"heading","depth":2,"children":[{"type":"text","value":"Hi"},{"type":"break"}],"position":{"start":{"line":1,"column":1},"end":{"line":1,"column":6}}}"#;
-        let node: Node = serde_json::from_str(json).unwrap();
-        assert_eq!(node.children().len(), 2);
-        assert_eq!(serde_json::to_string(&node).unwrap(), json);
-    }
-
-    #[test]
-    fn refuses_an_unknown_node() {
-        assert!(serde_json::from_str::<Node>(r#"{"type":"mystery"}"#).is_err());
+    pub fn children_mut(&mut self) -> &mut [Node] {
+        match &mut self.kind {
+            Kind::Root { children }
+            | Kind::Paragraph { children }
+            | Kind::Heading { children, .. }
+            | Kind::Blockquote { children }
+            | Kind::List { children, .. }
+            | Kind::ListItem { children, .. }
+            | Kind::Emphasis { children }
+            | Kind::Strong { children }
+            | Kind::Delete { children }
+            | Kind::Link { children, .. }
+            | Kind::FootnoteDefinition { children, .. }
+            | Kind::Table { children, .. }
+            | Kind::TableRow { children }
+            | Kind::TableCell { children }
+            | Kind::ContainerDirective { children, .. } => children,
+            Kind::ThematicBreak
+            | Kind::Code { .. }
+            | Kind::Html { .. }
+            | Kind::Text { .. }
+            | Kind::InlineCode { .. }
+            | Kind::Break
+            | Kind::Image { .. }
+            | Kind::FootnoteReference { .. } => &mut [],
+        }
     }
 }

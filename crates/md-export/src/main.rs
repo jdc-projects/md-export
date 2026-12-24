@@ -1,3 +1,5 @@
+#![warn(dead_code_pub_in_binary)] // a false alarm in libraries, so not set for the workspace
+
 use clap::Parser;
 
 /// Converts Markdown to other formats.
