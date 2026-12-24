@@ -8,7 +8,7 @@ use md_export_contract::{
 use serde_json::Value;
 use tracing::Span;
 
-use crate::{Assets, Error, Warning, images, svg};
+use crate::{Assets, Error, Warning, images, one_line, svg};
 
 /// What to do about an error a transform reports for a node.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -59,9 +59,7 @@ pub fn apply(
         name: name.into(),
         message,
     };
-    let response = transform.run(&request).map_err(failed)?;
-    check_options(name, &response)?;
-    check_ids(&request, &response).map_err(failed)?;
+    let response = ask(transform, &request)?;
 
     let lines: HashMap<_, _> = request
         .nodes
@@ -74,7 +72,7 @@ pub fn apply(
     };
     warnings.extend(response.warnings.iter().map(|problem| Warning {
         line: place(problem),
-        message: format!("{name}: {}", problem.message),
+        message: format!("{name}: {}", one_line(&problem.message)),
     }));
     report(name, on_error, &response.errors, place, warnings)?;
 
@@ -115,24 +113,29 @@ pub(crate) fn try_options(
         options: options.clone(),
         nodes: vec![],
     };
-    let response = transform.run(&request).map_err(|message| Error::Plugin {
-        name: name.into(),
-        message,
-    })?;
-    check_options(name, &response)?;
+    let response = ask(transform, &request)?;
     let warnings = response.warnings.into_iter().map(|problem| Warning {
         line: None,
-        message: format!("{name}: {}", problem.message),
+        message: format!("{name}: {}", one_line(&problem.message)),
     });
     Ok(warnings.collect())
 }
 
-fn check_options(name: &str, response: &Response) -> Result<(), Error> {
+/// Runs the transform, and checks that it accepts its options and answers for each node.
+fn ask(transform: &dyn Transform, request: &Request) -> Result<Response, Error> {
+    let name = transform.name();
+    let failed = |message| Error::Plugin {
+        name: name.into(),
+        message,
+    };
+    let response = transform.run(request).map_err(failed)?;
     let mut errors = response.errors.iter();
-    match errors.find_map(|error| Some((error.option.as_ref()?, &error.message))) {
-        Some((option, message)) => Err(Error::option(name, option, message)),
-        None => Ok(()),
+    let wrong = errors.find_map(|error| Some((error.option.as_ref()?, &error.message)));
+    if let Some((option, message)) = wrong {
+        return Err(Error::option(name, option, one_line(message)));
     }
+    check_ids(request, &response).map_err(failed)?;
+    Ok(response)
 }
 
 type Swaps = BTreeMap<String, Vec<Node>>;
@@ -196,7 +199,7 @@ fn report(
     if on_error == OnError::Warn {
         warnings.extend(errors.iter().map(|error| Warning {
             line: place(error),
-            message: format!("{name}: left as it was: {}", error.message),
+            message: format!("{name}: left as it was: {}", one_line(&error.message)),
         }));
         return Ok(());
     }
@@ -212,7 +215,7 @@ fn report(
     };
     Err(Error::Document {
         line: place(first).unwrap_or(1),
-        message: format!("{name}: {}{more}", first.message),
+        message: format!("{name}: {}{more}", one_line(&first.message)),
     })
 }
 

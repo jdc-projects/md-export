@@ -4,9 +4,10 @@ Run with `mise run test`. Each `cases/<suite>/<name>/case.toml` is one test, run
 
 ```toml
 args = ["convert", "page.md"]
-stdin = ""                              # this and the next three are optional
+stdin = ""                              # this and the next four are optional
 env = { SOURCE_DATE_EPOCH = "0" }       # 2026-01-31 09:00 UTC by default
 links = { "inside.png" = "../out.png" } # symbolic links to make first
+files = { "sub/a.txt" = "Text" }        # to write first, instead of keeping them beside case.toml
 unix_only = false                       # true skips it on Windows
 
 [expect]

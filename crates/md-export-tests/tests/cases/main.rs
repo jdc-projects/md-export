@@ -27,6 +27,9 @@ struct Case {
     /// Symbolic links to make first, by name, as Git on Windows may not.
     #[serde(default)]
     links: BTreeMap<String, String>,
+    /// Files to write first, by path, for a case with many small ones.
+    #[serde(default)]
+    files: BTreeMap<String, String>,
     /// Whether the case only makes sense on Linux and macOS.
     #[serde(default)]
     unix_only: bool,
@@ -92,6 +95,11 @@ fn start(case: &Case, source: &Path) -> Result<(TempDir, Output)> {
         env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set: use `mise run test`")?;
     let folder = tempfile::tempdir()?;
     copy(source, folder.path())?;
+    for (name, text) in &case.files {
+        let path = folder.path().join(name);
+        fs::create_dir_all(path.parent().ok_or("a file needs a name")?)?;
+        fs::write(path, text)?;
+    }
     for (name, target) in &case.links {
         link(Path::new(target), &folder.path().join(name))?;
     }

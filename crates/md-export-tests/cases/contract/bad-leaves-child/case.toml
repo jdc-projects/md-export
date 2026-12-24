@@ -1,0 +1,19 @@
+# Another program still has its output open, but it has ended.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "```x\na\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { bad: { path: bad, timeout: '15s' } } }"
+"bad/md-export-plugin.yaml" = '''
+contract: 1
+name: bad
+kind: transform
+command: [node, -e, "require(\"child_process\").spawn(process.execPath, [\"-e\", \"setTimeout(() => console.error(1), 20000)\"], { stdio: \"inherit\" }).unref(); console.error(\"the cause\"); process.exit(1)"]
+match: [{ type: code, lang: x }]
+'''
+
+[expect]
+code = 3
+stdout = []
+stderr = ["ERROR page.md: bad: failed (exit ", "): the cause"]
+stderr_lines = 1

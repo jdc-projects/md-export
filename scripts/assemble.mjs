@@ -1,0 +1,39 @@
+// Lays out what Cargo built as a release would be, with the Bun that runs this:
+// bun scripts/assemble.mjs <Cargo's output> <folder to replace>
+import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+
+const [built, to] = process.argv.slice(2);
+if (!to) throw new Error("needs the folder of Cargo's output, and the one to replace");
+
+const root = join(import.meta.dirname, "..");
+const exe = process.platform === "win32" ? ".exe" : "";
+const library = {
+  win32: "md_export_mermaid_text.dll",
+  darwin: "libmd_export_mermaid_text.dylib",
+  linux: "libmd_export_mermaid_text.so",
+}[process.platform];
+
+const files = {
+  [`md-export${exe}`]: join(built, `md-export${exe}`),
+  [`runtimes/bun${exe}`]: process.execPath,
+  [`plugins/pdf/md-export-pdf${exe}`]: join(built, `md-export-pdf${exe}`),
+  "plugins/mermaid/text.node": join(built, library),
+  "plugins/mermaid/mermaid.min.js": join(root, "node_modules/mermaid/dist/mermaid.min.js"),
+};
+for (const name of [
+  "plugins/defaults.yaml",
+  "plugins/pdf/md-export-plugin.yaml",
+  "plugins/mermaid/md-export-plugin.yaml",
+  "plugins/mermaid/plugin.js",
+  "plugins/mermaid/host.js",
+  "plugins/mermaid/utc.js",
+])
+  files[name] = join(root, name);
+
+rmSync(to, { recursive: true, force: true });
+for (const [name, from] of Object.entries(files)) {
+  mkdirSync(dirname(join(to, name)), { recursive: true });
+  cpSync(from, join(to, name), { dereference: true });
+}
+writeFileSync(join(to, "runtimes/bunfig.toml"), "");

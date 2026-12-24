@@ -6,6 +6,8 @@ minimum_release_age = "7d"
 
 [tools]
 node = "26.15.0"
+bun = "1.4.5"
+python = "3.15.3" # for the plugins that the tests use
 actionlint = "1.7.12"
 cargo-deny = "0.22.3"
 "aqua:bnjbvr/cargo-machete" = "0.10.1"
@@ -23,7 +25,7 @@ depends = ["packages"]
 run = "lefthook install"
 
 [tasks.packages]
-description = "Fetch the npm packages: Prettier, and the Mermaid that the build embeds"
+description = "Fetch the npm packages: Prettier, and the Mermaid that its plugin runs"
 run = "npm ci --ignore-scripts --no-fund --no-audit"
 sources = ["package-lock.json"]
 outputs = ["node_modules/mermaid/dist/mermaid.min.js"]
@@ -56,15 +58,24 @@ depends = ["format", "clippy", "unit", "secrets"]
 description = "Format everything"
 run = ["cargo fmt --all", "npx --no-install prettier --write ."]
 
-[tasks.test]
-description = "Build the binary, then run every test"
+[tasks.dist]
+description = "Build md-export and its plugins, laid out as a release in target/dist"
 depends = ["packages"]
 # Building everything at once keeps Cargo from compiling dependencies again with the tests' features.
-run = ["cargo build --locked --workspace --all-targets", "cargo test --locked --workspace"]
+run = [
+  "cargo build --locked --workspace --all-targets",
+  "bun scripts/assemble.mjs target/debug target/dist",
+]
+env = { CARGO_TARGET_DIR = "{{config_root}}/target" }
+
+[tasks.test]
+description = "Build md-export and its plugins, then run every test"
+depends = ["dist"]
+run = ["bun test plugins/mermaid", "cargo test --locked --workspace"]
 
 [tasks.test.env]
 CARGO_TARGET_DIR = "{{config_root}}/target"
-MD_EXPORT_BIN = "{{config_root}}/target/debug/md-export{% if os() == 'windows' %}.exe{% endif %}"
+MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export{% if os() == 'windows' %}.exe{% endif %}"
 
 [tasks.approve]
 description = "Replace the approved pages with what is drawn now"
@@ -74,20 +85,23 @@ env = { MD_EXPORT_APPROVE = "1" }
 [tasks.test-linux]
 description = "Run every test on Linux, in a Podman container"
 depends = ["packages"]
+# The volume over `target` keeps this computer's own build apart, and holds the tools for Linux too.
 run = '''
 rust=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+mise=$(sed -n 's/^min_version = "\(.*\)"/\1/p' mise.toml)
+mkdir -p target
 podman run --rm --init \
   --volume "{{config_root}}:/src:ro" --workdir /src \
-  --volume md-export-target:/target --volume md-export-cargo:/usr/local/cargo/registry \
-  --env CARGO_TARGET_DIR=/target --env MD_EXPORT_BIN=/target/debug/md-export \
-  --env RUSTUP_TOOLCHAIN=$rust \
+  --volume md-export-target:/src/target --volume md-export-cargo:/usr/local/cargo/registry \
+  --mount type=image,source=docker.io/jdxcode/mise:$mise,destination=/mise \
+  --env MISE_DATA_DIR=/src/target/mise --env MISE_TRUSTED_CONFIG_PATHS=/src \
+  --env MISE_TASK_RUN_AUTO_INSTALL=false --env RUSTUP_TOOLCHAIN=$rust \
   docker.io/library/rust:$rust-slim-trixie \
-  sh -c "cargo build --locked --workspace --all-targets && cargo test --locked --workspace"
+  sh -c "PATH=/mise/usr/local/bin:\$PATH && mise install --locked bun node python && mise run test"
 '''
 
 [tasks.unit]
-description = "Run the tests that do not need the binary"
-depends = ["packages"]
+description = "Run the tests that do not need target/dist"
 run = "cargo test --locked --workspace --exclude md-export-tests"
 
 [tasks.format]
@@ -95,17 +109,14 @@ depends = ["packages"]
 run = ["cargo fmt --all --check", "npx --no-install prettier --check ."]
 
 [tasks.clippy]
-depends = ["packages"]
 run = "cargo clippy --locked --workspace --all-targets -- --deny warnings"
 
 [tasks.rustdoc]
-depends = ["packages"]
 env = { RUSTDOCFLAGS = "--deny warnings" }
 run = "cargo doc --locked --workspace --no-deps --document-private-items"
 
 [tasks.mutation]
 description = "Check that tests notice changes to the lines in $MUTATION_DIFF"
-depends = ["packages"]
 run = "cargo mutants --in-place --in-diff \"$MUTATION_DIFF\""
 
 [tasks.unused]

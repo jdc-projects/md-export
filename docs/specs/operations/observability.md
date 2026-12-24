@@ -6,17 +6,17 @@
   duration, node count and plugin name. Plugin stderr is logged under its plugin's name.
 - md-export never logs document content, beyond the short names that locate a problem: an image path, a
   link to a missing heading, an HTML tag, a bad front matter value, a missing character or
-  the part of a diagram that is wrong, cut to 300 characters. A plugin might, in its stderr, which is shown only with `-v`
+  the part of a diagram that is wrong, cut to 300 characters. A plugin might, in its stderr, which is shown only with `-vv`
   or when the plugin fails.
 - The core only emits spans. Each front end decides where they go, so a server can export them
   through OpenTelemetry without changing the core.
 - No telemetry leaves the user's machine.
 
-| Exit code | Meaning                                  |
-| --------- | ---------------------------------------- |
-| 0         | Converted, perhaps with warnings         |
-| 1         | The document could not be converted      |
-| 2         | Wrong arguments or config                |
-| 3         | A plugin is missing, broken or timed out |
+| Exit code | Meaning                                                            |
+| --------- | ------------------------------------------------------------------ |
+| 0         | Converted, perhaps with warnings                                   |
+| 1         | The document could not be converted                                |
+| 2         | Wrong arguments or config                                          |
+| 3         | A plugin is missing, broken, such as in its manifest, or timed out |
 
 `--strict` turns warnings into failures, with exit code 1.

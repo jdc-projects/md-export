@@ -1,0 +1,27 @@
+[package]
+name = "md-export-mermaid-text"
+description = "Measures and places the text of diagrams, for the Mermaid plugin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+md-export-text = { path = "../../../crates/md-export-text" }
+napi.workspace = true
+napi-derive.workspace = true
+
+[build-dependencies]
+napi-build.workspace = true
+
+# The workspace's, but for `unsafe_code`, as the bindings that napi generates are unsafe.
+[lints.rust]
+unreachable_pub = "warn"
+
+[lints.clippy]
+excessive_nesting = "warn"
+pedantic = { level = "warn", priority = -1 }

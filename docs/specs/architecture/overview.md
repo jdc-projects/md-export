@@ -28,7 +28,8 @@ A Cargo workspace, and `plugins/`:
 | `md-export-tests`    | Black-box tests of the binary; depends on none of the others                   |
 
 The core takes a document, a config, a date and a way to load files, and returns bytes and warnings.
-It never prints, exits, or reads arguments, the environment or the clock (except to enforce time limits), so a server can call it as the CLI does.
+It never prints, exits or reads arguments. It uses the environment only to pass it on to plugins, and the clock only
+to enforce time limits, so a server can call it as the CLI does.
 The PDF renderer closes stdout to everything but its response, as Typst's SVG library prints there for some emoji.
 
 ## Installation

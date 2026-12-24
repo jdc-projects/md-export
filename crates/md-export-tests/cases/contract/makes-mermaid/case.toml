@@ -1,0 +1,25 @@
+# It has a higher priority than Mermaid, which therefore draws what it makes.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "```chart\nany\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { chart: { path: chart, priority: 5 } } }"
+"chart/md-export-plugin.yaml" = '''
+contract: 1
+name: chart
+kind: transform
+command: [node, -e, "const t = require(\"fs\").readFileSync(0, \"utf8\"); const replacements = JSON.parse(t).nodes.map(({ id }) => ({ id, nodes: [{ type: \"code\", lang: \"mermaid\", value: \"pie\\n  \\\"Made by a plugin\\\": 1\" }] })); console.log(JSON.stringify({ contract: 1, replacements }))"]
+match: [{ type: code, lang: chart }]
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Made by a plugin"]
+absent = ["pie"]
+look = false

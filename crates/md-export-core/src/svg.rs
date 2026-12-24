@@ -35,21 +35,6 @@ pub(crate) fn clean(data: &[u8]) -> Result<Cleaned, String> {
     clean_nested(data, 0)
 }
 
-/// The text an SVG draws, with its tags.
-pub(crate) fn text(data: &[u8]) -> String {
-    let mut reader = Reader::from_str(str::from_utf8(data).unwrap_or_default());
-    let mut found = String::new();
-    loop {
-        match reader.read_event() {
-            Ok(Event::Text(text)) => found.push_str(&text),
-            Ok(Event::CData(text)) => found.push_str(&text),
-            Ok(Event::GeneralRef(entity)) => found.push_str(&resolve(&entity)),
-            Ok(Event::Eof) | Err(_) => return found,
-            Ok(_) => {}
-        }
-    }
-}
-
 pub(crate) fn resolve(entity: &BytesRef<'_>) -> String {
     match entity.resolve_char_ref() {
         Ok(Some(character)) => character.into(),

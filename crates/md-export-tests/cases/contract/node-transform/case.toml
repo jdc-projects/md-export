@@ -1,0 +1,36 @@
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "```Shout\nhello\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { shout: { path: ./plugins/shout, options: { end: '?' } } } }"
+"plugins/shout/md-export-plugin.yaml" = '''
+contract: 1
+name: shout
+kind: transform
+command: [node, plugin.mjs]
+match: [{ type: code, lang: shout }]
+defaults: { end: "!" }
+'''
+"plugins/shout/plugin.mjs" = '''
+let text = "";
+for await (const chunk of process.stdin.setEncoding("utf8")) text += chunk;
+const { kind, date, options, nodes } = JSON.parse(text);
+if (kind !== "transform") throw new Error(kind);
+const replacements = nodes.map(({ id, node }) => {
+  const value = `${node.value.toUpperCase()}${options.end} on ${date} in ${process.env.TZ}`;
+  return { id, nodes: [{ type: "paragraph", children: [{ type: "text", value }] }] };
+});
+console.error("a line in the log");
+console.log(JSON.stringify({ contract: 1, replacements }));
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["HELLO? on 2026-01-31T09:00:00Z in UTC"]
+look = false

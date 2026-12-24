@@ -1,0 +1,12 @@
+contract: 1
+name: mermaid
+kind: transform
+runtime: bun
+main: plugin.js
+match:
+  - type: code
+    lang: mermaid
+defaults:
+  theme: default
+  shadows: false
+  config: {}

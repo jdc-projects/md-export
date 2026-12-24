@@ -1,0 +1,43 @@
+# From a config that is named, whose paths start in its own directory.
+args = ["convert", "page.md", "--config", "settings/mine.yaml", "-o", "-", "--format", "TXT"]
+
+[files]
+"page.md" = "---\ntitle: Héllo\n---\n\nOne *two*\n"
+"settings/mine.yaml" = "{ version: 1, plugins: { words: { path: ../words, options: { join: '|' } } } }"
+"words/md-export-plugin.yaml" = '''
+contract: 1
+name: words
+kind: renderer
+command: [python, words.py]
+format: txt
+defaults: { join: " " }
+'''
+"words/words.py" = '''
+import base64, json, sys
+
+request = json.load(sys.stdin.buffer)
+assert request["kind"] == "render"
+
+
+def lines(node):
+    if "value" in node:
+        yield node["value"]
+    for child in node.get("children", []):
+        yield from lines(child)
+
+
+found = [request["format"], request["metadata"]["title"], *lines(request["document"])]
+output = request["options"]["join"].join(found)
+answer = {
+    "contract": 1,
+    "output": base64.b64encode(output.encode()).decode(),
+    "warnings": [{"message": "plain text only", "line": 5}],
+}
+print(json.dumps(answer))
+'''
+
+[expect]
+code = 0
+stdout = ["txt|Héllo|One |two"]
+stderr = ["WARN page.md: line 5: plain text only"]
+stderr_lines = 1

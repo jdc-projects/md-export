@@ -1,0 +1,19 @@
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "One\n\n```x\na\n```\n\n```x\nb\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { bad: { path: bad } } }"
+"bad/md-export-plugin.yaml" = '''
+contract: 1
+name: bad
+kind: transform
+command: [node, -e, "console.log(JSON.stringify({contract: 1, errors: [{option: \"size\", message: \"too big\"}]}))"]
+match: [{ type: code, lang: x }]
+defaults: { size: 9 }
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.yaml: plugins.bad.options.size: too big"]
+stderr_lines = 1

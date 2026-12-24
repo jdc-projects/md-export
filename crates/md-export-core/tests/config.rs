@@ -1,16 +1,28 @@
-use md_export_core::{Config, Error, SettingsFormat, Trust, check};
+use std::{fs, path::Path};
+
+use md_export_core::{Config, Error, Installed, SettingsFormat, check};
+use tempfile::TempDir;
+
+fn read(text: &str, format: SettingsFormat, folder: &Path) -> Result<Config, Error> {
+    let installed = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/installed");
+    Config::parse(text, format, folder, &Installed::read(&installed)?)
+}
 
 /// Reads the settings in both formats, which must give the same result.
-fn parse(text: &str, trust: Trust) -> Result<Config, Error> {
+fn parse_in(folder: &Path, text: &str) -> Result<Config, Error> {
     let text = format!("version = 1\n{text}");
-    let config = Config::parse(&text, SettingsFormat::Toml, trust);
-    let same = Config::parse(&to_yaml(&text), SettingsFormat::Yaml, trust);
+    let config = read(&text, SettingsFormat::Toml, folder);
+    let same = read(&to_yaml(&text), SettingsFormat::Yaml, folder);
     match (&config, &same) {
         (Ok(config), Ok(same)) => assert_eq!(in_toml(config), in_toml(same)),
         (Err(error), Err(same)) => assert_eq!(error.to_string(), same.to_string()),
         _ => panic!("{config:?} in TOML but {same:?} in YAML"),
     }
     config
+}
+
+fn parse(text: &str) -> Result<Config, Error> {
+    parse_in(Path::new(""), text)
 }
 
 /// JSON is YAML too, but for some characters.
@@ -30,7 +42,7 @@ fn in_toml(config: &Config) -> String {
 }
 
 fn yaml(text: &str) -> Result<Config, Error> {
-    Config::parse(text, SettingsFormat::Yaml, Trust::External)
+    read(text, SettingsFormat::Yaml, Path::new(""))
 }
 
 fn expect_errors(cases: &[(&str, &str)]) {
@@ -41,13 +53,19 @@ fn expect_errors(cases: &[(&str, &str)]) {
 }
 
 fn error(text: &str) -> String {
-    let result = parse(text, Trust::External).and_then(|config| check(&config));
-    result.expect_err(text).to_string()
+    parse(text).expect_err(text).to_string()
 }
 
 const YAML: &str = r#"on_error: "fail"  # default
 plugins:
-  mermaid:
+  print:
+    enabled: true  # default
+    options:
+      page_numbers: true  # default
+      paper: "a5"  # my file
+    priority: -1  # default
+    timeout: "10m"  # default
+  shapes:
     enabled: true  # default
     options:
       config:
@@ -56,35 +74,24 @@ plugins:
         pie: {}  # my file
       shadows: false  # default
       theme: "default"  # default
+    priority: 0  # default
     timeout: "60s"  # default
-  pdf:
-    enabled: true  # default
-    options:
-      code_theme: "light"  # default
-      font: "Libertinus Serif"  # default
-      font_size: "11pt"  # default
-      margin: "20mm"  # default
-      page_numbers: true  # default
-      paper: "a5"  # my file
-transforms: ["mermaid"]  # default
 version: 1  # my file
 "#;
 
 const TOML: &str = r#"on_error = "fail"  # default
-plugins.mermaid.enabled = true  # default
-plugins.mermaid.options.config.flowchart."a b" = 1.5  # my file
-plugins.mermaid.options.config.pie = {}  # my file
-plugins.mermaid.options.shadows = false  # default
-plugins.mermaid.options.theme = "default"  # default
-plugins.mermaid.timeout = "60s"  # default
-plugins.pdf.enabled = true  # default
-plugins.pdf.options.code_theme = "light"  # default
-plugins.pdf.options.font = "Libertinus Serif"  # default
-plugins.pdf.options.font_size = "11pt"  # default
-plugins.pdf.options.margin = "20mm"  # default
-plugins.pdf.options.page_numbers = true  # default
-plugins.pdf.options.paper = "a5"  # my file
-transforms = ["mermaid"]  # default
+plugins.print.enabled = true  # default
+plugins.print.options.page_numbers = true  # default
+plugins.print.options.paper = "a5"  # my file
+plugins.print.priority = -1  # default
+plugins.print.timeout = "10m"  # default
+plugins.shapes.enabled = true  # default
+plugins.shapes.options.config.flowchart."a b" = 1.5  # my file
+plugins.shapes.options.config.pie = {}  # my file
+plugins.shapes.options.shadows = false  # default
+plugins.shapes.options.theme = "default"  # default
+plugins.shapes.priority = 0  # default
+plugins.shapes.timeout = "60s"  # default
 version = 1  # my file
 "#;
 
@@ -96,12 +103,12 @@ fn values_come_from_the_file_then_the_defaults() {
             .lines()
             .filter(|line| !line.ends_with("# default"))
             .collect();
-        let config = Config::parse(&given.join("\n"), format, Trust::BuiltIn);
+        let config = read(&given.join("\n"), format, Path::new(""));
         // YAML needs the tables left empty by this to go too.
         if format == SettingsFormat::Toml {
             assert_eq!(config.unwrap().describe("my file"), text);
         }
-        let again = Config::parse(text, format, Trust::BuiltIn).unwrap();
+        let again = read(text, format, Path::new("")).unwrap();
         assert_eq!(
             again.describe("my file"),
             text.replace("# default", "# my file")
@@ -111,13 +118,13 @@ fn values_come_from_the_file_then_the_defaults() {
 
 #[test]
 fn yaml_shows_what_is_default() {
-    let text = "version: 1\nplugins:\n  mermaid: {options: {config: {pie: {}, flowchart: {a b: 1.5}}}}\n  pdf:\n    options:\n      paper: a5";
+    let text = "version: 1\nplugins:\n  shapes: {options: {config: {pie: {}, flowchart: {a b: 1.5}}}}\n  print:\n    options:\n      paper: a5";
     assert_eq!(yaml(text).unwrap().describe("my file"), YAML);
 }
 
 #[test]
 fn yaml_mistakes_name_the_key_or_line() {
-    let pdf = "version: 1\nplugins:\n  pdf:\n    ";
+    let print = "version: 1\nplugins:\n  print:\n    ";
     for (text, expected) in [
         ("", "version: missing; add `version: 1`"),
         ("# nothing", "version: missing"),
@@ -139,25 +146,25 @@ fn yaml_mistakes_name_the_key_or_line() {
             "on_error: expected a string, not a number",
         ),
         ("version: 1\non_error:", "on_error: empty"),
-        ("version: 1\ntransforms: [~]", "transforms: empty"),
+        ("version: 1\nplugins: [~]", "plugins: empty"),
         (
-            "version: 1\nplugins:\n  mermaid:\n    options:\n      config:\n        themeVariables:\n          lineColor: #ff0000",
-            "plugins.mermaid.options.config.themeVariables.lineColor: empty; a value that starts with `#`",
+            "version: 1\nplugins:\n  shapes:\n    options:\n      config:\n        themeVariables:\n          lineColor: #ff0000",
+            "plugins.shapes.options.config.themeVariables.lineColor: empty; a value that starts with `#`",
         ),
-        (&format!("{pdf}options: &a {{}}"), "line 4: anchors"),
-        (&format!("{pdf}options: *a"), "line 4: anchors"),
-        (&format!("{pdf}<<: {{}}"), "line 4: `<<` is not allowed"),
+        (&format!("{print}options: &a {{}}"), "line 4: anchors"),
+        (&format!("{print}options: *a"), "line 4: anchors"),
+        (&format!("{print}<<: {{}}"), "line 4: `<<` is not allowed"),
         (
-            &format!("{pdf}options: !mine {{}}"),
+            &format!("{print}options: !mine {{}}"),
             "line 4: unsupported tag",
         ),
         (
-            &format!("{pdf}enabled: true\n    enabled: true"),
+            &format!("{print}enabled: true\n    enabled: true"),
             "line 5: \"enabled\" is there twice",
         ),
         (
-            &format!("{pdf}enabled: yes"),
-            "plugins.pdf.enabled: expected true or false, not a string",
+            &format!("{print}enabled: yes"),
+            "plugins.print.enabled: expected true or false, not a string",
         ),
         ("version: 1\n---\nversion: 1", "line 3: only one"),
         ("version: 1\nplugins: {", "line 2: "),
@@ -167,7 +174,7 @@ fn yaml_mistakes_name_the_key_or_line() {
         ),
         (
             &format!(
-                "version: 1\nplugins:\n  mermaid:\n    options:\n      config:\n        a: {}",
+                "version: 1\nplugins:\n  shapes:\n    options:\n      config:\n        a: {}",
                 "{a: ".repeat(100_000)
             ),
             "line 6: ",
@@ -175,139 +182,6 @@ fn yaml_mistakes_name_the_key_or_line() {
     ] {
         let error = yaml(text).expect_err(text).to_string();
         assert!(error.starts_with(expected), "{text:.200}: {error}");
-    }
-}
-
-#[test]
-fn accepts_what_is_right() {
-    for text in [
-        "",
-        "transforms = ['mermaid']",
-        "transforms = []\nplugins.mermaid.enabled = false",
-        "plugins.mermaid.timeout = '1m'",
-        "plugins.mermaid.options.config = { pie = { textPosition = 1 } }",
-        "plugins.pdf.enabled = false",
-        "plugins.pdf.options = { paper = 'US-Letter', margin = '0.5 in', font = 'arimo', font_size = '0.5cm' }",
-    ] {
-        let config = parse(text, Trust::BuiltIn).expect(text);
-        assert_eq!(check(&config).expect(text), [], "{text}");
-    }
-}
-
-#[test]
-fn mistakes_name_the_key() {
-    expect_errors(&[
-        ("on_errors = 1", "on_errors: unknown"),
-        ("on_error = 'stop'", "on_error: must be"),
-        ("plugins = 1", "plugins: expected a table, not a number"),
-        ("plugins.mermiad = {}", "plugins.mermiad: needs a `path`"),
-        ("plugins.'a b' = {}", "plugins.\"a b\": needs a `path`"),
-        (
-            "plugins.pdf.path = 'x'",
-            "plugins.pdf.path: this name is reserved",
-        ),
-        ("plugins.pdf.timeout = '1s'", "plugins.pdf.timeout: unknown"),
-        (
-            "plugins.pdf.enabled = 1",
-            "plugins.pdf.enabled: expected true or false",
-        ),
-        (
-            "plugins.pdf.options.papr = 1",
-            "plugins.pdf.options.papr: unknown",
-        ),
-        (
-            "plugins.pdf.options.margin = 20",
-            "plugins.pdf.options.margin: expected a string",
-        ),
-    ]);
-}
-
-#[test]
-fn mistakes_in_the_order_or_time_limit_name_the_key() {
-    expect_errors(&[
-        ("transforms = 'mermaid'", "transforms: expected an array"),
-        ("transforms = [1]", "transforms: 1 is not a name"),
-        ("transforms = []", "transforms: lacks \"mermaid\""),
-        (
-            "transforms = ['pdf']",
-            "transforms: \"pdf\" is not an enabled transform",
-        ),
-        (
-            "transforms = ['mermaid', 'mermaid']",
-            "transforms: \"mermaid\" is there twice",
-        ),
-        (
-            "transforms = ['mermaid']\nplugins.mermaid.enabled = false",
-            "transforms: \"mermaid\" is not an enabled",
-        ),
-        (
-            "plugins.mermaid.timeout = '0s'",
-            "plugins.mermaid.timeout: \"0s\" is not a time",
-        ),
-        (
-            "plugins.mermaid.timeout = '-1s'",
-            "plugins.mermaid.timeout: \"-1s\" is not a time",
-        ),
-        (
-            "plugins.mermaid.timeout = '25h'",
-            "plugins.mermaid.timeout: \"25h\" is not a time",
-        ),
-        (
-            "plugins.mermaid.timeout = '60'",
-            "plugins.mermaid.timeout: \"60\" is not a time",
-        ),
-    ]);
-}
-
-/// These come from the plugins, not from the core.
-#[test]
-fn plugins_check_their_options() {
-    for (option, expected) in [
-        ("pdf.options.margin = '4.9mm'", "needs 5mm for page numbers"),
-        (
-            "mermaid.options.config.fontTables = []",
-            "cannot be changed",
-        ),
-        (
-            "mermaid.options.config.pie.theme = 'nope'",
-            "unknown theme \"nope\"",
-        ),
-        ("pdf.options.paper = 'a99'", "unknown paper"),
-        ("pdf.options.margin = '20'", "\"20\" is not a length"),
-        ("pdf.options.margin = 'infmm'", "\"infmm\" is not a length"),
-        ("pdf.options.margin = '-1mm'", "must not be negative"),
-        (
-            "pdf.options.margin = '101mm'",
-            "\"101mm\" does not leave 10mm",
-        ),
-        ("pdf.options.font = 'No Such Font'", "no font named"),
-        ("pdf.options.font_size = '0.5pt'", "must be from 1pt"),
-        ("pdf.options.font_size = '101pt'", "must be from 1pt"),
-        (
-            "pdf.options.code_theme = 'blue'",
-            "must be \"light\" or \"dark\"",
-        ),
-        ("mermaid.options.theme = 'nope'", "unknown theme \"nope\""),
-        ("mermaid.options.theme = 'auto'", "unknown theme \"auto\""),
-        ("mermaid.options.theme = ''", "unknown theme \"\""),
-        (
-            "mermaid.options.config.theme = 'dark'",
-            "belongs in the option",
-        ),
-        ("mermaid.options.config.secure = []", "cannot be changed"),
-        ("mermaid.options.config.maxEdges = 1", "cannot be changed"),
-        ("mermaid.options.config.output = {}", "cannot be changed"),
-        (
-            "mermaid.options.config.securityLevel = 'loose'",
-            "cannot be changed",
-        ),
-    ] {
-        let key = option.split(' ').next().unwrap();
-        let error = error(&format!("plugins.{option}"));
-        assert!(
-            error.starts_with(&format!("plugins.{key}: {expected}")),
-            "{option}: {error}"
-        );
     }
 }
 
@@ -333,81 +207,8 @@ fn needs_a_version_it_knows() {
             "a.b: inf is not a number to use here",
         ),
     ] {
-        let error = Config::parse(text, SettingsFormat::Toml, Trust::External).unwrap_err();
+        let error = read(text, SettingsFormat::Toml, Path::new("")).unwrap_err();
         assert_eq!(error.to_string(), expected);
-    }
-}
-
-#[test]
-fn only_a_named_config_may_run_programs_or_wait_longer() {
-    for text in [
-        "plugins.other.path = 'x'",
-        "plugins.other = { path = 'x', enabled = false }",
-        "plugins.mermaid.timeout = '61s'",
-        "plugins.mermaid = { timeout = '61s', enabled = false }",
-    ] {
-        let error = parse(text, Trust::BuiltIn).unwrap_err();
-        assert!(matches!(error, Error::Untrusted { .. }), "{text}: {error}");
-    }
-    parse("plugins.mermaid.timeout = '61s'", Trust::External).unwrap();
-}
-
-#[test]
-fn too_much_for_mermaid_to_check_is_a_config_error() {
-    // YAML does not allow a key this long.
-    let text = format!(
-        "version = 1\nplugins.mermaid.options.config.{} = 1",
-        "a".repeat(60_000)
-    );
-    let config = Config::parse(&text, SettingsFormat::Toml, Trust::External).unwrap();
-    let error = check(&config).unwrap_err().to_string();
-    assert!(
-        error.starts_with("plugins.mermaid.options.config: "),
-        "{error}"
-    );
-}
-
-#[test]
-fn reserved_settings_are_refused() {
-    for name in [
-        "secure",
-        "securityLevel",
-        "startOnLoad",
-        "maxTextSize",
-        "maxEdges",
-        "suppressErrorRendering",
-        "limits",
-        "measurer",
-        "deterministic",
-        "idPrefix",
-        "output",
-        "linkSchemes",
-        "imageLabels",
-    ] {
-        let key = format!("plugins.mermaid.options.config.{name}");
-        assert_eq!(
-            error(&format!("{key} = 1")),
-            format!("{key}: cannot be changed")
-        );
-    }
-}
-
-#[test]
-fn questionable_mermaid_settings_are_warnings() {
-    for (setting, expected) in [
-        ("nope = 1", "Unknown config key \"nope\"."),
-        ("layout = 'elk'", "in a flowchart: Layout \"elk\""),
-        (
-            "flowchart.nodeSpacing = 1e9",
-            "in a flowchart: Ignored flowchart.nodeSpacing",
-        ),
-    ] {
-        let text = format!("plugins.mermaid.options.config.{setting}");
-        let config = parse(&text, Trust::BuiltIn).unwrap();
-        let warnings = check(&config).unwrap();
-        assert_eq!(warnings.len(), 1, "{warnings:?}");
-        let expected = format!("mermaid: {expected}");
-        assert!(warnings[0].message.starts_with(&expected), "{warnings:?}");
     }
 }
 
@@ -424,10 +225,10 @@ fn unusual_keys_and_values_can_be_read_back() {
 "true" = "yes"
 "é" = 1e100
 "#;
-    let text = format!("[plugins.mermaid.options.config]\n{settings}");
-    let config = parse(&text, Trust::BuiltIn).unwrap();
+    let text = format!("[plugins.shapes.options.config]\n{settings}");
+    let config = parse(&text).unwrap();
     let toml = config.describe("x");
-    let again = Config::parse(&toml, SettingsFormat::Toml, Trust::BuiltIn).unwrap();
+    let again = read(&toml, SettingsFormat::Toml, Path::new("")).unwrap();
     assert_eq!(again.describe("x"), toml.replace("# default", "# x"));
 
     let config = yaml(&to_yaml(&format!("version = 1\n{text}"))).unwrap();
@@ -446,5 +247,273 @@ fn the_extension_gives_the_format() {
         ("yaml", None),
     ] {
         assert_eq!(SettingsFormat::of(name.as_ref()), expected, "{name}");
+    }
+}
+
+#[test]
+fn accepts_what_is_right() {
+    for text in [
+        "",
+        "plugins.shapes.enabled = false",
+        "plugins.shapes = { timeout = '24h', priority = -5 }",
+        "plugins.shapes.options.config = { pie = { textPosition = 1 } }",
+        "plugins.print.enabled = false",
+    ] {
+        parse(text).expect(text);
+    }
+}
+
+#[test]
+fn mistakes_name_the_key() {
+    expect_errors(&[
+        ("on_errors = 1", "on_errors: unknown"),
+        ("on_error = 'stop'", "on_error: must be"),
+        ("transforms = ['shapes']", "transforms: unknown"),
+        ("plugins = 1", "plugins: expected a table, not a number"),
+        (
+            "plugins.shapez = {}",
+            "plugins.shapez: needs a `path`, as md-export comes only with: print, shapes",
+        ),
+        ("plugins.'a b' = {}", "plugins.\"a b\": needs a `path`"),
+        ("plugins.a = 1", "plugins.a: needs a `path`"),
+        ("plugins.shapes = 1", "plugins.shapes: expected a table"),
+        ("plugins.a.path = 1", "plugins.a.path: expected a string"),
+        ("plugins.a.path = 'none'", "a: "),
+        (
+            "plugins.print.enabled = 1",
+            "plugins.print.enabled: expected true or false",
+        ),
+        (
+            "plugins.print.options.papr = 1",
+            "plugins.print.options.papr: unknown",
+        ),
+        (
+            "plugins.print.options.paper = 4",
+            "plugins.print.options.paper: expected a string",
+        ),
+        (
+            "plugins.print.priority = '1'",
+            "plugins.print.priority: expected a number",
+        ),
+        (
+            "plugins.print.priority = 1.5",
+            "plugins.print.priority: must be a whole number",
+        ),
+        (
+            "plugins.shapes.timeout = 1",
+            "plugins.shapes.timeout: expected a string",
+        ),
+        (
+            "plugins.shapes.timeout = '0s'",
+            "plugins.shapes.timeout: \"0s\" is not a time",
+        ),
+        (
+            "plugins.shapes.timeout = '-1s'",
+            "plugins.shapes.timeout: \"-1s\" is not a time",
+        ),
+        (
+            "plugins.shapes.timeout = '25h'",
+            "plugins.shapes.timeout: \"25h\" is not a time",
+        ),
+        (
+            "plugins.shapes.timeout = '60'",
+            "plugins.shapes.timeout: \"60\" is not a time",
+        ),
+    ]);
+}
+
+const TRANSFORM: &str = "contract: 1\nname: other\nkind: transform\ncommand: [x]\nmatch: [{type: code, lang: Shapes}]\n";
+const RENDERER: &str = "contract: 1\nname: other\nkind: renderer\ncommand: [x]\nformat: txt\n";
+
+/// A directory with a plugin in `other`.
+fn with_plugin(manifest: &str) -> TempDir {
+    let folder = tempfile::tempdir().unwrap();
+    fs::create_dir(folder.path().join("other")).unwrap();
+    write_manifest(&folder, "yaml", manifest);
+    folder
+}
+
+fn write_manifest(folder: &TempDir, extension: &str, text: &str) {
+    let name = format!("other/md-export-plugin.{extension}");
+    fs::write(folder.path().join(name), text).unwrap();
+}
+
+fn expect_manifest_error(manifest: &str, expected: &str) {
+    let folder = with_plugin(manifest);
+    let error = parse_in(folder.path(), "plugins.other.path = 'other'").expect_err(manifest);
+    let error = error.to_string();
+    assert!(error.starts_with("other: "), "{error}");
+    assert!(error.contains(expected), "{manifest}: {error}");
+}
+
+#[test]
+fn a_mistake_in_a_manifest_names_the_file() {
+    for (manifest, expected) in [
+        ("", "lacks `contract`"),
+        ("contract: 2\nnew: 1", "uses contract 2, not 1"),
+        ("contract: 1\nname:", "name: empty"),
+        ("contract: 1\n  name: a", "line 2: "),
+        (
+            &TRANSFORM.replace("name: other", "name: another"),
+            "the plugin there is \"another\"",
+        ),
+        (&format!("{TRANSFORM}new: 1"), "unknown field `new`"),
+    ] {
+        expect_manifest_error(manifest, expected);
+    }
+}
+
+#[test]
+fn a_manifest_says_what_the_plugin_does_and_how_to_start_it() {
+    for (manifest, expected) in [
+        (
+            &format!("{TRANSFORM}format: x"),
+            "a transform needs `match`, not `format`",
+        ),
+        (
+            &TRANSFORM.replace("match", "#"),
+            "a transform needs `match`",
+        ),
+        (
+            &format!("{RENDERER}match: [{{type: code}}]"),
+            "a renderer needs `format`, not `match`",
+        ),
+        (
+            &RENDERER.replace("format", "#"),
+            "a renderer needs `format`",
+        ),
+        (
+            &RENDERER.replace("txt", "../x"),
+            "\"../x\" is not lowercase",
+        ),
+        (&TRANSFORM.replace("lang", "langs"), "unknown field `langs`"),
+        (
+            &TRANSFORM.replace("code", "Code"),
+            "cannot match type \"Code\"",
+        ),
+        (
+            &TRANSFORM.replace("code", "text"),
+            "\"text\" has no `lang` to match",
+        ),
+        (
+            &RENDERER.replace("command", "#"),
+            "needs either `command`, or `runtime` and `main`",
+        ),
+        (
+            &format!("{RENDERER}runtime: bun\nmain: x"),
+            "needs either `command`",
+        ),
+        (
+            &RENDERER.replace("command: [x]", "runtime: bun"),
+            "needs either `command`",
+        ),
+        (
+            &RENDERER.replace("command: [x]", "runtime: perl\nmain: x"),
+            "unknown variant `perl`",
+        ),
+    ] {
+        expect_manifest_error(manifest, expected);
+    }
+}
+
+#[test]
+fn a_plugin_has_one_manifest_in_either_format() {
+    let folder = with_plugin(TRANSFORM);
+    let settings = "plugins.other = { path = './other', priority = 1 }";
+    let from_yaml = parse_in(folder.path(), settings).unwrap();
+
+    write_manifest(&folder, "toml", "");
+    let error = parse_in(folder.path(), settings).unwrap_err().to_string();
+    let expected = "has both md-export-plugin.yaml and md-export-plugin.toml; remove one";
+    assert!(error.contains(expected), "{error}");
+
+    fs::remove_file(folder.path().join("other/md-export-plugin.yaml")).unwrap();
+    let toml = "contract = 1\nname = 'other'\nkind = 'transform'\ncommand = ['x']\nmatch = [{ type = 'code', lang = 'Shapes' }]";
+    write_manifest(&folder, "toml", toml);
+    let from_toml = parse_in(folder.path(), settings).unwrap();
+    assert_eq!(format!("{from_yaml:?}"), format!("{from_toml:?}"));
+}
+
+#[test]
+fn a_manifest_suggests_settings() {
+    let manifest =
+        "enabled: false\npriority: 3\ntimeout: 5m\ndefaults: {a: 1}\nrequired: [server]\n";
+    let folder = with_plugin(&format!("{TRANSFORM}{manifest}"));
+    let text = "plugins.other.path = 'other'";
+    let shown = parse_in(folder.path(), text).unwrap().describe("mine");
+    for expected in [
+        "plugins.other.enabled = false  # default",
+        "plugins.other.options.a = 1  # default",
+        "plugins.other.path = \"other\"  # mine",
+        "plugins.other.priority = 3  # default",
+        "plugins.other.timeout = \"5m\"  # default",
+    ] {
+        assert!(
+            shown.lines().any(|line| line == expected),
+            "{expected}: {shown}"
+        );
+    }
+    assert!(!shown.contains("server"), "{shown}");
+
+    let text = format!("{text}\nplugins.other.enabled = true");
+    let error = parse_in(folder.path(), &text).unwrap_err().to_string();
+    assert_eq!(
+        error,
+        "plugins.other.options.server: needed, as it has no default"
+    );
+    let text = format!("{text}\nplugins.other.options.server = 'x'");
+    parse_in(folder.path(), &text).unwrap();
+}
+
+#[test]
+fn two_plugins_that_want_the_same_need_different_priorities() {
+    for (manifest, other, priority) in [(TRANSFORM, "shapes", 0), (RENDERER, "print", -1)] {
+        let folder = with_plugin(manifest);
+        let with = |settings: &str| {
+            let text = format!("plugins.other = {{ path = 'other', {settings} }}");
+            parse_in(folder.path(), &text)
+        };
+        let error = with(&format!("priority = {priority}"))
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains(".priority: ") && error.contains("change one"),
+            "{error}"
+        );
+        assert!(error.contains("other") && error.contains(other), "{error}");
+        with(&format!("priority = {priority}, enabled = false")).unwrap();
+        with("priority = 1").unwrap();
+    }
+    // One that wants all code blocks only comes before or after, by its name.
+    let folder = with_plugin(&TRANSFORM.replace(", lang: Shapes", ""));
+    parse_in(folder.path(), "plugins.other.path = 'other'").unwrap();
+}
+
+/// What the default config says of the plugin that was there is not meant for its replacement.
+#[test]
+fn a_path_replaces_a_plugin_that_comes_with_md_export() {
+    let folder = with_plugin(&RENDERER.replace("other", "print"));
+    let config = parse_in(folder.path(), "plugins.print.path = 'other'").unwrap();
+    let shown = config.describe("mine");
+    assert!(!shown.contains("options.paper"), "{shown}");
+    assert_eq!(config.formats(), ["txt"]);
+}
+
+#[test]
+fn a_broken_installation_is_an_error() {
+    let folder = tempfile::tempdir().unwrap();
+    let error = Installed::read(folder.path()).unwrap_err().to_string();
+    assert!(error.starts_with("installation: "), "{error}");
+}
+
+/// Neither program of this installation exists.
+#[test]
+fn checking_starts_every_enabled_plugin() {
+    for (settings, expected) in [
+        ("", "shapes: cannot start "),
+        ("plugins.shapes.enabled = false", "print: cannot start "),
+    ] {
+        let error = check(&parse(settings).unwrap()).unwrap_err().to_string();
+        assert!(error.starts_with(expected), "{error}");
     }
 }

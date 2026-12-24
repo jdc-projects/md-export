@@ -1,0 +1,18 @@
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "Text"
+"md-export.yaml" = "{ version: 1, plugins: { pdf: { path: mine } } }"
+"mine/md-export-plugin.yaml" = '''
+contract: 1
+name: pdf
+kind: renderer
+format: pdf
+command: [node, -e, "console.log(JSON.stringify({contract: 1}))"]
+'''
+
+[expect]
+code = 3
+stdout = []
+stderr = ["ERROR page.md: pdf: gave neither output nor errors"]
+stderr_lines = 1

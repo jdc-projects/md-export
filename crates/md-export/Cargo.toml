@@ -9,7 +9,6 @@ publish.workspace = true
 
 [dependencies]
 clap.workspace = true
-filedescriptor.workspace = true
 jiff.workspace = true
 md-export-core = { path = "../md-export-core" }
 tempfile.workspace = true

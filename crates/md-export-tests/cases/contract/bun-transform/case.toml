@@ -1,0 +1,46 @@
+# In TypeScript, with an import, and a manifest in TOML.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "```shout\nhello\n```\n"
+"md-export.toml" = '''
+version = 1
+plugins.shout.path = "shout"
+'''
+"shout/md-export-plugin.toml" = '''
+contract = 1
+name = "shout"
+kind = "transform"
+runtime = "bun"
+main = "plugin.ts"
+match = [{ type = "code", lang = "shout" }]
+'''
+"shout/plugin.ts" = '''
+import { paragraph } from "./nodes";
+
+const { nodes } = await Bun.stdin.json();
+const replacements = nodes.map(({ id, node }: { id: string; node: { value: string } }) => ({
+  id,
+  nodes: [paragraph(node.value.toUpperCase())],
+}));
+console.log(JSON.stringify({ contract: 1, replacements }));
+'''
+"shout/nodes.ts" = '''
+type Text = { type: "text"; value: string };
+
+export const paragraph = (value: string): { type: "paragraph"; children: Text[] } => ({
+  type: "paragraph",
+  children: [{ type: "text", value }],
+});
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["HELLO"]
+look = false

@@ -26,6 +26,9 @@ allow = [
   "Unicode-DFS-2016",
   "Zlib",
 ]
+exceptions = [
+  { crate = "libloading", allow = ["ISC"] }, # used by napi-sys, and as permissive as MIT
+]
 
 [bans]
 multiple-versions = "deny"

@@ -1,0 +1,18 @@
+# The one that comes with md-export is not used, though it writes the same format.
+args = ["convert", "page.md", "-o", "-"]
+
+[files]
+"page.md" = "Text"
+"md-export.yaml" = "{ version: 1, plugins: { pdf: { path: mine } } }"
+"mine/md-export-plugin.yaml" = '''
+contract: 1
+name: pdf
+kind: renderer
+format: pdf
+command: [node, -e, "console.log(JSON.stringify({contract: 1, output: btoa(\"mine\")}))"]
+'''
+
+[expect]
+code = 0
+stdout = ["mine"]
+stderr = []
