@@ -1,0 +1,7 @@
+args = ["convert", "page.md", "--config", "config.json"]
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR config.json: must end in .yaml, .yml or .toml"]
+stderr_lines = 1

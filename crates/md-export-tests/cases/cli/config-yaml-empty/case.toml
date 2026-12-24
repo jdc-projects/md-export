@@ -1,0 +1,7 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.yml: plugins.mermaid.options.config.themeVariables.lineColor: empty"]
+stderr_lines = 1

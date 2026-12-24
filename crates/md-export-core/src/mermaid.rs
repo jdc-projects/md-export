@@ -22,7 +22,7 @@ use crate::{
 const BUNDLE: &str = include_str!("../../../node_modules/mermaid/dist/mermaid.min.js");
 const UTC: &str = include_str!("mermaid/utc.js");
 const HOST: &str = include_str!("mermaid/host.js");
-pub(crate) const MANIFEST: &str = include_str!("mermaid.toml");
+pub(crate) const MANIFEST: &str = include_str!("mermaid.yaml");
 
 const STACK: usize = 4 << 20;
 /// Longer messages may quote much of the diagram.

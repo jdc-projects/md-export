@@ -1,0 +1,9 @@
+version: 1
+plugins:
+  pdf:
+    options:
+      paper: a5
+  mermaid:
+    options:
+      config:
+        nope: 1

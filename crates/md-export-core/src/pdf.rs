@@ -32,7 +32,7 @@ use crate::{
 const TEMPLATE: &str = include_str!("pdf.typ");
 /// Typst refuses longer ones.
 const LONGEST_URL: usize = 8000;
-pub(crate) const MANIFEST: &str = include_str!("pdf.toml");
+pub(crate) const MANIFEST: &str = include_str!("pdf.yaml");
 
 /// The least width and height that margins may leave, in millimetres.
 const LEAST_SPACE: f64 = 10.0;

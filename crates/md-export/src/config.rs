@@ -5,12 +5,12 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use md_export_core::{Config, Error, Trust};
+use md_export_core::{Config, Error, SettingsFormat, Trust};
 use tracing::warn;
 
 use crate::Failure;
 
-const DISCOVERED: &str = "md-export.toml";
+const DISCOVERED: [&str; 3] = ["md-export.yaml", "md-export.yml", "md-export.toml"];
 const LARGEST: u64 = 1 << 20;
 
 #[derive(clap::Subcommand)]
@@ -22,7 +22,7 @@ pub(crate) enum Command {
 /// The config file in use, if there is one.
 pub(crate) struct Source {
     name: String,
-    text: Option<String>,
+    text: Option<(String, SettingsFormat)>,
     trust: Trust,
 }
 
@@ -30,25 +30,35 @@ impl Source {
     pub(crate) fn find(named: Option<&Path>) -> Result<Self, Failure> {
         let variable = env::var_os("MD_EXPORT_CONFIG").filter(|value| !value.is_empty());
         let named = named.map(PathBuf::from).or(variable.map(PathBuf::from));
-        let path = named.as_deref().unwrap_or(Path::new(DISCOVERED));
-        let name = path.display().to_string().replace(char::is_control, "?");
-        let text = match read(path, named.is_some()) {
-            Ok(text) => Some(text),
-            Err(error) if named.is_none() && error.kind() == io::ErrorKind::NotFound => None,
-            Err(error) => return Err(Failure::Usage(format!("{name}: {error}"))),
-        };
         let trust = match named {
             Some(_) => Trust::External,
             None => Trust::BuiltIn,
         };
-        Ok(Self { name, text, trust })
+        let Some(path) = named.map_or_else(discover, |path| Ok(Some(path)))? else {
+            let name = String::new();
+            return Ok(Self {
+                name,
+                text: None,
+                trust,
+            });
+        };
+        let name = path.display().to_string().replace(char::is_control, "?");
+        let wrong = |message: String| Failure::Usage(format!("{name}: {message}"));
+        let format = SettingsFormat::of(&path)
+            .ok_or_else(|| wrong("must end in .yaml, .yml or .toml".into()))?;
+        let text = read(&path, trust).map_err(|error| wrong(error.to_string()))?;
+        Ok(Self {
+            name,
+            text: Some((text, format)),
+            trust,
+        })
     }
 
     pub(crate) fn read(&self) -> Result<Config, Failure> {
-        let Some(text) = &self.text else {
+        let Some((text, format)) = &self.text else {
             return Ok(Config::default());
         };
-        Config::parse(text, self.trust).map_err(|error| self.failure(&error))
+        Config::parse(text, *format, self.trust).map_err(|error| self.failure(&error))
     }
 
     pub(crate) fn failure(&self, error: &Error) -> Failure {
@@ -62,9 +72,22 @@ impl Source {
     }
 }
 
+fn discover() -> Result<Option<PathBuf>, Failure> {
+    let mut found = DISCOVERED.into_iter().filter(|name| {
+        let missing = fs::metadata(name).err();
+        missing.is_none_or(|error| error.kind() != io::ErrorKind::NotFound)
+    });
+    match (found.next(), found.next()) {
+        (Some(one), Some(other)) => Err(Failure::Usage(format!(
+            "{one} and {other} are both here; remove one, or name one with --config"
+        ))),
+        (one, _) => Ok(one.map(PathBuf::from)),
+    }
+}
+
 /// Only a file the user named may be a device or pipe, as reading one can wait for ever.
-fn read(path: &Path, is_named: bool) -> io::Result<String> {
-    if !is_named && !fs::metadata(path)?.is_file() {
+fn read(path: &Path, trust: Trust) -> io::Result<String> {
+    if trust == Trust::BuiltIn && !fs::metadata(path)?.is_file() {
         return Err(io::Error::other("not an ordinary file"));
     }
     let mut data = vec![];
@@ -85,15 +108,7 @@ pub(crate) fn check(named: Option<&Path>) -> Result<(), Failure> {
     for warning in warnings {
         warn!("{}: {warning}", source.name);
     }
-    let mut stdout = io::stdout().lock();
-    for setting in config.settings() {
-        let origin = if setting.is_default {
-            "default"
-        } else {
-            &source.name
-        };
-        writeln!(stdout, "{} = {}  # {origin}", setting.key, setting.value)
-            .map_err(|error| Failure::Document(format!("stdout: {error}")))?;
-    }
-    Ok(())
+    let text = config.describe(&source.name);
+    let written = io::stdout().lock().write_all(text.as_bytes());
+    written.map_err(|error| Failure::Document(format!("stdout: {error}")))
 }

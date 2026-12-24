@@ -1,0 +1,7 @@
+version: 1
+plugins:
+  mermaid:
+    options:
+      config:
+        themeVariables:
+          lineColor: #ff0000

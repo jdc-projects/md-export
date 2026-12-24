@@ -2,5 +2,5 @@ args = ["config", "check"]
 
 [expect]
 code = 0
-stdout = ["plugins.pdf.options.paper = \"a4\"  # default\n"]
+stdout = ["paper: \"a4\"  # default\n"]
 stderr = []

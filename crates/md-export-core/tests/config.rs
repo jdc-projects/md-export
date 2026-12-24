@@ -1,7 +1,32 @@
-use md_export_core::{Config, Error, Setting, Trust, check};
+use md_export_core::{Config, Error, SettingsFormat, Trust, check};
 
+/// Reads the settings in both formats, which must give the same result.
 fn parse(text: &str, trust: Trust) -> Result<Config, Error> {
-    Config::parse(&format!("version = 1\n{text}"), trust)
+    let text = format!("version = 1\n{text}");
+    let config = Config::parse(&text, SettingsFormat::Toml, trust);
+    let same = Config::parse(&to_yaml(&text), SettingsFormat::Yaml, trust);
+    match (&config, &same) {
+        (Ok(config), Ok(same)) => assert_eq!(in_toml(config), in_toml(same)),
+        (Err(error), Err(same)) => assert_eq!(error.to_string(), same.to_string()),
+        _ => panic!("{config:?} in TOML but {same:?} in YAML"),
+    }
+    config
+}
+
+/// JSON is YAML too, but for this character.
+fn to_yaml(text: &str) -> String {
+    let table: toml::Table = toml::from_str(text).unwrap();
+    let json = serde_json::to_string(&table).unwrap();
+    json.replace('\u{7f}', "\\u007f")
+}
+
+/// What the settings are, whichever format they came from.
+fn in_toml(config: &Config) -> String {
+    format!("{config:?}").replace("format: Yaml", "format: Toml")
+}
+
+fn yaml(text: &str) -> Result<Config, Error> {
+    Config::parse(text, SettingsFormat::Yaml, Trust::External)
 }
 
 fn expect_errors(cases: &[(&str, &str)]) {
@@ -16,43 +41,122 @@ fn error(text: &str) -> String {
     result.expect_err(text).to_string()
 }
 
+const YAML: &str = r#"on_error: "fail"  # default
+plugins:
+  mermaid:
+    enabled: true  # default
+    options:
+      config:
+        flowchart:
+          a b: 1.5  # my file
+        pie: {}  # my file
+      shadows: false  # default
+      theme: "default"  # default
+    timeout: "60s"  # default
+  pdf:
+    enabled: true  # default
+    options:
+      code_theme: "light"  # default
+      font: "Libertinus Serif"  # default
+      font_size: "11pt"  # default
+      margin: "20mm"  # default
+      page_numbers: true  # default
+      paper: "a5"  # my file
+transforms: ["mermaid"]  # default
+version: 1  # my file
+"#;
+
+const TOML: &str = r#"on_error = "fail"  # default
+plugins.mermaid.enabled = true  # default
+plugins.mermaid.options.config.flowchart."a b" = 1.5  # my file
+plugins.mermaid.options.config.pie = {}  # my file
+plugins.mermaid.options.shadows = false  # default
+plugins.mermaid.options.theme = "default"  # default
+plugins.mermaid.timeout = "60s"  # default
+plugins.pdf.enabled = true  # default
+plugins.pdf.options.code_theme = "light"  # default
+plugins.pdf.options.font = "Libertinus Serif"  # default
+plugins.pdf.options.font_size = "11pt"  # default
+plugins.pdf.options.margin = "20mm"  # default
+plugins.pdf.options.page_numbers = true  # default
+plugins.pdf.options.paper = "a5"  # my file
+transforms = ["mermaid"]  # default
+version = 1  # my file
+"#;
+
+/// The description can itself be used as a config.
 #[test]
 fn values_come_from_the_file_then_the_defaults() {
-    let text = "[plugins.pdf.options]\npaper = 'a5'\n[plugins.mermaid.options.config]\nflowchart = { 'a b' = 1.5 }\npie = {}";
-    let config = parse(text, Trust::BuiltIn).unwrap();
-    let show = |is_default| -> Vec<_> {
-        let settings = config.settings().into_iter();
-        let settings = settings.filter(|setting| setting.is_default == is_default);
-        settings
-            .map(|setting| format!("{} = {}", setting.key, setting.value))
-            .collect()
-    };
-    assert_eq!(
-        show(false),
-        [
-            r#"plugins.mermaid.options.config.flowchart."a b" = 1.5"#,
-            "plugins.mermaid.options.config.pie = {}",
-            r#"plugins.pdf.options.paper = "a5""#,
-            "version = 1",
-        ]
-    );
-    assert_eq!(
-        show(true),
-        [
-            r#"on_error = "fail""#,
-            "plugins.mermaid.enabled = true",
-            "plugins.mermaid.options.shadows = false",
-            r#"plugins.mermaid.options.theme = "default""#,
-            r#"plugins.mermaid.timeout = "60s""#,
-            "plugins.pdf.enabled = true",
-            r#"plugins.pdf.options.code_theme = "light""#,
-            r#"plugins.pdf.options.font = "Libertinus Serif""#,
-            r#"plugins.pdf.options.font_size = "11pt""#,
-            r#"plugins.pdf.options.margin = "20mm""#,
-            "plugins.pdf.options.page_numbers = true",
-            r#"transforms = ["mermaid"]"#,
-        ]
-    );
+    for (text, format) in [(YAML, SettingsFormat::Yaml), (TOML, SettingsFormat::Toml)] {
+        let given: Vec<_> = text
+            .lines()
+            .filter(|line| !line.ends_with("# default"))
+            .collect();
+        let config = Config::parse(&given.join("\n"), format, Trust::BuiltIn);
+        // YAML needs the tables left empty by this to go too.
+        if format == SettingsFormat::Toml {
+            assert_eq!(config.unwrap().describe("my file"), text);
+        }
+        let again = Config::parse(text, format, Trust::BuiltIn).unwrap();
+        assert_eq!(
+            again.describe("my file"),
+            text.replace("# default", "# my file")
+        );
+    }
+}
+
+#[test]
+fn yaml_shows_what_is_default() {
+    let text = "version: 1\nplugins:\n  mermaid: {options: {config: {pie: {}, flowchart: {a b: 1.5}}}}\n  pdf:\n    options:\n      paper: a5";
+    assert_eq!(yaml(text).unwrap().describe("my file"), YAML);
+}
+
+#[test]
+fn yaml_mistakes_name_the_key_or_line() {
+    let pdf = "version: 1\nplugins:\n  pdf:\n    ";
+    for (text, expected) in [
+        ("", "version: missing; add `version: 1`"),
+        ("# nothing", "version: missing"),
+        ("version: 2", "version: 2 is not supported, only 1"),
+        ("version: 1.0", "version: 1.0 is not supported"),
+        ("just text", "line 1: expected settings such as"),
+        ("- 1", "line 1: expected settings such as"),
+        ("version: 1\non_error:", "on_error: empty"),
+        ("version: 1\ntransforms: [~]", "transforms: empty"),
+        (
+            "version: 1\nplugins:\n  mermaid:\n    options:\n      config:\n        themeVariables:\n          lineColor: #ff0000",
+            "plugins.mermaid.options.config.themeVariables.lineColor: empty; a value that starts with `#`",
+        ),
+        (&format!("{pdf}options: &a {{}}"), "line 4: anchors"),
+        (&format!("{pdf}options: *a"), "line 4: anchors"),
+        (&format!("{pdf}<<: {{}}"), "line 4: "),
+        (&format!("{pdf}options: !mine {{}}"), "line 4: "),
+        (
+            &format!("{pdf}enabled: true\n    enabled: true"),
+            "line 5: \"enabled\" is there twice",
+        ),
+        (
+            &format!("{pdf}enabled: yes"),
+            "plugins.pdf.enabled: expected true or false, not a string",
+        ),
+        ("version: 1\n---\nversion: 1", "line 3: only one"),
+        ("version: 1\nplugins: {", "line 2: "),
+        (
+            &format!("version: 1\nplugins: {}", "[".repeat(100_000)),
+            "line 2: ",
+        ),
+        (
+            &format!(
+                "version: 1\nplugins:\n  mermaid:\n    options:\n      config:\n        a: {}",
+                "{a: ".repeat(100_000)
+            ),
+            "line 6: ",
+        ),
+    ] {
+        let error = yaml(text).expect_err(text).to_string();
+        assert!(error.starts_with(expected), "{text:.200}: {error}");
+        eprintln!("{error}");
+    }
 }
 
 #[test]
@@ -95,10 +199,6 @@ fn mistakes_name_the_key() {
         (
             "plugins.pdf.options.margin = 20",
             "plugins.pdf.options.margin: expected a string",
-        ),
-        (
-            "plugins.mermaid.options.config.pie.textPosition = [inf]",
-            "plugins.mermaid.options.config.pie.textPosition: inf is not",
         ),
     ]);
 }
@@ -205,8 +305,12 @@ fn needs_a_version_it_knows() {
             "version = 1\n\na = [",
             "line 3: unclosed array, expected `]`",
         ),
+        (
+            "version = 1\n[a]\nb = [inf]",
+            "a.b: inf is not a number to use here",
+        ),
     ] {
-        let error = Config::parse(text, Trust::External).unwrap_err();
+        let error = Config::parse(text, SettingsFormat::Toml, Trust::External).unwrap_err();
         assert_eq!(error.to_string(), expected);
     }
 }
@@ -227,10 +331,13 @@ fn only_a_named_config_may_run_programs_or_wait_longer() {
 
 #[test]
 fn too_much_for_mermaid_to_check_is_a_config_error() {
-    let error = error(&format!(
-        "plugins.mermaid.options.config.{} = 1",
+    // YAML does not allow a key this long.
+    let text = format!(
+        "version = 1\nplugins.mermaid.options.config.{} = 1",
         "a".repeat(60_000)
-    ));
+    );
+    let config = Config::parse(&text, SettingsFormat::Toml, Trust::External).unwrap();
+    let error = check(&config).unwrap_err().to_string();
     assert!(
         error.starts_with("plugins.mermaid.options.config: "),
         "{error}"
@@ -282,15 +389,38 @@ fn questionable_mermaid_settings_are_warnings() {
 }
 
 #[test]
-fn unusual_keys_are_still_toml() {
-    let text = r#"plugins.mermaid.options.config."a\u007f\"b\n" = 1"#;
-    let settings = parse(text, Trust::BuiltIn).unwrap().settings();
-    let lines = settings
-        .iter()
-        .map(|setting| format!("{} = {}\n", setting.key, setting.value));
-    let again = Config::parse(&lines.collect::<String>(), Trust::BuiltIn).unwrap();
-    let keys = |settings: Vec<Setting>| -> Vec<_> {
-        settings.into_iter().map(|setting| setting.key).collect()
-    };
-    assert_eq!(keys(again.settings()), keys(settings));
+fn unusual_keys_and_values_can_be_read_back() {
+    let settings = r#""a\u007f\"b\n" = "\u007f\u0085\n"
+"" = "x"
+"null" = "null"
+"1" = "1"
+"a: b" = "a: b"
+"a #b" = "a #b"
+"- a" = [{ b = [] }]
+"true" = "yes"
+"é" = 1e100
+"#;
+    let text = format!("[plugins.mermaid.options.config]\n{settings}");
+    let config = parse(&text, Trust::BuiltIn).unwrap();
+    let toml = config.describe("x");
+    let again = Config::parse(&toml, SettingsFormat::Toml, Trust::BuiltIn).unwrap();
+    assert_eq!(again.describe("x"), toml.replace("# default", "# x"));
+
+    let config = yaml(&to_yaml(&format!("version = 1\n{text}"))).unwrap();
+    let text = config.describe("x");
+    let again = yaml(&text).unwrap();
+    assert_eq!(again.describe("x"), text.replace("# default", "# x"));
+}
+
+#[test]
+fn the_extension_gives_the_format() {
+    for (name, expected) in [
+        ("a.yaml", Some(SettingsFormat::Yaml)),
+        ("a.toml/b.YML", Some(SettingsFormat::Yaml)),
+        ("a.Toml", Some(SettingsFormat::Toml)),
+        ("a.json", None),
+        ("yaml", None),
+    ] {
+        assert_eq!(SettingsFormat::of(name.as_ref()), expected, "{name}");
+    }
 }
