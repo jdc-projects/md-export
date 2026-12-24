@@ -1,5 +1,6 @@
 # In TypeScript, with an import, and a manifest in TOML.
 args = ["convert", "page.md"]
+trust = ["."]
 
 [files]
 "page.md" = "```shout\nhello\n```\n"

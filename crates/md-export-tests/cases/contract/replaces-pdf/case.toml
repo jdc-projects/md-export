@@ -1,5 +1,6 @@
 # The one that comes with md-export is not used, though it writes the same format.
 args = ["convert", "page.md", "-o", "-"]
+trust = ["."]
 
 [files]
 "page.md" = "Text"

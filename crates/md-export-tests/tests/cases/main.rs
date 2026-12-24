@@ -5,6 +5,7 @@ use std::{
     collections::BTreeMap,
     env,
     error::Error,
+    ffi::OsStr,
     fs,
     io::Write,
     path::{Path, PathBuf},
@@ -30,6 +31,9 @@ struct Case {
     /// Files to write first, by path, for a case with many small ones.
     #[serde(default)]
     files: BTreeMap<String, String>,
+    /// Directories whose configs may add plugins, trusted before the run.
+    #[serde(default)]
+    trust: Vec<String>,
     /// Whether the case only makes sense on Linux and macOS.
     #[serde(default)]
     unix_only: bool,
@@ -58,7 +62,8 @@ fn run(path: &Path) -> datatest_stable::Result<()> {
     let home = tempfile::tempdir()?;
     let user = user_folder(home.path(), source)?;
     let (folder, output) = start(&case, source, home.path())?;
-    let shown = |text| shown(text, &user);
+    let here = folder.path().canonicalize()?;
+    let shown = |text| shown(text, &user, &here);
     let stderr = shown(&output.stderr);
     if output.status.code() != Some(case.expect.code) {
         return Err(format!("{}, not {}\n{stderr}", output.status, case.expect.code).into());
@@ -114,10 +119,14 @@ fn user_folder(home: &Path, source: &Path) -> Result<PathBuf> {
     Ok(user)
 }
 
-/// The output, with `USER/` for the user config directory, which differs each time.
-fn shown(output: &[u8], user: &Path) -> String {
+/// The output, with `USER/` for the user config directory and `HERE` for the current one, which differ each time.
+fn shown(output: &[u8], user: &Path, here: &Path) -> String {
     let user = user.join(""); // ends it with a separator
-    String::from_utf8_lossy(output).replace(&user.display().to_string(), "USER/")
+    let here = here.display().to_string();
+    let here = here.strip_prefix(r"\\?\").unwrap_or(&here); // on Windows
+    String::from_utf8_lossy(output)
+        .replace(&user.display().to_string(), "USER/")
+        .replace(here, "HERE")
 }
 
 /// Runs the binary in a copy of the case's directory.
@@ -134,15 +143,19 @@ fn start(case: &Case, source: &Path, home: &Path) -> Result<(TempDir, Output)> {
     for (name, target) in &case.links {
         link(Path::new(target), &folder.path().join(name))?;
     }
-    let mut child = Command::new(binary)
+    for directory in &case.trust {
+        let output = command(&binary, home, folder.path())
+            .args(["trust", "add", directory])
+            .output()?;
+        if !output.status.success() {
+            let message = String::from_utf8_lossy(&output.stderr);
+            return Err(format!("cannot trust {directory}: {message}").into());
+        }
+    }
+    let mut child = command(&binary, home, folder.path())
         .args(&case.args)
         .env("SOURCE_DATE_EPOCH", "1769850000") // 2026-01-31T09:00:00Z
-        .env_remove("MD_EXPORT_CONFIG")
-        .env("HOME", home)
-        .env("XDG_CONFIG_HOME", home.join(".config"))
-        .env("APPDATA", home.join(".config"))
         .envs(&case.env)
-        .current_dir(folder.path())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -153,6 +166,18 @@ fn start(case: &Case, source: &Path, home: &Path) -> Result<(TempDir, Output)> {
         .take()
         .map(|mut stdin| stdin.write_all(case.stdin.as_bytes()));
     Ok((folder, child.wait_with_output()?))
+}
+
+/// The binary with nothing from the user config directory of whoever runs the tests.
+fn command(binary: &OsStr, home: &Path, folder: &Path) -> Command {
+    let mut command = Command::new(binary);
+    command
+        .env_remove("MD_EXPORT_CONFIG")
+        .env("HOME", home)
+        .env("XDG_CONFIG_HOME", home.join(".config"))
+        .env("APPDATA", home.join(".config"))
+        .current_dir(folder);
+    command
 }
 
 fn copy(from: &Path, to: &Path) -> Result<()> {

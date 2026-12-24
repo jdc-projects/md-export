@@ -55,6 +55,15 @@ impl Installed {
     }
 }
 
+/// Which plugins a config may use.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Allowed {
+    /// Only those that came with md-export, for a config nobody said to trust.
+    Installed,
+    /// Also others, whose programs can do anything.
+    Any,
+}
+
 /// How to convert a document: the user's config over the default one, over what each plugin suggests.
 #[derive(Clone, Debug)]
 pub struct Config {
@@ -87,14 +96,25 @@ impl Config {
     /// Reads the text of a config file, whose relative paths start in `folder`.
     ///
     /// # Errors
-    /// If it is not in `format` or has a mistake, or a plugin's manifest does.
+    /// If it is not in `format`, has a mistake or adds a plugin that is not `allowed`, or a plugin's manifest has a
+    /// mistake.
     pub fn parse(
         text: &str,
         format: SettingsFormat,
         folder: &Path,
+        allowed: Allowed,
         installed: &Installed,
     ) -> Result<Self, Error> {
-        Self::build(read(text, format)?, format, folder, installed)
+        let given = read(text, format)?;
+        // Before anything of the plugin is read.
+        if allowed == Allowed::Installed
+            && let Some((name, _)) =
+                plugins(&given).find(|(_, plugin)| plugin.get("path").is_some())
+        {
+            let key = join("plugins", name);
+            return Err(Error::Untrusted { key: key + ".path" });
+        }
+        Self::build(given, format, folder, installed)
     }
 
     /// What applies without a config file.

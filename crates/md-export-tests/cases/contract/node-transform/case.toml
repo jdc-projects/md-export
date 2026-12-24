@@ -1,4 +1,5 @@
 args = ["convert", "page.md"]
+trust = ["."]
 
 [files]
 "page.md" = "```Shout\nhello\n```\n"

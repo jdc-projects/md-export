@@ -4,10 +4,11 @@ Run with `mise run test`. Each `cases/<suite>/<name>/case.toml` is one test, run
 
 ```toml
 args = ["convert", "page.md"]
-stdin = ""                              # this and the next four are optional
+stdin = ""                              # this and the next five are optional
 env = { SOURCE_DATE_EPOCH = "0" }       # 2026-01-31 09:00 UTC by default
 links = { "inside.png" = "../out.png" } # symbolic links to make first
 files = { "sub/a.txt" = "Text" }        # to write first, instead of keeping them beside case.toml
+trust = ["."]                           # directories whose configs may add plugins
 unix_only = false                       # true skips it on Windows
 
 [expect]
@@ -23,7 +24,7 @@ text = ["Each must appear"]             # whitespace is ignored
 ```
 
 A `user/` directory in the case fills its user config directory, which is empty otherwise. In the output, `USER/` stands
-for the path of that directory. The tests fail on a computer with a global config, as every case would use it.
+for the path of that directory, and `HERE` for the current one. The tests fail on a computer with a global config, as every case would use it.
 
 The other `[pdf]` checks are in [`pdf.rs`](tests/cases/pdf.rs).
 

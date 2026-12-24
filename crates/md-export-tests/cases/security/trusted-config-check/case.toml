@@ -1,0 +1,11 @@
+args = ["config", "check"]
+trust = ["."]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { other: { path: mine } } }"
+"mine/md-export-plugin.yaml" = "{ contract: 1, name: other, kind: renderer, format: pdf, command: [node, -e, 'console.log(JSON.stringify({contract: 1, output: btoa(\"mine\")}))'], priority: 1 }"
+
+[expect]
+code = 0
+stdout = ["# Config file: md-export.yaml\n", "path: \"mine\"  # md-export.yaml\n"]
+stderr = []

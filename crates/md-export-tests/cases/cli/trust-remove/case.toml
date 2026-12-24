@@ -1,0 +1,7 @@
+args = ["trust", "remove", "."]
+trust = ["."]
+
+[expect]
+code = 0
+stdout = ["No longer trusted: HERE\n"]
+stderr = []

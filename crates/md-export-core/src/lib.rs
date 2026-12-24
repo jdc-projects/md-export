@@ -16,7 +16,7 @@ use jiff::Timestamp;
 use md_export_contract::{Node, Problem, RenderRequest};
 use tracing::{Span, field::Empty, info_span};
 
-pub use config::{Config, Installed};
+pub use config::{Allowed, Config, Installed};
 pub use files::{Directory, FileError, Files};
 pub use format::SettingsFormat;
 pub use images::{Assets, load as load_images};
@@ -215,6 +215,9 @@ pub enum Error {
     Syntax { line: usize, message: String },
     #[error("{key}: {message}")]
     Config { key: String, message: String },
+    /// Only a trusted config may add plugins, or replace those that came with md-export.
+    #[error("{key}: adds a program")]
+    Untrusted { key: String },
 }
 
 impl Error {

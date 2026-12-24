@@ -1,5 +1,6 @@
 # It has a higher priority than Mermaid, which therefore draws what it makes.
 args = ["convert", "page.md"]
+trust = ["."]
 
 [files]
 "page.md" = "```chart\nany\n```\n"

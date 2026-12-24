@@ -1,5 +1,6 @@
 # Neither a long log nor a long request that it does not read holds it up.
 args = ["convert", "page.md"]
+trust = ["."]
 
 [files]
 "page.md" = "```x\na\n```\n"

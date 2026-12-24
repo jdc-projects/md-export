@@ -1,5 +1,6 @@
 # Another program still has its output open, but it has ended.
 args = ["convert", "page.md"]
+trust = ["."]
 
 [files]
 "page.md" = "```x\na\n```\n"

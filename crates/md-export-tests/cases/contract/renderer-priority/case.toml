@@ -1,5 +1,6 @@
 # Two write the same format, and the one with the higher priority does.
 args = ["convert", "page.md", "-o", "-"]
+trust = ["."]
 
 [files]
 "page.md" = "Text"

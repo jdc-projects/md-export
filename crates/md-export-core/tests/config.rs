@@ -1,11 +1,17 @@
 use std::{fs, path::Path};
 
-use md_export_core::{Config, Error, Installed, SettingsFormat, check};
+use md_export_core::{Allowed, Config, Error, Installed, SettingsFormat, check};
 use tempfile::TempDir;
 
 fn read(text: &str, format: SettingsFormat, folder: &Path) -> Result<Config, Error> {
     let installed = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/installed");
-    Config::parse(text, format, folder, &Installed::read(&installed)?)
+    Config::parse(
+        text,
+        format,
+        folder,
+        Allowed::Any,
+        &Installed::read(&installed)?,
+    )
 }
 
 /// Reads the settings in both formats, which must give the same result.
@@ -515,5 +521,31 @@ fn checking_starts_every_enabled_plugin() {
     ] {
         let error = check(&parse(settings).unwrap()).unwrap_err().to_string();
         assert!(error.starts_with(expected), "{error}");
+    }
+}
+
+#[test]
+fn an_untrusted_config_only_uses_what_is_installed() {
+    let installed = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/installed");
+    let installed = Installed::read(&installed).unwrap();
+    let parse = |plugin: &str| {
+        let text = format!("version = 1\nplugins.{plugin}");
+        let folder = Path::new("");
+        Config::parse(
+            &text,
+            SettingsFormat::Toml,
+            folder,
+            Allowed::Installed,
+            &installed,
+        )
+    };
+    parse("shapes.priority = 1").unwrap();
+    for text in [
+        "print.path = 'x'",
+        "other = { path = 'x', enabled = false }",
+        "other.path = 1",
+    ] {
+        let error = parse(text).unwrap_err();
+        assert!(matches!(error, Error::Untrusted { .. }), "{text}: {error}");
     }
 }

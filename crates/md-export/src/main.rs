@@ -2,6 +2,7 @@
 
 mod config;
 mod convert;
+mod trust;
 
 use std::{io::stderr, path::PathBuf, process::ExitCode};
 
@@ -36,6 +37,9 @@ enum Command {
     /// Works with the config file
     #[command(subcommand)]
     Config(config::Command),
+    /// Says which projects may bring plugins, which are programs, in their own config
+    #[command(subcommand)]
+    Trust(trust::Command),
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -58,6 +62,7 @@ fn main() -> ExitCode {
     let result = match cli.command {
         Command::Convert(args) => convert::run(&args, config),
         Command::Config(config::Command::Check) => config::check(config),
+        Command::Trust(command) => trust::run(&command),
     };
     let (message, code) = match result {
         Ok(()) => return ExitCode::SUCCESS,
