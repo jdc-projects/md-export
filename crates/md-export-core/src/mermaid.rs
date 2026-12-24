@@ -256,10 +256,12 @@ mod tests {
             for shadows in [false, true] {
                 let mut request = request(source);
                 request.options["shadows"] = shadows.into();
+                request.options["config"] = json!({ "themeVariables": { "lineColor": "#123456" } });
                 let response = Mermaid::default().run(&request).unwrap();
                 let image = response.assets.values().next().unwrap();
                 let svg = String::from_utf8_lossy(&image.data);
                 assert_eq!(svg.contains("drop-shadow"), shadows, "{source}");
+                assert!(svg.contains("#123456"), "{source}");
             }
         }
     }
