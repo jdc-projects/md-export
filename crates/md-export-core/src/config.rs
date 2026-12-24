@@ -365,7 +365,8 @@ fn join(at: &str, name: &str) -> String {
     let name = if !name.is_empty() && name.chars().all(is_bare) {
         name.into()
     } else {
-        Json::from(name).to_string() // quoted as TOML does too
+        // Quoted as TOML does too, but for this character.
+        Json::from(name).to_string().replace('\u{7f}', "\\u007f")
     };
     if at.is_empty() {
         name

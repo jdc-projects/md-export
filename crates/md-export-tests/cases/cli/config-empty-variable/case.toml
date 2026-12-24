@@ -1,0 +1,7 @@
+args = ["config", "check"]
+env = { MD_EXPORT_CONFIG = "" }
+
+[expect]
+code = 0
+stdout = ["paper = \"a3\"  # md-export.toml\n"]
+stderr = []

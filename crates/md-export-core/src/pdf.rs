@@ -36,6 +36,8 @@ pub(crate) const MANIFEST: &str = include_str!("pdf.toml");
 
 /// The least width and height that margins may leave, in millimetres.
 const LEAST_SPACE: f64 = 10.0;
+/// The least margin that page numbers fit in, in millimetres.
+const LEAST_FOOTER: f64 = 5.0;
 const FONT_SIZES: RangeInclusive<f64> = 1.0..=100.0;
 
 #[derive(Deserialize)]
@@ -61,6 +63,11 @@ impl Options {
         let space = paper.width().min(paper.height()) - margin * 2.0;
         if margin < Abs::zero() {
             return Err(wrong("margin", "must not be negative"));
+        }
+        if self.page_numbers && margin < Abs::mm(LEAST_FOOTER) {
+            let message =
+                format!("needs {LEAST_FOOTER}mm for page numbers, unless `page_numbers = false`");
+            return Err(wrong("margin", message));
         }
         if space < Abs::mm(LEAST_SPACE) {
             let message = format!(

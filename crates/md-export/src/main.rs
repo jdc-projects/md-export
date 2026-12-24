@@ -16,8 +16,8 @@ struct Cli {
     #[command(subcommand)]
     command: Command,
 
-    /// Config file; by default `md-export.toml` in the current directory, if there is one
-    #[arg(long, global = true, value_name = "FILE", env = "MD_EXPORT_CONFIG")]
+    /// Config file; by default the one `MD_EXPORT_CONFIG` names, or else `md-export.toml` here, if it exists
+    #[arg(long, global = true, value_name = "FILE")]
     config: Option<PathBuf>,
 
     /// Show how long each stage takes; twice for more detail

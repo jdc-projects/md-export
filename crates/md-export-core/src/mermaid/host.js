@@ -34,39 +34,55 @@ async (options, date, measure) => {
     return (await mermaid.render("m", text, { now })).warnings;
   };
 
-  // Mermaid only says which settings it reserves when the text of a diagram has them.
-  mermaid.initialize(fixed);
-  const names = Object.keys(options.config);
-  const refused = await sample(Object.fromEntries(names.map((name) => [name, null])));
-  const errors = refused
-    .filter(({ code }) => code === "CONFIG_SECURE_KEY")
-    .map(({ path }) => ({ option: `config.${path}`, message: "cannot be changed" }));
-  if (names.includes("theme"))
-    errors.push({ option: "config.theme", message: "belongs in the option `theme`" });
-  // `auto` is for pages that can be light or dark.
-  const isUnknown = refused.some(({ code }) => code === "THEME_UNAVAILABLE");
-  if (isUnknown || ["", "auto"].includes(options.theme))
-    errors.push({ option: "theme", message: `unknown theme ${JSON.stringify(options.theme)}` });
+  const errors = [];
+  const refuse = (option, message) => errors.push({ option, message });
+  const checkTheme = async (option, theme) => {
+    mermaid.initialize({ ...fixed, theme });
+    const isUnknown = (await sample({})).some(({ code }) => code === "THEME_UNAVAILABLE");
+    // `auto` is for pages that can be light or dark.
+    if (isUnknown || ["", "auto"].includes(theme))
+      refuse(option, `unknown theme ${JSON.stringify(theme)}`);
+  };
+  const isOutOfMemory = (error) => error === null || /out of memory/.test(error);
 
-  const themeVariables = options.config.themeVariables;
-  mermaid.initialize({
-    ...options.config,
-    themeVariables: options.shadows ? themeVariables : { dropShadow: "none", ...themeVariables },
-    ...fixed,
-  });
-  const isAboutOptions = ({ source }) => source === "initialize";
-  const warnings = (errors.length ? [] : await sample({}))
-    .filter(isAboutOptions)
-    .map(({ message }) => ({ option: "config", message }));
+  await checkTheme("theme", options.theme);
+  let warnings = [];
+  try {
+    // Mermaid only says which settings it reserves when the text of a diagram has them.
+    const names = Object.keys(options.config);
+    for (const { code, path } of await sample(
+      Object.fromEntries(names.map((name) => [name, null])),
+    ))
+      if (code === "CONFIG_SECURE_KEY") refuse(`config.${path}`, "cannot be changed");
+    // Reserved too, but Mermaid only calls it unknown there.
+    if (names.includes("fontTables")) refuse("config.fontTables", "cannot be changed");
+    if (names.includes("theme")) refuse("config.theme", "belongs in the option `theme`");
+    // Each type of diagram can have its own.
+    for (const [name, section] of Object.entries(options.config))
+      if (typeof section?.theme === "string")
+        await checkTheme(`config.${name}.theme`, section.theme);
+
+    const themeVariables = options.config.themeVariables;
+    mermaid.initialize({
+      ...options.config,
+      themeVariables: options.shadows ? themeVariables : { dropShadow: "none", ...themeVariables },
+      ...fixed,
+    });
+    // The sample has no mistakes of its own.
+    if (!errors.length) warnings = (await sample({})).map(({ message }) => message);
+  } catch (error) {
+    if (isOutOfMemory(error)) throw "out of memory";
+    refuse("config", String(error?.shortMessage ?? error));
+  }
 
   const draw = async (source) => {
     const line = (offset) => source.slice(0, offset).split("\n").length;
     try {
-      const { svg, warnings } = await mermaid.render("m", source, { now });
+      const { svg, warnings: found } = await mermaid.render("m", source, { now });
       return JSON.stringify({
         svg,
-        warnings: warnings
-          .filter((warning) => !isAboutOptions(warning))
+        warnings: found
+          .filter(({ message }) => !warnings.includes(message))
           // Old names of warnings that are also given under their new ones.
           .filter(({ code, message }) => !message.startsWith(`${code} is deprecated`))
           .map(({ message, range }) => ({ message, line: range && line(range.start) })),
@@ -74,7 +90,7 @@ async (options, date, measure) => {
     } catch (error) {
       // Without the memory for an error, the engine throws null.
       const cause = error?.cause === undefined ? error : error.cause;
-      if (cause === null || (error.code !== "SYNTAX" && /out of memory/.test(cause)))
+      if (cause === null || (error.code !== "SYNTAX" && isOutOfMemory(cause)))
         throw "out of memory";
       const unknown = error.code === "UNSUPPORTED_DIAGRAM";
       return JSON.stringify({
@@ -87,5 +103,11 @@ async (options, date, measure) => {
       });
     }
   };
-  return [JSON.stringify({ errors, warnings }), draw];
+  return [
+    JSON.stringify({
+      errors,
+      warnings: warnings.map((message) => ({ option: "config", message })),
+    }),
+    draw,
+  ];
 };

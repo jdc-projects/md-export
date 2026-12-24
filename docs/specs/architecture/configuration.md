@@ -41,8 +41,9 @@ file's directory. An unknown key is an error, and `version` is required.
 ## Precedence
 
 Command-line flags, then the config file, then plugin and core defaults. `config check` shows each value
-and where it came from, once the built-in plugins have accepted their options. Exactly one config file applies: the one
-named by `--config` or `MD_EXPORT_CONFIG`, otherwise `md-export.toml` in the current directory.
+and where it came from, once the built-in plugins have accepted their options. `convert` runs only the transforms a document needs, so
+it does not notice a bad option of another. Exactly one config file applies: the one
+named by `--config` or `MD_EXPORT_CONFIG`, otherwise `md-export.toml` in the current directory. It may be up to 1 MB.
 
 ## Trust
 
@@ -55,6 +56,7 @@ not start one unnoticed.
 | `md-export.toml` in the directory | Yes                   | No: stops, and says to use `--config` |
 | Front matter                      | No                    | No                                    |
 
-Any `path` counts as an external plugin, even a disabled one. Raising `timeout` above its default is an
+Any `path` counts as an external plugin, even a disabled one. A found config must be an ordinary
+file, not a device or pipe. Raising `timeout` above its default is an
 error in a config that may not run external plugins. `plugins check` follows the same rules. `version` works as the plugin contract's does: a breaking change
 raises it.

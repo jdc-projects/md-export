@@ -11,7 +11,7 @@ publish = false
 
 [workspace.dependencies]
 base64 = "0.23"
-clap = { version = "4", features = ["derive", "env"] }
+clap = { version = "4", features = ["derive"] }
 comrak = { version = "1", default-features = false }
 datatest-stable = "0.3"
 filedescriptor = "0.8"

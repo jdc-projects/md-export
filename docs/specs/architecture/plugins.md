@@ -130,14 +130,14 @@ default is named in `required = ["server"]`, above the tables, instead, and leav
 
 ### PDF
 
-| Option         | Default              | Meaning                                                                          |
-| -------------- | -------------------- | -------------------------------------------------------------------------------- |
-| `paper`        | `"a4"`               | Any Typst paper name, in any case                                                |
-| `margin`       | `"20mm"`             | All four sides; must leave 10mm of the paper                                     |
-| `font`         | `"Libertinus Serif"` | Body text: an embedded font, or one on this computer; an unknown one is an error |
-| `font_size`    | `"11pt"`             | Body text, from 1pt to 100pt; headings scale with it                             |
-| `page_numbers` | `true`               | Page number and count in the footer                                              |
-| `code_theme`   | `"light"`            | Highlighting colours: `"light"` or `"dark"`                                      |
+| Option         | Default              | Meaning                                                                            |
+| -------------- | -------------------- | ---------------------------------------------------------------------------------- |
+| `paper`        | `"a4"`               | Any Typst paper name, in any case                                                  |
+| `margin`       | `"20mm"`             | All four sides; must leave 10mm of the paper, and be at least 5mm for page numbers |
+| `font`         | `"Libertinus Serif"` | Body text: an embedded font, or one on this computer; an unknown one is an error   |
+| `font_size`    | `"11pt"`             | Body text, from 1pt to 100pt; headings scale with it                               |
+| `page_numbers` | `true`               | Page number and count in the footer                                                |
+| `code_theme`   | `"light"`            | Highlighting colours: `"light"` or `"dark"`                                        |
 
 Lengths are in `mm`, `cm`, `in` or `pt`.
 
@@ -153,14 +153,14 @@ Runs Mermaid's own published bundle in an embedded JavaScript engine.
 
 - **Diagram text wins** over these, except for settings Mermaid reserves for its host.
 - **Fixed settings** are applied last: no CSS variables, the creation date, UTC, and Mermaid's own
-  resource limits. Setting `theme`, or any setting Mermaid reserves for its host, inside `config` is an error.
+  resource limits. Setting `theme`, or any setting Mermaid reserves for its host, inside `config` is an error. A `theme` for one type of diagram, such as `config.pie.theme`, is allowed.
 - **Text is measured and drawn with the embedded fonts**, whatever family a diagram or config names,
   through Mermaid's `measurer`. `deterministic` stays off, since it overrides `measurer`.
 - **Each run of text in the SVG names one font that covers all of it**, and has its own position where a line
   needs several. Typst's SVG library otherwise draws boxes for joined emoji, or loses the characters around them.
   Measuring uses the same runs.
 - **The alternative text** is the diagram's `accTitle` and `accDescr`, or else its type.
-- **Mermaid's warnings** become md-export warnings. One about `config`, such as an unknown setting, is given once. So do layouts and icon packs
+- **Mermaid's warnings** become md-export warnings. One about `config` that any diagram would cause, such as an unknown setting, is given once. So do layouts and icon packs
   that Mermaid publishes separately: they are not included, and it falls back to simpler ones.
 - **The engine** has no file or network access. Its memory limit is fixed, and `timeout` applies to the
   whole request, though a long operation inside the engine can overrun it by a few seconds. An engine that

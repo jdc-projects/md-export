@@ -1,0 +1,9 @@
+args = ["convert", "page.md"]
+links = { "md-export.toml" = "/dev/zero" }
+unix_only = true
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.toml: not an ordinary file"]
+stderr_lines = 1

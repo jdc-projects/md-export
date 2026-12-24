@@ -1,4 +1,4 @@
-use md_export_core::{Config, Error, Trust, check};
+use md_export_core::{Config, Error, Setting, Trust, check};
 
 fn parse(text: &str, trust: Trust) -> Result<Config, Error> {
     Config::parse(&format!("version = 1\n{text}"), trust)
@@ -144,6 +144,15 @@ fn mistakes_in_the_order_or_time_limit_name_the_key() {
 #[test]
 fn plugins_check_their_options() {
     for (option, expected) in [
+        ("pdf.options.margin = '4.9mm'", "needs 5mm for page numbers"),
+        (
+            "mermaid.options.config.fontTables = []",
+            "cannot be changed",
+        ),
+        (
+            "mermaid.options.config.pie.theme = 'nope'",
+            "unknown theme \"nope\"",
+        ),
         ("pdf.options.paper = 'a99'", "unknown paper"),
         ("pdf.options.margin = '20'", "\"20\" is not a length"),
         ("pdf.options.margin = 'infmm'", "\"infmm\" is not a length"),
@@ -217,12 +226,71 @@ fn only_a_named_config_may_run_programs_or_wait_longer() {
 }
 
 #[test]
-fn unknown_mermaid_settings_are_warnings() {
-    let config = parse("plugins.mermaid.options.config.nope = 1", Trust::BuiltIn).unwrap();
-    let warnings: Vec<_> = check(&config)
-        .unwrap()
+fn too_much_for_mermaid_to_check_is_a_config_error() {
+    let error = error(&format!(
+        "plugins.mermaid.options.config.{} = 1",
+        "a".repeat(60_000)
+    ));
+    assert!(
+        error.starts_with("plugins.mermaid.options.config: "),
+        "{error}"
+    );
+}
+
+#[test]
+fn reserved_settings_are_refused() {
+    for name in [
+        "secure",
+        "securityLevel",
+        "startOnLoad",
+        "maxTextSize",
+        "maxEdges",
+        "suppressErrorRendering",
+        "limits",
+        "measurer",
+        "deterministic",
+        "idPrefix",
+        "output",
+        "linkSchemes",
+        "imageLabels",
+    ] {
+        let key = format!("plugins.mermaid.options.config.{name}");
+        assert_eq!(
+            error(&format!("{key} = 1")),
+            format!("{key}: cannot be changed")
+        );
+    }
+}
+
+#[test]
+fn questionable_mermaid_settings_are_warnings() {
+    for (setting, expected) in [
+        ("nope = 1", "Unknown config key \"nope\"."),
+        ("layout = 'elk'", "Layout \"elk\""),
+        (
+            "flowchart.nodeSpacing = 1e9",
+            "Ignored flowchart.nodeSpacing",
+        ),
+    ] {
+        let text = format!("plugins.mermaid.options.config.{setting}");
+        let config = parse(&text, Trust::BuiltIn).unwrap();
+        let warnings = check(&config).unwrap();
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        let expected = format!("mermaid: {expected}");
+        assert!(warnings[0].message.starts_with(&expected), "{warnings:?}");
+    }
+}
+
+#[test]
+fn unusual_keys_are_still_toml() {
+    let text = r#"plugins.mermaid.options.config."a\u007f\"b\n" = 1"#;
+    let settings = parse(text, Trust::BuiltIn).unwrap().settings();
+    let lines = settings
         .iter()
-        .map(ToString::to_string)
-        .collect();
-    assert_eq!(warnings, ["mermaid: Unknown config key \"nope\"."]);
+        .map(|setting| format!("{} = {}\n", setting.key, setting.value));
+    let again = Config::parse(&lines.collect::<String>(), Trust::BuiltIn).unwrap();
+    let keys = |settings: Vec<Setting>| -> Vec<_> {
+        settings.into_iter().map(|setting| setting.key).collect()
+    };
+    assert_eq!(keys(again.settings()), keys(settings));
 }

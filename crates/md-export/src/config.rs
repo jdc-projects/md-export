@@ -1,7 +1,8 @@
 use std::{
-    fs,
-    io::{self, Write},
-    path::Path,
+    env,
+    fs::{self, File},
+    io::{self, Read, Write},
+    path::{Path, PathBuf},
 };
 
 use md_export_core::{Config, Error, Trust};
@@ -10,6 +11,7 @@ use tracing::warn;
 use crate::Failure;
 
 const DISCOVERED: &str = "md-export.toml";
+const LARGEST: u64 = 1 << 20;
 
 #[derive(clap::Subcommand)]
 pub(crate) enum Command {
@@ -26,9 +28,11 @@ pub(crate) struct Source {
 
 impl Source {
     pub(crate) fn find(named: Option<&Path>) -> Result<Self, Failure> {
-        let path = named.unwrap_or(Path::new(DISCOVERED));
-        let name = path.display().to_string();
-        let text = match fs::read_to_string(path) {
+        let variable = env::var_os("MD_EXPORT_CONFIG").filter(|value| !value.is_empty());
+        let named = named.map(PathBuf::from).or(variable.map(PathBuf::from));
+        let path = named.as_deref().unwrap_or(Path::new(DISCOVERED));
+        let name = path.display().to_string().replace(char::is_control, "?");
+        let text = match read(path, named.is_some()) {
             Ok(text) => Some(text),
             Err(error) if named.is_none() && error.kind() == io::ErrorKind::NotFound => None,
             Err(error) => return Err(Failure::Usage(format!("{name}: {error}"))),
@@ -56,6 +60,21 @@ impl Source {
             _ => format!("{name}: {error}"),
         })
     }
+}
+
+/// Only a file the user named may be a device or pipe, as reading one can wait for ever.
+fn read(path: &Path, is_named: bool) -> io::Result<String> {
+    if !is_named && !fs::metadata(path)?.is_file() {
+        return Err(io::Error::other("not an ordinary file"));
+    }
+    let mut text = String::new();
+    File::open(path)?
+        .take(LARGEST + 1)
+        .read_to_string(&mut text)?;
+    if text.len() as u64 > LARGEST {
+        return Err(io::Error::other("larger than 1 MB"));
+    }
+    Ok(text)
 }
 
 pub(crate) fn check(named: Option<&Path>) -> Result<(), Failure> {
