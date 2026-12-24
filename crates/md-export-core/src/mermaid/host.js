@@ -1,14 +1,12 @@
-// Gives the function that Rust calls for each diagram. `measure` gives a text's width in ems.
-(options, date, measure) => {
+// Checks the options, and gives the function that Rust calls for each diagram.
+// `measure` gives a text's width in ems.
+async (options, date, measure) => {
   const BOLD = 1;
   const ITALIC = 2;
   const MONO = 4;
   const SMALLER = 8 | 16; // subscript and superscript
   const mermaid = globalThis.mermaid.default ?? globalThis.mermaid;
-  const themeVariables = options.config.themeVariables;
-  mermaid.initialize({
-    ...options.config,
-    themeVariables: options.shadows ? themeVariables : { dropShadow: "none", ...themeVariables },
+  const fixed = {
     theme: options.theme,
     startOnLoad: false,
     deterministic: false, // it would override the measurer
@@ -29,16 +27,46 @@
         lineHeight: size * 1.149,
       }),
     },
-  });
+  };
   const now = Date.parse(date);
+  const sample = async (config) => {
+    const text = `---\nconfig: ${JSON.stringify(config)}\n---\nflowchart LR\n  a`;
+    return (await mermaid.render("m", text, { now })).warnings;
+  };
 
-  return async (source) => {
+  // Mermaid only says which settings it reserves when the text of a diagram has them.
+  mermaid.initialize(fixed);
+  const names = Object.keys(options.config);
+  const refused = await sample(Object.fromEntries(names.map((name) => [name, null])));
+  const errors = refused
+    .filter(({ code }) => code === "CONFIG_SECURE_KEY")
+    .map(({ path }) => ({ option: `config.${path}`, message: "cannot be changed" }));
+  if (names.includes("theme"))
+    errors.push({ option: "config.theme", message: "belongs in the option `theme`" });
+  // `auto` is for pages that can be light or dark.
+  const isUnknown = refused.some(({ code }) => code === "THEME_UNAVAILABLE");
+  if (isUnknown || ["", "auto"].includes(options.theme))
+    errors.push({ option: "theme", message: `unknown theme ${JSON.stringify(options.theme)}` });
+
+  const themeVariables = options.config.themeVariables;
+  mermaid.initialize({
+    ...options.config,
+    themeVariables: options.shadows ? themeVariables : { dropShadow: "none", ...themeVariables },
+    ...fixed,
+  });
+  const isAboutOptions = ({ source }) => source === "initialize";
+  const warnings = (errors.length ? [] : await sample({}))
+    .filter(isAboutOptions)
+    .map(({ message }) => ({ option: "config", message }));
+
+  const draw = async (source) => {
     const line = (offset) => source.slice(0, offset).split("\n").length;
     try {
       const { svg, warnings } = await mermaid.render("m", source, { now });
       return JSON.stringify({
         svg,
         warnings: warnings
+          .filter((warning) => !isAboutOptions(warning))
           // Old names of warnings that are also given under their new ones.
           .filter(({ code, message }) => !message.startsWith(`${code} is deprecated`))
           .map(({ message, range }) => ({ message, line: range && line(range.start) })),
@@ -59,4 +87,5 @@
       });
     }
   };
+  return [JSON.stringify({ errors, warnings }), draw];
 };

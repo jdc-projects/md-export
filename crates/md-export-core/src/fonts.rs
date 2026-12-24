@@ -149,6 +149,28 @@ pub(crate) fn choose<'a>(texts: impl Iterator<Item = &'a str>) -> Choice {
     }
 }
 
+/// The same for text in a font the user chose, or `None` if there is no such font.
+pub(crate) fn choose_for<'a>(family: &str, texts: impl Iterator<Item = &'a str>) -> Option<Choice> {
+    let family = family.to_lowercase();
+    let choice = choose(texts);
+    if EMBEDDED.book.contains_family(&family) {
+        return Some(choice);
+    }
+    if !WITH_SYSTEM.book.contains_family(&family) {
+        return None;
+    }
+    let chosen: Vec<_> = infos(&WITH_SYSTEM)
+        .filter(|info| info.family.to_lowercase() == family)
+        .collect();
+    let has = |c: char| chosen.iter().any(|info| info.coverage.contains(c.into()));
+    let from_system = choice.from_system.chars().filter(|c| !has(*c)).collect();
+    Some(Choice {
+        fonts: &WITH_SYSTEM,
+        from_system,
+        ..choice
+    })
+}
+
 fn infos(fonts: &Fonts) -> impl Iterator<Item = &FontInfo> {
     (0..fonts.sources.len()).filter_map(|index| fonts.book.info(index))
 }

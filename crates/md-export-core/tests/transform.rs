@@ -96,6 +96,7 @@ fn replace(id: &str, nodes: Vec<Node>) -> Replacement {
 fn problem(id: Option<&str>, line: Option<usize>) -> Problem {
     Problem {
         id: id.map(Into::into),
+        option: None,
         message: "wrong".into(),
         line,
     }

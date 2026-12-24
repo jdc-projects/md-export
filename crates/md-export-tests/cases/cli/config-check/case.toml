@@ -1,0 +1,10 @@
+args = ["config", "check"]
+
+[expect]
+code = 0
+stdout = [
+  "plugins.pdf.options.paper = \"a5\"  # md-export.toml\n",
+  "plugins.pdf.options.margin = \"20mm\"  # default\n",
+]
+stderr = ["WARN md-export.toml: mermaid: Unknown config key \"nope\"."]
+stderr_lines = 1

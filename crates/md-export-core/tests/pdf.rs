@@ -31,11 +31,13 @@ fn draws_boxes_and_images_in_lines() {
         root,
         metadata: Metadata::default(),
     };
+    let options = json!({ "paper": "a4", "margin": "20mm", "font": "Libertinus Serif",
+        "font_size": "11pt", "page_numbers": true, "code_theme": "light" });
     let draw = |formula: Asset| {
         let assets = Assets::from([("formula".into(), formula)]);
         let mut warnings = vec![];
         let date = "2026-01-31T09:00:00Z".parse().unwrap();
-        let pdf = render_pdf(&document, &assets, date, &mut warnings).unwrap();
+        let pdf = render_pdf(&document, &assets, date, &options, &mut warnings).unwrap();
         assert_eq!(warnings, []);
         pdf
     };

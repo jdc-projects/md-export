@@ -1,0 +1,13 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = ["WARN page.md: line 5: mermaid: left as it was: Expected a node id"]
+stderr_lines = 1
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Before", "flowchart LR"]
+look = false

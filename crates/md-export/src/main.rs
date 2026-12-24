@@ -1,8 +1,9 @@
 #![warn(dead_code_pub_in_binary)] // a false alarm in libraries, so not set for the workspace
 
+mod config;
 mod convert;
 
-use std::{io::stderr, process::ExitCode};
+use std::{io::stderr, path::PathBuf, process::ExitCode};
 
 use clap::{ArgAction, Parser, Subcommand, ValueEnum};
 use tracing::error;
@@ -14,6 +15,10 @@ use tracing_subscriber::{EnvFilter, fmt::format::FmtSpan};
 struct Cli {
     #[command(subcommand)]
     command: Command,
+
+    /// Config file; by default `md-export.toml` in the current directory, if there is one
+    #[arg(long, global = true, value_name = "FILE", env = "MD_EXPORT_CONFIG")]
+    config: Option<PathBuf>,
 
     /// Show how long each stage takes; twice for more detail
     #[arg(short, long, global = true, action = ArgAction::Count)]
@@ -27,6 +32,9 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     Convert(convert::Args),
+    /// Works with the config file
+    #[command(subcommand)]
+    Config(config::Command),
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -45,8 +53,12 @@ enum Failure {
 fn main() -> ExitCode {
     let cli = Cli::parse();
     start_logs(cli.verbose, cli.log_format);
-    let Command::Convert(args) = cli.command;
-    let (message, code) = match convert::run(&args) {
+    let config = cli.config.as_deref();
+    let result = match cli.command {
+        Command::Convert(args) => convert::run(&args, config),
+        Command::Config(config::Command::Check) => config::check(config),
+    };
+    let (message, code) = match result {
         Ok(()) => return ExitCode::SUCCESS,
         Err(Failure::Document(message)) => (message, 1),
         Err(Failure::Usage(message)) => (message, 2),

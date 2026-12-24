@@ -1,0 +1,7 @@
+args = ["config", "check"]
+env = { MD_EXPORT_CONFIG = "environment.toml" }
+
+[expect]
+code = 0
+stdout = ["paper = \"a3\"  # environment.toml\n", "margin = \"20mm\"  # default\n"]
+stderr = []

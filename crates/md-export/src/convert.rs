@@ -8,11 +8,11 @@ use std::{
 use clap::ValueEnum;
 use filedescriptor::{FileDescriptor, StdioDescriptor};
 use jiff::Timestamp;
-use md_export_core::{Directory, Error, Settings, convert};
+use md_export_core::{Directory, Error, convert};
 use tempfile::NamedTempFile;
 use tracing::warn;
 
-use crate::Failure;
+use crate::{Failure, config::Source};
 
 /// Converts one document
 #[derive(clap::Args)]
@@ -58,7 +58,7 @@ impl From<Format> for md_export_core::Format {
     }
 }
 
-pub(crate) fn run(args: &Args) -> Result<(), Failure> {
+pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
     let from_stdin = is_dash(&args.input);
     let name = if from_stdin {
         "stdin".into()
@@ -77,6 +77,8 @@ pub(crate) fn run(args: &Args) -> Result<(), Failure> {
         return Err(Failure::Usage(format!("{name} would overwrite itself")));
     }
     let date = creation_date()?;
+    let config = Source::find(config)?;
+    let settings = config.read()?;
 
     let base = match args.input.parent() {
         Some(parent) if !from_stdin && parent != Path::new("") => parent,
@@ -87,13 +89,12 @@ pub(crate) fn run(args: &Args) -> Result<(), Failure> {
     let files = Directory::new(root, base)
         .map_err(|error| Failure::Usage(format!("image root {}: {error}", root.display())))?;
 
-    let converted =
-        quietly(|| convert(&markdown, format.into(), date, &files, Settings::default())).map_err(
-            |error| match error {
-                Error::Plugin { .. } => Failure::Plugin(format!("{name}: {error}")),
-                _ => document(&error),
-            },
-        )?;
+    let converted = quietly(|| convert(&markdown, format.into(), date, &files, &settings))
+        .map_err(|error| match error {
+            Error::Plugin { .. } => Failure::Plugin(format!("{name}: {error}")),
+            Error::Config { .. } => config.failure(&error),
+            _ => document(&error),
+        })?;
     for warning in &converted.warnings {
         warn!("{name}: {warning}");
     }

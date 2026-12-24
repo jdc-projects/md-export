@@ -24,7 +24,7 @@ theme = "plain"
 ```
 
 Every plugin, built in or external, is configured the same way. Relative paths resolve against the config
-file's directory. An unknown key is an error.
+file's directory. An unknown key is an error, and `version` is required.
 
 - **Names:** the key must equal the name in the plugin's manifest. `path` is required for external plugins
   and an error on built-in names, which are reserved.
@@ -34,13 +34,14 @@ file's directory. An unknown key is an error.
   then the other built-in ones, by name. What an include brings in is therefore transformed too, and a
   plugin can produce Mermaid for the built-in transform to draw. `transforms` replaces that order, and must name each enabled transform
   once and nothing else.
+- **`timeout`** is a time such as `"90s"` or `"5m"`, up to 24 hours. The PDF renderer has none.
 - **`on_error`** covers errors a transform reports for a node: `warn` keeps that node unchanged. A
   plugin that itself fails, or a renderer error, always stops the conversion.
 
 ## Precedence
 
 Command-line flags, then the config file, then plugin and core defaults. `config check` shows each value
-and where it came from. Exactly one config file applies: the one
+and where it came from, once the built-in plugins have accepted their options. Exactly one config file applies: the one
 named by `--config` or `MD_EXPORT_CONFIG`, otherwise `md-export.toml` in the current directory.
 
 ## Trust

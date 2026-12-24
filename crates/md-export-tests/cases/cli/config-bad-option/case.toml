@@ -1,0 +1,7 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.toml: plugins.mermaid.options.theme: unknown theme \"nope\""]
+stderr_lines = 1

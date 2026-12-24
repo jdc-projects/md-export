@@ -1,6 +1,7 @@
 //! Converts Markdown documents. Never prints, exits, or reads arguments or the environment, and uses the clock only
 //! for time limits.
 
+mod config;
 mod files;
 mod fonts;
 mod images;
@@ -19,10 +20,9 @@ use std::{
 
 use jiff::Timestamp;
 use md_export_contract::Node;
-use mermaid::Mermaid;
-use serde_json::Value;
 use tracing::{Span, field::Empty, info_span};
 
+pub use config::{Config, Setting, Trust};
 pub use files::{Directory, FileError, Files};
 pub use images::{Assets, load as load_images};
 pub use parse::{Document, Metadata, parse};
@@ -44,16 +44,10 @@ pub struct Output {
     pub warnings: Vec<Warning>,
 }
 
-/// How to convert a document, whatever its format.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Settings {
-    pub on_error: OnError,
-}
-
 /// Converts Markdown, taking `date` as its creation date unless its front matter has one.
 ///
 /// # Errors
-/// If the document, or a file it needs, cannot be read or drawn.
+/// If the document, or a file it needs, cannot be read or drawn, or a plugin refuses an option.
 ///
 /// # Panics
 /// If the conversion does, or no thread can be started for it.
@@ -62,15 +56,42 @@ pub fn convert(
     format: Format,
     date: Timestamp,
     files: &(dyn Files + Sync),
-    settings: Settings,
+    config: &Config,
 ) -> Result<Output, Error> {
-    let span = info_span!("convert", ?format);
+    let Format::Pdf = format;
+    with_stack(&info_span!("convert", ?format), || {
+        run(markdown, date, files, config)
+    })
+}
+
+/// Has each enabled plugin check its options, and gives their warnings.
+///
+/// # Errors
+/// If a plugin refuses an option, or fails.
+///
+/// # Panics
+/// If a plugin does, or no thread can be started for them.
+pub fn check(config: &Config) -> Result<Vec<Warning>, Error> {
+    with_stack(&info_span!("check"), || {
+        let mut warnings = vec![];
+        for step in &config.transforms {
+            warnings.extend(transform::try_options(&*step.start(), &step.options)?);
+        }
+        // Without it a config can still be meant for another format.
+        if let Ok(options) = config.renderer("pdf") {
+            let document = parse("", &mut warnings)?;
+            let date = Timestamp::UNIX_EPOCH;
+            pdf::render(&document, &Assets::new(), date, &options, &mut warnings)?;
+        }
+        Ok(warnings)
+    })
+}
+
+fn with_stack<T: Send>(span: &Span, work: impl FnOnce() -> T + Send) -> T {
     thread::scope(|scope| {
         thread::Builder::new()
             .stack_size(STACK)
-            .spawn_scoped(scope, || {
-                span.in_scope(|| run(markdown, date, files, settings))
-            })
+            .spawn_scoped(scope, || span.in_scope(work))
             .expect("a thread can start")
             .join()
             .unwrap_or_else(|panic| panic::resume_unwind(panic))
@@ -81,8 +102,9 @@ fn run(
     markdown: &str,
     date: Timestamp,
     files: &dyn Files,
-    settings: Settings,
+    config: &Config,
 ) -> Result<Output, Error> {
+    let options = config.renderer("pdf")?;
     let mut warnings = vec![];
     let markdown = markdown.strip_prefix('\u{feff}').unwrap_or(markdown);
     let mut document = info_span!("parse", nodes = Empty).in_scope(|| {
@@ -93,22 +115,24 @@ fn run(
     images::check_names(&document.root)?;
     let date = document.metadata.date.unwrap_or(date);
     let mut assets = Assets::new();
-    let transform = Mermaid::default();
-    info_span!("transform", plugin = transform.name(), nodes = Empty).in_scope(|| {
-        apply_transform(
-            &transform,
-            &defaults(mermaid::MANIFEST)?,
-            date,
-            settings.on_error,
-            &mut document.root,
-            &mut assets,
-            &mut warnings,
-        )
-    })?;
+    for step in &config.transforms {
+        let transform = step.start();
+        info_span!("transform", plugin = transform.name(), nodes = Empty).in_scope(|| {
+            apply_transform(
+                &*transform,
+                &step.options,
+                date,
+                config.on_error,
+                &mut document.root,
+                &mut assets,
+                &mut warnings,
+            )
+        })?;
+    }
     info_span!("images")
         .in_scope(|| load_images(&mut document.root, files, &mut assets, &mut warnings))?;
     let bytes = info_span!("render", plugin = "pdf").in_scope(|| {
-        let render = || pdf::render(&document, &assets, date, &mut warnings);
+        let render = || pdf::render(&document, &assets, date, &options, &mut warnings);
         // Typst's SVG library can, for joined emoji among other fonts.
         panic::catch_unwind(AssertUnwindSafe(render)).unwrap_or_else(|panic| Err(crash(&*panic)))
     })?;
@@ -122,12 +146,6 @@ fn crash(panic: &(dyn Any + Send)) -> Error {
     let message = panic.downcast_ref::<String>().map(String::as_str);
     let message = message.or(panic.downcast_ref::<&str>().copied());
     Error::Render(format!("crashed: {}", message.unwrap_or("unknown cause")))
-}
-
-/// The options in a built-in plugin's manifest.
-fn defaults(manifest: &str) -> Result<Value, Error> {
-    let mut manifest: Value = toml::from_str(manifest).map_err(|e| Error::Render(e.to_string()))?;
-    Ok(manifest["defaults"].take())
 }
 
 fn count(node: &Node) -> usize {
@@ -150,7 +168,7 @@ impl fmt::Display for Warning {
     }
 }
 
-/// Why a document could not be converted.
+/// Why a document could not be converted, or a config not used.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("line {line}: {message}")]
@@ -160,4 +178,21 @@ pub enum Error {
     Plugin { name: String, message: String },
     #[error("PDF: {0}")]
     Render(String),
+    /// The config is not TOML.
+    #[error("line {line}: {message}")]
+    Syntax { line: usize, message: String },
+    #[error("{key}: {message}")]
+    Config { key: String, message: String },
+    /// Something only a config that the user named may do.
+    #[error("{key}: {message}")]
+    Untrusted { key: String, message: String },
+}
+
+impl Error {
+    fn option(plugin: &str, option: &str, message: impl Into<String>) -> Self {
+        Self::Config {
+            key: format!("plugins.{plugin}.options.{option}"),
+            message: message.into(),
+        }
+    }
 }

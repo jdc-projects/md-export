@@ -1,0 +1,7 @@
+args = ["--config", "other.toml", "config", "check"]
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR other.toml: plugins.mermaid.options.config.maxEdges: cannot be changed"]
+stderr_lines = 1
