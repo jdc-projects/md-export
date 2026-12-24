@@ -1,0 +1,12 @@
+args = ["convert", "page.md", "--strict"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 20
+text = []
+look = false

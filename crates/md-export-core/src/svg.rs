@@ -50,7 +50,7 @@ pub(crate) fn text(data: &[u8]) -> String {
     }
 }
 
-fn resolve(entity: &BytesRef<'_>) -> String {
+pub(crate) fn resolve(entity: &BytesRef<'_>) -> String {
     match entity.resolve_char_ref() {
         Ok(Some(character)) => character.into(),
         _ => resolve_predefined_entity(entity).unwrap_or_default().into(),

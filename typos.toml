@@ -1,0 +1,2 @@
+[files]
+extend-exclude = ["crates/md-export-tests/cases/corpus/mermaid-examples-*/"] # from Mermaid's documentation

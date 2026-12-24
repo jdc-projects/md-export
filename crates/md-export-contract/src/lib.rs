@@ -1,6 +1,10 @@
 //! The document tree that md-export and its plugins exchange: [mdast](https://github.com/syntax-tree/mdast).
 
+mod messages;
+
 use serde::{Deserialize, Serialize};
+
+pub use messages::{Match, Matched, Problem, Replacement, Request, Response};
 
 /// One node of the document, and what is inside it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -160,23 +164,23 @@ pub enum ImageFormat {
 }
 
 macro_rules! children {
-    ($kind:expr, $none:expr) => {
+    ($kind:expr, $children:ident, $some:expr, $none:expr) => {
         match $kind {
-            Kind::Root { children }
-            | Kind::Paragraph { children }
-            | Kind::Heading { children, .. }
-            | Kind::Blockquote { children }
-            | Kind::List { children, .. }
-            | Kind::ListItem { children, .. }
-            | Kind::Emphasis { children }
-            | Kind::Strong { children }
-            | Kind::Delete { children }
-            | Kind::Link { children, .. }
-            | Kind::FootnoteDefinition { children, .. }
-            | Kind::Table { children, .. }
-            | Kind::TableRow { children }
-            | Kind::TableCell { children }
-            | Kind::ContainerDirective { children, .. } => children,
+            Kind::Root { $children }
+            | Kind::Paragraph { $children }
+            | Kind::Heading { $children, .. }
+            | Kind::Blockquote { $children }
+            | Kind::List { $children, .. }
+            | Kind::ListItem { $children, .. }
+            | Kind::Emphasis { $children }
+            | Kind::Strong { $children }
+            | Kind::Delete { $children }
+            | Kind::Link { $children, .. }
+            | Kind::FootnoteDefinition { $children, .. }
+            | Kind::Table { $children, .. }
+            | Kind::TableRow { $children }
+            | Kind::TableCell { $children }
+            | Kind::ContainerDirective { $children, .. } => $some,
             Kind::ThematicBreak
             | Kind::Code { .. }
             | Kind::Html { .. }
@@ -192,10 +196,43 @@ macro_rules! children {
 impl Node {
     #[must_use]
     pub fn children(&self) -> &[Node] {
-        children!(&self.kind, &[])
+        children!(&self.kind, children, children, &[])
     }
 
-    pub fn children_mut(&mut self) -> &mut [Node] {
-        children!(&mut self.kind, &mut [])
+    /// `None` for a node that cannot have any.
+    pub fn children_mut(&mut self) -> Option<&mut Vec<Node>> {
+        children!(&mut self.kind, children, Some(children), None)
+    }
+}
+
+impl Kind {
+    /// The `type` in JSON.
+    #[must_use]
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Root { .. } => "root",
+            Self::Paragraph { .. } => "paragraph",
+            Self::Heading { .. } => "heading",
+            Self::ThematicBreak => "thematicBreak",
+            Self::Blockquote { .. } => "blockquote",
+            Self::List { .. } => "list",
+            Self::ListItem { .. } => "listItem",
+            Self::Code { .. } => "code",
+            Self::Html { .. } => "html",
+            Self::Text { .. } => "text",
+            Self::Emphasis { .. } => "emphasis",
+            Self::Strong { .. } => "strong",
+            Self::Delete { .. } => "delete",
+            Self::InlineCode { .. } => "inlineCode",
+            Self::Break => "break",
+            Self::Link { .. } => "link",
+            Self::Image { .. } => "image",
+            Self::FootnoteReference { .. } => "footnoteReference",
+            Self::FootnoteDefinition { .. } => "footnoteDefinition",
+            Self::Table { .. } => "table",
+            Self::TableRow { .. } => "tableRow",
+            Self::TableCell { .. } => "tableCell",
+            Self::ContainerDirective { .. } => "containerDirective",
+        }
     }
 }

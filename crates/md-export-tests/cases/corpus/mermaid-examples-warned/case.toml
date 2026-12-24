@@ -1,0 +1,18 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "mermaid: Layout \"grid\" needs @mermaid-js/layout-grid",
+  "mermaid: Layout \"elk\" needs @mermaid-js/layout-elk",
+  "mermaid: Icons are not rendered",
+  "mermaid: an image's references to other files are left out",
+]
+stderr_lines = 52
+
+[pdf]
+file = "page.pdf"
+pages = 10
+text = []
+look = false

@@ -9,6 +9,7 @@ node = "26.15.0"
 actionlint = "1.7.12"
 cargo-deny = "0.22.3"
 "aqua:bnjbvr/cargo-machete" = "0.10.1"
+"github:sourcefrog/cargo-mutants" = { version = "27.1.0", os = ["linux/x64"] } # not built for others
 gitleaks = "8.30.1"
 jscpd = "5.4.4"
 lefthook = "2.3.3"
@@ -18,7 +19,14 @@ zizmor = "1.33.1"
 
 [tasks.setup]
 description = "Install the checks and the Git hooks"
-run = ["npm ci", "lefthook install"]
+depends = ["packages"]
+run = "lefthook install"
+
+[tasks.packages]
+description = "Fetch the npm packages: Prettier, and the Mermaid that the build embeds"
+run = "npm ci --ignore-scripts --no-fund --no-audit"
+sources = ["package-lock.json"]
+outputs = ["node_modules/mermaid/dist/mermaid.min.js"]
 
 [tasks.check]
 description = "Run every gate"
@@ -50,6 +58,7 @@ run = ["cargo fmt --all", "npx --no-install prettier --write ."]
 
 [tasks.test]
 description = "Build the binary, then run every test"
+depends = ["packages"]
 # Building everything at once keeps Cargo from compiling dependencies again with the tests' features.
 run = ["cargo build --locked --workspace --all-targets", "cargo test --locked --workspace"]
 
@@ -64,6 +73,7 @@ env = { MD_EXPORT_APPROVE = "1" }
 
 [tasks.test-linux]
 description = "Run every test on Linux, in a Podman container"
+depends = ["packages"]
 run = '''
 rust=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
 podman run --rm --init \
@@ -77,17 +87,26 @@ podman run --rm --init \
 
 [tasks.unit]
 description = "Run the tests that do not need the binary"
+depends = ["packages"]
 run = "cargo test --locked --workspace --exclude md-export-tests"
 
 [tasks.format]
+depends = ["packages"]
 run = ["cargo fmt --all --check", "npx --no-install prettier --check ."]
 
 [tasks.clippy]
+depends = ["packages"]
 run = "cargo clippy --locked --workspace --all-targets -- --deny warnings"
 
 [tasks.rustdoc]
+depends = ["packages"]
 env = { RUSTDOCFLAGS = "--deny warnings" }
 run = "cargo doc --locked --workspace --no-deps --document-private-items"
+
+[tasks.mutation]
+description = "Check that tests notice changes to the lines in $MUTATION_DIFF"
+depends = ["packages"]
+run = "cargo mutants --in-place --in-diff \"$MUTATION_DIFF\""
 
 [tasks.unused]
 run = "cargo-machete"
@@ -102,6 +121,7 @@ run = "typos --hidden --exclude .git/"
 run = 'lychee --hidden --offline --include-fragments --no-progress --exclude-path node_modules --exclude-path md-export-tests/cases "./**/*.md"'
 
 [tasks.diagrams]
+depends = ["packages"]
 run = "node scripts/check-diagrams.mjs"
 
 [tasks.workflows]

@@ -1,0 +1,7 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 1
+stdout = []
+stderr = ["ERROR page.md: line 8: mermaid: Expected a node id", "; more errors at line 12"]
+stderr_lines = 1

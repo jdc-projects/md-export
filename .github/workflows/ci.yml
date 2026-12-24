@@ -56,10 +56,31 @@ jobs:
           path: target/tmp/cases
           if-no-files-found: ignore
 
+  mutation:
+    name: Mutation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # to compare with the base
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          cache: tests
+          tools: "true"
+      - env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git diff "$BASE...HEAD" > "$RUNNER_TEMP/changes.diff"
+          MUTATION_DIFF="$RUNNER_TEMP/changes.diff" mise run mutation
+
   required:
     name: Required
     if: always()
-    needs: [gates, tests]
+    needs: [gates, tests, mutation]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

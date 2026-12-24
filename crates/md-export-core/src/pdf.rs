@@ -66,7 +66,6 @@ pub fn render(
     let mut root = links.view(&document.root);
     let missing = links.missing(&mut root);
     warnings.extend(missing);
-    let options = toml::from_str::<Value>(MANIFEST).map_err(|e| Error::Render(e.to_string()))?;
     let metadata = &document.metadata;
     let inline: HashMap<_, _> = assets
         .iter()
@@ -77,7 +76,7 @@ pub fn render(
         "title": metadata.title,
         "authors": metadata.authors,
         "lang": metadata.lang,
-        "options": options["defaults"],
+        "options": crate::defaults(MANIFEST)?,
         "inline": inline,
     });
     let world = Sources::new(&input, assets, choice.fonts);

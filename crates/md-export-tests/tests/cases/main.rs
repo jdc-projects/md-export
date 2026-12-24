@@ -37,6 +37,8 @@ struct Expect {
     code: i32,
     stdout: Vec<String>,
     stderr: Vec<String>,
+    /// How many lines stderr has, where any others would be a mistake.
+    stderr_lines: Option<usize>,
 }
 
 fn run(path: &Path) -> datatest_stable::Result<()> {
@@ -49,6 +51,14 @@ fn run(path: &Path) -> datatest_stable::Result<()> {
         return Err(format!("{}, not {}\n{stderr}", output.status, case.expect.code).into());
     }
     check("stderr", &stderr, &case.expect.stderr)?;
+    let lines = stderr.lines().count();
+    if case
+        .expect
+        .stderr_lines
+        .is_some_and(|expected| expected != lines)
+    {
+        return Err(format!("stderr has {lines} lines:\n{stderr}").into());
+    }
     let Some(expected) = &case.pdf else {
         let stdout = String::from_utf8_lossy(&output.stdout);
         return check("stdout", &stdout, &case.expect.stdout);

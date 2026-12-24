@@ -22,8 +22,9 @@ fn load(folder: &Path, markdown: &str) -> Result<(String, Assets, Vec<String>), 
     let files = Directory::new(&docs, &docs).unwrap();
     let mut warnings = vec![];
     let mut document = parse(markdown, &mut warnings).unwrap();
-    let assets =
-        load_images(&mut document.root, &files, &mut warnings).map_err(|e| e.to_string())?;
+    let mut assets = Assets::new();
+    load_images(&mut document.root, &files, &mut assets, &mut warnings)
+        .map_err(|e| e.to_string())?;
     let tree = serde_json::to_string(&document.root).unwrap();
     let warnings = warnings.iter().map(ToString::to_string).collect();
     Ok((tree, assets, warnings))

@@ -51,6 +51,9 @@ impl Expect {
     }
 
     pub(crate) fn check(&self, data: &[u8]) -> Result<()> {
+        if !data.starts_with(b"%PDF-") {
+            return Err("something else is before the PDF".into());
+        }
         let pdf = Document::load_mem(data)?;
         same("pages", &pdf.get_pages().len(), &self.pages)?;
 

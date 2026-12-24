@@ -11,6 +11,7 @@ targets = [
 ignore = [
   { id = "RUSTSEC-2026-0194", reason = "Typst's bibliographies only, which documents cannot use", expiry = "2027-01-22" },
   { id = "RUSTSEC-2026-0195", reason = "Typst's bibliographies only, which documents cannot use", expiry = "2027-01-22" },
+  { id = "RUSTSEC-2026-0206", reason = "Unmaintained, but diagrams must be measured as Typst draws them", expiry = "2027-01-22" },
 ]
 
 [licenses]
@@ -43,6 +44,8 @@ skip = [
   { crate = "rand_core@0.6.4", reason = "Used by Typst, through lipsum" },
   { crate = "serde_spanned@0.6.9", reason = "Used by Typst, through toml" },
   { crate = "syn@2.0.119", reason = "Used by Typst" },
+  { crate = "thiserror@1.0.69", reason = "Used by filedescriptor" },
+  { crate = "thiserror-impl@1.0.69", reason = "Used by filedescriptor" },
   { crate = "toml@0.8.23", reason = "Used by Typst" },
   { crate = "toml_datetime@0.6.11", reason = "Used by Typst, through toml" },
   { crate = "windows-link@0.2.1", reason = "Used by tempfile and others" },

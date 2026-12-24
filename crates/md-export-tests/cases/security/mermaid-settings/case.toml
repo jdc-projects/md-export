@@ -1,0 +1,22 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "line 3: mermaid: Config key \"secure\" can only be set by the integrator",
+  "line 3: mermaid: Config key \"securityLevel\" can only be set by the integrator",
+  "line 3: mermaid: Config key \"maxTextSize\" can only be set by the integrator",
+  "line 3: mermaid: Config key \"maxEdges\" can only be set by the integrator",
+  "line 3: mermaid: Config key \"deterministic\" can only be set by the integrator",
+  "line 3: mermaid: Config key \"measurer\" can only be set by the integrator",
+  "line 3: mermaid: Config key \"output\" can only be set by the integrator",
+  "line 3: mermaid: Config key \"limits\" can only be set by the integrator",
+  "line 3: mermaid: The link \"javascript:alert(1)\" was removed",
+]
+stderr_lines = 11
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = []

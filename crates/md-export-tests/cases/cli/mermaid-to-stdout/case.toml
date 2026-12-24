@@ -1,0 +1,19 @@
+# Typst's SVG library prints a message for these emoji, which must not get into the output.
+args = ["convert", "-"]
+stdin = """
+```mermaid
+flowchart LR
+  a[⚠️ 📦 👓]
+```
+"""
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "-"
+pages = 1
+text = []
+look = false

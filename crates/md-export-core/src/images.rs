@@ -7,23 +7,48 @@ use crate::{Error, Files, Warning, files::is_network, svg};
 
 pub type Assets = BTreeMap<String, Asset>;
 
-/// Loads the document's own images, and replaces each that cannot be drawn with a link.
+/// Adds an asset under a name that no other has.
+pub(crate) fn add(assets: &mut Assets, asset: Asset) -> String {
+    let name = format!("image{}", assets.len() + 1);
+    assets.insert(name.clone(), asset);
+    name
+}
+
+/// Refuses images in the source that claim to come from a plugin.
+pub(crate) fn check_names(node: &Node) -> Result<(), Error> {
+    if let Kind::Image { url, .. } = &node.kind
+        && url.starts_with("asset:")
+    {
+        let line = node.position.map_or(1, |position| position.start.line);
+        return Err(reserved(url, line));
+    }
+    node.children().iter().try_for_each(check_names)
+}
+
+fn reserved(url: &str, line: usize) -> Error {
+    Error::Document {
+        line,
+        message: format!("{url} is a name for plugins, not an image"),
+    }
+}
+
+/// Loads the document's own images into `assets`, and replaces each that cannot be drawn with a link.
 ///
 /// # Errors
 /// If a local image is missing, unreadable or outside what the document may read.
 pub fn load(
     root: &mut Node,
     files: &dyn Files,
+    assets: &mut Assets,
     warnings: &mut Vec<Warning>,
-) -> Result<Assets, Error> {
+) -> Result<(), Error> {
     let mut loader = Loader {
         files,
         warnings,
         names: HashMap::new(),
-        assets: Assets::new(),
+        assets,
     };
-    loader.visit(root, false)?;
-    Ok(loader.assets)
+    loader.visit(root, false)
 }
 
 struct Loader<'a> {
@@ -31,13 +56,17 @@ struct Loader<'a> {
     warnings: &'a mut Vec<Warning>,
     /// The asset each path became, or `None` for a format that cannot be drawn.
     names: HashMap<String, Option<String>>,
-    assets: Assets,
+    assets: &'a mut Assets,
 }
 
 impl Loader<'_> {
     fn visit(&mut self, node: &mut Node, in_link: bool) -> Result<(), Error> {
         let line = node.position.map_or(1, |position| position.start.line);
         if let Kind::Image { url, title, alt } = &mut node.kind {
+            if let Some(name) = url.strip_prefix("asset:") {
+                let is_known = self.assets.contains_key(name);
+                return is_known.then_some(()).ok_or_else(|| reserved(url, line));
+            }
             if let Some(name) = self.name(url, line)? {
                 *url = format!("asset:{name}");
                 return Ok(());
@@ -60,7 +89,7 @@ impl Loader<'_> {
             return Ok(());
         }
         let in_link = in_link || matches!(node.kind, Kind::Link { .. });
-        for child in node.children_mut() {
+        for child in node.children_mut().into_iter().flatten() {
             self.visit(child, in_link)?;
         }
         Ok(())
@@ -68,9 +97,6 @@ impl Loader<'_> {
 
     fn name(&mut self, url: &str, line: usize) -> Result<Option<String>, Error> {
         let error = |message: String| Error::Document { line, message };
-        if url.starts_with("asset:") {
-            return Err(error(format!("{url} is a name for plugins, not an image")));
-        }
         let decoded = percent_decode_str(url).decode_utf8_lossy();
         if has_scheme(&decoded) || is_network(&decoded) {
             self.warn(line, format!("remote image is not fetched: {}", short(url)));
@@ -89,11 +115,7 @@ impl Loader<'_> {
             .read(&path)
             .map_err(|cause| error(format!("image {path}: {cause}")))?;
         let asset = self.asset(data, &path, line).map_err(error)?;
-        let name = asset.map(|asset| {
-            let name = format!("image{}", self.assets.len() + 1);
-            self.assets.insert(name.clone(), asset);
-            name
-        });
+        let name = asset.map(|asset| add(self.assets, asset));
         self.names.insert(path, name.clone());
         Ok(name)
     }

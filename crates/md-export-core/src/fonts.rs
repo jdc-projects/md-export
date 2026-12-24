@@ -1,10 +1,20 @@
 use std::{collections::BTreeSet, path::PathBuf, sync::LazyLock};
 
+use rustybuzz::UnicodeBuffer;
 use typst::{
     foundations::Bytes,
-    text::{Font, FontBook, FontInfo},
+    layout::Abs,
+    text::{
+        Font, FontBook, FontInfo, FontStretch, FontStyle, FontVariant, FontVariations, FontWeight,
+    },
     utils::LazyHash,
 };
+use unicode_segmentation::UnicodeSegmentation;
+
+pub(crate) const SANS: &str = "Arimo";
+pub(crate) const MONO: &str = "DejaVu Sans Mono";
+const SERIF: &str = "Libertinus Serif";
+const EMOJI: &str = "Noto Color Emoji";
 
 macro_rules! embed {
     ($($file:literal),+ $(,)?) => {
@@ -119,6 +129,120 @@ pub(crate) fn choose<'a>(texts: impl Iterator<Item = &'a str>) -> Choice {
 
 fn infos(fonts: &Fonts) -> impl Iterator<Item = &FontInfo> {
     (0..fonts.sources.len()).filter_map(|index| fonts.book.info(index))
+}
+
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Style {
+    pub(crate) bold: bool,
+    pub(crate) italic: bool,
+}
+
+impl From<Style> for FontVariant {
+    fn from(style: Style) -> Self {
+        Self {
+            style: if style.italic {
+                FontStyle::Italic
+            } else {
+                FontStyle::Normal
+            },
+            weight: if style.bold {
+                FontWeight::BOLD
+            } else {
+                FontWeight::REGULAR
+            },
+            stretch: FontStretch::NORMAL,
+        }
+    }
+}
+
+/// Text that one font can draw.
+pub(crate) struct Run {
+    pub(crate) text: String,
+    pub(crate) family: String,
+    font: Option<Font>,
+}
+
+/// Splits text wherever another font is needed, preferring `main`, then the embedded ones.
+/// Leaves out variation selectors, which the emoji font lacks.
+pub(crate) fn runs(text: &str, main: &str, style: Style) -> Vec<Run> {
+    let mut runs: Vec<(&Fonts, usize, String)> = vec![];
+    for cluster in text.graphemes(true) {
+        let Some((fonts, index)) = cover(cluster, main, style.into()) else {
+            continue;
+        };
+        let cluster = cluster.chars().filter(|c| !is_variation_selector(*c));
+        match runs.last_mut() {
+            Some((last, at, text)) if *at == index && std::ptr::eq(*last, fonts) => {
+                text.extend(cluster);
+            }
+            _ => runs.push((fonts, index, cluster.collect())),
+        }
+    }
+    runs.into_iter()
+        .filter_map(|(fonts, index, text)| {
+            Some(Run {
+                text,
+                family: fonts.book.info(index)?.family.clone(),
+                font: fonts.get(index),
+            })
+        })
+        .collect()
+}
+
+/// The font to draw a character with, and those joined to it.
+fn cover(cluster: &str, main: &str, variant: FontVariant) -> Option<(&'static Fonts, usize)> {
+    let has = |family: &str, text: &str| {
+        let index = EMBEDDED.book.select(&family.to_lowercase(), variant)?;
+        let coverage = &EMBEDDED.book.info(index)?.coverage;
+        text.chars()
+            .all(|c| c.is_control() || is_invisible(c) || coverage.contains(c.into()))
+            .then_some((&*EMBEDDED, index))
+    };
+    let is_joined = cluster.chars().nth(1).is_some();
+    let emoji = is_joined.then(|| has(EMOJI, cluster)).flatten();
+    let embedded = |text| {
+        [main, SANS, MONO, SERIF, EMOJI]
+            .iter()
+            .find_map(|name| has(name, text))
+    };
+    if let Some(found) = emoji.or_else(|| embedded(cluster)) {
+        return Some(found);
+    }
+    // The renderer has the system's fonts only if a character needs them.
+    if !choose([cluster].into_iter()).from_system.is_empty() {
+        let fonts = &*WITH_SYSTEM;
+        if let Some(index) = fonts.book.select_fallback(None, variant, cluster) {
+            return Some((fonts, index));
+        }
+    }
+    let first = cluster.chars().next()?;
+    embedded(first.encode_utf8(&mut [0; 4])).or_else(|| has(main, ""))
+}
+
+/// The width of a text, in ems.
+pub(crate) fn width(text: &str, main: &str, style: Style) -> f64 {
+    let runs = runs(text, main, style);
+    runs.iter().map(|run| run.width(style)).sum()
+}
+
+impl Run {
+    /// In ems.
+    pub(crate) fn width(&self, style: Style) -> f64 {
+        const SIZE: f64 = 16.0;
+        let Some(font) = self.font.clone() else {
+            return 0.0;
+        };
+        let font = font.instantiate(style.into(), Abs::pt(SIZE), &FontVariations::default());
+        let mut buffer = UnicodeBuffer::new();
+        buffer.push_str(&self.text);
+        let shaped = rustybuzz::shape(font.rusty(), &[], buffer);
+        let glyphs = shaped.glyph_positions().iter();
+        glyphs.map(|glyph| f64::from(glyph.x_advance)).sum::<f64>() / font.units_per_em()
+    }
+}
+
+fn is_variation_selector(c: char) -> bool {
+    matches!(c, '\u{fe00}'..='\u{fe0f}')
 }
 
 /// Joiners, direction marks, variation selectors and tags, which fonts need not have.
