@@ -29,25 +29,25 @@ It never prints, exits, or reads arguments, the environment or the clock, so a s
 
 ## Technology
 
-| Concern       | Choice              |
-| ------------- | ------------------- |
-| Language      | Rust, latest stable |
-| PDF           | Typst, as a library |
-| Mermaid       | `merman`            |
-| CLI           | `clap`              |
-| Config        | TOML                |
-| JSON, schemas | `serde`, `schemars` |
-| Logs          | `tracing`           |
+| Concern       | Choice                                   |
+| ------------- | ---------------------------------------- |
+| Language      | Rust, latest stable                      |
+| PDF           | Typst, as a library                      |
+| Mermaid       | Official Mermaid in QuickJS (`rquickjs`) |
+| CLI           | `clap`                                   |
+| Config        | TOML                                     |
+| JSON, schemas | `serde`, `schemars`                      |
+| Logs          | `tracing`                                |
 
 ## Document handling
 
-| Case                     | Behaviour                                                                                                                                                                                    |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local images             | SVG, PNG or JPEG inside the image root: the document's directory (the current one for stdin), or `--image-root`. Symbolic links are resolved before checking. Missing or outside is an error |
-| Remote images            | Never fetched; replaced by a link, with a warning. Includes any URL and Windows network paths. Other local image types are treated the same                                                  |
-| References inside an SVG | Never loaded; left out, with a warning                                                                                                                                                       |
-| Raw HTML                 | `<br>` is a line break; anything else is left out, with a warning                                                                                                                            |
-| Front matter             | `title`, `author`, `date` and `lang` become document metadata                                                                                                                                |
-| Fonts                    | Embedded; system fonts fill in missing characters, with a warning, or are used when the config names one                                                                                     |
-| Creation date            | Front matter `date`, then `SOURCE_DATE_EPOCH`, then now; the front end passes the last two to the core                                                                                       |
-| Text in the document     | Always passed to Typst as data, never as Typst source                                                                                                                                        |
+| Case                     | Behaviour                                                                                                                                                                                                      |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local images             | SVG, PNG or JPEG inside the image root: the document's directory (the current one for stdin), or `--image-root`. Symbolic links are resolved before checking. Missing or outside is an error                   |
+| Remote images            | Never fetched; replaced by a link, with a warning. Includes any URL and Windows network paths. Other local image types are treated the same                                                                    |
+| References inside an SVG | Never loaded; removed by the core, with a warning                                                                                                                                                              |
+| Raw HTML                 | `<br>` is a line break; anything else is left out, with a warning                                                                                                                                              |
+| Front matter             | `title`, `author`, `date` and `lang` become document metadata                                                                                                                                                  |
+| Fonts                    | Embedded for text, code and emoji, in documents and diagrams. System fonts fill in missing characters, with a warning, or are used when the config names one. Placeholder fonts that draw boxes are never used |
+| Creation date            | Front matter `date`, then `SOURCE_DATE_EPOCH`, then now; the front end passes the last two to the core                                                                                                         |
+| Text in the document     | Always passed to Typst as data, never as Typst source                                                                                                                                                          |

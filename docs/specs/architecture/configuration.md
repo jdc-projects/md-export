@@ -1,39 +1,45 @@
 # Configuration
 
-One TOML file covers styling, behaviour and plugins. Everything has a default, so none is needed.
+One TOML file covers styling, behaviour and plugins. Everything built in has a default, so none is needed.
 
 ```toml
 version = 1
 on_error = "fail"                     # or "warn"
+transforms = ["plantuml", "mermaid"]  # optional: the order to run them in
 
-[pdf]
+[plugins.pdf.options]
 paper = "a4"
 margin = "20mm"
-font = "Libertinus Serif"
-font_size = "11pt"
-page_numbers = true
-code_theme = "light"
 
-[mermaid]
-enabled = true
-theme = "default"
+[plugins.mermaid.options]
+theme = "neutral"
 
-[[plugins]]
-path = "./plugins/plantuml"
-options = { theme = "plain" }
-timeout = "60s"                       # the default
+[plugins.plantuml]
+path = "./plugins/plantuml"           # external plugins only
+enabled = true                        # the default
+timeout = "60s"                       # the default; applies to transforms and external renderers
+
+[plugins.plantuml.options]
+theme = "plain"
 ```
 
-Relative paths resolve against the config file's directory. An unknown key is an error.
+Every plugin, built in or external, is configured the same way. Relative paths resolve against the config
+file's directory. An unknown key is an error.
 
-- **Order:** `[[plugins]]` transforms run first, in the order listed, then the built-in ones, so a
-  plugin can produce Mermaid for the built-in transform to draw.
+- **Names:** the key must equal the name in the plugin's manifest. `path` is required for external plugins
+  and an error on built-in names, which are reserved.
+- **Options** belong to the plugin. The core merges the user's over the
+  [plugin's defaults](plugins.md#defaults) without knowing what any of them mean.
+- **Order:** external transforms run first, by name, then built-in ones, so a plugin can produce Mermaid
+  for the built-in transform to draw. `transforms` replaces that order, and must name each enabled transform
+  once and nothing else.
 - **`on_error`** covers errors a transform reports for a node: `warn` keeps that node unchanged. A
   plugin that itself fails, or a renderer error, always stops the conversion.
 
 ## Precedence
 
-Command-line flags, then the config file, then defaults. Exactly one config file applies: the one
+Command-line flags, then the config file, then plugin and core defaults. `config check` shows each value
+and where it came from. Exactly one config file applies: the one
 named by `--config` or `MD_EXPORT_CONFIG`, otherwise `md-export.toml` in the current directory.
 
 ## Trust
@@ -47,5 +53,6 @@ not start one unnoticed.
 | `md-export.toml` in the directory | Yes                   | No: stops, and says to use `--config` |
 | Front matter                      | No                    | No                                    |
 
-`plugins check` follows the same rule. `version` works as the plugin contract's does: a breaking change
+Any `path` counts as an external plugin, even a disabled one. Raising `timeout` above its default is an
+error in a config that may not run external plugins. `plugins check` follows the same rules. `version` works as the plugin contract's does: a breaking change
 raises it.
