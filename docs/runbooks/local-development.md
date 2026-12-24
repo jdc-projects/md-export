@@ -18,7 +18,8 @@ mise run setup
 ```
 
 This installs the pinned tools and the [Git hooks](../specs/testing/guardrails.md#git-hooks). `rustup` installs
-the pinned Rust the first time `cargo` runs.
+the pinned Rust the first time `cargo` runs. The build embeds Mermaid from the npm packages: `mise` tasks fetch
+them when needed, but plain `cargo` does not, so run `mise run packages` after they change.
 
 | Command               | Does                                                                           |
 | --------------------- | ------------------------------------------------------------------------------ |

@@ -1,0 +1,12 @@
+args = ["convert", "page.md", "--strict"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Tools &", "Ελληνικά,", "é ≤ → ✓ café", "Ready?"]
+alts = ["Launch: From plan to orbit", "Diagram (sequence)"]

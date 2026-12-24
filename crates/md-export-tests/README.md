@@ -4,14 +4,16 @@ Run with `mise run test`. Each `cases/<suite>/<name>/case.toml` is one test, run
 
 ```toml
 args = ["convert", "page.md"]
-stdin = ""                              # this and the next two are optional
+stdin = ""                              # this and the next three are optional
 env = { SOURCE_DATE_EPOCH = "0" }       # 2026-01-31 09:00 UTC by default
 links = { "inside.png" = "../out.png" } # symbolic links to make first
+unix_only = false                       # true skips it on Windows
 
 [expect]
 code = 0
 stdout = []                             # each must appear; an empty list means no output at all
 stderr = ["WARN page.md: line 1: "]
+stderr_lines = 1                        # optional: how many there are, where more would be a mistake
 
 [pdf]                                   # optional: checks the PDF, and that a second run gives the same bytes
 file = "page.pdf"                       # or "-" for stdout
@@ -20,6 +22,9 @@ text = ["Each must appear"]             # whitespace is ignored
 ```
 
 The other `[pdf]` checks are in [`pdf.rs`](tests/cases/pdf.rs).
+
+The `mermaid-examples` cases hold every example in the documentation of Mermaid 13.0.0, which is under the MIT
+licence. Those that give warnings, such as for layouts it publishes separately, are in a case of their own.
 
 ## Approved pages
 

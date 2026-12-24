@@ -11,10 +11,12 @@ publish.workspace = true
 base64.workspace = true
 comrak.workspace = true
 fontdb.workspace = true
+harfrust.workspace = true
 jiff.workspace = true
 md-export-contract = { path = "../md-export-contract" }
 percent-encoding.workspace = true
 quick-xml.workspace = true
+rquickjs.workspace = true
 serde.workspace = true
 serde-saphyr.workspace = true
 serde_json.workspace = true
@@ -24,6 +26,8 @@ tracing.workspace = true
 typst.workspace = true
 typst-layout.workspace = true
 typst-pdf.workspace = true
+unicode-bidi.workspace = true
+unicode-segmentation.workspace = true
 
 [dev-dependencies]
 pdf-extract.workspace = true

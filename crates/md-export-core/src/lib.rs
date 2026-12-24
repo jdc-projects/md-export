@@ -1,22 +1,33 @@
-//! Converts Markdown documents. Never prints, exits, or reads arguments, the environment or the clock.
+//! Converts Markdown documents. Never prints, exits, or reads arguments or the environment, and uses the clock only
+//! for time limits.
 
 mod files;
 mod fonts;
 mod images;
+mod mermaid;
 mod parse;
 mod pdf;
 mod svg;
+mod transform;
 
-use std::{fmt, panic, thread};
+use std::{
+    any::Any,
+    fmt,
+    panic::{self, AssertUnwindSafe},
+    thread,
+};
 
 use jiff::Timestamp;
 use md_export_contract::Node;
+use mermaid::Mermaid;
+use serde_json::Value;
 use tracing::{Span, field::Empty, info_span};
 
 pub use files::{Directory, FileError, Files};
 pub use images::{Assets, load as load_images};
 pub use parse::{Document, Metadata, parse};
 pub use pdf::render as render_pdf;
+pub use transform::{OnError, Transform, apply as apply_transform};
 
 /// Enough for the deepest document allowed. The main thread on Windows has only 1 MB.
 const STACK: usize = 32 << 20;
@@ -33,6 +44,12 @@ pub struct Output {
     pub warnings: Vec<Warning>,
 }
 
+/// How to convert a document, whatever its format.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Settings {
+    pub on_error: OnError,
+}
+
 /// Converts Markdown, taking `date` as its creation date unless its front matter has one.
 ///
 /// # Errors
@@ -45,19 +62,27 @@ pub fn convert(
     format: Format,
     date: Timestamp,
     files: &(dyn Files + Sync),
+    settings: Settings,
 ) -> Result<Output, Error> {
     let span = info_span!("convert", ?format);
     thread::scope(|scope| {
         thread::Builder::new()
             .stack_size(STACK)
-            .spawn_scoped(scope, || span.in_scope(|| run(markdown, date, files)))
+            .spawn_scoped(scope, || {
+                span.in_scope(|| run(markdown, date, files, settings))
+            })
             .expect("a thread can start")
             .join()
             .unwrap_or_else(|panic| panic::resume_unwind(panic))
     })
 }
 
-fn run(markdown: &str, date: Timestamp, files: &dyn Files) -> Result<Output, Error> {
+fn run(
+    markdown: &str,
+    date: Timestamp,
+    files: &dyn Files,
+    settings: Settings,
+) -> Result<Output, Error> {
     let mut warnings = vec![];
     let markdown = markdown.strip_prefix('\u{feff}').unwrap_or(markdown);
     let mut document = info_span!("parse", nodes = Empty).in_scope(|| {
@@ -65,15 +90,44 @@ fn run(markdown: &str, date: Timestamp, files: &dyn Files) -> Result<Output, Err
         Span::current().record("nodes", count(&document.root));
         Ok::<_, Error>(document)
     })?;
-    let assets =
-        info_span!("images").in_scope(|| load_images(&mut document.root, files, &mut warnings))?;
+    images::check_names(&document.root)?;
     let date = document.metadata.date.unwrap_or(date);
-    let bytes = info_span!("render", plugin = "pdf")
-        .in_scope(|| pdf::render(&document, &assets, date, &mut warnings))?;
+    let mut assets = Assets::new();
+    let transform = Mermaid::default();
+    info_span!("transform", plugin = transform.name(), nodes = Empty).in_scope(|| {
+        apply_transform(
+            &transform,
+            &defaults(mermaid::MANIFEST)?,
+            date,
+            settings.on_error,
+            &mut document.root,
+            &mut assets,
+            &mut warnings,
+        )
+    })?;
+    info_span!("images")
+        .in_scope(|| load_images(&mut document.root, files, &mut assets, &mut warnings))?;
+    let bytes = info_span!("render", plugin = "pdf").in_scope(|| {
+        let render = || pdf::render(&document, &assets, date, &mut warnings);
+        // Typst's SVG library can, for joined emoji among other fonts.
+        panic::catch_unwind(AssertUnwindSafe(render)).unwrap_or_else(|panic| Err(crash(&*panic)))
+    })?;
     Ok(Output {
         data: bytes,
         warnings,
     })
+}
+
+fn crash(panic: &(dyn Any + Send)) -> Error {
+    let message = panic.downcast_ref::<String>().map(String::as_str);
+    let message = message.or(panic.downcast_ref::<&str>().copied());
+    Error::Render(format!("crashed: {}", message.unwrap_or("unknown cause")))
+}
+
+/// The options in a built-in plugin's manifest.
+fn defaults(manifest: &str) -> Result<Value, Error> {
+    let mut manifest: Value = toml::from_str(manifest).map_err(|e| Error::Render(e.to_string()))?;
+    Ok(manifest["defaults"].take())
 }
 
 fn count(node: &Node) -> usize {
@@ -101,6 +155,9 @@ impl fmt::Display for Warning {
 pub enum Error {
     #[error("line {line}: {message}")]
     Document { line: usize, message: String },
+    /// The plugin itself, not the document.
+    #[error("{name}: {message}")]
+    Plugin { name: String, message: String },
     #[error("PDF: {0}")]
     Render(String),
 }

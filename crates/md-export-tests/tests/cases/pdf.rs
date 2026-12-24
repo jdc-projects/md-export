@@ -9,7 +9,7 @@ use crate::Result;
 #[serde(deny_unknown_fields)]
 pub(crate) struct Expect {
     /// Where the PDF is, or `-` for stdout.
-    file: String,
+    pub(crate) file: String,
     pages: usize,
     /// Each must appear, whatever the whitespace.
     text: Vec<String>,
@@ -51,6 +51,9 @@ impl Expect {
     }
 
     pub(crate) fn check(&self, data: &[u8]) -> Result<()> {
+        if !data.starts_with(b"%PDF-") {
+            return Err("something else is before the PDF".into());
+        }
         let pdf = Document::load_mem(data)?;
         same("pages", &pdf.get_pages().len(), &self.pages)?;
 

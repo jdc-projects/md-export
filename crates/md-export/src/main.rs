@@ -39,6 +39,7 @@ enum LogFormat {
 enum Failure {
     Document(String),
     Usage(String),
+    Plugin(String),
 }
 
 fn main() -> ExitCode {
@@ -49,6 +50,7 @@ fn main() -> ExitCode {
         Ok(()) => return ExitCode::SUCCESS,
         Err(Failure::Document(message)) => (message, 1),
         Err(Failure::Usage(message)) => (message, 2),
+        Err(Failure::Plugin(message)) => (message, 3),
     };
     error!("{message}");
     ExitCode::from(code)

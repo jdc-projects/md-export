@@ -1,0 +1,12 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = ["WARN page.md: line 3: mermaid: an image's references to other files are left out"]
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Text", "Remote", "Local"]
+look = false

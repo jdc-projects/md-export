@@ -1,0 +1,51 @@
+args = ["convert", "page.md", "--strict"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 15
+# The longest label of each, or another where the text extractor cannot read it.
+text = [
+  "Gather sources",
+  "Processor",
+  "A wide one in the middle",
+  "Stores user registrationinformation, hashed authenticationcredentials, access logs, etc.",
+  "+Bigdecimal balance",
+  "Analyze performance data",
+  "The dog in the hog",
+  "Checkout Pipeline",
+  "registrationNumber",
+  "Command/Read Model",
+  "A Gantt Diagram Excluding Fri - Sat weekends",
+  "0-9e3779b",
+  "Beautification filterapplied",
+  "database",
+  "actions/checkout@v4",
+  "Update DatabaseFunction",
+  "The dog in the hog... a verylong text that wraps to a newline",
+  "RESERVED",
+  "Key elements in Product X",
+  "Reach and engagement of campaigns",
+  "Geography",
+  "expression =",
+  "country-code =",
+  "? !Keyword ?",
+  "Text: the test text.",
+  "Heating and cooling - homes",
+  "External Name",
+  "Choose product",
+  "History of Social Media Platform",
+  "package.json",
+  "Section 1.2",
+  "Browse catalogue",
+  "My working day",
+  "DesignSystems",
+  "Custom Widths",
+  "Genres in top 100 book survey of 2025",
+  "Reply message",
+  "v13.0.0",
+]

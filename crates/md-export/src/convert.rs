@@ -1,12 +1,14 @@
 use std::{
-    env, fs,
+    env,
+    fs::{self, File, OpenOptions},
     io::{self, Read, Write},
     path::{Path, PathBuf},
 };
 
 use clap::ValueEnum;
+use filedescriptor::{FileDescriptor, StdioDescriptor};
 use jiff::Timestamp;
-use md_export_core::{Directory, convert};
+use md_export_core::{Directory, Error, Settings, convert};
 use tempfile::NamedTempFile;
 use tracing::warn;
 
@@ -86,7 +88,12 @@ pub(crate) fn run(args: &Args) -> Result<(), Failure> {
         .map_err(|error| Failure::Usage(format!("image root {}: {error}", root.display())))?;
 
     let converted =
-        convert(&markdown, format.into(), date, &files).map_err(|error| document(&error))?;
+        quietly(|| convert(&markdown, format.into(), date, &files, Settings::default())).map_err(
+            |error| match error {
+                Error::Plugin { .. } => Failure::Plugin(format!("{name}: {error}")),
+                _ => document(&error),
+            },
+        )?;
     for warning in &converted.warnings {
         warn!("{name}: {warning}");
     }
@@ -143,6 +150,22 @@ fn read(input: &Path) -> io::Result<String> {
         return Ok(text);
     }
     fs::read_to_string(input)
+}
+
+/// Discards what `work` prints, as Typst's SVG library does for some emoji, which would damage the output.
+fn quietly<T>(work: impl FnOnce() -> T) -> T {
+    let nowhere = if cfg!(windows) { "NUL" } else { "/dev/null" };
+    let redirect = |to: &File| FileDescriptor::redirect_stdio(to, StdioDescriptor::Stdout);
+    let stdout = OpenOptions::new()
+        .write(true)
+        .open(nowhere)
+        .map(|to| redirect(&to));
+    let result = work();
+    if let Ok(Ok(stdout)) = stdout {
+        // If this fails, so does writing to it, which is reported.
+        let _ = FileDescriptor::redirect_stdio(&stdout, StdioDescriptor::Stdout);
+    }
+    result
 }
 
 fn write(output: &Path, data: &[u8]) -> io::Result<()> {

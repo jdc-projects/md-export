@@ -25,7 +25,8 @@ A Cargo workspace:
 | `md-export-tests`    | Black-box tests of the binary; depends on none of the others          |
 
 The core takes a document, a config, a date and a way to load files, and returns bytes and warnings.
-It never prints, exits, or reads arguments, the environment or the clock, so a server can call it as the CLI does.
+It never prints, exits, or reads arguments, the environment or the clock (except to enforce time limits), so a server can call it as the CLI does.
+The CLI closes stdout to everything but its output, as Typst's SVG library prints there for some emoji.
 
 ## Technology
 
@@ -52,7 +53,7 @@ It never prints, exits, or reads arguments, the environment or the clock, so a s
 | Tables                   | More than 100 columns is an error                                                                                                                                                                                                                                                                                                   |
 | Long words               | Anything too wide for its column or page is broken wherever it must be, without adding characters to copied text                                                                                                                                                                                                                    |
 | Image size               | A pixel is 0.75pt, as in a browser, shrunk to fit the page width and 85% of its height                                                                                                                                                                                                                                              |
-| Nesting                  | More than 32 levels is an error. A list and its items count as two, and a footnote adds to the depth of its reference                                                                                                                                                                                                               |
+| Nesting                  | More than 28 levels is an error. A list and its items count as two, and a footnote adds to the depth of its reference                                                                                                                                                                                                               |
 | Front matter             | `title`, `author`, `date` and `lang` become document metadata                                                                                                                                                                                                                                                                       |
 | Fonts                    | Embedded for text (Libertinus Serif), code (DejaVu Sans Mono), diagrams (Arimo) and emoji (Noto Color Emoji). System fonts fill in missing characters, with a warning, or are used when the config names one. A character no font has is drawn as a box, with a warning naming it. Placeholder fonts that draw boxes are never used |
 | Creation date            | Front matter `date`, then `SOURCE_DATE_EPOCH`, then now; the front end passes the last two to the core                                                                                                                                                                                                                              |

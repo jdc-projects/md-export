@@ -1,0 +1,9 @@
+# Only the logic with many combinations: see docs/specs/testing/strategy.md.
+examine_globs = [
+  "crates/md-export-core/src/transform.rs",
+  "crates/md-export-contract/src/messages.rs",
+]
+test_package = ["md-export-core"]
+additional_cargo_args = ["--locked"]
+additional_cargo_test_args = ["--test", "transform"]
+profile = "dev"

@@ -1,0 +1,12 @@
+args = ["convert", "page.md", "--strict"]
+env = { TZ = "Pacific/Auckland" }
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = []

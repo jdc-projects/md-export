@@ -9,8 +9,8 @@ use serde::Deserialize;
 
 use crate::{Error, Warning};
 
-/// Typst allows about 80 nested calls, and drawing a level takes up to two.
-const MAX_DEPTH: usize = 32;
+/// Typst fails at 31 levels of quotes, and a transform may add one.
+const MAX_DEPTH: usize = 28;
 
 /// More could not fit on a page, and every short row is filled up to its table's width.
 const MAX_COLUMNS: usize = 100;
