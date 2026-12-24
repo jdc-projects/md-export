@@ -1,0 +1,26 @@
+# Neither a long log nor a long request that it does not read holds it up.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "```x\na\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { grow: { path: grow }, loud: { path: loud, timeout: '30s' } } }"
+"grow/md-export-plugin.yaml" = '''
+contract: 1
+name: grow
+kind: transform
+command: [node, -e, "console.log(JSON.stringify({ contract: 1, replacements: [{ id: \"n1\", nodes: [{ type: \"code\", lang: \"y\", value: \"a\".repeat(1e6) }] }] }))"]
+match: [{ type: code, lang: x }]
+priority: 1
+'''
+"loud/md-export-plugin.yaml" = '''
+contract: 1
+name: loud
+kind: transform
+command: [node, -e, "require(\"fs\").writeSync(2, \"log\\n\".repeat(1e6)); console.log(JSON.stringify({ contract: 1, replacements: [{ id: \"n1\", nodes: [] }] }))"]
+match: [{ type: code, lang: y }]
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []

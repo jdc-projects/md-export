@@ -1,0 +1,11 @@
+contract = 1
+name = "print"
+kind = "renderer"
+format = "txt"
+command = ["./print"]
+timeout = "10m"
+priority = -1
+
+[defaults]
+paper = "a3"
+page_numbers = true

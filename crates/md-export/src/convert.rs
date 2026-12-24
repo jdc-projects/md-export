@@ -1,14 +1,11 @@
 use std::{
-    env,
-    fs::{self, File, OpenOptions},
+    env, fs,
     io::{self, Read, Write},
     path::{Path, PathBuf},
 };
 
-use clap::ValueEnum;
-use filedescriptor::{FileDescriptor, StdioDescriptor};
 use jiff::Timestamp;
-use md_export_core::{Directory, Error, convert};
+use md_export_core::{Config, Directory, Error, convert};
 use tempfile::NamedTempFile;
 use tracing::warn;
 
@@ -25,8 +22,8 @@ pub(crate) struct Args {
     output: Option<PathBuf>,
 
     /// Output format; by default from the output's extension
-    #[arg(long, value_enum)]
-    format: Option<Format>,
+    #[arg(long)]
+    format: Option<String>,
 
     /// Directory that images may come from; the document's own by default
     #[arg(long, value_name = "DIRECTORY")]
@@ -35,27 +32,6 @@ pub(crate) struct Args {
     /// Fail if there is any warning
     #[arg(long)]
     strict: bool,
-}
-
-#[derive(Clone, Copy, ValueEnum)]
-enum Format {
-    Pdf,
-}
-
-impl Format {
-    fn extension(self) -> &'static str {
-        match self {
-            Self::Pdf => "pdf",
-        }
-    }
-}
-
-impl From<Format> for md_export_core::Format {
-    fn from(format: Format) -> Self {
-        match format {
-            Format::Pdf => Self::Pdf,
-        }
-    }
 }
 
 pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
@@ -67,18 +43,18 @@ pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
     };
     let document = |cause: &dyn std::fmt::Display| Failure::Document(format!("{name}: {cause}"));
 
-    let format = format(args)?;
+    let config = Source::find(config)?;
+    let settings = config.read()?;
+    let format = format(args, &settings)?;
     let output = match &args.output {
         Some(path) => path.clone(),
         None if from_stdin => "-".into(),
-        None => args.input.with_extension(format.extension()),
+        None => args.input.with_extension(&format),
     };
     if !from_stdin && !is_dash(&output) && is_same(&output, &args.input) {
         return Err(Failure::Usage(format!("{name} would overwrite itself")));
     }
     let date = creation_date()?;
-    let config = Source::find(config)?;
-    let settings = config.read()?;
 
     let base = match args.input.parent() {
         Some(parent) if !from_stdin && parent != Path::new("") => parent,
@@ -89,8 +65,8 @@ pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
     let files = Directory::new(root, base)
         .map_err(|error| Failure::Usage(format!("image root {}: {error}", root.display())))?;
 
-    let converted = quietly(|| convert(&markdown, format.into(), date, &files, &settings))
-        .map_err(|error| match error {
+    let converted =
+        convert(&markdown, &format, date, &files, &settings).map_err(|error| match error {
             Error::Plugin { .. } => Failure::Plugin(format!("{name}: {error}")),
             Error::Config { .. } => config.failure(&error),
             _ => document(&error),
@@ -114,19 +90,33 @@ fn is_dash(path: &Path) -> bool {
     path == Path::new("-")
 }
 
-fn format(args: &Args) -> Result<Format, Failure> {
-    if let Some(format) = args.format {
-        return Ok(format);
-    }
-    let Some(extension) = args.output.as_ref().and_then(|path| path.extension()) else {
-        return Ok(Format::Pdf);
+fn format(args: &Args, config: &Config) -> Result<String, Failure> {
+    let formats = config.formats();
+    let known = |wanted: &str| {
+        let found = formats
+            .iter()
+            .find(|format| format.eq_ignore_ascii_case(wanted));
+        found.map(|format| (*format).to_owned())
     };
-    let extension = extension.to_string_lossy();
-    Format::from_str(&extension, true).map_err(|_| {
-        Failure::Usage(format!(
-            "cannot write .{extension}; use --format, or an extension such as .pdf"
-        ))
-    })
+    let names = formats.join(", ");
+    if let Some(format) = &args.format {
+        return known(format)
+            .ok_or_else(|| Failure::Usage(format!("no plugin writes {format:?}, only: {names}")));
+    }
+    let extension = args.output.as_ref().and_then(|path| path.extension());
+    match extension {
+        Some(extension) => {
+            let extension = extension.to_string_lossy();
+            known(&extension).ok_or_else(|| {
+                Failure::Usage(format!(
+                    "cannot write .{extension}; use --format, or an extension such as .pdf"
+                ))
+            })
+        }
+        None => known("pdf")
+            .or(formats.first().map(|format| (*format).into()))
+            .ok_or_else(|| Failure::Usage("no plugin writes any format".into())),
+    }
 }
 
 fn creation_date() -> Result<Timestamp, Failure> {
@@ -151,22 +141,6 @@ fn read(input: &Path) -> io::Result<String> {
         return Ok(text);
     }
     fs::read_to_string(input)
-}
-
-/// Discards what `work` prints, as Typst's SVG library does for some emoji, which would damage the output.
-fn quietly<T>(work: impl FnOnce() -> T) -> T {
-    let nowhere = if cfg!(windows) { "NUL" } else { "/dev/null" };
-    let redirect = |to: &File| FileDescriptor::redirect_stdio(to, StdioDescriptor::Stdout);
-    let stdout = OpenOptions::new()
-        .write(true)
-        .open(nowhere)
-        .map(|to| redirect(&to));
-    let result = work();
-    if let Ok(Ok(stdout)) = stdout {
-        // If this fails, so does writing to it, which is reported.
-        let _ = FileDescriptor::redirect_stdio(&stdout, StdioDescriptor::Stdout);
-    }
-    result
 }
 
 fn write(output: &Path, data: &[u8]) -> io::Result<()> {

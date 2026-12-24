@@ -48,5 +48,4 @@ jobs:
       - uses: $/.github/actions/setup
         with:
           cache: tests
-      - run: mise run packages
       - run: cargo build --locked --workspace --all-targets

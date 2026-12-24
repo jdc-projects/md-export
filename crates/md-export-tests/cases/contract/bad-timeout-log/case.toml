@@ -1,0 +1,18 @@
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "```x\na\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { bad: { path: bad, timeout: '3s' } } }"
+"bad/md-export-plugin.yaml" = '''
+contract: 1
+name: bad
+kind: transform
+command: [node, -e, "console.error(\"waiting for a server\"); setInterval(() => {}, 1000)"]
+match: [{ type: code, lang: x }]
+'''
+
+[expect]
+code = 3
+stdout = []
+stderr = ["ERROR page.md: bad: took longer than 3s: waiting for a server"]
+stderr_lines = 1

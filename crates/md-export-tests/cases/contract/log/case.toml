@@ -1,0 +1,17 @@
+args = ["convert", "page.md", "-vv"]
+
+[files]
+"page.md" = "```x\na\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { bad: { path: bad } } }"
+"bad/md-export-plugin.yaml" = '''
+contract: 1
+name: bad
+kind: transform
+command: [node, -e, "console.error(\"a line in the log\"); console.log(JSON.stringify({ contract: 1, replacements: [{ id: \"n1\", nodes: [] }] }))"]
+match: [{ type: code, lang: x }]
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = ["a line in the log", "plugin=\"bad\""]

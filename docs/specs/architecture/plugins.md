@@ -105,7 +105,8 @@ defaults:
 
 - `enabled: false` leaves the plugin off until the config turns it on. `priority` and `timeout` set its defaults for
   [those settings](configuration.md).
-- A renderer has `format: docx` instead of `match`. That is what `--format` takes, and the file extension.
+- A renderer has `format: docx` instead of `match`. That is what `--format` takes, and the file extension, in
+  lowercase letters and digits.
 
 ### Starting it
 
@@ -116,10 +117,11 @@ A plugin has either of these:
 | `runtime` and `main` | A script, in a runtime that ships with md-export: `runtime: bun` and `main: plugin.ts`. Another, such as Python, may come later                                                                                                  |
 | `command`            | Any program and its arguments. One given with a path separator is relative to the plugin's directory, otherwise it is found on `PATH`. On Windows, anything but an `.exe` needs its extension. A missing one is reported by name |
 
+- A program that outlives the plugin it belongs to is not waited for.
 - It runs in the plugin's directory, without a shell, and with `TZ` set to UTC.
 - Bun would otherwise load settings and scripts from the directory it starts in, and install missing packages. It is given an
   empty settings file, told to do neither, and does not see `BUN_` variables. A document's directory therefore cannot
-  affect it.
+  affect a plugin that is elsewhere.
 - A plugin in JavaScript or TypeScript comes with its dependencies, ideally bundled into one file.
 
 ### Defaults
@@ -178,7 +180,8 @@ Runs Mermaid's own published bundle in Bun.
 
 ## Messages
 
-One JSON request on stdin, one JSON response on stdout, both UTF-8. Logs go to stderr. A non-zero
+One JSON request on stdin, one JSON response on stdout, both UTF-8. Logs go to stderr: `-vv` shows them,
+and the end of them explains a failure. A non-zero
 exit, invalid response or timeout fails the plugin.
 
 ```json
@@ -234,7 +237,8 @@ and stops the conversion, whatever `on_error` says. One inside a table is dotted
 `date` is the document's [creation date](overview.md#document-handling), in UTC. Plugins use it as today
 and never read the clock.
 
-A render request has `kind: "render"`, `date`, `format`, `options`, `document` (the tree) and `assets`. Its
+A render request has `kind: "render"`, `date`, `format`, `options`, `document` (the tree), `metadata` (`title`,
+`authors` and `lang`) and `assets`. Its
 response has `output` (base64) or `errors` without IDs, and `warnings`.
 
 ## Versioning

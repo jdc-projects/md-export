@@ -1,0 +1,18 @@
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "```x\na\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { bad: { path: bad } } }"
+"bad/md-export-plugin.yaml" = '''
+contract: 1
+name: bad
+kind: transform
+command: [node, -e, "require(\"fs\").writeSync(2, \"noise\\n\".repeat(4e5) + \"the cause\\n\"); process.exitCode = 1"]
+match: [{ type: code, lang: x }]
+'''
+
+[expect]
+code = 3
+stdout = []
+stderr = ["; its log ends:\n", "the cause\n"]
+stderr_lines = 21

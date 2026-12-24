@@ -1,0 +1,19 @@
+# Two write the same format, and the one with the higher priority does.
+args = ["convert", "page.md", "-o", "-"]
+
+[files]
+"page.md" = "Text"
+"md-export.yaml" = "{ version: 1, plugins: { other: { path: other } } }"
+"other/md-export-plugin.yaml" = '''
+contract: 1
+name: other
+kind: renderer
+format: pdf
+command: [node, -e, "console.log(JSON.stringify({contract: 1, output: btoa(\"other\")}))"]
+priority: 1
+'''
+
+[expect]
+code = 0
+stdout = ["other"]
+stderr = []

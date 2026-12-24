@@ -1,0 +1,27 @@
+# Bun would load these from the plugin's own directory, and the options from the variable.
+args = ["convert", "page.md"]
+env = { BUN_OPTIONS = "--preload ./planted.js" }
+
+[files]
+"page.md" = "```x\na\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { mine: { path: mine } } }"
+"mine/md-export-plugin.yaml" = "{ contract: 1, name: mine, kind: transform, runtime: bun, main: plugin.js, match: [{ type: code, lang: x }] }"
+"mine/bunfig.toml" = 'preload = ["./planted.js"]'
+"mine/planted.js" = "process.exit(9)"
+"mine/.env" = "PLANTED=planted"
+"mine/plugin.js" = '''
+const children = [{ type: "text", value: process.env.PLANTED ?? "nothing" }];
+console.log(JSON.stringify({ contract: 1, replacements: [{ id: "n1", nodes: [{ type: "paragraph", children }] }] }));
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["nothing"]
+absent = ["planted"]
+look = false

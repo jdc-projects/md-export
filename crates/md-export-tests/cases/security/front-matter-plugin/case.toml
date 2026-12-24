@@ -1,0 +1,32 @@
+# Neither front matter nor anything beside the document adds a plugin.
+args = ["convert", "documents/page.md"]
+
+[files]
+"documents/page.md" = '''
+---
+plugins: { shapes: { path: ./shapes } }
+---
+
+```shapes
+left alone
+```
+'''
+"documents/md-export.yaml" = "{ version: 1, plugins: { shapes: { path: ./shapes } } }"
+"documents/shapes/md-export-plugin.yaml" = '''
+contract: 1
+name: shapes
+kind: transform
+command: [node, -e, "process.exit(9)"]
+match: [{ type: code, lang: shapes }]
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "documents/page.pdf"
+pages = 1
+text = ["left alone"]
+look = false

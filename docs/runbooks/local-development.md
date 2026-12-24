@@ -18,21 +18,24 @@ mise run setup
 ```
 
 This installs the pinned tools and the [Git hooks](../specs/testing/guardrails.md#git-hooks). `rustup` installs
-the pinned Rust the first time `cargo` runs. The build embeds Mermaid from the npm packages: `mise` tasks fetch
-them when needed, but plain `cargo` does not, so run `mise run packages` after they change.
+the pinned Rust the first time `cargo` runs.
+
+To try a change, run `mise run dist`, then `target/dist/md-export`. `cargo run` does not work, as md-export needs its
+[plugins and Bun beside it](../specs/architecture/overview.md#installation).
 
 | Command               | Does                                                                           |
 | --------------------- | ------------------------------------------------------------------------------ |
 | `mise run check`      | Runs every gate; do this before opening a pull request                         |
-| `mise run test`       | Builds the binary and runs every test                                          |
+| `mise run dist`       | Builds md-export and its plugins in `target/dist`, laid out as a release       |
+| `mise run test`       | Does the same, then runs every test                                            |
 | `mise run test-linux` | Runs every test on Linux, in a container                                       |
 | `mise run approve`    | Accepts [changed pages](../../crates/md-export-tests/README.md#approved-pages) |
 | `mise run fix`        | Formats everything                                                             |
 | `mise tasks`          | Lists the rest                                                                 |
 
 `test-linux` is optional and needs [Podman](https://podman.io) with its machine running. It tests this computer's
-processor type, so on an Apple silicon Mac that is ARM Linux, which CI does not cover. Its build cache is in two
-volumes; to free the space, run `podman volume rm md-export-target md-export-cargo`.
+processor type, so on an Apple silicon Mac that is ARM Linux, which CI does not cover. Its build cache and tools
+are in two volumes; to free the space, run `podman volume rm md-export-target md-export-cargo`.
 
 To update a tool, change `mise.toml`, then run `mise lock`.
 

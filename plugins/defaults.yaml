@@ -1,0 +1,6 @@
+version: 1
+plugins:
+  mermaid:
+    path: ./mermaid
+  pdf:
+    path: ./pdf

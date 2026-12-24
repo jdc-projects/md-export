@@ -1,5 +1,0 @@
-name: mermaid
-defaults:
-  theme: default
-  shadows: false
-  config: {}

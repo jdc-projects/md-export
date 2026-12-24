@@ -1,0 +1,19 @@
+# It cannot pass for a message of md-export.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "```x\na\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { bad: { path: bad } } }"
+"bad/md-export-plugin.yaml" = '''
+contract: 1
+name: bad
+kind: transform
+command: [node, -e, "console.log(JSON.stringify({ contract: 1, errors: [{ id: \"n1\", message: \"a\\nERROR b\" }] }))"]
+match: [{ type: code, lang: x }]
+'''
+
+[expect]
+code = 1
+stdout = []
+stderr = ["ERROR page.md: line 1: bad: a ERROR b"]
+stderr_lines = 1

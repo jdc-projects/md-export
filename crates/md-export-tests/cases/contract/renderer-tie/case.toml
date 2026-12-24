@@ -1,0 +1,18 @@
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "Text"
+"md-export.yaml" = "{ version: 1, plugins: { other: { path: other } } }"
+"other/md-export-plugin.yaml" = '''
+contract: 1
+name: other
+kind: renderer
+format: pdf
+command: [node, -e, "console.log(JSON.stringify({contract: 1, output: btoa(\"other\")}))"]
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.yaml: plugins.pdf.priority: 0 is that of \"other\" too, and both write pdf"]
+stderr_lines = 1

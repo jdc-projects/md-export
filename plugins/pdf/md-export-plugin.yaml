@@ -1,0 +1,13 @@
+contract: 1
+name: pdf
+kind: renderer
+format: pdf
+command: [./md-export-pdf]
+timeout: 10m # for very long documents
+defaults:
+  paper: a4
+  margin: 20mm
+  font: Libertinus Serif
+  font_size: 11pt
+  page_numbers: true
+  code_theme: light

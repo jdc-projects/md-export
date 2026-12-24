@@ -1,0 +1,16 @@
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "```mermaid\nnot a diagram\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { mermaid: { enabled: false } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["not a diagram"]
+look = false

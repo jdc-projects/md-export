@@ -6,12 +6,14 @@ In development: there is nothing to install yet. After the
 [setup](docs/runbooks/local-development.md):
 
 ```bash
-cargo run --release -- convert document.md
+mise run dist
+target/dist/md-export convert document.md
 ```
 
 See the [documentation](docs/README.md).
 
 ## Licence
 
-[MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. The embedded fonts have [their own
-licences](crates/md-export-core/fonts), and Mermaid is under the MIT licence.
+[MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. md-export comes with
+others' work under its own terms: fonts under [several licences](crates/md-export-text/fonts), Mermaid under the MIT
+licence, and Bun under the MIT licence with parts under the [LGPL and others](https://bun.sh/docs/project/license).

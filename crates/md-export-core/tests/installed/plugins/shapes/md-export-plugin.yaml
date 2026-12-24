@@ -1,0 +1,11 @@
+contract: 1
+name: shapes
+kind: transform
+command: [./shapes]
+match:
+  - type: code
+    lang: shapes
+defaults:
+  theme: default
+  shadows: false
+  config: {}

@@ -6,7 +6,7 @@ inputs:
     description: Name of the Cargo cache
     required: true
   tools:
-    description: Whether to install the tools the static gates use
+    description: Whether to install every tool, not only those the tests need
     default: "false"
 
 runs:
@@ -21,12 +21,8 @@ runs:
     - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       with:
         version: 2026.12.16
-        install: ${{ inputs.tools }}
-        cache: ${{ inputs.tools }}
+        install_args: ${{ inputs.tools != 'true' && 'bun node python' || '' }}
         cache_save: ${{ github.ref == 'refs/heads/trunk' }}
-    - if: inputs.tools == 'true'
-      run: npm ci --ignore-scripts --no-fund --no-audit
-      shell: bash
     - if: inputs.tools != 'true'
       run: echo "MISE_TASK_RUN_AUTO_INSTALL=false" >> "$GITHUB_ENV"
       shell: bash

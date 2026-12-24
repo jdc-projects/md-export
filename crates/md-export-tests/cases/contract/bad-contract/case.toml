@@ -1,0 +1,18 @@
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "One\n\n```x\na\n```\n\n```x\nb\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { bad: { path: bad } } }"
+"bad/md-export-plugin.yaml" = '''
+contract: 1
+name: bad
+kind: transform
+command: [node, -e, "console.log(JSON.stringify({contract: 2}))"]
+match: [{ type: code, lang: x }]
+'''
+
+[expect]
+code = 3
+stdout = []
+stderr = ["ERROR page.md: bad: answered in contract 2, not 1"]
+stderr_lines = 1
