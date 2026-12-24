@@ -334,13 +334,24 @@ mod tests {
         let instants = engine.run(|js| {
             js.eval::<Vec<f64>, _>(
                 "[+new Date(2026, 2, 29, 2, 30), +new Date('2026-07-01T00:00'), +new Date('1 July 2026'),
-                  Date.parse('2026-07-01T02:00+02:00'), new Date(0).getHours(), new Date().getTimezoneOffset()]",
+                  Date.parse('2026-07-01T02:00+02:00'), +new Date('1-Jul-2026'), +new Date('07-01-2026'),
+                  +new Date('Jul-01-2026'), new Date(0).getHours(), new Date().getTimezoneOffset()]",
             )
         });
         let july = 1_782_864_000_000.0;
         assert_eq!(
             instants,
-            Ok(vec![1_774_751_400_000.0, july, july, july, 0.0, 0.0])
+            Ok(vec![
+                1_774_751_400_000.0,
+                july,
+                july,
+                july,
+                july,
+                july,
+                july,
+                0.0,
+                0.0
+            ])
         );
     }
 }

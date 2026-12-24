@@ -1,12 +1,15 @@
 (() => {
   const Native = Date;
+  // An offset only counts after a time, as a date can end with "-2026".
+  const HAS_ZONE = /(Z|UTC|GMT|:\d\d(\.\d+)?\s*[+-]\d\d:?\d\d)\s*(\(.*\))?$/i;
   const utc = (text) => {
-    if (typeof text !== "string" || /(Z|UTC|GMT|[+-]\d\d:?\d\d)\s*(\(.*\))?$/i.test(text.trim()))
-      return text;
+    if (typeof text !== "string" || HAS_ZONE.test(text.trim())) return text;
     const iso = Native.parse(text.trim() + "Z");
     if (!Number.isNaN(iso)) return iso;
     const other = Native.parse(text + " UTC");
-    return Number.isNaN(other) ? text : other;
+    if (!Number.isNaN(other)) return other;
+    const local = new Native(text);
+    return local.getTime() + local.getTimezoneOffset() * -60_000;
   };
   class UtcDate extends Native {
     constructor(...a) {

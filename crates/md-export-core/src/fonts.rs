@@ -1,7 +1,7 @@
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeSet, HashMap},
     path::PathBuf,
-    sync::{Arc, LazyLock, OnceLock},
+    sync::{Arc, LazyLock, Mutex, OnceLock, PoisonError},
 };
 
 use harfrust::{Buffer, ShapeOptions, ShaperFont};
@@ -153,7 +153,7 @@ fn infos(fonts: &Fonts) -> impl Iterator<Item = &FontInfo> {
     (0..fonts.sources.len()).filter_map(|index| fonts.book.info(index))
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub(crate) struct Style {
     pub(crate) bold: bool,
     pub(crate) italic: bool,
@@ -190,7 +190,7 @@ pub(crate) struct Run {
 pub(crate) fn runs(text: &str, main: &str, style: Style) -> Vec<Run> {
     let mut runs: Vec<(&Fonts, usize, String)> = vec![];
     for cluster in text.graphemes(true) {
-        let Some((fonts, index)) = cover(cluster, main, style.into()) else {
+        let Some((fonts, index)) = cover_once(cluster, main, style) else {
             continue;
         };
         let cluster = cluster.chars().filter(|c| !is_variation_selector(*c));
@@ -212,6 +212,26 @@ pub(crate) fn runs(text: &str, main: &str, style: Style) -> Vec<Run> {
             })
         })
         .collect()
+}
+
+type Covers = HashMap<(String, String, Style), Option<(&'static Fonts, usize)>>;
+
+/// `cover`, remembered, as it can search every font and the same text is measured many times.
+fn cover_once(cluster: &str, main: &str, style: Style) -> Option<(&'static Fonts, usize)> {
+    const MOST: usize = 10_000;
+    static COVERS: LazyLock<Mutex<Covers>> = LazyLock::new(Mutex::default);
+    let key = (cluster.to_owned(), main.to_owned(), style);
+    let covers = || COVERS.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(found) = covers().get(&key) {
+        return *found;
+    }
+    let found = cover(cluster, main, style.into());
+    let mut covers = covers();
+    if covers.len() >= MOST {
+        covers.clear();
+    }
+    covers.insert(key, found);
+    found
 }
 
 /// The font to draw a character with, and those joined to it.

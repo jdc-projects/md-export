@@ -3,4 +3,4 @@ args = ["convert", "page.md"]
 [expect]
 code = 1
 stdout = []
-stderr = ["ERROR page.md: line 1: nested more than 32 levels deep"]
+stderr = ["ERROR page.md: line 1: nested more than 28 levels deep"]

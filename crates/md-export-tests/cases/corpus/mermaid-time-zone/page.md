@@ -18,3 +18,11 @@ gantt
     From Friday 27 March :a, 2026-03-27, 5d
     One week later :b, after a, 1w
 ```
+
+```mermaid
+gantt
+  dateFormat YYYY-MM-DD
+  axisFormat %d %b %H:%M
+  section Dates in another form
+    From 29 March :a, 29-Mar-2026, 12h
+```

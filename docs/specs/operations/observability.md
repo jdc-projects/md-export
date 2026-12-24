@@ -5,7 +5,8 @@
 - Each conversion is a span with a child for parsing, each transform and rendering, recording
   duration, node count and plugin name. Plugin stderr is logged under its plugin's name.
 - md-export never logs document content, beyond the short names that locate a problem: an image path, a
-  link to a missing heading, an HTML tag, a bad front matter value or a missing character. A plugin might, in its stderr, which is shown only with `-v`
+  link to a missing heading, an HTML tag, a bad front matter value, a missing character or
+  the part of a diagram that is wrong, cut to 300 characters. A plugin might, in its stderr, which is shown only with `-v`
   or when the plugin fails.
 - The core only emits spans. Each front end decides where they go, so a server can export them
   through OpenTelemetry without changing the core.

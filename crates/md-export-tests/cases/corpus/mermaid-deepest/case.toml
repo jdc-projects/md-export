@@ -1,0 +1,19 @@
+# As deep as a document may go, where the drawing is a level deeper than its code.
+args = ["convert", "-", "-o", "page.pdf"]
+stdin = """
+> > > > > > > > > > > > > > > > > > > > > > > > > > > ```mermaid
+> > > > > > > > > > > > > > > > > > > > > > > > > > > flowchart LR
+> > > > > > > > > > > > > > > > > > > > > > > > > > >   a[Deepest]
+> > > > > > > > > > > > > > > > > > > > > > > > > > > ```
+"""
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Deepest"]
+look = false
