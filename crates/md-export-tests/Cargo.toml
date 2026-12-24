@@ -13,7 +13,7 @@ serde.workspace = true
 toml.workspace = true
 
 [[test]]
-name = "cli"
+name = "cases"
 harness = false
 
 [lints]

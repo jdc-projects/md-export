@@ -17,8 +17,8 @@ const files = execFileSync("git", [
 
 let count = 0;
 for (const file of files) {
-  for (const [, source] of readFileSync(file, "utf8").matchAll(
-    /^```mermaid\r?\n([\s\S]*?)^```/gm,
+  for (const [, , source] of readFileSync(file, "utf8").matchAll(
+    /^[ \t]*(`{3,}|~{3,})[ \t]*mermaid\b.*\n([\s\S]*?)^[ \t]*\1/gm,
   )) {
     count++;
     try {

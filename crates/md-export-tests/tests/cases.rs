@@ -46,5 +46,5 @@ fn check(name: &str, actual: &str, expected: &[String]) -> Result<(), Box<dyn Er
 }
 
 datatest_stable::harness! {
-    { test = run, root = "cases/cli", pattern = r"case\.toml$" },
+    { test = run, root = "cases", pattern = r"case\.toml$" },
 }

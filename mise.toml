@@ -5,7 +5,7 @@ lockfile = true
 minimum_release_age = "7d"
 
 [tools]
-node = "24.24.0"
+node = "26.15.0"
 actionlint = "1.7.12"
 cargo-deny = "0.22.3"
 "aqua:bnjbvr/cargo-machete" = "0.10.1"
@@ -77,10 +77,10 @@ run = "cargo-machete"
 run = "jscpd ."
 
 [tasks.typos]
-run = "typos"
+run = "typos --hidden --exclude .git/"
 
 [tasks.links]
-run = "lychee --offline --include-fragments --no-progress --exclude-path node_modules './**/*.md'"
+run = 'lychee --hidden --offline --include-fragments --no-progress --exclude-path node_modules "./**/*.md"'
 
 [tasks.diagrams]
 run = "node scripts/check-diagrams.mjs"
@@ -89,7 +89,7 @@ run = "node scripts/check-diagrams.mjs"
 run = ["actionlint", "zizmor --offline --persona pedantic ."]
 
 [tasks.dependencies]
-run = "cargo-deny --locked check"
+run = "cargo-deny --locked check --deny warnings"
 
 [tasks.secrets]
 run = "gitleaks git --redact --no-banner --log-level warn"
