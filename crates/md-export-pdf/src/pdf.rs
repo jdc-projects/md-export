@@ -121,6 +121,7 @@ fn length(option: &str, text: &str) -> Result<Abs, Error> {
 }
 
 /// Draws the document as a PDF.
+#[expect(clippy::too_many_lines, reason = "a trial")]
 pub(crate) fn render(
     request: &RenderRequest,
     warnings: &mut Vec<Warning>,
