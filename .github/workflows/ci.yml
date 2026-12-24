@@ -47,6 +47,9 @@ jobs:
       - uses: $/.github/actions/setup
         with:
           cache: tests
+      - run: mise install bun
+        env:
+          MISE_TASK_RUN_AUTO_INSTALL: "false"
       - run: mise run test
       - name: Keep the pages that look wrong
         if: failure()

@@ -6,6 +6,7 @@ minimum_release_age = "7d"
 
 [tools]
 node = "26.15.0"
+bun = "1.4.5"
 actionlint = "1.7.12"
 cargo-deny = "0.22.3"
 "aqua:bnjbvr/cargo-machete" = "0.10.1"
@@ -60,11 +61,15 @@ run = ["cargo fmt --all", "npx --no-install prettier --write ."]
 description = "Build the binary, then run every test"
 depends = ["packages"]
 # Building everything at once keeps Cargo from compiling dependencies again with the tests' features.
-run = ["cargo build --locked --workspace --all-targets", "cargo test --locked --workspace"]
+run = [
+  "cargo build --locked --workspace --all-targets",
+  "node scripts/assemble.mjs target/debug target/dist",
+  "cargo test --locked --workspace",
+]
 
 [tasks.test.env]
 CARGO_TARGET_DIR = "{{config_root}}/target"
-MD_EXPORT_BIN = "{{config_root}}/target/debug/md-export{% if os() == 'windows' %}.exe{% endif %}"
+MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export{% if os() == 'windows' %}.exe{% endif %}"
 
 [tasks.approve]
 description = "Replace the approved pages with what is drawn now"

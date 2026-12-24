@@ -16,10 +16,10 @@ use typst::{
 };
 use unicode_segmentation::UnicodeSegmentation;
 
-pub(crate) const SANS: &str = "Arimo";
-pub(crate) const MONO: &str = "DejaVu Sans Mono";
+pub const SANS: &str = "Arimo";
+pub const MONO: &str = "DejaVu Sans Mono";
 const SERIF: &str = "Libertinus Serif";
-pub(crate) const EMOJI: &str = "Noto Color Emoji";
+pub const EMOJI: &str = "Noto Color Emoji";
 
 macro_rules! embed {
     ($($file:literal),+ $(,)?) => {
@@ -78,8 +78,8 @@ static WITH_SYSTEM: LazyLock<Fonts> = LazyLock::new(|| {
     }
 });
 
-pub(crate) struct Fonts {
-    pub(crate) book: LazyHash<FontBook>,
+pub struct Fonts {
+    pub book: LazyHash<FontBook>,
     sources: Vec<Source>,
     /// The same fonts for measuring text, each read when first needed.
     shapers: Vec<OnceLock<Option<harfrust::Font>>>,
@@ -105,7 +105,7 @@ impl Fonts {
         self.shapers.get(index)?.get_or_init(read).clone()
     }
 
-    pub(crate) fn get(&self, index: usize) -> Option<Font> {
+    pub fn get(&self, index: usize) -> Option<Font> {
         match self.sources.get(index)? {
             Source::Loaded(font) => Some(font.clone()),
             Source::File(path, face) => Font::new(Bytes::new(std::fs::read(path).ok()?), *face),
@@ -114,13 +114,13 @@ impl Fonts {
 }
 
 /// The fonts a text needs, and the characters the embedded ones, then all of them, lack.
-pub(crate) struct Choice {
-    pub(crate) fonts: &'static Fonts,
-    pub(crate) from_system: String,
-    pub(crate) missing: String,
+pub struct Choice {
+    pub fonts: &'static Fonts,
+    pub from_system: String,
+    pub missing: String,
 }
 
-pub(crate) fn choose<'a>(texts: impl Iterator<Item = &'a str>) -> Choice {
+pub fn choose<'a>(texts: impl Iterator<Item = &'a str>) -> Choice {
     let characters: BTreeSet<char> = texts
         .flat_map(str::chars)
         .filter(|c| !c.is_whitespace() && !c.is_control() && !is_invisible(*c))
@@ -150,7 +150,7 @@ pub(crate) fn choose<'a>(texts: impl Iterator<Item = &'a str>) -> Choice {
 }
 
 /// The same for text in a font the user chose, or `None` if there is no such font.
-pub(crate) fn choose_for<'a>(family: &str, texts: impl Iterator<Item = &'a str>) -> Option<Choice> {
+pub fn choose_for<'a>(family: &str, texts: impl Iterator<Item = &'a str>) -> Option<Choice> {
     let family = family.to_lowercase();
     let choice = choose(texts);
     if EMBEDDED.book.contains_family(&family) {
@@ -176,9 +176,9 @@ fn infos(fonts: &Fonts) -> impl Iterator<Item = &FontInfo> {
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Eq, Hash)]
-pub(crate) struct Style {
-    pub(crate) bold: bool,
-    pub(crate) italic: bool,
+pub struct Style {
+    pub bold: bool,
+    pub italic: bool,
 }
 
 impl From<Style> for FontVariant {
@@ -200,16 +200,16 @@ impl From<Style> for FontVariant {
 }
 
 /// Text that one font can draw.
-pub(crate) struct Run {
-    pub(crate) text: String,
-    pub(crate) family: String,
+pub struct Run {
+    pub text: String,
+    pub family: String,
     font: Option<harfrust::Font>,
     axes: Vec<FontAxis>,
 }
 
 /// Splits text wherever another font is needed, preferring `main`, then the embedded ones.
 /// Leaves out variation selectors, which the emoji font lacks.
-pub(crate) fn runs(text: &str, main: &str, style: Style) -> Vec<Run> {
+pub fn runs(text: &str, main: &str, style: Style) -> Vec<Run> {
     let mut runs: Vec<(&Fonts, usize, String)> = vec![];
     for cluster in text.graphemes(true) {
         let Some((fonts, index)) = cover_once(cluster, main, style) else {
@@ -287,14 +287,14 @@ fn cover(cluster: &str, main: &str, variant: FontVariant) -> Option<(&'static Fo
 }
 
 /// The width of a text, in ems.
-pub(crate) fn width(text: &str, main: &str, style: Style) -> f64 {
+pub fn width(text: &str, main: &str, style: Style) -> f64 {
     let runs = runs(text, main, style);
     runs.iter().map(|run| run.width(style)).sum()
 }
 
 impl Run {
     /// In ems.
-    pub(crate) fn width(&self, style: Style) -> f64 {
+    pub fn width(&self, style: Style) -> f64 {
         let Some(font) = &self.font else {
             return 0.0;
         };

@@ -3,42 +3,28 @@
 
 mod config;
 mod files;
-mod fonts;
 mod format;
 mod images;
-mod mermaid;
 mod parse;
-mod pdf;
+mod program;
 mod svg;
 mod transform;
 
-use std::{
-    any::Any,
-    fmt,
-    panic::{self, AssertUnwindSafe},
-    thread,
-};
+use std::{fmt, panic, thread};
 
 use jiff::Timestamp;
-use md_export_contract::Node;
+use md_export_contract::{Node, Problem, RenderRequest};
 use tracing::{Span, field::Empty, info_span};
 
-pub use config::{Config, Trust};
+pub use config::{Config, Installed, Trust};
 pub use files::{Directory, FileError, Files};
 pub use format::SettingsFormat;
 pub use images::{Assets, load as load_images};
 pub use parse::{Document, Metadata, parse};
-pub use pdf::render as render_pdf;
 pub use transform::{OnError, Transform, apply as apply_transform};
 
 /// Enough for the deepest document allowed. The main thread on Windows has only 1 MB.
 const STACK: usize = 32 << 20;
-
-/// What a document can become.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Format {
-    Pdf,
-}
 
 #[derive(Debug)]
 pub struct Output {
@@ -55,14 +41,13 @@ pub struct Output {
 /// If the conversion does, or no thread can be started for it.
 pub fn convert(
     markdown: &str,
-    format: Format,
+    format: &str,
     date: Timestamp,
     files: &(dyn Files + Sync),
     config: &Config,
 ) -> Result<Output, Error> {
-    let Format::Pdf = format;
     with_stack(&info_span!("convert", ?format), || {
-        run(markdown, date, files, config)
+        run(markdown, format, date, files, config)
     })
 }
 
@@ -77,13 +62,12 @@ pub fn check(config: &Config) -> Result<Vec<Warning>, Error> {
     with_stack(&info_span!("check"), || {
         let mut warnings = vec![];
         for step in &config.transforms {
-            warnings.extend(transform::try_options(&*step.start(), &step.options)?);
+            warnings.extend(transform::try_options(&step.program, &step.options)?);
         }
-        // Without it a config can still be meant for another format.
-        if let Ok(options) = config.renderer("pdf") {
+        for step in &config.renderers {
             let document = parse("", &mut warnings)?;
             let date = Timestamp::UNIX_EPOCH;
-            pdf::render(&document, &Assets::new(), date, &options, &mut warnings)?;
+            render(step, document, Assets::new(), date, &mut warnings)?;
         }
         Ok(warnings)
     })
@@ -102,11 +86,15 @@ fn with_stack<T: Send>(span: &Span, work: impl FnOnce() -> T + Send) -> T {
 
 fn run(
     markdown: &str,
+    format: &str,
     date: Timestamp,
     files: &dyn Files,
     config: &Config,
 ) -> Result<Output, Error> {
-    let options = config.renderer("pdf")?;
+    let output = config.renderer(format).ok_or_else(|| {
+        let formats = config.formats().join(", ");
+        config::wrong("plugins", format!("none writes {format}, only: {formats}"))
+    })?;
     let mut warnings = vec![];
     let markdown = markdown.strip_prefix('\u{feff}').unwrap_or(markdown);
     let mut document = info_span!("parse", nodes = Empty).in_scope(|| {
@@ -115,15 +103,15 @@ fn run(
         Ok::<_, Error>(document)
     })?;
     images::check_names(&document.root)?;
-    let date = document.metadata.date.unwrap_or(date);
+    let created = document.metadata.date.unwrap_or(date);
     let mut assets = Assets::new();
     for step in &config.transforms {
-        let transform = step.start();
+        let transform = &step.program;
         info_span!("transform", plugin = transform.name(), nodes = Empty).in_scope(|| {
             apply_transform(
-                &*transform,
+                transform,
                 &step.options,
-                date,
+                created,
                 config.on_error,
                 &mut document.root,
                 &mut assets,
@@ -133,21 +121,55 @@ fn run(
     }
     info_span!("images")
         .in_scope(|| load_images(&mut document.root, files, &mut assets, &mut warnings))?;
-    let bytes = info_span!("render", plugin = "pdf").in_scope(|| {
-        let render = || pdf::render(&document, &assets, date, &options, &mut warnings);
-        // Typst's SVG library can, for joined emoji among other fonts.
-        panic::catch_unwind(AssertUnwindSafe(render)).unwrap_or_else(|panic| Err(crash(&*panic)))
-    })?;
+    let name = output.program.name();
+    let bytes = info_span!("render", plugin = name)
+        .in_scope(|| render(output, document, assets, created, &mut warnings))?;
     Ok(Output {
         data: bytes,
         warnings,
     })
 }
 
-fn crash(panic: &(dyn Any + Send)) -> Error {
-    let message = panic.downcast_ref::<String>().map(String::as_str);
-    let message = message.or(panic.downcast_ref::<&str>().copied());
-    Error::Render(format!("crashed: {}", message.unwrap_or("unknown cause")))
+fn render(
+    step: &config::Step,
+    Document { root, metadata }: Document,
+    assets: Assets,
+    date: Timestamp,
+    warnings: &mut Vec<Warning>,
+) -> Result<Vec<u8>, Error> {
+    let name = step.program.name();
+    let request = RenderRequest {
+        date: date.to_string(),
+        format: step.program.manifest.format.clone().unwrap_or_default(),
+        options: step.options.clone(),
+        document: root,
+        metadata: md_export_contract::Metadata {
+            title: metadata.title,
+            authors: metadata.authors,
+            lang: metadata.lang,
+        },
+        assets,
+    };
+    let response = step
+        .program
+        .render(&request)
+        .map_err(|message| Error::Plugin {
+            name: name.into(),
+            message,
+        })?;
+    warnings.extend(response.warnings.into_iter().map(|problem| Warning {
+        line: problem.line,
+        message: problem.message,
+    }));
+    match response.errors.into_iter().next() {
+        Some(Problem {
+            option: Some(option),
+            message,
+            ..
+        }) => Err(Error::option(name, &option, message)),
+        Some(problem) => Err(Error::Render(problem.message)),
+        None => Ok(response.output),
+    }
 }
 
 fn count(node: &Node) -> usize {

@@ -1,13 +1,18 @@
 use std::collections::BTreeMap;
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::{Asset, Kind, Node};
 
+/// The version of the contract, which both sides give.
+pub const CONTRACT: u32 = 1;
+
 /// Which nodes a transform wants.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct Match {
     /// The node's `type`.
+    #[serde(rename = "type")]
     pub kind: String,
     /// For code blocks, the language, in any case.
     pub lang: Option<String>,
@@ -27,7 +32,7 @@ impl Match {
 }
 
 /// What a transform is given.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Request {
     /// The document's creation date, in RFC 3339 and UTC.
     pub date: String,
@@ -35,14 +40,15 @@ pub struct Request {
     pub nodes: Vec<Matched>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Matched {
     pub id: String,
     pub node: Node,
 }
 
 /// What a transform answers: each ID exactly once, in `replacements` or `errors`, unless an option is wrong.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
 pub struct Response {
     pub replacements: Vec<Replacement>,
     pub assets: BTreeMap<String, Asset>,
@@ -50,14 +56,14 @@ pub struct Response {
     pub warnings: Vec<Problem>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Replacement {
     pub id: String,
     pub nodes: Vec<Node>,
 }
 
 /// An error, which needs an ID or an option, or a warning, which needs neither.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Problem {
     pub id: Option<String>,
     /// The option with a bad value, dotted if it is inside a table. Stops the conversion.
@@ -65,4 +71,32 @@ pub struct Problem {
     pub message: String,
     /// In the document; by default the node's first.
     pub line: Option<usize>,
+}
+
+/// What a renderer is given.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RenderRequest {
+    pub date: String,
+    pub format: String,
+    pub options: Value,
+    pub document: Node,
+    pub metadata: Metadata,
+    pub assets: BTreeMap<String, Asset>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Metadata {
+    pub title: Option<String>,
+    pub authors: Vec<String>,
+    pub lang: Option<String>,
+}
+
+/// What a renderer answers: the file, or errors.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RenderResponse {
+    #[serde(with = "crate::packed")]
+    pub output: Vec<u8>,
+    pub errors: Vec<Problem>,
+    pub warnings: Vec<Problem>,
 }

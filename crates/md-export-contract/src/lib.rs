@@ -4,7 +4,26 @@ mod messages;
 
 use serde::{Deserialize, Serialize};
 
-pub use messages::{Match, Matched, Problem, Replacement, Request, Response};
+pub use messages::{
+    CONTRACT, Match, Matched, Metadata, Problem, RenderRequest, RenderResponse, Replacement,
+    Request, Response,
+};
+
+mod packed {
+    use base64::{Engine, prelude::BASE64_STANDARD};
+    use serde::{Deserialize, Deserializer, Serializer, de::Error};
+
+    pub(crate) fn serialize<S: Serializer>(data: &[u8], serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&BASE64_STANDARD.encode(data))
+    }
+
+    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Vec<u8>, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        BASE64_STANDARD.decode(text).map_err(D::Error::custom)
+    }
+}
 
 /// One node of the document, and what is inside it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -141,10 +160,13 @@ pub enum Kind {
 }
 
 /// An image a node refers to as `asset:<name>`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Asset {
+    #[serde(rename = "type")]
     pub format: ImageFormat,
+    #[serde(with = "packed")]
     pub data: Vec<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub inline: Option<Inline>,
 }
 
@@ -156,10 +178,13 @@ pub struct Inline {
     pub depth: f64,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ImageFormat {
+    #[serde(rename = "image/svg+xml")]
     Svg,
+    #[serde(rename = "image/png")]
     Png,
+    #[serde(rename = "image/jpeg")]
     Jpeg,
 }
 

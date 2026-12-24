@@ -1,4 +1,8 @@
+contract: 1
 name: pdf
+kind: renderer
+format: pdf
+command: [./md-export-pdf]
 defaults:
   paper: a4
   margin: 20mm

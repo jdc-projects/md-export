@@ -12,8 +12,8 @@ use quick_xml::{
 use unicode_bidi::{BidiInfo, Level};
 use unicode_segmentation::UnicodeSegmentation;
 
-use super::labels::{Element, main_font};
 use crate::fonts::{EMOJI, Run, runs};
+use crate::labels::{Element, main_font};
 
 pub(super) enum Item {
     Tag(Event<'static>),

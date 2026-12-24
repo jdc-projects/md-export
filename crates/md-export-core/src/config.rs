@@ -1,16 +1,18 @@
-//! Reads the config file. Knows which plugins are built in, but not what any of their options mean.
+//! Reads the config file. Knows no plugin, nor what any of their options mean.
 
-use std::{collections::BTreeSet, time::Duration};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use jiff::SignedDuration;
-use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use crate::{
-    Error, OnError, SettingsFormat, Transform,
+    Error, OnError, SettingsFormat,
     format::{check_filled, join},
-    mermaid::{self, Mermaid},
-    pdf,
+    program::{Kind, Program},
 };
 
 type Table = Map<String, Value>;
@@ -19,33 +21,39 @@ const VERSION: i64 = 1;
 const TIMEOUT: Duration = Duration::from_mins(1);
 const LONGEST_TIMEOUT: Duration = Duration::from_hours(24);
 
-struct BuiltIn {
-    manifest: &'static str,
-    /// `None` for a renderer.
-    transform: Option<fn(Duration) -> Box<dyn Transform>>,
+/// What came with md-export: a config that lists its plugins, and the runtimes some need.
+#[derive(Clone, Debug)]
+pub struct Installed {
+    folder: PathBuf,
+    /// The path of each plugin.
+    plugins: BTreeMap<String, PathBuf>,
 }
 
-const BUILT_IN: [BuiltIn; 2] = [
-    BuiltIn {
-        manifest: mermaid::MANIFEST,
-        transform: Some(|timeout| Box::new(Mermaid::new(timeout))),
-    },
-    BuiltIn {
-        manifest: pdf::MANIFEST,
-        transform: None,
-    },
-];
-
-#[derive(Deserialize)]
-struct Manifest {
-    name: String,
-    defaults: Table,
+impl Installed {
+    /// Reads `folder/plugins/defaults.yaml`.
+    ///
+    /// # Errors
+    /// If it is missing or wrong, as the installation is then broken.
+    pub fn read(folder: &Path) -> Result<Self, Error> {
+        let path = folder.join("plugins/defaults.yaml");
+        let text = std::fs::read_to_string(&path)
+            .map_err(|error| wrong("installation", format!("{}: {error}", path.display())))?;
+        let given = SettingsFormat::Yaml.read(&text)?;
+        let plugins = given.get("plugins").and_then(Value::as_object);
+        let plugins = plugins.into_iter().flatten().filter_map(|(name, plugin)| {
+            Some((name.clone(), folder.join(plugin.get("path")?.as_str()?)))
+        });
+        Ok(Self {
+            folder: folder.into(),
+            plugins: plugins.collect(),
+        })
+    }
 }
 
 /// What a config may do, depending on who chose it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Trust {
-    /// Only change how built-in plugins behave, as for a config that was merely found.
+    /// Only change how the plugins that came with md-export behave, as for a config that was merely found.
     BuiltIn,
     /// Also run external plugins, for a config the user named.
     External,
@@ -60,20 +68,19 @@ pub struct Config {
     given: Table,
     pub(crate) on_error: OnError,
     pub(crate) transforms: Vec<Step>,
+    pub(crate) renderers: Vec<Step>,
 }
 
-/// An enabled transform.
+/// An enabled plugin.
 #[derive(Clone, Debug)]
 pub(crate) struct Step {
-    name: String,
-    timeout: Duration,
+    pub(crate) program: Program,
     pub(crate) options: Value,
 }
 
-impl Default for Config {
-    fn default() -> Self {
-        Self::build(Table::new(), SettingsFormat::default(), Trust::BuiltIn)
-            .expect("the defaults are valid")
+impl Step {
+    fn name(&self) -> &str {
+        &self.program.manifest.name
     }
 }
 
@@ -82,13 +89,19 @@ impl Config {
     ///
     /// # Errors
     /// If it is not in `format`, has a mistake, or does what `trust` does not allow.
-    pub fn parse(text: &str, format: SettingsFormat, trust: Trust) -> Result<Self, Error> {
+    pub fn parse(
+        text: &str,
+        format: SettingsFormat,
+        trust: Trust,
+        folder: &Path,
+        installed: &Installed,
+    ) -> Result<Self, Error> {
         let given = format.read(text)?;
         // First, as nothing else can be judged without it.
         match given.get("version") {
             Some(version) if version.as_i64() == Some(VERSION) => {
                 check_filled(&given, "")?;
-                Self::build(given, format, trust)
+                Self::build(given, format, trust, folder, installed)
             }
             Some(other) => Err(wrong(
                 "version",
@@ -101,15 +114,30 @@ impl Config {
         }
     }
 
-    fn build(given: Table, format: SettingsFormat, trust: Trust) -> Result<Self, Error> {
-        let manifests = BUILT_IN.map(|plugin| {
-            let manifest = SettingsFormat::Yaml.read(plugin.manifest);
-            let manifest = manifest.map(|manifest| serde_json::from_value(manifest.into()));
-            let manifest: Manifest = manifest.expect("valid YAML").expect("a valid manifest");
-            (manifest, plugin.transform.is_some())
-        });
-        check_plugins(&given, &manifests.each_ref().map(|(m, _)| &*m.name), trust)?;
-        let mut settings = merge(&defaults(manifests), given.clone(), "")?;
+    /// What applies without a config file.
+    ///
+    /// # Errors
+    /// If a plugin that came with md-export is broken.
+    pub fn without_file(installed: &Installed) -> Result<Self, Error> {
+        let format = SettingsFormat::default();
+        Self::build(
+            Table::new(),
+            format,
+            Trust::BuiltIn,
+            Path::new(""),
+            installed,
+        )
+    }
+
+    fn build(
+        given: Table,
+        format: SettingsFormat,
+        trust: Trust,
+        folder: &Path,
+        installed: &Installed,
+    ) -> Result<Self, Error> {
+        let mut programs = find_plugins(&given, trust, folder, installed)?;
+        let mut settings = merge(&defaults(&programs), given.clone(), "")?;
 
         let on_error = match settings["on_error"].as_str() {
             Some("fail") => OnError::Fail,
@@ -117,24 +145,38 @@ impl Config {
             _ => return Err(wrong("on_error", "must be \"fail\" or \"warn\"")),
         };
         let mut steps = vec![];
-        for (name, plugin) in settings["plugins"].as_object().into_iter().flatten() {
-            let key = format!("plugins.{name}");
-            let Some(timeout) = plugin.get("timeout") else {
+        let mut renderers: Vec<Step> = vec![];
+        for (name, mut program) in std::mem::take(&mut programs) {
+            let plugin = &settings["plugins"][&name];
+            program.timeout = read_timeout(
+                &plugin["timeout"],
+                &format!("plugins.{name}.timeout"),
+                trust,
+            )?;
+            if plugin["enabled"].as_bool() != Some(true) {
                 continue;
-            };
-            let timeout = read_timeout(timeout, &format!("{key}.timeout"), trust)?;
-            if plugin["enabled"].as_bool() == Some(true) {
-                steps.push(Step {
-                    name: name.clone(),
-                    timeout,
-                    options: plugin["options"].clone(),
-                });
             }
+            let options = plugin["options"].clone();
+            let is_transform = program.manifest.kind == Kind::Transform;
+            let step = Step { program, options };
+            if is_transform {
+                steps.push(step);
+                continue;
+            }
+            let format = &step.program.manifest.format;
+            if let Some(other) = renderers
+                .iter()
+                .find(|r| r.program.manifest.format == *format)
+            {
+                let message = format!("writes the same format as {:?}; disable one", other.name());
+                return Err(wrong(&format!("plugins.{name}"), message));
+            }
+            renderers.push(step);
         }
         if let Some(order) = given.get("transforms") {
             steps = put_in_order(&steps, order)?;
         }
-        let order = steps.iter().map(|step| step.name.clone().into()).collect();
+        let order = steps.iter().map(|step| step.name().into()).collect();
         settings.insert("transforms".into(), Value::Array(order));
         Ok(Self {
             format,
@@ -142,6 +184,7 @@ impl Config {
             given,
             on_error,
             transforms: steps,
+            renderers,
         })
     }
 
@@ -153,24 +196,18 @@ impl Config {
         self.format.write(&found)
     }
 
-    /// The options of a renderer.
-    pub(crate) fn renderer(&self, name: &str) -> Result<Value, Error> {
-        let plugin = &self.settings["plugins"][name];
-        if plugin["enabled"].as_bool() == Some(true) {
-            return Ok(plugin["options"].clone());
-        }
-        let key = format!("plugins.{name}.enabled");
-        Err(wrong(&key, "no other plugin can write this format"))
+    /// The formats that the enabled plugins write, which are also their extensions.
+    #[must_use]
+    pub fn formats(&self) -> Vec<&str> {
+        let formats = self.renderers.iter();
+        formats
+            .filter_map(|step| step.program.manifest.format.as_deref())
+            .collect()
     }
-}
 
-impl Step {
-    pub(crate) fn start(&self) -> Box<dyn Transform> {
-        let started = BUILT_IN.iter().find_map(|plugin| {
-            let transform = plugin.transform?(self.timeout);
-            (transform.name() == self.name).then_some(transform)
-        });
-        started.expect("only built-in transforms are accepted")
+    pub(crate) fn renderer(&self, format: &str) -> Option<&Step> {
+        let mut renderers = self.renderers.iter();
+        renderers.find(|step| step.program.manifest.format.as_deref() == Some(format))
     }
 }
 
@@ -181,20 +218,20 @@ pub(crate) fn wrong(key: &str, message: impl Into<String>) -> Error {
     }
 }
 
-/// Everything a config may hold, except external plugins.
-fn defaults(manifests: impl IntoIterator<Item = (Manifest, bool)>) -> Table {
-    let mut plugins = Table::new();
-    for (manifest, is_transform) in manifests {
-        let mut plugin = Table::from_iter([
-            ("enabled".into(), true.into()),
-            ("options".into(), manifest.defaults.into()),
-        ]);
-        if is_transform {
-            let timeout = format!("{}s", TIMEOUT.as_secs());
-            plugin.insert("timeout".into(), timeout.into());
-        }
-        plugins.insert(manifest.name, plugin.into());
-    }
+/// Everything a config may hold.
+fn defaults(programs: &[(String, Program)]) -> Table {
+    let plugins: Table = programs
+        .iter()
+        .map(|(name, Program { manifest, .. })| {
+            let plugin = Table::from_iter([
+                ("path".into(), "".into()),
+                ("enabled".into(), manifest.enabled.into()),
+                ("options".into(), manifest.defaults.clone().into()),
+                ("timeout".into(), format!("{}s", TIMEOUT.as_secs()).into()),
+            ]);
+            (name.clone(), plugin.into())
+        })
+        .collect();
     Table::from_iter([
         ("version".into(), VERSION.into()),
         ("on_error".into(), "fail".into()),
@@ -203,30 +240,43 @@ fn defaults(manifests: impl IntoIterator<Item = (Manifest, bool)>) -> Table {
     ])
 }
 
-fn check_plugins(given: &Table, built_in: &[&str], trust: Trust) -> Result<(), Error> {
+fn find_plugins(
+    given: &Table,
+    trust: Trust,
+    folder: &Path,
+    installed: &Installed,
+) -> Result<Vec<(String, Program)>, Error> {
+    let mut paths = installed.plugins.clone();
     let plugins = given.get("plugins").and_then(Value::as_object);
     for (name, plugin) in plugins.into_iter().flatten() {
         let key = join("plugins", name);
-        let has_path = plugin.get("path").is_some();
-        let path = format!("{key}.path");
-        if built_in.contains(&name.as_str()) {
-            if has_path {
-                return Err(wrong(&path, "this name is reserved for a built-in plugin"));
+        let Some(path) = plugin.get("path") else {
+            if paths.contains_key(name) {
+                continue;
             }
-        } else if !has_path {
-            let names = built_in.join(" and ");
-            let message = format!("needs a `path`, as the only built-in plugins are {names}");
+            let names: Vec<_> = installed.plugins.keys().map(String::as_str).collect();
+            let names = names.join(" and ");
+            let message = format!("needs a `path`, as the only installed plugins are {names}");
             return Err(wrong(&key, message));
-        } else if trust == Trust::BuiltIn {
+        };
+        let key = format!("{key}.path");
+        if trust == Trust::BuiltIn {
             return Err(Error::Untrusted {
-                key: path,
+                key,
                 message: "external plugins run programs".into(),
             });
-        } else {
-            return Err(wrong(&path, "external plugins are not supported yet"));
         }
+        let path = path
+            .as_str()
+            .ok_or_else(|| wrong(&key, "expected a string"))?;
+        paths.insert(name.clone(), folder.join(path));
     }
-    Ok(())
+    let runtimes = installed.folder.join("runtimes");
+    let find = |(name, path): (String, PathBuf)| {
+        let program = Program::find(&name, &path, &runtimes)?;
+        Ok((name, program))
+    };
+    paths.into_iter().map(find).collect()
 }
 
 /// Puts what was given over the defaults, which say what there is and of what type.
@@ -294,7 +344,7 @@ fn put_in_order(steps: &[Step], order: &Value) -> Result<Vec<Step>, Error> {
     let mut seen = BTreeSet::new();
     let mut ordered = vec![];
     for name in names {
-        let Some(step) = steps.iter().find(|step| step.name == name) else {
+        let Some(step) = steps.iter().find(|step| step.name() == name) else {
             let message = format!("{name:?} is not an enabled transform");
             return Err(wrong("transforms", message));
         };
@@ -303,9 +353,9 @@ fn put_in_order(steps: &[Step], order: &Value) -> Result<Vec<Step>, Error> {
         }
         ordered.push(step.clone());
     }
-    match steps.iter().find(|step| !seen.contains(&*step.name)) {
+    match steps.iter().find(|step| !seen.contains(step.name())) {
         Some(step) => {
-            let message = format!("lacks {:?}, which is enabled", step.name);
+            let message = format!("lacks {:?}, which is enabled", step.name());
             Err(wrong("transforms", message))
         }
         None => Ok(ordered),

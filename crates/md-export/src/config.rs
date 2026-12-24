@@ -5,7 +5,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use md_export_core::{Config, Error, SettingsFormat, Trust};
+use md_export_core::{Config, Error, Installed, SettingsFormat, Trust};
 use tracing::warn;
 
 use crate::Failure;
@@ -24,6 +24,7 @@ pub(crate) struct Source {
     name: String,
     text: Option<(String, SettingsFormat)>,
     trust: Trust,
+    folder: PathBuf,
 }
 
 impl Source {
@@ -40,6 +41,7 @@ impl Source {
                 name,
                 text: None,
                 trust,
+                folder: PathBuf::new(),
             });
         };
         let name = path.display().to_string().replace(char::is_control, "?");
@@ -51,14 +53,18 @@ impl Source {
             name,
             text: Some((text, format)),
             trust,
+            folder: path.parent().map_or_else(PathBuf::new, PathBuf::from),
         })
     }
 
     pub(crate) fn read(&self) -> Result<Config, Failure> {
+        let installed = installed()?;
         let Some((text, format)) = &self.text else {
-            return Ok(Config::default());
+            return Config::without_file(&installed)
+                .map_err(|error| Failure::Usage(error.to_string()));
         };
-        Config::parse(text, *format, self.trust).map_err(|error| self.failure(&error))
+        Config::parse(text, *format, self.trust, &self.folder, &installed)
+            .map_err(|error| self.failure(&error))
     }
 
     pub(crate) fn failure(&self, error: &Error) -> Failure {
@@ -70,6 +76,14 @@ impl Source {
             _ => format!("{name}: {error}"),
         })
     }
+}
+
+/// What is beside the real program, never what a link to it, the current folder or `PATH` has.
+fn installed() -> Result<Installed, Failure> {
+    let program = env::current_exe().and_then(fs::canonicalize);
+    let program = program.map_err(|error| Failure::Usage(format!("installation: {error}")))?;
+    let folder = program.parent().unwrap_or(Path::new("/"));
+    Installed::read(folder).map_err(|error| Failure::Usage(error.to_string()))
 }
 
 fn discover() -> Result<Option<PathBuf>, Failure> {

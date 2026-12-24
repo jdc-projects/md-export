@@ -5,27 +5,27 @@ use quick_xml::{
     events::{BytesStart, Event},
 };
 
-use super::lines::{Item, Piece, write_lines};
+use crate::lines::{Item, Piece, write_lines};
 use crate::{
     fonts::{MONO, SANS, Style},
-    svg::resolve,
+    resolve,
 };
 
-pub(super) struct Labelled {
-    pub(super) svg: Vec<u8>,
+pub struct Labelled {
+    pub svg: Vec<u8>,
     /// What the author calls the diagram and says about it, or else its type.
-    pub(super) alt: String,
+    pub alt: String,
 }
 
 /// Whether a CSS `font-family` asks for characters of equal width.
-pub(super) fn is_mono(family: &str) -> bool {
+pub fn is_mono(family: &str) -> bool {
     let family = family.to_ascii_lowercase();
     ["mono", "courier", "consolas", "menlo"]
         .iter()
         .any(|name| family.contains(name))
 }
 
-pub(super) fn main_font(is_mono: bool) -> &'static str {
+pub fn main_font(is_mono: bool) -> &'static str {
     if is_mono { MONO } else { SANS }
 }
 
@@ -65,7 +65,7 @@ fn length(text: &str, size: f64) -> Option<f64> {
 }
 
 /// Names a font that has every character for each part of the text.
-pub(super) fn label(svg: &str) -> Result<Labelled, String> {
+pub fn label(svg: &str) -> Result<Labelled, String> {
     let mut reader = Reader::from_str(svg);
     let mut labeller = Labeller::new(svg.len());
     loop {
@@ -118,15 +118,15 @@ enum Role {
 
 /// What an element passes on to the text inside it.
 #[derive(Clone, Copy, Default)]
-pub(super) struct Element {
+pub struct Element {
     role: Role,
-    pub(super) is_mono: bool,
-    pub(super) style: Style,
+    pub is_mono: bool,
+    pub style: Style,
     /// In pixels.
-    pub(super) size: f64,
-    pub(super) spacing: f64,
+    pub size: f64,
+    pub spacing: f64,
     /// How much of a line is before its position: none, half or all.
-    pub(super) anchor: f64,
+    pub anchor: f64,
 }
 
 struct Labeller {

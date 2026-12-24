@@ -1,12 +1,16 @@
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
     ops::RangeInclusive,
     str::FromStr,
 };
 
 use comrak::html::Anchorizer;
 use jiff::{Timestamp, tz::TimeZone};
-use md_export_contract::{ImageFormat, Kind, Node};
+use md_export_contract::{Asset, ImageFormat, Kind, Node, Problem, RenderRequest};
+use md_export_text::{
+    fonts::{self, Fonts},
+    svg_text,
+};
 use percent_encoding::percent_decode_str;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -23,16 +27,13 @@ use typst::{
 use typst_layout::PagedDocument;
 use typst_pdf::PdfOptions;
 
-use crate::{
-    Assets, Document, Error, Warning,
-    fonts::{self, Fonts},
-    svg,
-};
+type Assets = BTreeMap<String, Asset>;
+type Error = Problem;
+type Warning = Problem;
 
 const TEMPLATE: &str = include_str!("pdf.typ");
 /// Typst refuses longer ones.
 const LONGEST_URL: usize = 8000;
-pub(crate) const MANIFEST: &str = include_str!("pdf.yaml");
 
 /// The least width and height that margins may leave, in millimetres.
 const LEAST_SPACE: f64 = 10.0;
@@ -51,7 +52,11 @@ struct Options {
 }
 
 fn wrong(option: &str, message: impl Into<String>) -> Error {
-    Error::option("pdf", option, message)
+    Problem {
+        option: Some(option.into()),
+        message: message.into(),
+        ..Problem::default()
+    }
 }
 
 impl Options {
@@ -115,33 +120,38 @@ fn length(option: &str, text: &str) -> Result<Abs, Error> {
     })
 }
 
-/// Draws the document as a PDF, created at `date`, with every option in the plugin's manifest.
-///
-/// # Errors
-/// If the document cannot be drawn, or an option has a bad value.
-pub fn render(
-    document: &Document,
-    assets: &Assets,
-    date: Timestamp,
-    options: &Value,
+/// Draws the document as a PDF.
+pub(crate) fn render(
+    request: &RenderRequest,
     warnings: &mut Vec<Warning>,
 ) -> Result<Vec<u8>, Error> {
-    let options = Options::deserialize(options).map_err(|e| Error::Render(e.to_string()))?;
+    let RenderRequest {
+        document,
+        metadata,
+        assets,
+        options,
+        ..
+    } = request;
+    let date: Timestamp = request
+        .date
+        .parse()
+        .map_err(|_| failed("bad date".into()))?;
+    let options = Options::deserialize(options).map_err(|e| failed(e.to_string()))?;
     let view = options.view()?;
     let mut texts = vec![];
-    collect_text(&document.root, &mut texts);
+    collect_text(document, &mut texts);
     let drawings: Vec<_> = assets
         .values()
         .filter(|asset| asset.format == ImageFormat::Svg)
-        .map(|asset| svg::text(&asset.data))
+        .map(|asset| svg_text(&asset.data))
         .collect();
     texts.extend(drawings.iter().map(String::as_str));
     let choice = fonts::choose_for(&options.font, texts.into_iter())
         .ok_or_else(|| wrong("font", format!("no font named {:?} here", options.font)))?;
     let mut warn = |message| {
         warnings.push(Warning {
-            line: None,
             message,
+            ..Problem::default()
         });
     };
     if !choice.from_system.is_empty() {
@@ -154,10 +164,9 @@ pub fn render(
     }
 
     let mut links = Links::default();
-    let mut root = links.view(&document.root);
+    let mut root = links.view(document);
     let missing = links.missing(&mut root);
     warnings.extend(missing);
-    let metadata = &document.metadata;
     let inline: HashMap<_, _> = assets
         .iter()
         .filter_map(|(name, asset)| Some((format!("asset:{name}"), asset.inline?)))
@@ -173,8 +182,8 @@ pub fn render(
     let world = Sources::new(&input, assets, choice.fonts);
     let compiled = debug_span!("layout").in_scope(|| typst::compile::<PagedDocument>(&world));
     warnings.extend(compiled.warnings.iter().map(|diagnostic| Warning {
-        line: None,
         message: diagnostic.message.to_string(),
+        ..Problem::default()
     }));
     let pages = compiled.output.map_err(|errors| failure(&errors))?;
     let options = PdfOptions {
@@ -190,7 +199,14 @@ pub fn render(
 
 fn failure(errors: &[SourceDiagnostic]) -> Error {
     let messages: Vec<_> = errors.iter().map(|error| error.message.as_str()).collect();
-    Error::Render(messages.join("; "))
+    failed(messages.join("; "))
+}
+
+fn failed(message: String) -> Problem {
+    Problem {
+        message,
+        ..Problem::default()
+    }
 }
 
 fn datetime(date: Timestamp) -> Option<Datetime> {
@@ -265,6 +281,7 @@ impl Links {
                     missing.push(Warning {
                         line: view["line"].as_u64().and_then(|line| line.try_into().ok()),
                         message,
+                        ..Problem::default()
                     });
                 }
             }
