@@ -14,7 +14,9 @@ Format: **State** (`open`, `decided` or `superseded`), **Context**, **Decision**
 | [0004](0004-mermaid.md)          | `merman` for Mermaid                         | superseded by [0010](0010-official-mermaid.md) |
 | [0005](0005-plugin-model.md)     | Plugins as separate programs exchanging JSON | decided                                        |
 | [0006](0006-document-model.md)   | mdast as the document model                  | decided                                        |
-| [0007](0007-markdown-parser.md)  | Markdown parser                              | open                                           |
+| [0007](0007-markdown-parser.md)  | Markdown parser                              | superseded by [0011](0011-comrak.md)           |
 | [0008](0008-black-box-tests.md)  | Black-box tests in a separate Rust crate     | decided                                        |
 | [0009](0009-tool-versions.md)    | `mise` for tools and tasks                   | decided                                        |
 | [0010](0010-official-mermaid.md) | Official Mermaid, in QuickJS                 | decided                                        |
+| [0011](0011-comrak.md)           | `comrak` as the Markdown parser              | decided                                        |
+| [0012](0012-fonts.md)            | Embedded fonts                               | decided                                        |

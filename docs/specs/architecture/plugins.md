@@ -152,11 +152,14 @@ Runs Mermaid's own published bundle in an embedded JavaScript engine.
 - **Fixed settings** are applied last: no CSS variables, the creation date, UTC, and Mermaid's own
   resource limits. Setting `theme`, or any setting Mermaid reserves for its host, inside `config` is an error.
 - **Text is measured and drawn with the embedded fonts**, whatever family a diagram or config names,
-  through Mermaid's `measurer` or `fontTables`. `deterministic` stays off, since it overrides `measurer`.
+  through Mermaid's `measurer`. `deterministic` stays off, since it overrides `measurer`.
+- **Each run of text in the SVG names one font that covers all of it.** Typst's own fallback inside SVGs
+  draws boxes for joined emoji. Measuring uses the same runs.
 - **Mermaid's warnings** become md-export warnings, such as an unknown setting. So do layouts and icon packs
   that Mermaid publishes separately: they are not included, and it falls back to simpler ones.
 - **The engine** has no file or network access. Its memory limit is fixed, and `timeout` applies to the
-  whole request.
+  whole request, though a long operation inside the engine can overrun it by a few seconds. An engine that
+  hits a limit is discarded. Its `Date` always works in UTC, whatever the computer's time zone.
 - **The bundle** is pinned in an npm lockfile, for updates. A `mise` task fetches it before the build, which
   embeds it.
 
