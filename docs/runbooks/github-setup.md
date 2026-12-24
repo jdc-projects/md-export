@@ -28,6 +28,13 @@ else
 fi
 ```
 
+The branch rules let administrators merge a pull request that does not meet them, for when a check cannot run, such as
+when GitHub has no macOS runners. Say why in a comment on the pull request:
+
+```bash
+gh pr merge <number> --squash --admin
+```
+
 ## Validation
 
 ```bash
