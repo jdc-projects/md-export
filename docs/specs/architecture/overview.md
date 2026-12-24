@@ -22,6 +22,7 @@ A Cargo workspace:
 | `md-export-contract` | Document tree, plugin messages and their JSON Schemas; no other logic |
 | `md-export-core`     | Pipeline, parsing, config, external plugin runner, built-in plugins   |
 | `md-export`          | CLI: arguments, files, terminal output and exit codes only            |
+| `md-export-tests`    | Black-box tests of the binary; depends on none of the others          |
 
 The core takes a document, a config, a date and a way to load images, and returns bytes and warnings.
 It never prints, exits, or reads arguments, the environment or the clock, so a server can call it as the CLI does.

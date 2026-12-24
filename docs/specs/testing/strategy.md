@@ -1,12 +1,11 @@
 # Test strategy
 
-Test the interfaces, not the code behind them. A test should still pass if the tool were rewritten
-in another language.
+Prefer tests of the interfaces to tests of the code behind them, so they survive a rewrite of it.
 
 ## Black-box suites
 
-These run the built binary named by `MD_EXPORT_BIN` and know only its arguments, config, plugin
-messages and output files.
+These live in a crate of their own, `md-export-tests`, which does not depend on the others. They run the
+built binary and know only its arguments, config, plugin messages and output files.
 
 | Suite        | Covers                                                                                                                                                         |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -19,13 +18,14 @@ messages and output files.
 
 - Most tests are data: a directory with the input, config, arguments and expected results. Adding one
   needs no code.
-- `pytest` runs them. `pypdf` reads PDFs and `pypdfium2` draws their pages.
+- `datatest-stable` runs each directory as a test. `lopdf` and `pdf-extract` read PDFs (text is compared
+  without whitespace), and `hayro` draws their pages.
 - Every fixed bug adds a case. Tests need no network and never assert wall-clock time.
 - Changed approved images appear in the pull request. Its reviewer looks at each one and says why it
   changed.
 
 ## Code-level suites
 
-Rust unit tests are for logic with too many combinations to cover through the binary: matching,
-replacing and contract validation. Mutation tests check that those tests would notice a mistake, on
-the lines a pull request changes.
+Rust unit and integration tests are for what is awkward to cover through the binary: logic with many
+combinations, such as matching, replacing and contract validation, and use of the core as a library.
+Mutation tests check that they would notice a mistake, on the lines a pull request changes.

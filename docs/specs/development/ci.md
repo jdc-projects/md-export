@@ -6,7 +6,7 @@ Larger runners are not.
 ```mermaid
 flowchart LR
   pr([Pull request]) --> gates[Static gates: Linux]
-  pr --> tests[Build, unit and black-box tests: Linux, macOS, Windows]
+  pr --> tests[Build and all tests: Linux, macOS, Windows]
   pr --> mutation[Mutation, changed lines: Linux]
   gates --> required[Required check]
   tests --> required

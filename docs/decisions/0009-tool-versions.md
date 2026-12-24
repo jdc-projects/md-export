@@ -8,7 +8,7 @@ The gates use many tools that Cargo does not manage. They must behave the same o
 
 ## Decision
 
-`mise` installs the pinned tools and runs the tasks. `rustup` still manages Rust, and `uv` Python packages.
+`mise` installs the pinned tools and runs the tasks. `rustup` still manages Rust.
 
 ## Options
 
