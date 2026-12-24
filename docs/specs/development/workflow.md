@@ -1,0 +1,41 @@
+# Workflow and conventions
+
+## Tickets
+
+GitHub issues. Each is a full vertical slice of functionality across every part it touches (contract,
+core, CLI, plugins, tests, observability, documentation and any infrastructure). Only the initial
+scaffolding is exempt.
+
+Sections, in order:
+
+| Section                 | Holds                                                                        |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| **Context**             | Why the work is needed                                                       |
+| **Description**         | The work required                                                            |
+| **Detail**              | Low-level directions; only when useful and out of place in the documentation |
+| **Tests**               | Tests to add or change; a starting point, not an exhaustive list             |
+| **Acceptance criteria** | What must be true to close it                                                |
+| **References**          | Links to specs, decisions and external documentation                         |
+
+## Changes
+
+- Everything reaches `trunk` through a pull request, with the gates passing locally and in CI. Stack
+  related ones with `gh stack` where it helps.
+- The author reviews each pull request adversarially, with sub-agents where useful: try to break it,
+  not to confirm it. Fix the relevant findings, then merge once the review approves it.
+- Documentation is checked and updated in the same change. A spec change the code does not meet gets
+  a ticket.
+
+## Conventions
+
+- Use the latest stable or LTS versions, checked at the time, not remembered.
+- Pin packages to major versions (`"1"`); below 1.0 pin to the minor (`"0.15"`). The lockfile is committed.
+- Prefer well-used, well-supported libraries to custom code. Record any exception as a decision.
+- Verify facts by reading, searching or running, not from memory.
+- Version every API, interface and file format.
+- Keep it simple; write one line where one will do.
+- Comments explain why, never current state or work in progress.
+- Do not repeat information; reference it.
+- Use a README for information local to a directory.
+- Testing, observability and monitoring are part of each change, not a follow-up.
+- Fix warnings; fail on them where possible, with targeted exceptions.

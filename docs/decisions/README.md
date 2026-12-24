@@ -1,0 +1,17 @@
+# Decision records
+
+Write one when several options were considered. Records are immutable: to change a decision, or to
+settle an `open` one, add a new record that supersedes it and update the index here.
+
+Format: **State** (`open`, `decided` or `superseded`), **Context**, **Decision** (when decided),
+**Options** with pros and cons.
+
+| #                               | Decision                                     | State   |
+| ------------------------------- | -------------------------------------------- | ------- |
+| [0001](0001-licence.md)         | MIT or Apache-2.0                            | decided |
+| [0002](0002-language.md)        | Rust                                         | decided |
+| [0003](0003-pdf-engine.md)      | Typst for PDF                                | decided |
+| [0004](0004-mermaid.md)         | `merman` for Mermaid                         | decided |
+| [0005](0005-plugin-model.md)    | Plugins as separate programs exchanging JSON | decided |
+| [0006](0006-document-model.md)  | mdast as the document model                  | decided |
+| [0007](0007-markdown-parser.md) | Markdown parser                              | open    |
