@@ -5,8 +5,8 @@
 | **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid  |
 | **Renderer**  | The finished document and its images | The output file              | PDF      |
 
-Built-in plugins are called directly. External plugins are separate programs, in any language, that
-exchange the same messages as JSON.
+Built-in plugins are called directly, with their manifests compiled in. External plugins are separate
+programs, in any language, that exchange the same messages as JSON.
 
 ## Transform flow
 
@@ -62,12 +62,37 @@ sample = "sample.md"                  # optional: converted by `plugins check`
 [[match]]
 type = "code"
 lang = "plantuml"
+
+[defaults]
+theme = "default"
 ```
 
 A renderer has `format = "docx"` instead of `[[match]]`. The command runs in the plugin's directory,
 without a shell. A program given with a path separator is relative to that directory; otherwise it is
 found on `PATH`. On Windows, anything but an `.exe` needs its extension. A plugin brings its own
 runtime or uses an installed one; a missing one is reported by name.
+
+### Defaults
+
+`[defaults]` lists every option the plugin accepts, with its default. The user's options are merged
+over it, table by table, and the result is sent as `options`. An option it does not list is an error.
+Inside a table that is empty by default, anything is accepted, for settings passed on to another tool.
+
+## Mermaid
+
+The built-in transform runs Mermaid's own published bundle in an embedded JavaScript engine that has no
+file or network access, and limits on time and memory.
+
+| Option   | Default     | Meaning                                       |
+| -------- | ----------- | --------------------------------------------- |
+| `theme`  | `"default"` | Mermaid theme                                 |
+| `look`   | `"classic"` | Mermaid look                                  |
+| `config` | `{}`        | Any other Mermaid setting, passed on as it is |
+
+- A diagram's own front matter and directives win over these, as Mermaid intends.
+- Settings the output depends on are fixed and cannot be changed by config or diagram: no CSS variables,
+  and text measured from the embedded fonts.
+- The bundle is pinned as an npm dependency, for updates, and embedded when the binary is built.
 
 ## Messages
 

@@ -12,7 +12,7 @@ built binary and know only its arguments, config, plugin messages and output fil
 | **CLI**      | Commands, exit codes, stdin and stdout, config and its precedence, warnings and errors                                                                         |
 | **Contract** | JSON Schemas; plugins in more than one language; misbehaving plugins (bad JSON, timeout, crash, missing or repeated IDs)                                       |
 | **Security** | Discovered configs cannot start plugins; plugin paths ignore the current directory; image paths outside the root, network paths and SVG references are refused |
-| **Corpus**   | Real documents and every supported Mermaid diagram type convert without warnings                                                                               |
+| **Corpus**   | Real documents, and every example in Mermaid's documentation, convert without errors. Includes emoji, fixed-width text and non-Latin scripts                   |
 | **PDF**      | Text, bookmarks, metadata, accessibility tags, page count; the same bytes twice with a fixed date                                                              |
 | **Visual**   | Rendered pages against one set of approved images shared by every platform, with a small tolerance                                                             |
 
