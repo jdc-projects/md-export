@@ -1,0 +1,7 @@
+args = ["trust", "add", "page.md"]
+files = { "page.md" = "" }
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR page.md: not a directory"]

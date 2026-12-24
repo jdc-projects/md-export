@@ -1,0 +1,10 @@
+# It is the real directory that is trusted, and that counts.
+args = ["trust", "list"]
+trust = ["here"]
+links = { "here" = "." }
+unix_only = true
+
+[expect]
+code = 0
+stdout = ["HERE\n"]
+stderr = []

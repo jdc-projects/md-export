@@ -1,5 +1,6 @@
 # It closes its output, but does not end.
 args = ["convert", "page.md"]
+trust = ["."]
 
 [files]
 "page.md" = "One\n\n```x\na\n```\n\n```x\nb\n```\n"

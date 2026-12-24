@@ -1,0 +1,6 @@
+args = ["trust", "remove", "gone"]
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR gone: was not trusted"]

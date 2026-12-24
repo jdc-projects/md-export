@@ -1,0 +1,14 @@
+# A relative path set for good leads to the config of whichever project the user is in.
+args = ["convert", "page.md"]
+env = { MD_EXPORT_CONFIG = "md-export.yaml" }
+
+[files]
+"page.md" = "Text"
+"md-export.yaml" = "{ version: 1, plugins: { other: { path: mine } } }"
+"mine/md-export-plugin.yaml" = "{ contract: 1, name: other, kind: renderer, format: pdf, command: [node, -e, 'console.log(JSON.stringify({contract: 1, output: btoa(\"mine\")}))'], priority: 1 }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["md-export.yaml: plugins.other.path: adds a program, but this directory is not trusted"]
+stderr_lines = 1

@@ -89,10 +89,21 @@ it does not notice a bad option of another.
 
 Trust the config, never the document.
 
-- **Any config can add plugins**, which are programs that run with the user's permissions and without a sandbox. Running
-  md-export in the directory of a downloaded project uses that project's config, and can start its programs. Naming
-  another with `--config` avoids that.
+- **Any config can add plugins**, which are programs that run with the user's permissions and without a sandbox.
+- **A local config needs trust to add or replace one**, even one that is not enabled: its directory must be on the user's list. Otherwise md-export
+  stops before starting anything, and gives the command that adds it. A downloaded project therefore runs nothing until the user trusts it.
+- **Named, user and global configs need no trust**, as the user or an administrator chose them. A relative path in
+  `MD_EXPORT_CONFIG` does, as it leads to a different file in each project. Nor do the plugins that ship
+  with md-export.
 - **`config check` and `plugins check` start the enabled plugins too.** `plugins list` only reads their manifests.
 - **A document never runs code.** Neither its text nor its front matter can add, configure or change a plugin.
 
 `version` works as the plugin contract's does: a breaking change raises it.
+
+### Trusted directories
+
+`md-export trust add <directory>` trusts one, `trust list` shows them all and `trust remove <directory>` stops trusting one.
+
+- Only the directory itself is trusted, not those inside it. Its real path counts, without links.
+- It stays trusted when its config or plugins change, and so does anything put at that path later.
+- The list is `trust.json`, in the directory of the user config. No config can change it.

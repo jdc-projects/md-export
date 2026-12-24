@@ -1,5 +1,6 @@
 # A plugin may log the whole document in one line.
 args = ["convert", "page.md"]
+trust = ["."]
 
 [files]
 "page.md" = "```x\na\n```\n"

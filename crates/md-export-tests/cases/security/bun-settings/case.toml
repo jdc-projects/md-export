@@ -1,5 +1,6 @@
 # Bun would load these from the plugin's own directory, and the options from the variable.
 args = ["convert", "page.md"]
+trust = ["."]
 env = { BUN_OPTIONS = "--preload ./planted.js" }
 
 [files]

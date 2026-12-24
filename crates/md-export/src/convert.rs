@@ -143,7 +143,7 @@ fn read(input: &Path) -> io::Result<String> {
     fs::read_to_string(input)
 }
 
-fn write(output: &Path, data: &[u8]) -> io::Result<()> {
+pub(crate) fn write(output: &Path, data: &[u8]) -> io::Result<()> {
     if is_dash(output) {
         let mut stdout = io::stdout().lock();
         stdout.write_all(data)?;

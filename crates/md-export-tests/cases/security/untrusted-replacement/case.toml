@@ -1,0 +1,12 @@
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "Text"
+"md-export.yaml" = "{ version: 1, plugins: { pdf: { path: mine } } }"
+"mine/md-export-plugin.yaml" = "{ contract: 1, name: pdf, kind: renderer, format: pdf, command: [node, -e, 'process.exit(9)'], priority: 1 }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.yaml: plugins.pdf.path: adds a program, but this directory is not trusted", "`md-export trust add .`"]
+stderr_lines = 1

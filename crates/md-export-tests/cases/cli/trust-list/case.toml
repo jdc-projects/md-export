@@ -1,0 +1,7 @@
+args = ["trust", "list"]
+trust = ["."]
+
+[expect]
+code = 0
+stdout = ["HERE\n"]
+stderr = []

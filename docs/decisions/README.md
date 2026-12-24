@@ -22,4 +22,5 @@ Format: **State** (`open`, `decided` or `superseded`), **Context**, **Decision**
 | [0012](0012-fonts.md)                      | Embedded fonts                               | decided                                              |
 | [0013](0013-every-plugin-a-program.md)     | Every plugin a separate program              | decided                                              |
 | [0014](0014-bun.md)                        | Bun for JavaScript plugins, Mermaid included | decided                                              |
-| [0015](0015-any-config-may-add-plugins.md) | Any config may add plugins                   | decided                                              |
+| [0015](0015-any-config-may-add-plugins.md) | Any config may add plugins                   | superseded by [0016](0016-trust-a-project-once.md)   |
+| [0016](0016-trust-a-project-once.md)       | Trust a project before running its plugins   | decided                                              |

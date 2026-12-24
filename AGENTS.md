@@ -5,7 +5,8 @@ md-export: Markdown in, other formats out (PDF first), through one CLI. Start wi
 
 ## Must not break
 
-- **A document never runs code.** Only a config can add plugins, never the document or its front matter
+- **A document never runs code.** Only a config can add plugins, never the document or its front matter,
+  and one in the current directory only if the user trusts it
   ([rules](docs/specs/architecture/configuration.md#safety)).
 - **The core stays independent of the CLI**, so other front ends can use it.
 - **The [plugin contract](docs/specs/architecture/plugins.md) is versioned.** A breaking change needs a new version.

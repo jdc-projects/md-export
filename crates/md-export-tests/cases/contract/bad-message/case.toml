@@ -1,5 +1,6 @@
 # It cannot pass for a message of md-export.
 args = ["convert", "page.md"]
+trust = ["."]
 
 [files]
 "page.md" = "```x\na\n```\n"

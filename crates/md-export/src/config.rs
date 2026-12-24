@@ -5,10 +5,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use md_export_core::{Config, Error, Installed, SettingsFormat};
+use md_export_core::{Allowed, Config, Error, Installed, SettingsFormat};
 use tracing::warn;
 
-use crate::Failure;
+use crate::{Failure, trust};
 
 const DISCOVERED: [&str; 3] = ["md-export.yaml", "md-export.yml", "md-export.toml"];
 const LARGEST: u64 = 1 << 20;
@@ -21,7 +21,7 @@ pub(crate) enum Command {
 
 /// Where a config was found.
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Place {
+pub(crate) enum Place {
     Named,
     Local,
     User,
@@ -31,14 +31,27 @@ enum Place {
 /// The config file in use, if there is one.
 pub(crate) struct Source {
     name: String,
-    text: Option<(String, SettingsFormat)>,
+    text: Option<(String, SettingsFormat, Place)>,
     folder: PathBuf,
 }
 
 impl Source {
     pub(crate) fn find(named: Option<&Path>) -> Result<Self, Failure> {
         let variable = env::var_os("MD_EXPORT_CONFIG").filter(|value| !value.is_empty());
-        let named = named.map(PathBuf::from).or(variable.map(PathBuf::from));
+        let variable = variable.map(|path| {
+            let path = PathBuf::from(path);
+            // One set for good would otherwise choose the config of every project the user goes to.
+            let is_relative = path.is_relative();
+            (
+                if is_relative {
+                    Place::Local
+                } else {
+                    Place::Named
+                },
+                path,
+            )
+        });
+        let named = named.map(|path| (Place::Named, path.into())).or(variable);
         let folders = [
             (Place::Local, Some(PathBuf::new())),
             (Place::User, user_folder()),
@@ -58,23 +71,37 @@ impl Source {
         let text = read(&path, place).map_err(|error| wrong(error.to_string()))?;
         Ok(Self {
             name,
-            text: Some((text, format)),
+            text: Some((text, format, place)),
             folder: path.parent().map_or_else(PathBuf::new, PathBuf::from),
         })
     }
 
     pub(crate) fn read(&self) -> Result<Config, Failure> {
         let installed = installed()?;
-        let Some((text, format)) = &self.text else {
+        let Some((text, format, place)) = &self.text else {
             return Config::without_file(&installed).map_err(|error| self.failure(&error));
         };
-        Config::parse(text, *format, &self.folder, &installed).map_err(|error| self.failure(&error))
+        let parse = |allowed| Config::parse(text, *format, &self.folder, allowed, &installed);
+        // The user, or an administrator, chose any other than a local one.
+        if *place != Place::Local {
+            return parse(Allowed::Any).map_err(|error| self.failure(&error));
+        }
+        match parse(Allowed::Installed) {
+            // Only now, as most projects add none and need no list.
+            Err(Error::Untrusted { .. }) if trust::covers_here()? => parse(Allowed::Any),
+            result => result,
+        }
+        .map_err(|error| self.failure(&error))
     }
 
     pub(crate) fn failure(&self, error: &Error) -> Failure {
-        let message = match self.text {
-            Some(_) => format!("{}: {error}", self.name),
-            None => error.to_string(),
+        let name = &self.name;
+        let message = match error {
+            Error::Untrusted { .. } => format!(
+                "{name}: {error}, but this directory is not trusted; if you trust what it holds, run `md-export trust add .`"
+            ),
+            _ if self.text.is_some() => format!("{name}: {error}"),
+            _ => error.to_string(),
         };
         match error {
             Error::Plugin { .. } => Failure::Plugin(message),
@@ -93,7 +120,7 @@ fn installed() -> Result<Installed, Failure> {
 }
 
 /// Without the `\\?\` that `canonicalize` puts before a Windows path, as some programs cannot use it.
-fn without_prefix(path: PathBuf) -> PathBuf {
+pub(crate) fn without_prefix(path: PathBuf) -> PathBuf {
     let short = path.to_str().and_then(|path| path.strip_prefix(r"\\?\"));
     match short {
         Some(short) if short.as_bytes().get(1) == Some(&b':') => short.into(),
@@ -104,11 +131,11 @@ fn without_prefix(path: PathBuf) -> PathBuf {
 
 /// The first config there is, looking in `folders` in order. They are never merged.
 fn choose(
-    named: Option<PathBuf>,
+    named: Option<(Place, PathBuf)>,
     folders: [(Place, Option<PathBuf>); 3],
 ) -> Result<Option<(Place, PathBuf)>, Failure> {
-    if let Some(path) = named {
-        return Ok(Some((Place::Named, path)));
+    if named.is_some() {
+        return Ok(named);
     }
     for (place, folder) in folders {
         if let Some(path) = folder.map_or(Ok(None), |folder| discover(&folder))? {
@@ -119,7 +146,7 @@ fn choose(
 }
 
 /// Where the user's own settings are, unless the system does not say.
-fn user_folder() -> Option<PathBuf> {
+pub(crate) fn user_folder() -> Option<PathBuf> {
     let settings = if cfg!(windows) {
         folder_in("APPDATA")
     } else {
@@ -129,7 +156,7 @@ fn user_folder() -> Option<PathBuf> {
     Some(settings?.join("md-export"))
 }
 
-fn global_folder() -> Option<PathBuf> {
+pub(crate) fn global_folder() -> Option<PathBuf> {
     let settings = if cfg!(windows) {
         folder_in("ProgramFiles")
     } else {
@@ -164,17 +191,17 @@ fn discover(folder: &Path) -> Result<Option<PathBuf>, Failure> {
     Ok(found.pop())
 }
 
-fn is_missing(error: &io::Error) -> bool {
+pub(crate) fn is_missing(error: &io::Error) -> bool {
     use io::ErrorKind::{NotADirectory, NotFound};
     matches!(error.kind(), NotFound | NotADirectory) // the latter as a home may be /dev/null
 }
 
-fn shown(path: &Path) -> String {
+pub(crate) fn shown(path: &Path) -> String {
     path.display().to_string().replace(char::is_control, "?")
 }
 
 /// Only a file the user named may be a device or pipe, as reading one can wait for ever.
-fn read(path: &Path, place: Place) -> io::Result<String> {
+pub(crate) fn read(path: &Path, place: Place) -> io::Result<String> {
     if place != Place::Named && !fs::metadata(path)?.is_file() {
         return Err(io::Error::other("not an ordinary file"));
     }
@@ -225,7 +252,7 @@ mod tests {
                 (Place::User, Some(user)),
                 (Place::Global, Some(global)),
             ];
-            let found = choose(named.exists().then_some(named), folders);
+            let found = choose(named.exists().then_some((Place::Named, named)), folders);
             assert_eq!(found.ok(), Some(expected), "{present:04b}");
         }
     }

@@ -1,4 +1,5 @@
 args = ["config", "check"]
+trust = ["."]
 
 [files]
 "page.md" = "```x\na\n```\n"
