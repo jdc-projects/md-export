@@ -12,8 +12,8 @@ Test cases as data, run by a Rust crate that depends on no other crate in the wo
 
 ## Options
 
-| Option              | Pros                                                         | Cons                                                                                                  |
-| ------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| Separate Rust crate | One toolchain; `cargo test` runs everything; cases stay data | Text extraction misplaces spaces; `hayro` is by the author of Typst's PDF writer, so less independent |
-| pytest              | Mature PDF libraries; independent of the tool's language     | A second toolchain, with its own linters, for every contributor and CI job                            |
-| `trycmd` alone      | Ready-made CLI cases                                         | Compares text output only, not PDFs                                                                   |
+| Option              | Pros                                                     | Cons                                                                                                  |
+| ------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Separate Rust crate | One toolchain and test runner; cases stay data           | Text extraction misplaces spaces; `hayro` is by the author of Typst's PDF writer, so less independent |
+| pytest              | Mature PDF libraries; independent of the tool's language | A second toolchain, with its own linters, for every contributor and CI job                            |
+| `trycmd` alone      | Ready-made CLI cases                                     | Compares text output only, not PDFs                                                                   |

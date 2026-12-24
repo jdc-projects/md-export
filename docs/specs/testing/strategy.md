@@ -18,8 +18,10 @@ built binary and know only its arguments, config, plugin messages and output fil
 
 - Most tests are data: a directory with the input, config, arguments and expected results. Adding one
   needs no code.
-- `datatest-stable` runs each directory as a test. `lopdf` and `pdf-extract` read PDFs (text is compared
-  without whitespace), and `hayro` draws their pages.
+- The test task builds the binary first and passes its path in `MD_EXPORT_BIN`. Without it the tests
+  fail, so they never run against a stale build.
+- `datatest-stable` runs a test for each case's `case.toml`. `lopdf` and `pdf-extract` read PDFs (text is
+  compared without whitespace), and `hayro` draws their pages.
 - Every fixed bug adds a case. Tests need no network and never assert wall-clock time.
 - Changed approved images appear in the pull request. Its reviewer looks at each one and says why it
   changed.
@@ -28,4 +30,5 @@ built binary and know only its arguments, config, plugin messages and output fil
 
 Rust unit and integration tests are for what is awkward to cover through the binary: logic with many
 combinations, such as matching, replacing and contract validation, and use of the core as a library.
-Mutation tests check that they would notice a mistake, on the lines a pull request changes.
+Mutation tests cover matching, replacing and contract validation only, on the lines a pull request
+changes.
