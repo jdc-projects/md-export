@@ -37,7 +37,7 @@ The CLI closes stdout to everything but its output, as Typst's SVG library print
 | PDF           | Typst, as a library                      |
 | Mermaid       | Official Mermaid in QuickJS (`rquickjs`) |
 | CLI           | `clap`                                   |
-| Config        | TOML                                     |
+| Config        | YAML (`serde-saphyr`) or TOML (`toml`)   |
 | JSON, schemas | `serde`, `schemars`                      |
 | Logs          | `tracing`                                |
 

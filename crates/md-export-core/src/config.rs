@@ -4,14 +4,16 @@ use std::{collections::BTreeSet, time::Duration};
 
 use jiff::SignedDuration;
 use serde::Deserialize;
-use serde_json::Value as Json;
-use toml::{Table, Value};
+use serde_json::{Map, Value};
 
 use crate::{
-    Error, OnError, Transform,
+    Error, OnError, SettingsFormat, Transform,
+    format::{check_filled, join},
     mermaid::{self, Mermaid},
     pdf,
 };
+
+type Table = Map<String, Value>;
 
 const VERSION: i64 = 1;
 const TIMEOUT: Duration = Duration::from_mins(1);
@@ -52,6 +54,7 @@ pub enum Trust {
 /// How to convert a document: the user's config over the defaults.
 #[derive(Clone, Debug)]
 pub struct Config {
+    format: SettingsFormat,
     /// Every setting, in the layout of the file.
     settings: Table,
     given: Table,
@@ -64,22 +67,13 @@ pub struct Config {
 pub(crate) struct Step {
     name: String,
     timeout: Duration,
-    pub(crate) options: Json,
-}
-
-/// One value a config results in.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Setting {
-    /// As in TOML, such as `plugins.pdf.options.paper`.
-    pub key: String,
-    /// In TOML.
-    pub value: String,
-    pub is_default: bool,
+    pub(crate) options: Value,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self::build(Table::new(), Trust::BuiltIn).expect("the defaults are valid")
+        Self::build(Table::new(), SettingsFormat::default(), Trust::BuiltIn)
+            .expect("the defaults are valid")
     }
 }
 
@@ -87,32 +81,31 @@ impl Config {
     /// Reads the text of a config file.
     ///
     /// # Errors
-    /// If it is not TOML, has a mistake, or does what `trust` does not allow.
-    pub fn parse(text: &str, trust: Trust) -> Result<Self, Error> {
-        let given: Table = toml::from_str(text).map_err(|error| {
-            let before = error.span().and_then(|span| text.get(..span.start));
-            Error::Syntax {
-                line: before.map_or(1, |before| before.matches('\n').count() + 1),
-                message: error.message().into(),
-            }
-        })?;
+    /// If it is not in `format`, has a mistake, or does what `trust` does not allow.
+    pub fn parse(text: &str, format: SettingsFormat, trust: Trust) -> Result<Self, Error> {
+        let given = format.read(text)?;
         // First, as nothing else can be judged without it.
         match given.get("version") {
-            Some(Value::Integer(VERSION)) => Self::build(given, trust),
+            Some(version) if version.as_i64() == Some(VERSION) => {
+                check_filled(&given, "")?;
+                Self::build(given, format, trust)
+            }
             Some(other) => Err(wrong(
                 "version",
-                format!("{other} is not supported, only {VERSION}"),
+                format!("{:.20} is not supported, only {VERSION}", other.to_string()),
             )),
             None => Err(wrong(
                 "version",
-                format!("missing; add `version = {VERSION}`"),
+                format!("missing; add `{}`", format.line("version", &VERSION.into())),
             )),
         }
     }
 
-    fn build(given: Table, trust: Trust) -> Result<Self, Error> {
+    fn build(given: Table, format: SettingsFormat, trust: Trust) -> Result<Self, Error> {
         let manifests = BUILT_IN.map(|plugin| {
-            let manifest: Manifest = toml::from_str(plugin.manifest).expect("a valid manifest");
+            let manifest = SettingsFormat::Yaml.read(plugin.manifest);
+            let manifest = manifest.map(|manifest| serde_json::from_value(manifest.into()));
+            let manifest: Manifest = manifest.expect("valid YAML").expect("a valid manifest");
             (manifest, plugin.transform.is_some())
         });
         check_plugins(&given, &manifests.each_ref().map(|(m, _)| &*m.name), trust)?;
@@ -124,9 +117,8 @@ impl Config {
             _ => return Err(wrong("on_error", "must be \"fail\" or \"warn\"")),
         };
         let mut steps = vec![];
-        for (name, plugin) in settings["plugins"].as_table().into_iter().flatten() {
+        for (name, plugin) in settings["plugins"].as_object().into_iter().flatten() {
             let key = format!("plugins.{name}");
-            let options = json(&plugin["options"], &format!("{key}.options"))?;
             let Some(timeout) = plugin.get("timeout") else {
                 continue;
             };
@@ -135,7 +127,7 @@ impl Config {
                 steps.push(Step {
                     name: name.clone(),
                     timeout,
-                    options,
+                    options: plugin["options"].clone(),
                 });
             }
         }
@@ -145,6 +137,7 @@ impl Config {
         let order = steps.iter().map(|step| step.name.clone().into()).collect();
         settings.insert("transforms".into(), Value::Array(order));
         Ok(Self {
+            format,
             settings,
             given,
             on_error,
@@ -152,19 +145,19 @@ impl Config {
         })
     }
 
-    /// Every value, sorted by key.
+    /// Every value in the format of the file, with whether it is from there or a default.
     #[must_use]
-    pub fn settings(&self) -> Vec<Setting> {
+    pub fn describe(&self, file: &str) -> String {
         let mut found = vec![];
-        flatten(&self.settings, Some(&self.given), "", &mut found);
-        found
+        flatten(&self.settings, Some(&self.given), file, &[], &mut found);
+        self.format.write(&found)
     }
 
     /// The options of a renderer.
-    pub(crate) fn renderer(&self, name: &str) -> Result<Json, Error> {
+    pub(crate) fn renderer(&self, name: &str) -> Result<Value, Error> {
         let plugin = &self.settings["plugins"][name];
         if plugin["enabled"].as_bool() == Some(true) {
-            return json(&plugin["options"], &format!("plugins.{name}.options"));
+            return Ok(plugin["options"].clone());
         }
         let key = format!("plugins.{name}.enabled");
         Err(wrong(&key, "no other plugin can write this format"))
@@ -181,7 +174,7 @@ impl Step {
     }
 }
 
-fn wrong(key: &str, message: impl Into<String>) -> Error {
+pub(crate) fn wrong(key: &str, message: impl Into<String>) -> Error {
     Error::Config {
         key: key.into(),
         message: message.into(),
@@ -211,7 +204,7 @@ fn defaults(manifests: impl IntoIterator<Item = (Manifest, bool)>) -> Table {
 }
 
 fn check_plugins(given: &Table, built_in: &[&str], trust: Trust) -> Result<(), Error> {
-    let plugins = given.get("plugins").and_then(Value::as_table);
+    let plugins = given.get("plugins").and_then(Value::as_object);
     for (name, plugin) in plugins.into_iter().flatten() {
         let key = join("plugins", name);
         let has_path = plugin.get("path").is_some();
@@ -248,7 +241,7 @@ fn merge(defaults: &Table, given: Table, at: &str) -> Result<Table, Error> {
         };
         *current = match (&*current, value) {
             // One that is empty by default accepts anything.
-            (Value::Table(defaults), Value::Table(value)) if !defaults.is_empty() => {
+            (Value::Object(defaults), Value::Object(value)) if !defaults.is_empty() => {
                 merge(defaults, value, &key)?.into()
             }
             (default, value) if kind(default) == kind(&value) => value,
@@ -263,39 +256,13 @@ fn merge(defaults: &Table, given: Table, at: &str) -> Result<Table, Error> {
 
 fn kind(value: &Value) -> &'static str {
     match value {
-        Value::Integer(_) | Value::Float(_) => "a number",
+        Value::Number(_) => "a number",
         Value::String(_) => "a string",
-        Value::Boolean(_) => "true or false",
-        Value::Datetime(_) => "a date or time",
+        Value::Bool(_) => "true or false",
         Value::Array(_) => "an array",
-        Value::Table(_) => "a table",
+        Value::Object(_) => "a table",
+        Value::Null => "nothing",
     }
-}
-
-fn json(value: &Value, key: &str) -> Result<Json, Error> {
-    Ok(match value {
-        Value::String(text) => text.as_str().into(),
-        Value::Integer(number) => (*number).into(),
-        Value::Float(number) if !number.is_finite() => {
-            return Err(wrong(
-                key,
-                format!("{number} is not a number plugins can use"),
-            ));
-        }
-        Value::Float(number) => (*number).into(),
-        Value::Boolean(value) => (*value).into(),
-        Value::Datetime(date) => date.to_string().into(),
-        Value::Array(items) => {
-            let items = items.iter().map(|item| json(item, key));
-            Json::Array(items.collect::<Result<_, _>>()?)
-        }
-        Value::Table(table) => {
-            let entries = table
-                .iter()
-                .map(|(name, value)| Ok((name.clone(), json(value, &join(key, name))?)));
-            Json::Object(entries.collect::<Result<_, Error>>()?)
-        }
-    })
 }
 
 fn read_timeout(value: &Value, key: &str, trust: Trust) -> Result<Duration, Error> {
@@ -345,32 +312,22 @@ fn put_in_order(steps: &[Step], order: &Value) -> Result<Vec<Step>, Error> {
     }
 }
 
-fn flatten(table: &Table, given: Option<&Table>, at: &str, found: &mut Vec<Setting>) {
+fn flatten<'a>(
+    table: &'a Table,
+    given: Option<&Table>,
+    file: &'a str,
+    at: &[&'a str],
+    found: &mut Vec<(Vec<&'a str>, &'a Value, &'a str)>,
+) {
     for (name, value) in table {
-        let key = join(at, name);
+        let path = [at, &[name]].concat();
         let given = given.and_then(|given| given.get(name));
-        match value.as_table().filter(|inside| !inside.is_empty()) {
-            Some(inside) => flatten(inside, given.and_then(Value::as_table), &key, found),
-            None => found.push(Setting {
-                key,
-                value: value.to_string(),
-                is_default: given.is_none(),
-            }),
+        match value.as_object().filter(|inside| !inside.is_empty()) {
+            Some(inside) => {
+                let given = given.and_then(Value::as_object);
+                flatten(inside, given, file, &path, found);
+            }
+            None => found.push((path, value, given.map_or("default", |_| file))),
         }
-    }
-}
-
-fn join(at: &str, name: &str) -> String {
-    let is_bare = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_');
-    let name = if !name.is_empty() && name.chars().all(is_bare) {
-        name.into()
-    } else {
-        // Quoted as TOML does too, but for this character.
-        Json::from(name).to_string().replace('\u{7f}', "\\u007f")
-    };
-    if at.is_empty() {
-        name
-    } else {
-        format!("{at}.{name}")
     }
 }

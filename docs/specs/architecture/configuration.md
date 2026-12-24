@@ -1,26 +1,26 @@
 # Configuration
 
-One TOML file covers styling, behaviour and plugins. Everything built in has a default, so none is needed.
+One YAML or TOML file covers styling, behaviour and plugins. Everything built in has a default, so none is needed.
 
-```toml
-version = 1
-on_error = "fail"                     # or "warn"
-transforms = ["plantuml", "mermaid"]  # optional: the order to run them in
+```yaml
+version: 1
+on_error: fail # or warn
+transforms: [plantuml, mermaid] # optional: the order to run them in
 
-[plugins.pdf.options]
-paper = "a4"
-margin = "20mm"
-
-[plugins.mermaid.options]
-theme = "neutral"
-
-[plugins.plantuml]
-path = "./plugins/plantuml"           # external plugins only
-enabled = true                        # the default, unless the manifest says otherwise
-timeout = "60s"                       # the default; applies to transforms and external renderers
-
-[plugins.plantuml.options]
-theme = "plain"
+plugins:
+  pdf:
+    options:
+      paper: a4
+      margin: 20mm
+  mermaid:
+    options:
+      theme: neutral
+  plantuml:
+    path: ./plugins/plantuml # external plugins only
+    enabled: true # the default, unless the manifest says otherwise
+    timeout: 60s # the default; applies to transforms and external renderers
+    options:
+      theme: plain
 ```
 
 Every plugin, built in or external, is configured the same way. Relative paths resolve against the config
@@ -38,23 +38,42 @@ file's directory. An unknown key is an error, and `version` is required.
 - **`on_error`** covers errors a transform reports for a node: `warn` keeps that node unchanged. A
   plugin that itself fails, or a renderer error, always stops the conversion.
 
+## Formats
+
+The extension says which it is: `.yaml` or `.yml`, or else `.toml`. Both hold the same settings, under the same rules, so
+`plugins.pdf.options.paper` above is this in TOML:
+
+```toml
+[plugins.pdf.options]
+paper = "a4"
+```
+
+YAML is read strictly, so that a slip does not go unnoticed:
+
+- An empty value is an error, as `lineColor: #ff0000` is empty: `#` starts a comment, so colours need quotes.
+- Anchors, aliases, `<<`, custom tags, repeated keys and a second document are errors.
+- `yes`, `no`, `0755` and `1_000` are text, not booleans or numbers.
+
+In TOML, a date or time without quotes is an error.
+
 ## Precedence
 
 Command-line flags, then the config file, then plugin and core defaults. `config check` shows each value
-and where it came from, once the built-in plugins have accepted their options. `convert` runs only the transforms a document needs, so
+and where it came from, in the format of the file (YAML without one), once the built-in plugins have accepted their options. `convert` runs only the transforms a document needs, so
 it does not notice a bad option of another. Exactly one config file applies: the one
-named by `--config` or `MD_EXPORT_CONFIG`, otherwise `md-export.toml` in the current directory. It may be up to 1 MB.
+named by `--config` or `MD_EXPORT_CONFIG`, otherwise `md-export.yaml`, `md-export.yml` or `md-export.toml` in the
+current directory, where having more than one is an error. It may be up to 1 MB.
 
 ## Trust
 
 External plugins run with the user's permissions, so a conversion inside a downloaded repository must
 not start one unnoticed.
 
-| Config found through              | Styling and built-ins | External plugins                      |
-| --------------------------------- | --------------------- | ------------------------------------- |
-| `--config` or `MD_EXPORT_CONFIG`  | Yes                   | Yes                                   |
-| `md-export.toml` in the directory | Yes                   | No: stops, and says to use `--config` |
-| Front matter                      | No                    | No                                    |
+| Config found through             | Styling and built-ins | External plugins                      |
+| -------------------------------- | --------------------- | ------------------------------------- |
+| `--config` or `MD_EXPORT_CONFIG` | Yes                   | Yes                                   |
+| Being in the current directory   | Yes                   | No: stops, and says to use `--config` |
+| Front matter                     | No                    | No                                    |
 
 Any `path` counts as an external plugin, even a disabled one. A found config must be an ordinary
 file, not a device or pipe. Raising `timeout` above its default is an

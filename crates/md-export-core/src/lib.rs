@@ -4,6 +4,7 @@
 mod config;
 mod files;
 mod fonts;
+mod format;
 mod images;
 mod mermaid;
 mod parse;
@@ -22,8 +23,9 @@ use jiff::Timestamp;
 use md_export_contract::Node;
 use tracing::{Span, field::Empty, info_span};
 
-pub use config::{Config, Setting, Trust};
+pub use config::{Config, Trust};
 pub use files::{Directory, FileError, Files};
+pub use format::SettingsFormat;
 pub use images::{Assets, load as load_images};
 pub use parse::{Document, Metadata, parse};
 pub use pdf::render as render_pdf;
@@ -178,7 +180,7 @@ pub enum Error {
     Plugin { name: String, message: String },
     #[error("PDF: {0}")]
     Render(String),
-    /// The config is not TOML.
+    /// The config is not in the format its name says.
     #[error("line {line}: {message}")]
     Syntax { line: usize, message: String },
     #[error("{key}: {message}")]

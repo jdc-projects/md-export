@@ -44,7 +44,7 @@ directive extension, for boxed content. Its `name` is `note`, `tip`, `important`
 and `attributes.title` its heading, as plain text (not the extension's
 `directiveLabel` paragraph); without one, none is drawn. A renderer draws any other name as a plain box.
 
-A transform can ask the parser for optional syntax with `syntax = ["math"]` in its manifest. While it is
+A transform can ask the parser for optional syntax with `syntax: [math]` in its manifest. While it is
 enabled, `$...$` and `$$...$$` become mdast's `inlineMath` and `math` nodes, for it to match and
 replace. After the last transform the core turns any left, such as those with errors, into `inlineCode` and
 `code`, so renderers never see them. Otherwise `$` is ordinary text.
@@ -89,35 +89,33 @@ have no file access, the same ability.
 
 ## Manifest
 
-An external plugin is a directory containing `md-export-plugin.toml`:
+An external plugin is a directory containing one manifest, in YAML or TOML: `md-export-plugin.yaml`,
+`md-export-plugin.yml` or `md-export-plugin.toml`. It is read by the [same rules](configuration.md#formats) as the config, and more than one is an error. The examples here are in YAML:
 
-```toml
-contract = 1
-name = "plantuml"
-kind = "transform"
-command = ["node", "plugin.js"]
-sample = "sample.md"                  # optional: converted by `plugins check`
-
-[[match]]
-type = "code"
-lang = "plantuml"
-
-[defaults]
-theme = "default"
+```yaml
+contract: 1
+name: plantuml
+kind: transform
+command: [node, plugin.js]
+sample: sample.md # optional: converted by `plugins check`
+match:
+  - type: code
+    lang: plantuml
+defaults:
+  theme: default
 ```
 
-`enabled = false` leaves the plugin off until the config turns it on. Like `syntax`, it goes above the
-tables.
+`enabled: false` leaves the plugin off until the config turns it on.
 
-A renderer has `format = "docx"` instead of `[[match]]`. The command runs in the plugin's directory,
+A renderer has `format: docx` instead of `match`. The command runs in the plugin's directory,
 without a shell. A program given with a path separator is relative to that directory; otherwise it is
 found on `PATH`. On Windows, anything but an `.exe` needs its extension. A plugin brings its own
 runtime or uses an installed one; a missing one is reported by name.
 
 ### Defaults
 
-`[defaults]` lists the options the plugin accepts, with their defaults. An option with no sensible
-default is named in `required = ["server"]`, above the tables, instead, and leaving it out is a config error.
+`defaults` lists the options the plugin accepts, with their defaults. An option with no sensible
+default is named in `required: [server]` instead, and leaving it out is a config error.
 
 - Tables merge key by key. Any other value, arrays included, replaces the default and must have its type.
   Whole and decimal numbers count as one type.

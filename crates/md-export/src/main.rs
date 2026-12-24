@@ -16,7 +16,7 @@ struct Cli {
     #[command(subcommand)]
     command: Command,
 
-    /// Config file; by default the one `MD_EXPORT_CONFIG` names, or else `md-export.toml` here, if it exists
+    /// Config file; by default the one `MD_EXPORT_CONFIG` names, or else `md-export.yaml`, `.yml` or `.toml` here
     #[arg(long, global = true, value_name = "FILE")]
     config: Option<PathBuf>,
 

@@ -1,0 +1,7 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.yaml and md-export.toml are both here"]
+stderr_lines = 1

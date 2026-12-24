@@ -1,0 +1,7 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.yaml: plugins.other.path: external plugins run programs", "name the file with --config"]
+stderr_lines = 1
