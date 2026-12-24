@@ -23,14 +23,16 @@ timeout = "60s"                       # the default
 theme = "plain"
 ```
 
-Every plugin, built in or external, is configured the same way, under the name in its manifest.
-Relative paths resolve against the config file's directory. An unknown key is an error.
+Every plugin, built in or external, is configured the same way. Relative paths resolve against the config
+file's directory. An unknown key is an error.
 
+- **Names:** the key must equal the name in the plugin's manifest. `path` is required for external plugins
+  and an error on built-in names, which are reserved.
 - **Options** belong to the plugin. The core merges the user's over the
   [plugin's defaults](plugins.md#defaults) without knowing what any of them mean.
 - **Order:** external transforms run first, by name, then built-in ones, so a plugin can produce Mermaid
-  for the built-in transform to draw. `transforms` replaces that order and must name every enabled
-  transform.
+  for the built-in transform to draw. `transforms` replaces that order, and must name each enabled transform
+  once and nothing else.
 - **`on_error`** covers errors a transform reports for a node: `warn` keeps that node unchanged. A
   plugin that itself fails, or a renderer error, always stops the conversion.
 
@@ -51,5 +53,6 @@ not start one unnoticed.
 | `md-export.toml` in the directory | Yes                   | No: stops, and says to use `--config` |
 | Front matter                      | No                    | No                                    |
 
-`plugins check` follows the same rule. `version` works as the plugin contract's does: a breaking change
+Any `path` counts as an external plugin, even a disabled one. `timeout` can be raised only from a config that
+may run external plugins. `plugins check` follows the same rules. `version` works as the plugin contract's does: a breaking change
 raises it.

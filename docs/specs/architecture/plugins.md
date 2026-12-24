@@ -34,12 +34,13 @@ sequenceDiagram
   request. With no matches it does not run.
 - **Two transforms claiming the same code block language** is a config error; disable the built-in
   one to replace it.
-- **A configured renderer replaces the built-in one** for its format. Two configured for one format
+- **An external renderer replaces the built-in one** for its format, whose options are then an error. Two configured for one format
   is a config error.
 
 ## Images
 
-- Transforms return self-contained SVG (no CSS variables, scripts or external references) or PNG.
+- Transforms return SVG or PNG. SVG must not use CSS variables or scripts. The core removes external
+  references from it, with a warning.
 - A name in a response's own `assets` refers to that asset, and the core makes it unique. Any other
   name must be one already in the nodes the plugin received, and is kept. A response may not redefine
   a name it received.
@@ -74,25 +75,47 @@ runtime or uses an installed one; a missing one is reported by name.
 
 ### Defaults
 
-`[defaults]` lists every option the plugin accepts, with its default. The user's options are merged
-over it, table by table, and the result is sent as `options`. An option it does not list is an error.
-Inside a table that is empty by default, anything is accepted, for settings passed on to another tool.
+`[defaults]` lists the options the plugin accepts, with their defaults. An option with no sensible
+default is named in `required = ["server"]`, above the tables, instead, and leaving it out is a config error.
 
-## Mermaid
+- Tables merge key by key. Any other value, arrays included, replaces the default and must have its type.
+- An option in neither list is an error. A table that is empty by default accepts anything, for settings
+  passed on to another tool.
+- The merged result is sent as `options`. A plugin reports a bad value as an error naming the `option`,
+  which counts as a config error.
 
-The built-in transform runs Mermaid's own published bundle in an embedded JavaScript engine that has no
-file or network access, and limits on time and memory.
+## Built-in plugins
+
+### PDF
+
+| Option         | Default              | Meaning                             |
+| -------------- | -------------------- | ----------------------------------- |
+| `paper`        | `"a4"`               | Any Typst paper name                |
+| `margin`       | `"20mm"`             | All four sides                      |
+| `font`         | `"Libertinus Serif"` | Body text                           |
+| `font_size`    | `"11pt"`             | Body text; headings scale with it   |
+| `page_numbers` | `true`               | Page number and count in the footer |
+| `code_theme`   | `"light"`            | Highlighting colours                |
+
+### Mermaid
+
+Runs Mermaid's own published bundle in an embedded JavaScript engine.
 
 | Option   | Default     | Meaning                                       |
 | -------- | ----------- | --------------------------------------------- |
-| `theme`  | `"default"` | Mermaid theme                                 |
-| `look`   | `"classic"` | Mermaid look                                  |
+| `theme`  | `"default"` | Mermaid theme; an unknown one is an error     |
 | `config` | `{}`        | Any other Mermaid setting, passed on as it is |
 
-- A diagram's own front matter and directives win over these, as Mermaid intends.
-- Settings the output depends on are fixed and cannot be changed by config or diagram: no CSS variables,
-  and text measured from the embedded fonts.
-- The bundle is pinned as an npm dependency, for updates, and embedded when the binary is built.
+- **Diagram text wins** over these, except for settings Mermaid reserves for its host.
+- **Fixed settings** are applied last: no CSS variables, the conversion date, UTC, and Mermaid's own
+  resource limits. Setting one of them, or `theme`, inside `config` is an error.
+- **Text is measured and drawn with the embedded fonts**, whatever family a diagram or config names.
+- **Mermaid's warnings** become md-export warnings, such as an unknown setting. So do layouts and icon packs
+  that Mermaid publishes separately: they are not included, and it falls back to simpler ones.
+- **The engine** has no file or network access. Its memory limit is fixed, and `timeout` applies to the
+  whole request, as for any plugin.
+- **The bundle** is pinned in an npm lockfile, for updates. A `mise` task fetches it before the build, which
+  embeds it.
 
 ## Messages
 
@@ -103,7 +126,8 @@ exit, invalid response or timeout fails the plugin.
 {
   "contract": 1,
   "kind": "transform",
-  "options": {},
+  "date": "2026-01-31T09:00:00Z",
+  "options": { "theme": "default" },
   "nodes": [
     {
       "id": "n1",
@@ -141,9 +165,12 @@ exit, invalid response or timeout fails the plugin.
 
 Every requested ID appears in exactly one of `replacements` or `errors`. Errors and warnings may give
 a `line` in the Markdown file; otherwise the core uses the node's position. Replacements without a
-position inherit the original node's. Warnings need no ID.
+position inherit the original node's. Warnings need no ID. An error with
+`option` instead of an ID, such as `{ "option": "theme", "message": "Unknown theme" }`, stops the conversion.
 
-A render request has `kind: "render"`, `format`, `options`, `document` (the tree) and `assets`. Its
+`date` is the conversion date, in UTC, for anything that depends on today.
+
+A render request has `kind: "render"`, `date`, `format`, `options`, `document` (the tree) and `assets`. Its
 response has `output` (base64) or `errors` without IDs, and `warnings`.
 
 ## Versioning

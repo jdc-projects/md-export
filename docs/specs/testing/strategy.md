@@ -7,14 +7,14 @@ Prefer tests of the interfaces to tests of the code behind them, so they survive
 These live in a crate of their own, `md-export-tests`, which does not depend on the others. They run the
 built binary and know only its arguments, config, plugin messages and output files.
 
-| Suite        | Covers                                                                                                                                                         |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **CLI**      | Commands, exit codes, stdin and stdout, config and its precedence, warnings and errors                                                                         |
-| **Contract** | JSON Schemas; plugins in more than one language; misbehaving plugins (bad JSON, timeout, crash, missing or repeated IDs)                                       |
-| **Security** | Discovered configs cannot start plugins; plugin paths ignore the current directory; image paths outside the root, network paths and SVG references are refused |
-| **Corpus**   | Real documents, and every example in Mermaid's documentation, convert without errors. Includes emoji, fixed-width text and non-Latin scripts                   |
-| **PDF**      | Text, bookmarks, metadata, accessibility tags, page count; the same bytes twice with a fixed date                                                              |
-| **Visual**   | Rendered pages against one set of approved images shared by every platform, with a small tolerance                                                             |
+| Suite        | Covers                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **CLI**      | Commands, exit codes, stdin and stdout, config and its precedence, warnings and errors                                                                                   |
+| **Contract** | JSON Schemas; plugins in more than one language; misbehaving plugins (bad JSON, timeout, crash, missing or repeated IDs)                                                 |
+| **Security** | Discovered configs cannot start plugins; plugin paths ignore the current directory; image paths outside the root, network paths and SVG references are refused           |
+| **Corpus**   | Real documents, and every example in Mermaid's documentation, convert without errors, and only expected warnings. Includes emoji, fixed-width text and non-Latin scripts |
+| **PDF**      | Text, bookmarks, metadata, accessibility tags, page count; the same bytes twice with a fixed date                                                                        |
+| **Visual**   | Rendered pages against one set of approved images shared by every platform, with a small tolerance                                                                       |
 
 - Most tests are data: a directory with the input, config, arguments and expected results. Adding one
   needs no code.
