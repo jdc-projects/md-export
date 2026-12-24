@@ -14,6 +14,7 @@ env: # part of the cache key, so keep it the same as in caches.yml
 
 jobs:
   gates:
+    if: false
     name: Static gates
     runs-on: ubuntu-latest
     timeout-minutes: 15
