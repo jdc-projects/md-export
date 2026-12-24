@@ -5,8 +5,8 @@ first; the design allows other outputs, other diagram languages and other front 
 
 ## Principles
 
-- **Works out of the box:** one binary converts Markdown with Mermaid diagrams to PDF, with no
-  browser, runtime or network.
+- **Works out of the box:** one download converts Markdown with Mermaid diagrams to PDF, with no
+  browser, network or anything else to install.
 - **Never quietly wrong:** a diagram that fails stops the conversion unless the user asks otherwise.
 - **Extensible in any language:** a plugin is any program that speaks the contract.
 - **Repeatable:** with the embedded fonts and a fixed date, the same input and config give the same
@@ -16,13 +16,13 @@ What each release holds is in the [roadmap](roadmap.md).
 
 ## Commands
 
-| Command                                   | Does                                                                 |
-| ----------------------------------------- | -------------------------------------------------------------------- |
-| `md-export convert <input> [-o <output>]` | Converts one document; the output extension picks the format         |
-| `md-export plugins list`                  | Lists built-in and configured plugins                                |
-| `md-export plugins check`                 | Starts each configured plugin and converts its sample, if it has one |
-| `md-export config check`                  | Validates the config and prints the effective values                 |
+| Command                                   | Does                                                              |
+| ----------------------------------------- | ----------------------------------------------------------------- |
+| `md-export convert <input> [-o <output>]` | Converts one document; the output extension picks the format      |
+| `md-export plugins list`                  | Lists the plugins, and which are enabled                          |
+| `md-export plugins check`                 | Starts each enabled plugin and converts its sample, if it has one |
+| `md-export config check`                  | Validates the config and prints the effective values              |
 
 `-` as input or output means stdin or stdout. Without `-o`, the output goes beside the
-input, or to stdout for stdin. `--format` overrides the extension; with neither, the format is PDF. Errors name the file, line
+input, or to stdout for stdin. `--format` overrides the extension; with neither, the format is PDF. The formats are those of the enabled renderers. Errors name the file, line
 and cause. A failed conversion leaves any earlier output as it was.

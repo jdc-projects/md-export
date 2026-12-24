@@ -3,43 +3,61 @@
 ```mermaid
 flowchart LR
   md([Markdown]) --> parse[Parse] --> transform[Transforms, in order] --> render[Renderer] --> out([PDF or other])
-  transform <--> mermaid[Mermaid, built in]
-  transform <--> ext[External transforms]
-  render <--> pdf[PDF, built in]
-  render <--> extr[External renderers]
+  transform <--> mermaid[Mermaid]
+  transform <--> ext[Other transforms]
+  render <--> pdf[PDF]
+  render <--> extr[Other renderers]
 ```
 
 Every stage works on one document tree, mdast (the Markdown syntax tree format), plus the
-images it refers to. Transforms and renderers follow the [plugin contract](plugins.md), whether
-built in or external.
+images it refers to. Transforms and renderers are separate programs that follow the
+[plugin contract](plugins.md). The core names none of them, ours included.
 
 ## Components
 
-A Cargo workspace:
+A Cargo workspace, and `plugins/`:
 
-| Crate                | Responsibility                                                        |
-| -------------------- | --------------------------------------------------------------------- |
-| `md-export-contract` | Document tree, plugin messages and their JSON Schemas; no other logic |
-| `md-export-core`     | Pipeline, parsing, config, external plugin runner, built-in plugins   |
-| `md-export`          | CLI: arguments, files, terminal output and exit codes only            |
-| `md-export-tests`    | Black-box tests of the binary; depends on none of the others          |
+| Part                 | Responsibility                                                                 |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `md-export-contract` | Document tree, plugin messages and their JSON Schemas; no other logic          |
+| `md-export-core`     | Pipeline, parsing, config and running plugins                                  |
+| `md-export`          | CLI: arguments, files, finding the config, terminal output and exit codes only |
+| `md-export-text`     | The embedded fonts, and measuring and placing text, for our plugins            |
+| `md-export-pdf`      | The PDF renderer                                                               |
+| `plugins/`           | The default config, each of our manifests, and the Mermaid plugin              |
+| `md-export-tests`    | Black-box tests of the binary; depends on none of the others                   |
 
 The core takes a document, a config, a date and a way to load files, and returns bytes and warnings.
 It never prints, exits, or reads arguments, the environment or the clock (except to enforce time limits), so a server can call it as the CLI does.
-The CLI closes stdout to everything but its output, as Typst's SVG library prints there for some emoji.
+The PDF renderer closes stdout to everything but its response, as Typst's SVG library prints there for some emoji.
+
+## Installation
+
+A release is one folder:
+
+```text
+md-export
+runtimes/bun
+plugins/defaults.yaml
+plugins/mermaid/
+plugins/pdf/
+```
+
+Its parts are found beside the real `md-export` program, following links to it, and never through the
+current directory or `PATH`.
 
 ## Technology
 
-| Concern       | Choice                                   |
-| ------------- | ---------------------------------------- |
-| Language      | Rust, latest stable                      |
-| Markdown      | `comrak`, converted to mdast             |
-| PDF           | Typst, as a library                      |
-| Mermaid       | Official Mermaid in QuickJS (`rquickjs`) |
-| CLI           | `clap`                                   |
-| Config        | YAML (`serde-saphyr`) or TOML (`toml`)   |
-| JSON, schemas | `serde`, `schemars`                      |
-| Logs          | `tracing`                                |
+| Concern       | Choice                                                        |
+| ------------- | ------------------------------------------------------------- |
+| Language      | Rust, latest stable                                           |
+| Markdown      | `comrak`, converted to mdast                                  |
+| PDF           | Typst, as a library, in a program of its own                  |
+| Mermaid       | Official Mermaid in Bun, with a Rust add-on (`napi`) for text |
+| CLI           | `clap`                                                        |
+| Config        | YAML (`serde-saphyr`) or TOML (`toml`)                        |
+| JSON, schemas | `serde`, `schemars`                                           |
+| Logs          | `tracing`                                                     |
 
 ## Document handling
 

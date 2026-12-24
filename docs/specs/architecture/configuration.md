@@ -1,11 +1,10 @@
 # Configuration
 
-One YAML or TOML file covers styling, behaviour and plugins. Everything built in has a default, so none is needed.
+One YAML or TOML file covers styling, behaviour and plugins. Everything has a default, so none is needed.
 
 ```yaml
 version: 1
 on_error: fail # or warn
-transforms: [plantuml, mermaid] # optional: the order to run them in
 
 plugins:
   pdf:
@@ -16,25 +15,26 @@ plugins:
     options:
       theme: neutral
   plantuml:
-    path: ./plugins/plantuml # external plugins only
+    path: ./plugins/plantuml
     enabled: true # the default, unless the manifest says otherwise
-    timeout: 60s # the default; applies to transforms and external renderers
+    priority: 10 # higher runs first; the default is 0, unless the manifest says otherwise
+    timeout: 60s # the default, unless the manifest says otherwise
     options:
       theme: plain
 ```
 
-Every plugin, built in or external, is configured the same way. Relative paths resolve against the config
+Every plugin is configured the same way, including those that ship with md-export. Relative paths resolve against the config
 file's directory. An unknown key is an error, and `version` is required.
 
-- **Names:** the key must equal the name in the plugin's manifest. `path` is required for external plugins
-  and an error on built-in names, which are reserved.
+- **Names:** the key must equal the name in the plugin's manifest.
+- **`path`** is the plugin's directory. It is needed for any plugin that the [default config](#default-config) does not
+  list, and replaces one that it does.
 - **Options** belong to the plugin. The core merges the user's over the
   [plugin's defaults](plugins.md#defaults) without knowing what any of them mean.
-- **Order:** built-in transforms that include other Markdown files run first, then external ones, by name,
-  then the other built-in ones, by name. What an include brings in is therefore transformed too, and a
-  plugin can produce Mermaid for the built-in transform to draw. `transforms` replaces that order, and must name each enabled transform
-  once and nothing else.
-- **`timeout`** is a time such as `"90s"` or `"5m"`, up to 24 hours. The PDF renderer has none.
+- **`priority`** is a whole number. Transforms run from the highest to the lowest, and those with the same one by
+  name. If two want the same node, the first gets it; if two renderers write the same format, the higher does. With equal
+  priorities, two transforms that claim one code block language, or two renderers for one format, are an error.
+- **`timeout`** is a time such as `"90s"` or `"5m"`, up to 24 hours.
 - **`on_error`** covers errors a transform reports for a node: `warn` keeps that node unchanged. A
   plugin that itself fails, or a renderer error, always stops the conversion.
 
@@ -56,26 +56,39 @@ YAML is read strictly, so that a slip does not go unnoticed:
 
 In TOML, a date or time without quotes is an error.
 
+## Default config
+
+md-export ships a config that lists its own plugins, as any other config would. The user's goes on top of it, and can
+change, disable or replace them. It is part of the installation, so an upgrade replaces it.
+
 ## Precedence
 
-Command-line flags, then the config file, then plugin and core defaults. `config check` shows each value
-and where it came from, in the format of the file (YAML without one), once the built-in plugins have accepted their options. `convert` runs only the transforms a document needs, so
-it does not notice a bad option of another. Exactly one config file applies: the one
-named by `--config` or `MD_EXPORT_CONFIG`, otherwise `md-export.yaml`, `md-export.yml` or `md-export.toml` in the
-current directory, where having more than one is an error. It may be up to 1 MB.
+Command-line flags, then the config file, then the default config, then each plugin's manifest.
+
+One config file applies: the first of these that exists. The rest are ignored, not merged.
+
+| Order | Config | Where                                                                                             |
+| ----- | ------ | ------------------------------------------------------------------------------------------------- |
+| 1     | Named  | `--config`, or else `MD_EXPORT_CONFIG`                                                            |
+| 2     | Local  | The current directory                                                                             |
+| 3     | User   | `$XDG_CONFIG_HOME/md-export`, by default `~/.config/md-export`; on Windows, `%APPDATA%\md-export` |
+| 4     | Global | `/etc/md-export`; on Windows, `%ProgramData%\md-export`                                           |
+
+- A named config can have any name. The others are `md-export.yaml`, `md-export.yml` or `md-export.toml`, and more than one
+  in the same place is an error.
+- One that exists but cannot be used is an error, and the next is not tried.
+- Only a named config may be something other than an ordinary file, such as a pipe.
+- It may be up to 1 MB.
+
+`config check` says which file applies, then shows each value and where it came from, in the format of that file (YAML
+without one), once the enabled plugins have accepted their options. `convert` runs only the plugins a document needs, so
+it does not notice a bad option of another.
 
 ## Trust
 
-External plugins run with the user's permissions, so a conversion inside a downloaded repository must
-not start one unnoticed.
+Plugins run with the user's permissions, and without a sandbox. Any config may add them, so converting a document inside
+a downloaded project runs the plugins in that project's config, if it has one. Naming another with `--config` avoids that.
 
-| Config found through             | Styling and built-ins | External plugins                      |
-| -------------------------------- | --------------------- | ------------------------------------- |
-| `--config` or `MD_EXPORT_CONFIG` | Yes                   | Yes                                   |
-| Being in the current directory   | Yes                   | No: stops, and says to use `--config` |
-| Front matter                     | No                    | No                                    |
+A document never runs code: neither its text nor its front matter can add, configure or change a plugin.
 
-Any `path` counts as an external plugin, even a disabled one. A found config must be an ordinary
-file, not a device or pipe. Raising `timeout` above its default is an
-error in a config that may not run external plugins. `plugins check` follows the same rules. `version` works as the plugin contract's does: a breaking change
-raises it.
+`version` works as the plugin contract's does: a breaking change raises it.
