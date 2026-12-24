@@ -160,7 +160,7 @@ Runs Mermaid's own published bundle in an embedded JavaScript engine.
   needs several. Typst's SVG library otherwise draws boxes for joined emoji, or loses the characters around them.
   Measuring uses the same runs.
 - **The alternative text** is the diagram's `accTitle` and `accDescr`, or else its type.
-- **Mermaid's warnings** become md-export warnings. One about `config` that any diagram would cause, such as an unknown setting, is given once. So do layouts and icon packs
+- **Mermaid's warnings** become md-export warnings. One about `config`, such as an unknown setting, is given once. So do layouts and icon packs
   that Mermaid publishes separately: they are not included, and it falls back to simpler ones.
 - **The engine** has no file or network access. Its memory limit is fixed, and `timeout` applies to the
   whole request, though a long operation inside the engine can overrun it by a few seconds. An engine that

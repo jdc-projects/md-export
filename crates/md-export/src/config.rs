@@ -67,14 +67,12 @@ fn read(path: &Path, is_named: bool) -> io::Result<String> {
     if !is_named && !fs::metadata(path)?.is_file() {
         return Err(io::Error::other("not an ordinary file"));
     }
-    let mut text = String::new();
-    File::open(path)?
-        .take(LARGEST + 1)
-        .read_to_string(&mut text)?;
-    if text.len() as u64 > LARGEST {
+    let mut data = vec![];
+    File::open(path)?.take(LARGEST + 1).read_to_end(&mut data)?;
+    if data.len() as u64 > LARGEST {
         return Err(io::Error::other("larger than 1 MB"));
     }
-    Ok(text)
+    String::from_utf8(data).map_err(|_| io::Error::other("not UTF-8 text"))
 }
 
 pub(crate) fn check(named: Option<&Path>) -> Result<(), Failure> {

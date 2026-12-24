@@ -46,7 +46,9 @@ async (options, date, measure) => {
   const isOutOfMemory = (error) => error === null || /out of memory/.test(error);
 
   await checkTheme("theme", options.theme);
-  let warnings = [];
+  // What is wrong with the config itself, and what is only sure to be for a flowchart.
+  const warnings = [];
+  const possible = [];
   try {
     // Mermaid only says which settings it reserves when the text of a diagram has them.
     const names = Object.keys(options.config);
@@ -69,24 +71,30 @@ async (options, date, measure) => {
       ...fixed,
     });
     // The sample has no mistakes of its own.
-    if (!errors.length) warnings = (await sample({})).map(({ message }) => message);
+    if (!errors.length)
+      for (const { source, message } of await sample({}))
+        (source === "initialize" ? warnings : possible).push(message);
   } catch (error) {
     if (isOutOfMemory(error)) throw "out of memory";
     refuse("config", String(error?.shortMessage ?? error));
   }
 
+  const given = new Set(warnings);
   const draw = async (source) => {
     const line = (offset) => source.slice(0, offset).split("\n").length;
     try {
       const { svg, warnings: found } = await mermaid.render("m", source, { now });
-      return JSON.stringify({
+      const once = JSON.stringify({
         svg,
         warnings: found
-          .filter(({ message }) => !warnings.includes(message))
+          .filter(({ message }) => !given.has(message))
           // Old names of warnings that are also given under their new ones.
           .filter(({ code, message }) => !message.startsWith(`${code} is deprecated`))
           .map(({ message, range }) => ({ message, line: range && line(range.start) })),
       });
+      // The config is to blame for these too, so one diagram is enough.
+      for (const { message } of found) if (possible.includes(message)) given.add(message);
+      return once;
     } catch (error) {
       // Without the memory for an error, the engine throws null.
       const cause = error?.cause === undefined ? error : error.cause;
@@ -107,6 +115,10 @@ async (options, date, measure) => {
     JSON.stringify({
       errors,
       warnings: warnings.map((message) => ({ option: "config", message })),
+      possible: possible.map((message) => ({
+        option: "config",
+        message: `in a flowchart: ${message}`,
+      })),
     }),
     draw,
   ];

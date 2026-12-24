@@ -64,6 +64,10 @@ impl Transform for Mermaid {
             warnings: checked.warnings.into_iter().map(Problem::from).collect(),
             ..Response::default()
         };
+        if request.nodes.is_empty() {
+            let possible = checked.possible.into_iter().map(Problem::from);
+            response.warnings.extend(possible);
+        }
         if !response.errors.is_empty() {
             return Ok(response);
         }
@@ -86,6 +90,8 @@ impl Transform for Mermaid {
 struct Checked {
     errors: Vec<OptionMessage>,
     warnings: Vec<OptionMessage>,
+    /// Only told when there is no diagram to show whether they apply.
+    possible: Vec<OptionMessage>,
 }
 
 #[derive(Deserialize)]

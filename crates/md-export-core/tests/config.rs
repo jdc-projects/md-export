@@ -266,10 +266,10 @@ fn reserved_settings_are_refused() {
 fn questionable_mermaid_settings_are_warnings() {
     for (setting, expected) in [
         ("nope = 1", "Unknown config key \"nope\"."),
-        ("layout = 'elk'", "Layout \"elk\""),
+        ("layout = 'elk'", "in a flowchart: Layout \"elk\""),
         (
             "flowchart.nodeSpacing = 1e9",
-            "Ignored flowchart.nodeSpacing",
+            "in a flowchart: Ignored flowchart.nodeSpacing",
         ),
     ] {
         let text = format!("plugins.mermaid.options.config.{setting}");

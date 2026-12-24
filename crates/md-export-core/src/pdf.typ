@@ -9,7 +9,7 @@
   numbering: if options.page_numbers { "1 / 1" },
   footer: if options.page_numbers {
     // Small enough for the margin.
-    context align(center, text(size: calc.min(size, 0.5pt * options.margin), counter(page).display(both: true)))
+    context align(center, text(size: calc.min(size, 0.5pt * options.margin), box(counter(page).display(both: true))))
   },
 )
 // Without the other embedded fonts, fonts from this computer could draw characters those have.
