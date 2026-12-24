@@ -48,4 +48,4 @@ jobs:
       - uses: $/.github/actions/setup
         with:
           cache: tests
-      - run: cargo test --locked --workspace --no-run
+      - run: cargo build --locked --workspace --all-targets
