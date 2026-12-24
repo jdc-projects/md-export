@@ -4,3 +4,4 @@ Manual steps only; automate everything else. Each has context, execution and, wh
 validation, and is safe to repeat.
 
 - [Local development](local-development.md)
+- [GitHub setup](github-setup.md)

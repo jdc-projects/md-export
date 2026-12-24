@@ -1,24 +1,34 @@
 # Test strategy
 
-Test features and outcomes, not implementation.
+Prefer tests of the interfaces to tests of the code behind them, so they survive a rewrite of it.
 
-| Suite      | Covers                                                                                                                                                         |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit       | Logic beside the code: matching, replacing, config, precedence                                                                                                 |
-| Contract   | Built-in and external plugins against the JSON Schemas; schema drift; misbehaving plugins (bad JSON, timeout, crash, missing or repeated IDs)                  |
-| Security   | Discovered configs cannot start plugins; plugin paths ignore the current directory; image paths outside the root, network paths and SVG references are refused |
-| Corpus     | Real documents and every supported Mermaid diagram type convert without warnings                                                                               |
-| Visual     | Rendered pages against approved images, with a small tolerance                                                                                                 |
-| PDF        | Text, bookmarks, metadata, accessibility tags and page count                                                                                                   |
-| End to end | The built binary: arguments, exit codes, stdin and stdout, a plugin in another language                                                                        |
-| Mutation   | Matching, replacing and contract validation                                                                                                                    |
+## Black-box suites
 
-- Unit, contract, security, corpus, PDF and end-to-end suites run on macOS, Linux and Windows. Visual tests run on
-  all three against the same approved images. Converting twice with a fixed date on one platform gives the same bytes.
-- Every fixed rendering bug adds its document to the corpus.
-- Tests need no network.
+These live in a crate of their own, `md-export-tests`, which does not depend on the others. They run the
+built binary and know only its arguments, config, plugin messages and output files.
 
-## Gates
+| Suite        | Covers                                                                                                                                                         |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **CLI**      | Commands, exit codes, stdin and stdout, config and its precedence, warnings and errors                                                                         |
+| **Contract** | JSON Schemas; plugins in more than one language; misbehaving plugins (bad JSON, timeout, crash, missing or repeated IDs)                                       |
+| **Security** | Discovered configs cannot start plugins; plugin paths ignore the current directory; image paths outside the root, network paths and SVG references are refused |
+| **Corpus**   | Real documents and every supported Mermaid diagram type convert without warnings                                                                               |
+| **PDF**      | Text, bookmarks, metadata, accessibility tags, page count; the same bytes twice with a fixed date                                                              |
+| **Visual**   | Rendered pages against one set of approved images shared by every platform, with a small tolerance                                                             |
 
-Formatting, `clippy` and compiler warnings as errors, `cargo-deny` (licences, advisories, sources),
-documentation links, and every Mermaid block in `docs/` rendering. Exceptions are targeted and say why.
+- Most tests are data: a directory with the input, config, arguments and expected results. Adding one
+  needs no code.
+- The test task builds the binary first and passes its path in `MD_EXPORT_BIN`. Without it the tests
+  fail, so they never run against a stale build.
+- `datatest-stable` runs a test for each case's `case.toml`. `lopdf` and `pdf-extract` read PDFs (text is
+  compared without whitespace), and `hayro` draws their pages.
+- Every fixed bug adds a case. Tests need no network and never assert wall-clock time.
+- Changed approved images appear in the pull request. Its reviewer looks at each one and says why it
+  changed.
+
+## Code-level suites
+
+Rust unit and integration tests are for what is awkward to cover through the binary: logic with many
+combinations, such as matching, replacing and contract validation, and use of the core as a library.
+Mutation tests cover matching, replacing and contract validation only, on the lines a pull request
+changes.

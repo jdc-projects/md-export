@@ -1,0 +1,43 @@
+# Continuous integration
+
+GitHub Actions on GitHub's standard hosted runners only, which are free for public repositories.
+Larger runners are not.
+
+```mermaid
+flowchart LR
+  pr([Pull request]) --> gates[Static gates: Linux]
+  pr --> tests[Build and all tests: Linux, macOS, Windows]
+  pr --> mutation[Mutation, changed lines: Linux]
+  pr --> codeql[CodeQL: Linux] --> alerts[Code scanning rule] --> trunk
+  gates --> required[Required check]
+  tests --> required
+  mutation --> required
+  required[Required check] --> trunk([trunk]) --> cache[Warm the caches, run CodeQL]
+  tag([Version tag]) --> release[Build and test every released platform] --> publish[Publish]
+```
+
+- **Each platform builds and tests on its own runner.** Cross-compiling could build most binaries from Linux,
+  but fonts, paths, processes and plugins must be tested on the real system.
+- **One required check** always runs, and fails if any job failed, was cancelled or was skipped. Adding
+  a job needs no change to the branch rules.
+- **Branches must be up to date with `trunk` to merge.** What was tested is then what lands, so
+  `trunk` does not repeat the tests. It only saves the caches that pull requests restore, and runs
+  CodeQL to keep its alerts current.
+- **A pull request finishes within 15 minutes.** Going over is a bug.
+- **Failures leave evidence:** the PDFs, page images and visual differences are kept as artefacts.
+
+## Security
+
+- Actions are pinned by commit SHA. Workflow tokens are read-only unless a job needs more.
+- Pull requests need no secrets. `pull_request_target` is not used.
+- CodeQL alerts block merging through a code scanning rule in the branch rules, since its job passes
+  even when it finds something.
+- Only the release job can publish, and only from a version tag on a commit already in `trunk`.
+
+## Dependency updates
+
+- Dependabot opens weekly pull requests a week after a release, grouped by ecosystem, with majors
+  separate. Security updates come at once. None merges itself.
+- Dependabot cannot update the tools `mise` manages. A weekly workflow opens an issue when one has been
+  behind for more than a week.
+- An accepted advisory names why it is safe and expires within 30 days.

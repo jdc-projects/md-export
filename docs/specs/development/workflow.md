@@ -19,7 +19,8 @@ Sections, in order:
 
 ## Changes
 
-- Everything reaches `trunk` through a pull request, with the gates passing locally and in CI. Stack
+- Everything reaches `trunk` through a pull request, with the
+  [gates](../testing/guardrails.md) passing locally and in [CI](ci.md). Stack
   related ones with `gh stack` where it helps.
 - The author reviews each pull request adversarially, with sub-agents where useful: try to break it,
   not to confirm it. Fix the relevant findings, then merge once the review approves it.
@@ -29,7 +30,8 @@ Sections, in order:
 ## Conventions
 
 - Use the latest stable or LTS versions, checked at the time, not remembered.
-- Pin packages to major versions (`"1"`); below 1.0 pin to the minor (`"0.15"`). The lockfile is committed.
+- Pin packages to major versions (`"1"`); below 1.0 pin to the minor (`"0.15"`). Tools and
+  actions are pinned exactly. The lockfile is committed.
 - Prefer well-used, well-supported libraries to custom code. Record any exception as a decision.
 - Verify facts by reading, searching or running, not from memory.
 - Version every API, interface and file format.
