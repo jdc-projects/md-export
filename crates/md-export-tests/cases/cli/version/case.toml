@@ -1,0 +1,6 @@
+args = ["--version"]
+
+[expect]
+code = 0
+stdout = ["md-export "]
+stderr = []
