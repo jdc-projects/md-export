@@ -40,4 +40,4 @@ flowchart LR
   separate. Security updates come at once. None merges itself.
 - Dependabot cannot update the tools `mise` manages. A weekly workflow opens an issue when one has been
   behind for more than a week.
-- An accepted advisory names why it is safe and expires within 30 days.
+- An accepted advisory names why it is safe and expires within 30 days, which `cargo-deny` enforces.

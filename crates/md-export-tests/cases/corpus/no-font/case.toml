@@ -1,0 +1,12 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = ["drawn as boxes, as no font has them: ͸"]
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["A"]
+look = false

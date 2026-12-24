@@ -1,0 +1,12 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = ["drawn ", "世"]
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = []
+look = false

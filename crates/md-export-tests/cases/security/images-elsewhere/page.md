@@ -1,0 +1,5 @@
+![Web](https://example.com/a.png)
+![Data](data:image/png;base64,AAAA)
+![File](file:///etc/hosts)
+![Share](//server/share/a.png)
+![Backslashes](\\\\server\\share\\a.png)

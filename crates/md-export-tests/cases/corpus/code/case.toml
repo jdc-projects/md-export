@@ -1,0 +1,12 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["fn add(a: u32, b: u32)", "print(\"highlighted\")", "indented code", "#set page(width: 1pt)", "has/to/be/broken"]
+tags = ["Code"]

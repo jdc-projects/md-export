@@ -1,0 +1,7 @@
+args = ["convert", "page.md"]
+env = { SOURCE_DATE_EPOCH = "today" }
+
+[expect]
+code = 2
+stdout = []
+stderr = ["SOURCE_DATE_EPOCH"]

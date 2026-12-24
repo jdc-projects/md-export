@@ -1,0 +1,6 @@
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[expect]
+code = 2
+stdout = []
+stderr = [".docx", "--format"]

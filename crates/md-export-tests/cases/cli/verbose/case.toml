@@ -1,0 +1,12 @@
+args = ["convert", "page.md", "-v"]
+
+[expect]
+code = 0
+stdout = []
+stderr = ["INFO convert", "parse{nodes=3}: close time.busy=", "images: close", "render{plugin=\"pdf\"}: close"]
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Text"]
+look = false

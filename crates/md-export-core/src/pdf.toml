@@ -1,0 +1,7 @@
+[defaults]
+paper = "a4"
+margin = "20mm"
+font = "Libertinus Serif"
+font_size = "11pt"
+page_numbers = true
+code_theme = "light"

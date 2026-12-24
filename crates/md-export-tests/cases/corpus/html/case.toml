@@ -1,0 +1,12 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = ["page.md: line 1: ", "page.md: line 3: "]
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Text with Ctrl in it.", "After."]
+absent = ["<kbd>", "Left out"]

@@ -1,0 +1,12 @@
+args = ["convert", "page.md", "--log-format", "json"]
+
+[expect]
+code = 0
+stdout = []
+stderr = ["\"level\":\"WARN\"", "\"message\":\"page.md: line 1: "]
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Text"]
+look = false

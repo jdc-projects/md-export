@@ -7,13 +7,48 @@ targets = [
   "x86_64-pc-windows-msvc",
 ]
 
+[advisories]
+ignore = [
+  { id = "RUSTSEC-2026-0194", reason = "Typst's bibliographies only, which documents cannot use", expiry = "2027-01-22" },
+  { id = "RUSTSEC-2026-0195", reason = "Typst's bibliographies only, which documents cannot use", expiry = "2027-01-22" },
+]
+
 [licenses]
-allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
+# All permissive: they ask at most for their text to be included.
+allow = [
+  "0BSD",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "MIT",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "Zlib",
+]
 
 [bans]
 multiple-versions = "deny"
 wildcards = "deny"
 allow-wildcard-paths = true
+skip = [
+  { crate = "base64@0.22.1", reason = "Used by Typst" },
+  { crate = "fearless_simd@0.4.1", reason = "Used by Typst, through hayro" },
+  { crate = "hayro-ccitt@0.3.0", reason = "Used by Typst, through hayro" },
+  { crate = "miniz_oxide@0.8.9", reason = "Used by png" },
+  { crate = "phf@0.13.1", reason = "Used by Typst" },
+  { crate = "phf_generator@0.13.1", reason = "Used by Typst" },
+  { crate = "phf_shared@0.13.1", reason = "Used by Typst" },
+  { crate = "quick-xml@0.38.4", reason = "Used by Typst, through citationberg" },
+  { crate = "rand_core@0.6.4", reason = "Used by Typst, through lipsum" },
+  { crate = "serde_spanned@0.6.9", reason = "Used by Typst, through toml" },
+  { crate = "syn@2.0.119", reason = "Used by Typst" },
+  { crate = "toml@0.8.23", reason = "Used by Typst" },
+  { crate = "toml_datetime@0.6.11", reason = "Used by Typst, through toml" },
+  { crate = "windows-link@0.2.1", reason = "Used by tempfile and others" },
+  { crate = "windows-sys@0.61.2", reason = "Used by tempfile and others" },
+  { crate = "winnow@0.7.15", reason = "Used by Typst, through toml" },
+]
 
 [sources]
 unknown-registry = "deny"

@@ -1,0 +1,6 @@
+args = ["convert", "docs/page.md"]
+
+[expect]
+code = 1
+stdout = []
+stderr = ["line 1: image missing.png: not found"]

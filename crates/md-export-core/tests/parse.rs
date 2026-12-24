@@ -1,0 +1,84 @@
+use md_export_contract::Kind;
+use md_export_core::{Document, Metadata, parse};
+
+const MAX_DEPTH: usize = 32;
+
+fn read(markdown: &str) -> (Document, Vec<String>) {
+    let mut warnings = vec![];
+    let document = parse(markdown, &mut warnings).unwrap();
+    let lines = warnings.iter().map(ToString::to_string).collect();
+    (document, lines)
+}
+
+#[test]
+fn front_matter_becomes_metadata() {
+    for (yaml, date) in [
+        ("2026-01-31", "2026-01-31T00:00:00Z"),
+        ("2026-01-31T09:30:00", "2026-01-31T09:30:00Z"),
+        ("2026-01-31T09:30:00+02:00", "2026-01-31T07:30:00Z"),
+    ] {
+        let text = format!(
+            "---\ntitle: A\nauthor: [B, C]\ndate: {yaml}\nlang: en-GB\nother: 1\n---\n\nHi"
+        );
+        let (document, warnings) = read(&text);
+        assert_eq!(document.metadata.date.unwrap().to_string(), date);
+        assert_eq!(document.metadata.title.as_deref(), Some("A"));
+        assert_eq!(document.metadata.authors, ["B", "C"]);
+        assert_eq!(document.metadata.lang.as_deref(), Some("en-GB"));
+        assert_eq!(document.root.children().len(), 1);
+        assert_eq!(warnings, Vec::<String>::new());
+    }
+    assert_eq!(read("---\nauthor: B\n---\n").0.metadata.authors, ["B"]);
+    assert_eq!(read("---\n---\n\nHi").0.metadata, Metadata::default());
+}
+
+#[test]
+fn bad_front_matter_is_an_error() {
+    for yaml in ["title: [", "title: {a: 1}"] {
+        let error = parse(&format!("---\n{yaml}\n---\n"), &mut vec![]).unwrap_err();
+        assert!(
+            error.to_string().starts_with("line 2: front matter"),
+            "{error}"
+        );
+    }
+}
+
+#[test]
+fn html_is_left_out_with_a_warning_unless_harmless() {
+    let (document, warnings) =
+        read("a<br>b<BR />c <!-- note --> <b>d</b>\n\n<!-- a\nb -->\n\n<div>\nx\n</div>\n");
+    let breaks = document.root.children()[0]
+        .children()
+        .iter()
+        .filter(|node| node.kind == Kind::Break);
+    assert_eq!(breaks.count(), 2);
+    assert_eq!(
+        warnings,
+        [
+            "line 1: HTML is left out: <b>",
+            "line 1: HTML is left out: </b>",
+            "line 6: HTML is left out: <div>",
+        ]
+    );
+    let (_, warnings) = read("<!-- a --><script>x</script><!-- b -->\n");
+    assert_eq!(warnings.len(), 1);
+}
+
+#[test]
+fn deep_nesting_is_an_error_not_a_crash() {
+    for text in [
+        ">".repeat(50_000) + "a",
+        format!("ok\n\n{}a", "> ".repeat(MAX_DEPTH + 1)),
+    ] {
+        let error = parse(&text, &mut vec![]).unwrap_err();
+        assert!(error.to_string().contains("nested more than"), "{error}");
+    }
+}
+
+#[test]
+fn lines_and_soft_breaks_are_kept() {
+    let (document, _) = read("# é *b*\n\none\ntwo\n");
+    let paragraph = &document.root.children()[1];
+    assert_eq!(paragraph.position.unwrap().start.line, 3);
+    assert!(matches!(&paragraph.children()[0].kind, Kind::Text { value } if value == "one\ntwo"));
+}

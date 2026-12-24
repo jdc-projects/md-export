@@ -1,0 +1,14 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Plain, emphasis, strong, both, deleted and inline code. This line continues", "*not emphasis*, & © #set text(red) $x$ @name"]
+absent = ["a comment"]
+bookmarks = ["Text", "Setext heading", "Third level with code", "Fourth", "Fifth", "Sixth"]
+tags = ["H1", "H2", "H3", "P", "Strong", "Em", "Code"]

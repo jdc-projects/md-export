@@ -1,0 +1,13 @@
+args = ["convert", "-"]
+stdin = "# From stdin"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "-"
+pages = 1
+text = ["From stdin"]
+look = false

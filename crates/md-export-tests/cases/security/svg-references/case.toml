@@ -1,0 +1,12 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = ["page.md: line 1: image a.svg: "]
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = []
+look = true

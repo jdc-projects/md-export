@@ -1,0 +1,14 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = ["page.md: line 2: link to a heading that does not exist: #missing", "page.md: line 3: link without an address", "page.md: line 3: link longer than 8000 bytes"]
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["this heading, its twin and nowhere. Café, empty and too long."]
+urls = ["https://example.com/a?b=c&d=%20e", "https://example.org", "http://www.example.net", "mailto:a@example.com", "https://example.com/reference"]
+tags = ["Link"]
+headings = ["a-heading", "a-heading-1", "café"]

@@ -1,0 +1,12 @@
+args = ["convert", "page.md", "--output", "named.PDF", "--strict"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "named.PDF"
+pages = 1
+text = ["Text"]
+look = false

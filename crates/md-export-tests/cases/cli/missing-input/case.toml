@@ -1,0 +1,6 @@
+args = ["convert", "missing.md"]
+
+[expect]
+code = 1
+stdout = []
+stderr = ["ERROR missing.md: "]

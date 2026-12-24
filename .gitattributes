@@ -1,1 +1,2 @@
 * text=auto eol=lf
+crates/md-export-tests/cases/corpus/windows-file/page.md -text

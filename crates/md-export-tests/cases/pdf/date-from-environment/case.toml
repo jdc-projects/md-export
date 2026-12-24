@@ -1,0 +1,15 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Text"]
+look = false
+
+[pdf.info]
+CreationDate = "D:20260131090000Z"

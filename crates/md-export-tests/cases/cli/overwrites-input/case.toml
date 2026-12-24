@@ -1,0 +1,6 @@
+args = ["convert", "page.pdf"]
+
+[expect]
+code = 2
+stdout = []
+stderr = ["page.pdf would overwrite itself"]

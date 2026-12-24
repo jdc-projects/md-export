@@ -1,12 +1,28 @@
 # Black-box tests
 
-Run with `mise run test`. Each `cases/<suite>/<name>/case.toml` is one test:
+Run with `mise run test`. Each `cases/<suite>/<name>/case.toml` is one test, run in a copy of its directory:
 
 ```toml
-args = ["--version"]        # run in the case's own directory
+args = ["convert", "page.md"]
+stdin = ""                              # this and the next two are optional
+env = { SOURCE_DATE_EPOCH = "0" }       # 2026-01-31 09:00 UTC by default
+links = { "inside.png" = "../out.png" } # symbolic links to make first
 
 [expect]
 code = 0
-stdout = ["md-export "]     # each must appear; an empty list means no output at all
-stderr = []
+stdout = []                             # each must appear; an empty list means no output at all
+stderr = ["WARN page.md: line 1: "]
+
+[pdf]                                   # optional: checks the PDF, and that a second run gives the same bytes
+file = "page.pdf"                       # or "-" for stdout
+pages = 1
+text = ["Each must appear"]             # whitespace is ignored
 ```
+
+The other `[pdf]` checks are in [`pdf.rs`](tests/cases/pdf.rs).
+
+## Approved pages
+
+Each PDF's pages must look like `page-1.png` and so on beside its `case.toml`, unless it has
+`look = false`. Pages that do not are saved under `target/tmp/cases`. To accept them, run `mise run approve`,
+then look at every changed image before committing it.

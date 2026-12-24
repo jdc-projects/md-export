@@ -1,0 +1,12 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 2
+text = ["Left Centre Right", "wrapped on to another", "Row 45 2025"]
+tags = ["Table", "THead", "TBody", "TR", "TH", "TD"]

@@ -20,13 +20,14 @@ mise run setup
 This installs the pinned tools and the [Git hooks](../specs/testing/guardrails.md#git-hooks). `rustup` installs
 the pinned Rust the first time `cargo` runs.
 
-| Command               | Does                                                   |
-| --------------------- | ------------------------------------------------------ |
-| `mise run check`      | Runs every gate; do this before opening a pull request |
-| `mise run test`       | Builds the binary and runs every test                  |
-| `mise run test-linux` | Runs every test on Linux, in a container               |
-| `mise run fix`        | Formats everything                                     |
-| `mise tasks`          | Lists the rest                                         |
+| Command               | Does                                                                           |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `mise run check`      | Runs every gate; do this before opening a pull request                         |
+| `mise run test`       | Builds the binary and runs every test                                          |
+| `mise run test-linux` | Runs every test on Linux, in a container                                       |
+| `mise run approve`    | Accepts [changed pages](../../crates/md-export-tests/README.md#approved-pages) |
+| `mise run fix`        | Formats everything                                                             |
+| `mise tasks`          | Lists the rest                                                                 |
 
 `test-linux` is optional and needs [Podman](https://podman.io) with its machine running. It tests this computer's
 processor type, so on an Apple silicon Mac that is ARM Linux, which CI does not cover. Its build cache is in two

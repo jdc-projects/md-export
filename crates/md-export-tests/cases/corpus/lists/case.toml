@@ -1,0 +1,13 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["5. Starts at five", "6. Then six", "in the item", "3. After an empty item"]
+tags = ["L", "LI", "Lbl", "LBody"]
+alts = ["Done", "Not done"]
