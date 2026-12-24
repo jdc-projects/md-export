@@ -30,8 +30,9 @@ file's directory. An unknown key is an error.
   and an error on built-in names, which are reserved.
 - **Options** belong to the plugin. The core merges the user's over the
   [plugin's defaults](plugins.md#defaults) without knowing what any of them mean.
-- **Order:** external transforms run first, by name, then built-in ones, starting with
-  those that bring in content, so that what they add is transformed too. `transforms` replaces that order, and must name each enabled transform
+- **Order:** built-in transforms that include other Markdown files run first, then external ones, by name,
+  then the other built-in ones, by name. What an include brings in is therefore transformed too, and a
+  plugin can produce Mermaid for the built-in transform to draw. `transforms` replaces that order, and must name each enabled transform
   once and nothing else.
 - **`on_error`** covers errors a transform reports for a node: `warn` keeps that node unchanged. A
   plugin that itself fails, or a renderer error, always stops the conversion.

@@ -14,7 +14,7 @@
 
 Built-in transforms, added soon after version 1. They also test the architecture: each should need no
 change to the core or the [plugin contract](../architecture/plugins.md) beyond being registered. If one
-does, its ticket says why.
+does, its ticket says why. Each starts disabled, so an upgrade changes no existing document or config.
 
 | Transform       | Does                                                   | Tests                                     |
 | --------------- | ------------------------------------------------------ | ----------------------------------------- |

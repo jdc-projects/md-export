@@ -25,12 +25,12 @@ sequenceDiagram
 ```
 
 - **Matching** is by node type and, for code blocks, language. Of nested matches, only the outermost
-  is sent. Nodes carry their mdast `position`.
+  is sent; the plugin handles any inside it. Nodes carry their mdast `position`.
 - **Matching `root`** sends the whole document, for features such as a table of contents or custom
   inline syntax. It must be replaced by exactly one `root`.
-- **Replacements** are standard mdast nodes, valid where the original was: blocks for a block, inline
+- **Replacements** are [nodes](#nodes) valid where the original was: blocks for a block, inline
   for inline. Renderers therefore know nothing about transforms.
-- **Each transform runs once**, sees the results of those before it, and gets all its matches in one
+- **Each transform runs once**, apart from [asking for files](#files), sees the results of those before it, and gets all its matches in one
   request. With no matches it does not run.
 - **Two transforms claiming the same code block language** is a config error; disable the built-in
   one to replace it.
@@ -41,11 +41,13 @@ sequenceDiagram
 
 Every renderer supports the nodes of CommonMark and GFM, and one more: `containerDirective`, from mdast's
 directive extension, for boxed content. Its `name` is `note`, `tip`, `important`, `warning` or `caution`,
-and `attributes.title` its heading. A renderer draws any other name as a plain box.
+and `attributes.title` its heading, as plain text (not the extension's
+`directiveLabel` paragraph); without one, none is drawn. A renderer draws any other name as a plain box.
 
 A transform can ask the parser for optional syntax with `syntax = ["math"]` in its manifest. While it is
-enabled, `$...$` and `$$...$$` become mdast's `inlineMath` and `math` nodes, which it must match and
-replace. Otherwise `$` is ordinary text.
+enabled, `$...$` and `$$...$$` become mdast's `inlineMath` and `math` nodes, for it to match and
+replace. After the last transform the core turns any left, such as those with errors, into `inlineCode` and
+`code`, so renderers never see them. Otherwise `$` is ordinary text.
 
 ## Files
 
@@ -53,14 +55,20 @@ Transforms do not look for files themselves: they ask, and the core reads. This 
 document may reach, the [image root](overview.md#document-handling), and gives built-in transforms, which
 have no file access, the same ability.
 
-- Instead of replacements, a response may hold `needs`, a list such as
-  `[{ "path": "parts/intro.md", "as": "mdast" }]`. The core sends the request again with every file so far
-  in `files`, keyed by path.
-- `as` is `bytes` (base64) or `mdast`: the file parsed as Markdown, with its own relative links and image
-  paths adjusted to the main document and its nodes marked with `data.file`, so errors name the right file.
-- Paths are relative to the main document. One that is missing or not allowed comes back as an `error` for
-  the plugin to report against its node.
-- This may repeat, for files that include others, up to 10 times in one conversion. `timeout` covers all of it.
+- Instead of anything else, a response may hold `needs`, such as
+  `[{ "path": "parts/intro.md", "as": "mdast" }]`. The core runs the transform again with the same request
+  plus `files`, holding every file so far:
+  `{ "parts/intro.md": { "mdast": { "type": "root", "children": [] } } }`.
+- Each key is the path as the plugin wrote it. Its value holds `text` (UTF-8), `mdast` or both, as asked
+  for, or an `error` message if the file is missing, not allowed or unreadable, for the plugin to report
+  against its node.
+- `mdast` is the file parsed as the main document is, optional syntax included, and made safe to insert:
+  front matter removed, reference-style links and images made ordinary, footnote names made unique,
+  relative links and image paths (but not `#heading` links) adjusted to the main document, and every node
+  marked with its path in `data.file`.
+- Paths are relative to the main document, so a plugin resolves those it finds in an included file itself.
+  It also reports files that include each other.
+- A transform may ask up to 10 times in one conversion; after that it fails. `timeout` covers all of it.
 
 ## Images
 
@@ -73,8 +81,10 @@ have no file access, the same ability.
 - Before rendering, the core loads the document's own images too and turns reference-style images into
   ordinary ones, so every image a renderer sees is
   `asset:<name>`, in SVG, PNG or JPEG. Every renderer supports all three.
-- An asset for use in a line of text may carry `inline`, with its `height` and its `depth` below the baseline,
-  both in ems of the surrounding text. Without it the image sits on the baseline at its own size.
+- An asset sized to the text around it, such as a formula, carries
+  `"inline": { "height": 1.21, "depth": 0.345 }`: its full height, and how much of that is below the
+  baseline, in ems of that text. Its width follows. This works for an image alone in a paragraph too.
+  Without it the image sits on the baseline at its own size.
 - An image URL starting `asset:` in the source Markdown is an error.
 
 ## Manifest
@@ -96,7 +106,8 @@ lang = "plantuml"
 theme = "default"
 ```
 
-`enabled = false` in a manifest leaves the plugin off until the config turns it on.
+`enabled = false` leaves the plugin off until the config turns it on. Like `syntax`, it goes above the
+tables.
 
 A renderer has `format = "docx"` instead of `[[match]]`. The command runs in the plugin's directory,
 without a shell. A program given with a path separator is relative to that directory; otherwise it is
@@ -197,8 +208,8 @@ exit, invalid response or timeout fails the plugin.
 
 Every requested ID appears in exactly one of `replacements` or `errors`, unless the response holds `needs`.
 A matched node the plugin has no use for is returned as it was. Errors and warnings may give
-a `line` in the Markdown file; otherwise the core uses the node's position. Replacements without a
-position inherit the original node's. Warnings need no ID. An error with
+a `line`, and a `file` when it is not the node's own; otherwise the core uses the node's position and
+`data.file`. Replacements without a position inherit both from the original node. Warnings need no ID. An error with
 `option` instead of an ID, such as `{ "option": "theme", "message": "Unknown theme" }`, is a config error
 and stops the conversion, whatever `on_error` says. That response need not account for the requested IDs.
 
