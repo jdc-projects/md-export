@@ -1,12 +1,12 @@
 # Plugins
 
-| Kind          | Receives                             | Returns                      | Built in |
-| ------------- | ------------------------------------ | ---------------------------- | -------- |
-| **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid  |
-| **Renderer**  | The finished document and its images | The output file              | PDF      |
+| Kind          | Receives                             | Returns                      | Ours    |
+| ------------- | ------------------------------------ | ---------------------------- | ------- |
+| **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid |
+| **Renderer**  | The finished document and its images | The output file              | PDF     |
 
-Built-in plugins are called directly, with their manifests compiled in. External plugins are separate
-programs, in any language, that exchange the same messages as JSON.
+Every plugin is a separate program, in any language, that exchanges JSON with the core. Ours have no special route:
+the [default config](configuration.md#default-config) lists them.
 
 ## Transform flow
 
@@ -15,7 +15,7 @@ sequenceDiagram
   participant Core
   participant Transform
   participant Renderer
-  loop Each transform, in configured order
+  loop Each transform, by priority
     Core->>Core: Find matching nodes, give each an ID
     Core->>Transform: Matching nodes
     Transform-->>Core: Replacements and images, by ID
@@ -31,11 +31,9 @@ sequenceDiagram
 - **Replacements** are [nodes](#nodes) valid where the original was: blocks for a block, inline
   for inline, and never `html`. Renderers therefore know nothing about transforms.
 - **Each transform runs once**, apart from [asking for files](#files), sees the results of those before it, and gets all its matches in one
-  request. With no matches it does not run.
-- **Two transforms claiming the same code block language** is a config error; disable the built-in
-  one to replace it.
-- **An external renderer replaces the built-in one** for its format, whose options are then an error. Two configured for one format
-  is a config error.
+  request. In a conversion it does not run without matches.
+- **Order, and what happens when two plugins want the same thing**, follow their
+  [priority](configuration.md). An include plugin sets a high one in its manifest, so that what it brings in is transformed too.
 
 ## Nodes
 
@@ -52,8 +50,8 @@ replace. After the last transform the core turns any left, such as those with er
 ## Files
 
 Transforms do not look for files themselves: they ask, and the core reads. This keeps one rule for what a
-document may reach, the [image root](overview.md#document-handling), and gives built-in transforms, which
-have no file access, the same ability.
+document may reach, the [image root](overview.md#document-handling), and saves each plugin from
+writing it again.
 
 - Instead of anything else, a response may hold `needs`, such as
   `[{ "path": "parts/intro.md", "as": "mdast" }]`. The core runs the transform again with the same request
@@ -89,7 +87,7 @@ have no file access, the same ability.
 
 ## Manifest
 
-An external plugin is a directory containing one manifest, in YAML or TOML: `md-export-plugin.yaml`,
+A plugin is a directory containing one manifest, in YAML or TOML: `md-export-plugin.yaml`,
 `md-export-plugin.yml` or `md-export-plugin.toml`. It is read by the [same rules](configuration.md#formats) as the config, and more than one is an error. The examples here are in YAML:
 
 ```yaml
@@ -105,12 +103,24 @@ defaults:
   theme: default
 ```
 
-`enabled: false` leaves the plugin off until the config turns it on.
+- `enabled: false` leaves the plugin off until the config turns it on. `priority` and `timeout` set its defaults for
+  [those settings](configuration.md).
+- A renderer has `format: docx` instead of `match`. That is what `--format` takes, and the file extension.
 
-A renderer has `format: docx` instead of `match`. The command runs in the plugin's directory,
-without a shell. A program given with a path separator is relative to that directory; otherwise it is
-found on `PATH`. On Windows, anything but an `.exe` needs its extension. A plugin brings its own
-runtime or uses an installed one; a missing one is reported by name.
+### Starting it
+
+A plugin has either of these:
+
+| Setting              | Runs                                                                                                                                                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runtime` and `main` | A script, in a runtime that ships with md-export: `runtime: bun` and `main: plugin.ts`. Another, such as Python, may come later                                                                                                  |
+| `command`            | Any program and its arguments. One given with a path separator is relative to the plugin's directory, otherwise it is found on `PATH`. On Windows, anything but an `.exe` needs its extension. A missing one is reported by name |
+
+- It runs in the plugin's directory, without a shell, and with `TZ` set to UTC.
+- Bun would otherwise load settings and scripts from the directory it starts in, and install missing packages. It is given an
+  empty settings file, told to do neither, and does not see `BUN_` variables. A document's directory therefore cannot
+  affect it.
+- A plugin in JavaScript or TypeScript comes with its dependencies, ideally bundled into one file.
 
 ### Defaults
 
@@ -124,9 +134,11 @@ default is named in `required: [server]` instead, and leaving it out is a config
 - The merged result is sent as `options`. A plugin reports a bad value as an error naming the `option`,
   which counts as a config error.
 
-## Built-in plugins
+## Our plugins
 
 ### PDF
+
+A Rust program. Its `timeout` is 10 minutes by default, for very long documents.
 
 | Option         | Default              | Meaning                                                                            |
 | -------------- | -------------------- | ---------------------------------------------------------------------------------- |
@@ -141,7 +153,7 @@ Lengths are in `mm`, `cm`, `in` or `pt`.
 
 ### Mermaid
 
-Runs Mermaid's own published bundle in an embedded JavaScript engine.
+Runs Mermaid's own published bundle in Bun.
 
 | Option    | Default     | Meaning                                                                                    |
 | --------- | ----------- | ------------------------------------------------------------------------------------------ |
@@ -153,18 +165,16 @@ Runs Mermaid's own published bundle in an embedded JavaScript engine.
 - **Fixed settings** are applied last: no CSS variables, the creation date, UTC, and Mermaid's own
   resource limits. Setting `theme`, or any setting Mermaid reserves for its host, inside `config` is an error. A `theme` for one type of diagram, such as `config.pie.theme`, is allowed.
 - **Text is measured and drawn with the embedded fonts**, whatever family a diagram or config names,
-  through Mermaid's `measurer`. `deterministic` stays off, since it overrides `measurer`.
+  through Mermaid's `measurer`. Rust code does the measuring, as an add-on that Bun loads, and shares its fonts and
+  rules with the PDF renderer. `deterministic` stays off, since it overrides `measurer`.
 - **Each run of text in the SVG names one font that covers all of it**, and has its own position where a line
   needs several. Typst's SVG library otherwise draws boxes for joined emoji, or loses the characters around them.
   Measuring uses the same runs.
 - **The alternative text** is the diagram's `accTitle` and `accDescr`, or else its type.
 - **Mermaid's warnings** become md-export warnings. One about `config`, such as an unknown setting, is given once. So do layouts and icon packs
   that Mermaid publishes separately: they are not included, and it falls back to simpler ones.
-- **The engine** has no file or network access. Its memory limit is fixed, and `timeout` applies to the
-  whole request, though a long operation inside the engine can overrun it by a few seconds. An engine that
-  hits a limit is discarded. Its `Date` always works in UTC, whatever the computer's time zone.
-- **The bundle** is pinned in an npm lockfile, for updates. A `mise` task fetches it before the build, which
-  embeds it.
+- **Dates** always work in UTC, whatever the computer's time zone.
+- **The bundle** is pinned in an npm lockfile, for updates. A `mise` task fetches it before the build.
 
 ## Messages
 
@@ -211,6 +221,8 @@ exit, invalid response or timeout fails the plugin.
   "warnings": []
 }
 ```
+
+To check its options, as `config check` does, a transform is sent a request without nodes, and a renderer an empty document.
 
 Every requested ID appears in exactly one of `replacements` or `errors`, unless the response holds `needs`.
 A matched node the plugin has no use for is returned as it was. Errors and warnings may give

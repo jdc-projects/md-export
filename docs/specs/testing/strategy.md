@@ -7,19 +7,20 @@ Prefer tests of the interfaces to tests of the code behind them, so they survive
 These live in a crate of their own, `md-export-tests`, which does not depend on the others. They run the
 built binary and know only its arguments, config, plugin messages and output files.
 
-| Suite        | Covers                                                                                                                                                                                                   |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **CLI**      | Commands, exit codes, stdin and stdout, config and its precedence, warnings and errors                                                                                                                   |
-| **Contract** | JSON Schemas; plugins in more than one language; misbehaving plugins (bad JSON, timeout, crash, missing or repeated IDs, endless `needs`)                                                                |
-| **Security** | Discovered configs cannot start plugins; plugin paths ignore the current directory; image and requested file paths outside the root, network paths and SVG references are refused                        |
-| **Corpus**   | Pages written for the purpose, one per feature, and every example in Mermaid's documentation, convert without errors, and only expected warnings. Includes emoji, fixed-width text and non-Latin scripts |
-| **PDF**      | Text, bookmarks, metadata, accessibility tags, page count; the same bytes twice with a fixed date                                                                                                        |
-| **Visual**   | Rendered pages against one set of approved images shared by every platform, with a small tolerance                                                                                                       |
+| Suite        | Covers                                                                                                                                                                                                                  |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **CLI**      | Commands, exit codes, stdin and stdout, config and its precedence, warnings and errors                                                                                                                                  |
+| **Contract** | JSON Schemas; plugins in more than one language; misbehaving plugins (bad JSON, timeout, crash, missing or repeated IDs, endless `needs`)                                                                               |
+| **Security** | Nothing in a document, its front matter or its directory, other than a config, can start a plugin or change how one runs; image and requested file paths outside the root, network paths and SVG references are refused |
+| **Corpus**   | Pages written for the purpose, one per feature, and every example in Mermaid's documentation, convert without errors, and only expected warnings. Includes emoji, fixed-width text and non-Latin scripts                |
+| **PDF**      | Text, bookmarks, metadata, accessibility tags, page count; the same bytes twice with a fixed date                                                                                                                       |
+| **Visual**   | Rendered pages against one set of approved images shared by every platform, with a small tolerance                                                                                                                      |
 
 - Most tests are data: a directory with the input, config, arguments and expected results. Adding one
   needs no code.
-- The test task builds the binary first and passes its path in `MD_EXPORT_BIN`. Without it the tests
+- The test task builds everything first, lays it out as a release would be, and passes the path of `md-export` in `MD_EXPORT_BIN`. Without it the tests
   fail, so they never run against a stale build.
+- Each case has a user config directory of its own. The global one cannot be moved, so the tests stop if the computer has a global config, and choosing it is tested in code.
 - `datatest-stable` runs a test for each case's `case.toml`. `lopdf` and `pdf-extract` read PDFs (text is
   compared without whitespace), and `hayro` draws their pages.
 - Every fixed bug adds a case. Tests need no network and never assert wall-clock time.

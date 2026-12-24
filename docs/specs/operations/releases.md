@@ -7,8 +7,8 @@
 | Windows  | x86-64        |
 
 - Semantic versioning. The plugin contract and config carry versions of their own.
-- A version tag builds, tests and publishes every binary to GitHub Releases, with checksums and
-  build provenance. `cargo-dist` generates the workflow.
-- Each release includes the plugin JSON Schemas and third-party licences, including those of Mermaid and the
+- A version tag builds, tests and publishes an archive for each platform to GitHub Releases, with checksums and
+  build provenance. Each holds the [whole folder](../architecture/overview.md#installation).
+- Each release includes the plugin JSON Schemas and third-party licences, including those of Mermaid, Bun and the
   embedded fonts.
-- Binary size is recorded per release; an unexplained jump blocks it.
+- Download size is recorded per release; an unexplained jump blocks it.
