@@ -113,6 +113,8 @@ fn link(target: &Path, name: &Path) -> Result<()> {
 
 #[cfg(windows)]
 fn link(target: &Path, name: &Path) -> Result<()> {
+    // Windows does not follow a link whose target has forward slashes.
+    let target: std::path::PathBuf = target.components().collect();
     Ok(std::os::windows::fs::symlink_file(target, name)?)
 }
 
