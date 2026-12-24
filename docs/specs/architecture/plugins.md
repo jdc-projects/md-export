@@ -37,6 +37,31 @@ sequenceDiagram
 - **An external renderer replaces the built-in one** for its format, whose options are then an error. Two configured for one format
   is a config error.
 
+## Nodes
+
+Every renderer supports the nodes of CommonMark and GFM, and one more: `containerDirective`, from mdast's
+directive extension, for boxed content. Its `name` is `note`, `tip`, `important`, `warning` or `caution`,
+and `attributes.title` its heading. A renderer draws any other name as a plain box.
+
+A transform can ask the parser for optional syntax with `syntax = ["math"]` in its manifest. While it is
+enabled, `$...$` and `$$...$$` become mdast's `inlineMath` and `math` nodes, which it must match and
+replace. Otherwise `$` is ordinary text.
+
+## Files
+
+Transforms do not look for files themselves: they ask, and the core reads. This keeps one rule for what a
+document may reach, the [image root](overview.md#document-handling), and gives built-in transforms, which
+have no file access, the same ability.
+
+- Instead of replacements, a response may hold `needs`, a list such as
+  `[{ "path": "parts/intro.md", "as": "mdast" }]`. The core sends the request again with every file so far
+  in `files`, keyed by path.
+- `as` is `bytes` (base64) or `mdast`: the file parsed as Markdown, with its own relative links and image
+  paths adjusted to the main document and its nodes marked with `data.file`, so errors name the right file.
+- Paths are relative to the main document. One that is missing or not allowed comes back as an `error` for
+  the plugin to report against its node.
+- This may repeat, for files that include others, up to 10 times in one conversion. `timeout` covers all of it.
+
 ## Images
 
 - Transforms return SVG or PNG. SVG must not use CSS variables or scripts. The core removes anything an
@@ -48,6 +73,8 @@ sequenceDiagram
 - Before rendering, the core loads the document's own images too and turns reference-style images into
   ordinary ones, so every image a renderer sees is
   `asset:<name>`, in SVG, PNG or JPEG. Every renderer supports all three.
+- An asset for use in a line of text may carry `inline`, with its `height` and its `depth` below the baseline,
+  both in ems of the surrounding text. Without it the image sits on the baseline at its own size.
 - An image URL starting `asset:` in the source Markdown is an error.
 
 ## Manifest
@@ -68,6 +95,8 @@ lang = "plantuml"
 [defaults]
 theme = "default"
 ```
+
+`enabled = false` in a manifest leaves the plugin off until the config turns it on.
 
 A renderer has `format = "docx"` instead of `[[match]]`. The command runs in the plugin's directory,
 without a shell. A program given with a path separator is relative to that directory; otherwise it is
@@ -166,7 +195,8 @@ exit, invalid response or timeout fails the plugin.
 }
 ```
 
-Every requested ID appears in exactly one of `replacements` or `errors`. Errors and warnings may give
+Every requested ID appears in exactly one of `replacements` or `errors`, unless the response holds `needs`.
+A matched node the plugin has no use for is returned as it was. Errors and warnings may give
 a `line` in the Markdown file; otherwise the core uses the node's position. Replacements without a
 position inherit the original node's. Warnings need no ID. An error with
 `option` instead of an ID, such as `{ "option": "theme", "message": "Unknown theme" }`, is a config error
