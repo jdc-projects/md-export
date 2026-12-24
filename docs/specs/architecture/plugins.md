@@ -143,10 +143,11 @@ default is named in `required = ["server"]`, above the tables, instead, and leav
 
 Runs Mermaid's own published bundle in an embedded JavaScript engine.
 
-| Option   | Default     | Meaning                                       |
-| -------- | ----------- | --------------------------------------------- |
-| `theme`  | `"default"` | Mermaid theme; an unknown one is an error     |
-| `config` | `{}`        | Any other Mermaid setting, passed on as it is |
+| Option    | Default     | Meaning                                                                                    |
+| --------- | ----------- | ------------------------------------------------------------------------------------------ |
+| `theme`   | `"default"` | Mermaid theme; an unknown one is an error                                                  |
+| `shadows` | `false`     | The theme's shadows around boxes, which make each box a bitmap in a PDF and slower to draw |
+| `config`  | `{}`        | Any other Mermaid setting, passed on as it is                                              |
 
 - **Diagram text wins** over these, except for settings Mermaid reserves for its host.
 - **Fixed settings** are applied last: no CSS variables, the creation date, UTC, and Mermaid's own

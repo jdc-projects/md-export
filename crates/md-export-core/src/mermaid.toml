@@ -1,4 +1,5 @@
 [defaults]
 theme = "default"
+shadows = false
 
 [defaults.config]

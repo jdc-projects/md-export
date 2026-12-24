@@ -5,8 +5,10 @@
   const MONO = 4;
   const SMALLER = 8 | 16; // subscript and superscript
   const mermaid = globalThis.mermaid.default ?? globalThis.mermaid;
+  const themeVariables = options.config.themeVariables;
   mermaid.initialize({
     ...options.config,
+    themeVariables: options.shadows ? themeVariables : { dropShadow: "none", ...themeVariables },
     theme: options.theme,
     startOnLoad: false,
     deterministic: false, // it would override the measurer
