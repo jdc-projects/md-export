@@ -1,24 +1,25 @@
 # Guardrails
 
-One command, `mise run check`, runs every gate locally, and CI runs the same tasks. Warnings fail.
+One command, `mise run check`, runs every gate locally except CodeQL, and CI runs the same tasks. Warnings fail.
 An exception names the single finding it covers and says why.
 
-| Concern                       | Tool                                                                           |
-| ----------------------------- | ------------------------------------------------------------------------------ |
-| Formatting                    | `rustfmt`; Prettier (Markdown, YAML, JSON); Ruff (Python)                      |
-| Lint, complexity              | Clippy, with `pedantic` and its complexity limits; Ruff and Pyright            |
-| Unsafe code                   | Forbidden in every crate                                                       |
-| Dead code                     | Compiler lints, including `unreachable_pub`                                    |
-| Unused dependencies           | `cargo-machete`                                                                |
-| Duplication                   | `jscpd`                                                                        |
-| Public API and schema changes | `cargo-semver-checks`; generated JSON Schemas compared with the committed ones |
-| Spelling                      | `typos`                                                                        |
-| Documentation                 | `lychee` for links; every Mermaid block renders; `rustdoc` warnings            |
-| Workflows                     | `actionlint`, `zizmor`                                                         |
-| Dependencies                  | `cargo-deny`: advisories, licences, sources, duplicate versions                |
-| Code security                 | `opengrep`                                                                     |
-| Secrets                       | `gitleaks`                                                                     |
-| Mutation                      | `cargo-mutants`                                                                |
+| Concern                 | Tool                                                                                |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| Tests                   | Every suite in the [strategy](strategy.md)                                          |
+| Formatting              | `rustfmt`; Prettier (Markdown, YAML, JSON); Ruff (Python)                           |
+| Lint, complexity        | Clippy, with `pedantic`, `too_many_lines` and `excessive_nesting`; Ruff and Pyright |
+| Unsafe code             | Forbidden in every crate                                                            |
+| Dead code               | Compiler lints, including `unreachable_pub`                                         |
+| Unused dependencies     | `cargo-machete`                                                                     |
+| Duplication             | `jscpd`                                                                             |
+| Plugin contract changes | Generated JSON Schemas compared with the committed ones                             |
+| Spelling                | `typos`                                                                             |
+| Documentation           | `lychee` for links; every Mermaid block renders; `rustdoc` warnings                 |
+| Workflows               | `actionlint`, `zizmor`                                                              |
+| Dependencies            | `cargo-deny`: advisories, licences, sources, duplicate versions                     |
+| Code security           | CodeQL, in CI only                                                                  |
+| Secrets                 | `gitleaks`; GitHub push protection                                                  |
+| Mutation                | `cargo-mutants`                                                                     |
 
 **If the project gains containers or infrastructure as code, their gates come with them in the same
 change:** at least `hadolint` and `trivy` for images, and `checkov` with the tool's own validation for
@@ -38,5 +39,5 @@ decides.
 
 ## Tool versions
 
-`mise` installs every tool at an exact version with a checksum, the same on all platforms. The Rust
-version is in `rust-toolchain.toml`.
+`mise` installs every tool at an exact version, with a checksum where it is a downloaded binary, and CI
+installs from the lockfile only. The Rust version is in `rust-toolchain.toml`.

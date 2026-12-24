@@ -15,7 +15,7 @@ messages and output files.
 | **Security** | Discovered configs cannot start plugins; plugin paths ignore the current directory; image paths outside the root, network paths and SVG references are refused |
 | **Corpus**   | Real documents and every supported Mermaid diagram type convert without warnings                                                                               |
 | **PDF**      | Text, bookmarks, metadata, accessibility tags, page count; the same bytes twice with a fixed date                                                              |
-| **Visual**   | Rendered pages against approved images, with a small tolerance                                                                                                 |
+| **Visual**   | Rendered pages against one set of approved images shared by every platform, with a small tolerance                                                             |
 
 - Most tests are data: a directory with the input, config, arguments and expected results. Adding one
   needs no code.

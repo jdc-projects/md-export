@@ -12,8 +12,8 @@ The gates use many tools that Cargo does not manage. They must behave the same o
 
 ## Options
 
-| Option                     | Pros                                                            | Cons                                                         |
-| -------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
-| `mise`                     | One file for versions and tasks; checksums; all three platforms | One more tool to install; Dependabot may not update its file |
-| Pinned containers          | Identical everywhere                                            | Linux containers cannot be relied on in macOS or Windows CI  |
-| `just` and `cargo install` | Common in Rust projects                                         | Slow installs from source; covers only Rust tools            |
+| Option                     | Pros                                                            | Cons                                                          |
+| -------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------- |
+| `mise`                     | One file for versions and tasks; checksums; all three platforms | One more tool to install; Dependabot does not update its file |
+| Pinned containers          | Identical everywhere                                            | Linux containers cannot be relied on in macOS or Windows CI   |
+| `just` and `cargo install` | Common in Rust projects                                         | Slow installs from source; covers only Rust tools             |

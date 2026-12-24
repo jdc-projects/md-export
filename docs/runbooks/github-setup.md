@@ -2,7 +2,8 @@
 
 ## Context
 
-Repository settings that cannot come from code. Needs `gh`, signed in as an administrator.
+Repository settings that cannot come from code. Needs `gh`, signed in as an administrator. Run from the
+repository root.
 
 ## Execution
 
@@ -10,6 +11,8 @@ Repository settings that cannot come from code. Needs `gh`, signed in as an admi
 R=repos/jdc-projects/md-export
 
 gh repo edit jdc-projects/md-export --delete-branch-on-merge --allow-update-branch
+gh repo edit jdc-projects/md-export --enable-secret-scanning
+gh repo edit jdc-projects/md-export --enable-secret-scanning-push-protection
 gh api -X PUT $R/actions/permissions -F enabled=true -f allowed_actions=all -F sha_pinning_required=true
 gh api -X PUT $R/actions/permissions/workflow -f default_workflow_permissions=read \
   -F can_approve_pull_request_reviews=false
@@ -27,5 +30,12 @@ fi
 
 ## Validation
 
-`gh api repos/jdc-projects/md-export/rules/branches/trunk --jq '.[].type'` lists every rule in
-`.github/rulesets/trunk.json`.
+```bash
+R=repos/jdc-projects/md-export
+gh api $R/rules/branches/trunk --jq '.[].type'   # every rule in .github/rulesets/trunk.json
+gh api $R --jq '{delete_branch_on_merge, allow_update_branch, security_and_analysis}'
+gh api $R/actions/permissions                    # sha_pinning_required is true
+gh api $R/actions/permissions/workflow           # default_workflow_permissions is read
+```
+
+Secret scanning, push protection and Dependabot security updates show `enabled`.
