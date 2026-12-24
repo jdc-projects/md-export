@@ -32,8 +32,8 @@ file's directory. An unknown key is an error, and `version` is required.
 - **Options** belong to the plugin. The core merges the user's over the
   [plugin's defaults](plugins.md#defaults) without knowing what any of them mean.
 - **`priority`** is a whole number. Transforms run from the highest to the lowest, and those with the same one by
-  name. If two want the same node, the first gets it; if two renderers write the same format, the higher does. With equal
-  priorities, two transforms that claim one code block language, or two renderers for one format, are an error.
+  name. If two want the same node, the first gets it, and the next sees what the first made of it. If two renderers write the same format, the higher one does. Among enabled plugins, two with equal priorities that match the same code block language, or write the same format, are an error.
+  A plugin that produces Mermaid needs a higher priority than `mermaid`.
 - **`timeout`** is a time such as `"90s"` or `"5m"`, up to 24 hours.
 - **`on_error`** covers errors a transform reports for a node: `warn` keeps that node unchanged. A
   plugin that itself fails, or a renderer error, always stops the conversion.
@@ -76,7 +76,7 @@ One config file applies: the first of these that exists. The rest are ignored, n
 
 - A named config can have any name. The others are `md-export.yaml`, `md-export.yml` or `md-export.toml`, and more than one
   in the same place is an error.
-- One that exists but cannot be used is an error, and the next is not tried.
+- A named config that is missing, or any config that cannot be used, is an error, and the next is not tried.
 - Only a named config may be something other than an ordinary file, such as a pipe.
 - It may be up to 1 MB.
 
@@ -84,11 +84,14 @@ One config file applies: the first of these that exists. The rest are ignored, n
 without one), once the enabled plugins have accepted their options. `convert` runs only the plugins a document needs, so
 it does not notice a bad option of another.
 
-## Trust
+## Safety
 
-Plugins run with the user's permissions, and without a sandbox. Any config may add them, so converting a document inside
-a downloaded project runs the plugins in that project's config, if it has one. Naming another with `--config` avoids that.
+Trust the config, never the document.
 
-A document never runs code: neither its text nor its front matter can add, configure or change a plugin.
+- **Any config can add plugins**, which are programs that run with the user's permissions and without a sandbox. Running
+  md-export in the directory of a downloaded project uses that project's config, and can start its programs. Naming
+  another with `--config` avoids that.
+- **`config check` and `plugins check` start the enabled plugins too.** `plugins list` only reads their manifests.
+- **A document never runs code.** Neither its text nor its front matter can add, configure or change a plugin.
 
 `version` works as the plugin contract's does: a breaking change raises it.

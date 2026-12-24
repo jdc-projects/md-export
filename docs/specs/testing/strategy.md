@@ -20,6 +20,7 @@ built binary and know only its arguments, config, plugin messages and output fil
   needs no code.
 - The test task builds everything first, lays it out as a release would be, and passes the path of `md-export` in `MD_EXPORT_BIN`. Without it the tests
   fail, so they never run against a stale build.
+- Each case has a user config directory of its own. The global one cannot be moved, so the tests stop if the computer has a global config, and choosing it is tested in code.
 - `datatest-stable` runs a test for each case's `case.toml`. `lopdf` and `pdf-extract` read PDFs (text is
   compared without whitespace), and `hayro` draws their pages.
 - Every fixed bug adds a case. Tests need no network and never assert wall-clock time.

@@ -24,5 +24,5 @@ What each release holds is in the [roadmap](roadmap.md).
 | `md-export config check`                  | Validates the config and prints the effective values              |
 
 `-` as input or output means stdin or stdout. Without `-o`, the output goes beside the
-input, or to stdout for stdin. `--format` overrides the extension; with neither, the format is PDF. The formats are those of the enabled renderers. Errors name the file, line
+input, or to stdout for stdin. `--format` overrides the extension; with neither, the format is PDF. The formats are those of the enabled renderers, and any other is an error that lists them. Errors name the file, line
 and cause. A failed conversion leaves any earlier output as it was.

@@ -33,11 +33,13 @@ The PDF renderer closes stdout to everything but its response, as Typst's SVG li
 
 ## Installation
 
-A release is one folder:
+A release is one folder, in which programs end in `.exe` on Windows:
 
 ```text
 md-export
 runtimes/bun
+runtimes/bunfig.toml
+
 plugins/defaults.yaml
 plugins/mermaid/
 plugins/pdf/

@@ -17,11 +17,11 @@ In a trial, both became separate programs. Every black-box case passed on macOS,
 | First run after installing       | 1.0 s       | 2.9 s            |
 | Download, and size once unpacked | 25, 65 MB   | about 99, 215 MB |
 
-The sizes are with Bun 1.5.0 and the times with 1.4.5, which 1.5.0 matched.
+The times are the median of five runs. The sizes are with Bun 1.5.0 and the times with 1.4.5, which 1.5.0 matched, except the first run, which is with 1.5.0.
 
 ## Decision
 
-Every plugin is a program that reads a versioned JSON request on stdin and writes a response on stdout. The core names none. A default config that we ship lists ours, and the user's goes on top. md-export, our plugins and the Bun runtime are one release.
+Every plugin is a program that reads a versioned JSON request on stdin and writes a response on stdout. The core names none. A default config that we ship lists ours, and the user's goes on top. With no plugin built in, order can no longer depend on that, so each has a `priority`. The alternative, one list of every transform in order, had to be repeated in full to move one. md-export, our plugins and the Bun runtime are one release.
 
 Plugins run with the user's permissions, without a sandbox. A document still cannot run code, but a bug in a plugin could now do more harm than in the engine that Mermaid had to itself.
 

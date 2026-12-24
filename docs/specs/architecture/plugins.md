@@ -31,7 +31,7 @@ sequenceDiagram
 - **Replacements** are [nodes](#nodes) valid where the original was: blocks for a block, inline
   for inline, and never `html`. Renderers therefore know nothing about transforms.
 - **Each transform runs once**, apart from [asking for files](#files), sees the results of those before it, and gets all its matches in one
-  request. With no matches it does not run.
+  request. In a conversion it does not run without matches.
 - **Order, and what happens when two plugins want the same thing**, follow their
   [priority](configuration.md). An include plugin sets a high one in its manifest, so that what it brings in is transformed too.
 
@@ -111,10 +111,10 @@ defaults:
 
 A plugin has either of these:
 
-| Setting              | Runs                                                                                                                                                                                                          |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `runtime` and `main` | A script, in a runtime that ships with md-export: `runtime: bun` and `main: plugin.ts`. Another, such as Python, may come later                                                                               |
-| `command`            | Any program and its arguments. One given with a path separator is relative to the plugin's directory, and on Windows may leave out `.exe`; otherwise it is found on `PATH`. A missing one is reported by name |
+| Setting              | Runs                                                                                                                                                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runtime` and `main` | A script, in a runtime that ships with md-export: `runtime: bun` and `main: plugin.ts`. Another, such as Python, may come later                                                                                                  |
+| `command`            | Any program and its arguments. One given with a path separator is relative to the plugin's directory, otherwise it is found on `PATH`. On Windows, anything but an `.exe` needs its extension. A missing one is reported by name |
 
 - It runs in the plugin's directory, without a shell, and with `TZ` set to UTC.
 - Bun would otherwise load settings and scripts from the directory it starts in, and install missing packages. It is given an
@@ -221,6 +221,8 @@ exit, invalid response or timeout fails the plugin.
   "warnings": []
 }
 ```
+
+To check its options, as `config check` does, a transform is sent a request without nodes, and a renderer an empty document.
 
 Every requested ID appears in exactly one of `replacements` or `errors`, unless the response holds `needs`.
 A matched node the plugin has no use for is returned as it was. Errors and warnings may give
