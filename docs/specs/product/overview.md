@@ -12,15 +12,7 @@ first; the design allows other outputs, other diagram languages and other front 
 - **Repeatable:** with the embedded fonts and a fixed date, the same input and config give the same
   bytes on one platform and the same appearance on all of them.
 
-## Version 1
-
-| In                                                                 | Out                                                       |
-| ------------------------------------------------------------------ | --------------------------------------------------------- |
-| CLI on macOS, Linux and Windows                                    | Web server, API or desktop app (the core allows for them) |
-| CommonMark, GitHub Flavored Markdown (GFM) and front matter        | Other input languages, maths                              |
-| Mermaid diagrams                                                   | Other diagram languages, except through plugins           |
-| PDF: page numbers, bookmarks, highlighted code, accessibility tags | CSS themes and raw HTML, except through a renderer plugin |
-| One config file for styling, behaviour and plugins                 | Installing plugins or their runtimes                      |
+What each release holds is in the [roadmap](roadmap.md).
 
 ## Commands
 
