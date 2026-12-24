@@ -1,6 +1,6 @@
 # Configuration
 
-One TOML file covers styling, behaviour and plugins. Everything has a default, so none is needed.
+One TOML file covers styling, behaviour and plugins. Everything built in has a default, so none is needed.
 
 ```toml
 version = 1
@@ -17,7 +17,7 @@ theme = "neutral"
 [plugins.plantuml]
 path = "./plugins/plantuml"           # external plugins only
 enabled = true                        # the default
-timeout = "60s"                       # the default
+timeout = "60s"                       # the default; applies to transforms and external renderers
 
 [plugins.plantuml.options]
 theme = "plain"
@@ -53,6 +53,6 @@ not start one unnoticed.
 | `md-export.toml` in the directory | Yes                   | No: stops, and says to use `--config` |
 | Front matter                      | No                    | No                                    |
 
-Any `path` counts as an external plugin, even a disabled one. `timeout` can be raised only from a config that
-may run external plugins. `plugins check` follows the same rules. `version` works as the plugin contract's does: a breaking change
+Any `path` counts as an external plugin, even a disabled one. Raising `timeout` above its default is an
+error in a config that may not run external plugins. `plugins check` follows the same rules. `version` works as the plugin contract's does: a breaking change
 raises it.

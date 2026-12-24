@@ -39,8 +39,9 @@ sequenceDiagram
 
 ## Images
 
-- Transforms return SVG or PNG. SVG must not use CSS variables or scripts. The core removes external
-  references from it, with a warning.
+- Transforms return SVG or PNG. SVG must not use CSS variables or scripts. The core removes anything an
+  SVG would load, with a warning: only `#fragment` and `data:` references stay, checked inside embedded
+  SVGs too. Links are kept.
 - A name in a response's own `assets` refers to that asset, and the core makes it unique. Any other
   name must be one already in the nodes the plugin received, and is kept. A response may not redefine
   a name it received.
@@ -79,6 +80,7 @@ runtime or uses an installed one; a missing one is reported by name.
 default is named in `required = ["server"]`, above the tables, instead, and leaving it out is a config error.
 
 - Tables merge key by key. Any other value, arrays included, replaces the default and must have its type.
+  Whole and decimal numbers count as one type.
 - An option in neither list is an error. A table that is empty by default accepts anything, for settings
   passed on to another tool.
 - The merged result is sent as `options`. A plugin reports a bad value as an error naming the `option`,
@@ -88,14 +90,14 @@ default is named in `required = ["server"]`, above the tables, instead, and leav
 
 ### PDF
 
-| Option         | Default              | Meaning                             |
-| -------------- | -------------------- | ----------------------------------- |
-| `paper`        | `"a4"`               | Any Typst paper name                |
-| `margin`       | `"20mm"`             | All four sides                      |
-| `font`         | `"Libertinus Serif"` | Body text                           |
-| `font_size`    | `"11pt"`             | Body text; headings scale with it   |
-| `page_numbers` | `true`               | Page number and count in the footer |
-| `code_theme`   | `"light"`            | Highlighting colours                |
+| Option         | Default              | Meaning                                     |
+| -------------- | -------------------- | ------------------------------------------- |
+| `paper`        | `"a4"`               | Any Typst paper name                        |
+| `margin`       | `"20mm"`             | All four sides                              |
+| `font`         | `"Libertinus Serif"` | Body text                                   |
+| `font_size`    | `"11pt"`             | Body text; headings scale with it           |
+| `page_numbers` | `true`               | Page number and count in the footer         |
+| `code_theme`   | `"light"`            | Highlighting colours: `"light"` or `"dark"` |
 
 ### Mermaid
 
@@ -107,13 +109,14 @@ Runs Mermaid's own published bundle in an embedded JavaScript engine.
 | `config` | `{}`        | Any other Mermaid setting, passed on as it is |
 
 - **Diagram text wins** over these, except for settings Mermaid reserves for its host.
-- **Fixed settings** are applied last: no CSS variables, the conversion date, UTC, and Mermaid's own
-  resource limits. Setting one of them, or `theme`, inside `config` is an error.
-- **Text is measured and drawn with the embedded fonts**, whatever family a diagram or config names.
+- **Fixed settings** are applied last: no CSS variables, the creation date, UTC, and Mermaid's own
+  resource limits. Setting `theme`, or any setting Mermaid reserves for its host, inside `config` is an error.
+- **Text is measured and drawn with the embedded fonts**, whatever family a diagram or config names,
+  through Mermaid's `measurer` or `fontTables`. `deterministic` stays off, since it overrides `measurer`.
 - **Mermaid's warnings** become md-export warnings, such as an unknown setting. So do layouts and icon packs
   that Mermaid publishes separately: they are not included, and it falls back to simpler ones.
 - **The engine** has no file or network access. Its memory limit is fixed, and `timeout` applies to the
-  whole request, as for any plugin.
+  whole request.
 - **The bundle** is pinned in an npm lockfile, for updates. A `mise` task fetches it before the build, which
   embeds it.
 
@@ -166,9 +169,11 @@ exit, invalid response or timeout fails the plugin.
 Every requested ID appears in exactly one of `replacements` or `errors`. Errors and warnings may give
 a `line` in the Markdown file; otherwise the core uses the node's position. Replacements without a
 position inherit the original node's. Warnings need no ID. An error with
-`option` instead of an ID, such as `{ "option": "theme", "message": "Unknown theme" }`, stops the conversion.
+`option` instead of an ID, such as `{ "option": "theme", "message": "Unknown theme" }`, is a config error
+and stops the conversion, whatever `on_error` says. That response need not account for the requested IDs.
 
-`date` is the conversion date, in UTC, for anything that depends on today.
+`date` is the document's [creation date](overview.md#document-handling), in UTC. Plugins use it as today
+and never read the clock.
 
 A render request has `kind: "render"`, `date`, `format`, `options`, `document` (the tree) and `assets`. Its
 response has `output` (base64) or `errors` without IDs, and `warnings`.
