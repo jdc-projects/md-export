@@ -1,11 +1,16 @@
-use std::{collections::BTreeSet, path::PathBuf, sync::LazyLock};
+use std::{
+    collections::BTreeSet,
+    path::PathBuf,
+    sync::{Arc, LazyLock, OnceLock},
+};
 
-use rustybuzz::UnicodeBuffer;
+use harfrust::{Buffer, ShapeOptions, ShaperFont};
 use typst::{
     foundations::Bytes,
     layout::Abs,
     text::{
-        Font, FontBook, FontInfo, FontStretch, FontStyle, FontVariant, FontVariations, FontWeight,
+        Font, FontAxis, FontBook, FontInfo, FontStretch, FontStyle, FontVariant, FontVariations,
+        FontWeight,
     },
     utils::LazyHash,
 };
@@ -45,6 +50,7 @@ static EMBEDDED: LazyLock<Fonts> = LazyLock::new(|| {
         .collect();
     Fonts {
         book: LazyHash::new(FontBook::from_fonts(&fonts)),
+        shapers: shapers(fonts.len()),
         sources: fonts.into_iter().map(Source::Loaded).collect(),
     }
 });
@@ -67,6 +73,7 @@ static WITH_SYSTEM: LazyLock<Fonts> = LazyLock::new(|| {
     }
     Fonts {
         book: LazyHash::new(FontBook::from_infos(infos)),
+        shapers: shapers(sources.len()),
         sources,
     }
 });
@@ -74,6 +81,12 @@ static WITH_SYSTEM: LazyLock<Fonts> = LazyLock::new(|| {
 pub(crate) struct Fonts {
     pub(crate) book: LazyHash<FontBook>,
     sources: Vec<Source>,
+    /// The same fonts for measuring text, each read when first needed.
+    shapers: Vec<OnceLock<Option<harfrust::Font>>>,
+}
+
+fn shapers(count: usize) -> Vec<OnceLock<Option<harfrust::Font>>> {
+    std::iter::repeat_with(OnceLock::new).take(count).collect()
 }
 
 #[derive(Clone)]
@@ -83,6 +96,15 @@ enum Source {
 }
 
 impl Fonts {
+    fn shaper(&self, index: usize) -> Option<harfrust::Font> {
+        let read = || {
+            let font = self.get(index)?;
+            let data: Arc<dyn AsRef<[u8]> + Send + Sync> = Arc::new(font.data().clone());
+            harfrust::Font::new(data, font.index())
+        };
+        self.shapers.get(index)?.get_or_init(read).clone()
+    }
+
     pub(crate) fn get(&self, index: usize) -> Option<Font> {
         match self.sources.get(index)? {
             Source::Loaded(font) => Some(font.clone()),
@@ -159,7 +181,8 @@ impl From<Style> for FontVariant {
 pub(crate) struct Run {
     pub(crate) text: String,
     pub(crate) family: String,
-    font: Option<Font>,
+    font: Option<harfrust::Font>,
+    axes: Vec<FontAxis>,
 }
 
 /// Splits text wherever another font is needed, preferring `main`, then the embedded ones.
@@ -180,10 +203,12 @@ pub(crate) fn runs(text: &str, main: &str, style: Style) -> Vec<Run> {
     }
     runs.into_iter()
         .filter_map(|(fonts, index, text)| {
+            let info = fonts.book.info(index)?;
             Some(Run {
                 text,
-                family: fonts.book.info(index)?.family.clone(),
-                font: fonts.get(index),
+                family: info.family.clone(),
+                font: fonts.shaper(index),
+                axes: info.axes.clone(),
             })
         })
         .collect()
@@ -228,16 +253,21 @@ pub(crate) fn width(text: &str, main: &str, style: Style) -> f64 {
 impl Run {
     /// In ems.
     pub(crate) fn width(&self, style: Style) -> f64 {
-        const SIZE: f64 = 16.0;
-        let Some(font) = self.font.clone() else {
+        let Some(font) = &self.font else {
             return 0.0;
         };
-        let font = font.instantiate(style.into(), Abs::pt(SIZE), &FontVariations::default());
-        let mut buffer = UnicodeBuffer::new();
+        let variations = FontVariations::resolve(&self.axes, style.into(), Abs::pt(16.0));
+        let settings = variations.0.iter();
+        let settings = settings.map(|(tag, value)| (harfrust::Tag::new(&tag.to_bytes()), value.0));
+        let font = font.instance_builder().variations(settings).build();
+        let mut buffer = Buffer::new();
         buffer.push_str(&self.text);
-        let shaped = rustybuzz::shape(font.rusty(), &[], buffer);
-        let glyphs = shaped.glyph_positions().iter();
-        glyphs.map(|glyph| f64::from(glyph.x_advance)).sum::<f64>() / font.units_per_em()
+        buffer.guess_segment_properties();
+        if harfrust::shape(&ShaperFont::new(&font), &mut buffer, ShapeOptions::new()).is_err() {
+            return 0.0;
+        }
+        let glyphs = buffer.glyph_positions().iter();
+        glyphs.map(|glyph| f64::from(glyph.x_advance)).sum::<f64>() / f64::from(font.units_per_em())
     }
 }
 

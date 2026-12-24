@@ -11,7 +11,6 @@ targets = [
 ignore = [
   { id = "RUSTSEC-2026-0194", reason = "Typst's bibliographies only, which documents cannot use", expiry = "2027-01-22" },
   { id = "RUSTSEC-2026-0195", reason = "Typst's bibliographies only, which documents cannot use", expiry = "2027-01-22" },
-  { id = "RUSTSEC-2026-0206", reason = "Unmaintained, but diagrams must be measured as Typst draws them", expiry = "2027-01-22" },
 ]
 
 [licenses]
@@ -35,6 +34,7 @@ allow-wildcard-paths = true
 skip = [
   { crate = "base64@0.22.1", reason = "Used by Typst" },
   { crate = "fearless_simd@0.4.1", reason = "Used by Typst, through hayro" },
+  { crate = "font-types@0.11.3", reason = "Used by Typst, through krilla" },
   { crate = "hayro-ccitt@0.3.0", reason = "Used by Typst, through hayro" },
   { crate = "miniz_oxide@0.8.9", reason = "Used by png" },
   { crate = "phf@0.13.1", reason = "Used by Typst" },
@@ -42,6 +42,7 @@ skip = [
   { crate = "phf_shared@0.13.1", reason = "Used by Typst" },
   { crate = "quick-xml@0.38.4", reason = "Used by Typst, through citationberg" },
   { crate = "rand_core@0.6.4", reason = "Used by Typst, through lipsum" },
+  { crate = "read-fonts@0.39.2", reason = "Used by Typst, through krilla" },
   { crate = "serde_spanned@0.6.9", reason = "Used by Typst, through toml" },
   { crate = "syn@2.0.119", reason = "Used by Typst" },
   { crate = "thiserror@1.0.69", reason = "Used by filedescriptor" },
