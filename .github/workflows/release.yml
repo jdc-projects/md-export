@@ -10,6 +10,7 @@ on:
       - Cargo.toml # with the version, so each release is tried before its tag
       - about.*
       - licences/**
+      - mise.toml # with the version of Bun, which each archive holds
       - rust-toolchain.toml
       - scripts/assemble.mjs
       - scripts/baseline-bun.mjs
@@ -23,7 +24,7 @@ concurrency:
 
 env:
   CARGO_INCREMENTAL: 0
-  LARGEST_MB: 90 # raise it in a pull request that says why
+  LARGEST_MB: 115 # raise it in a pull request that says why
 
 jobs:
   prepare:

@@ -6,7 +6,7 @@ minimum_release_age = "7d"
 
 [tools]
 node = "26.15.0"
-bun = "1.4.5"
+bun = "1.5.0"
 python = "3.15.3" # for the plugins that the tests use
 actionlint = "1.7.12"
 cargo-deny = "0.22.3"
