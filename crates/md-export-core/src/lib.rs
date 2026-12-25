@@ -10,6 +10,7 @@ mod limits;
 mod parse;
 mod parts;
 mod program;
+mod running;
 mod svg;
 mod transform;
 

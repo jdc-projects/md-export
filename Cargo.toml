@@ -26,6 +26,7 @@ napi-derive = "3"
 pdf-extract = "0.12"
 percent-encoding = "2"
 png = "0.18"
+process-wrap = { version = "11", default-features = false }
 quick-xml = "0.42"
 schemars = "1"
 serde = { version = "1", features = ["derive"] }

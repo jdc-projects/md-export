@@ -124,7 +124,9 @@ A plugin has either of these:
 | `runtime` and `main` | A script, in a runtime that ships with md-export: `runtime: bun` and `main: plugin.ts`. Another, such as Python, may come later                                                                                                  |
 | `command`            | Any program and its arguments. One given with a path separator is relative to the plugin's directory, otherwise it is found on `PATH`. On Windows, anything but an `.exe` needs its extension. A missing one is reported by name |
 
-- A program that outlives the plugin it belongs to is not waited for.
+- **Everything it started is stopped with it**: when it ends or passes its time limit, and when md-export ends in any way,
+  Ctrl-C included. They are killed, with no chance to tidy up. On macOS and Linux this is a process group, held by a small `/bin/sh` script, which a
+  program can leave on purpose, as a daemon does; on Windows it is a job object, which it cannot.
 - It runs in the plugin's directory, without a shell, and with `TZ` set to UTC.
 - Bun would otherwise load settings and scripts from the directory it starts in, and install missing packages. It is given an
   empty settings file, told to do neither, and does not see `BUN_` variables. A document's directory therefore cannot
