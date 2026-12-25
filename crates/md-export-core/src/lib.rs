@@ -1,6 +1,7 @@
 //! Converts Markdown documents. Never prints, exits or reads arguments. Uses the environment only to pass it on to
 //! plugins, and the clock only for time limits.
 
+mod check;
 mod config;
 mod files;
 mod format;
@@ -18,10 +19,12 @@ use jiff::Timestamp;
 use md_export_contract::{Node, Problem, RenderRequest};
 use tracing::{Span, field::Empty, info_span};
 
-pub use config::{Allowed, Config, Installed};
+pub use check::{Checked, Sample, check, check_plugins};
+pub use config::{Allowed, Config, Installed, Plugin};
 pub use files::{Directory, FileError, Files};
 pub use format::SettingsFormat;
 pub use images::{Assets, load as load_images};
+pub use md_export_contract::PluginKind;
 pub use parse::{Document, Metadata, parse};
 pub use transform::{Context, OnError, Transform, apply as apply_transform};
 
@@ -32,6 +35,8 @@ const STACK: usize = 32 << 20;
 pub struct Output {
     pub data: Vec<u8>,
     pub warnings: Vec<Warning>,
+    /// The transforms that had something to do.
+    pub transforms: Vec<String>,
 }
 
 /// Converts Markdown, taking `date` as its creation date unless its front matter has one.
@@ -49,29 +54,11 @@ pub fn convert(
     config: &Config,
 ) -> Result<Output, Error> {
     with_stack(&info_span!("convert", ?format), || {
-        run(markdown, format, date, files, config)
-    })
-}
-
-/// Has each enabled plugin check its options, and gives their warnings.
-///
-/// # Errors
-/// If a plugin refuses an option, or fails.
-///
-/// # Panics
-/// If a plugin does, or no thread can be started for them.
-pub fn check(config: &Config) -> Result<Vec<Warning>, Error> {
-    with_stack(&info_span!("check"), || {
-        let mut warnings = vec![];
-        for step in &config.transforms {
-            warnings.extend(transform::try_options(&step.program, &step.options)?);
-        }
-        for step in &config.renderers {
-            let document = parse("", &[], &mut warnings)?;
-            let date = Timestamp::UNIX_EPOCH;
-            render(step, document, Assets::new(), date, &mut warnings)?;
-        }
-        Ok(warnings)
+        let renderer = config.renderer(format).ok_or_else(|| {
+            let formats = config.formats().join(", ");
+            config::wrong("plugins", format!("none writes {format}, only: {formats}"))
+        })?;
+        run(markdown, renderer, date, files, config)
     })
 }
 
@@ -88,15 +75,11 @@ fn with_stack<T: Send>(span: &Span, work: impl FnOnce() -> T + Send) -> T {
 
 fn run(
     markdown: &str,
-    format: &str,
+    renderer: &config::Step,
     date: Timestamp,
     files: &dyn Files,
     config: &Config,
 ) -> Result<Output, Error> {
-    let output = config.renderer(format).ok_or_else(|| {
-        let formats = config.formats().join(", ");
-        config::wrong("plugins", format!("none writes {format}, only: {formats}"))
-    })?;
     let syntax: Vec<_> = config
         .transforms
         .iter()
@@ -119,28 +102,34 @@ fn run(
         syntax: &syntax,
     };
     let mut assets = Assets::new();
+    let mut transforms = vec![];
     for step in &config.transforms {
         let transform = &step.program;
-        info_span!("transform", plugin = transform.name(), nodes = Empty).in_scope(|| {
-            apply_transform(
-                transform,
-                &step.options,
-                &context,
-                &mut document.root,
-                &mut assets,
-                &mut warnings,
-            )
-        })?;
+        let had_work =
+            info_span!("transform", plugin = transform.name(), nodes = Empty).in_scope(|| {
+                apply_transform(
+                    transform,
+                    &step.options,
+                    &context,
+                    &mut document.root,
+                    &mut assets,
+                    &mut warnings,
+                )
+            })?;
+        if had_work {
+            transforms.push(transform.name().into());
+        }
     }
     parse::remove_optional(&mut document.root);
     info_span!("images")
         .in_scope(|| load_images(&mut document.root, files, &mut assets, &mut warnings))?;
-    let name = output.program.name();
+    let name = renderer.program.name();
     let bytes = info_span!("render", plugin = name)
-        .in_scope(|| render(output, document, assets, created, &mut warnings))?;
+        .in_scope(|| render(renderer, document, assets, created, &mut warnings))?;
     Ok(Output {
         data: bytes,
         warnings,
+        transforms,
     })
 }
 

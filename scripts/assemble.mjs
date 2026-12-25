@@ -24,7 +24,9 @@ const files = {
 for (const name of [
   "plugins/defaults.yaml",
   "plugins/pdf/md-export-plugin.yaml",
+  "plugins/pdf/sample.md",
   "plugins/mermaid/md-export-plugin.yaml",
+  "plugins/mermaid/sample.md",
   "plugins/mermaid/plugin.js",
   "plugins/mermaid/host.js",
   "plugins/mermaid/utc.js",

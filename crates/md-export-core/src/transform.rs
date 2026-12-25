@@ -60,7 +60,7 @@ pub struct Context<'a> {
     pub syntax: &'a [Syntax],
 }
 
-/// Runs one transform over the document, adding its images to `assets`.
+/// Runs one transform over the document, adding its images to `assets`. Gives whether there was anything for it.
 ///
 /// # Errors
 /// If the transform fails, breaks the contract, makes a document that is too deep or wide, or reports an error that
@@ -72,12 +72,12 @@ pub fn apply(
     root: &mut Node,
     assets: &mut Assets,
     warnings: &mut Vec<Warning>,
-) -> Result<(), Error> {
+) -> Result<bool, Error> {
     let mut nodes = vec![];
     find(root, transform.matches(), &mut nodes);
     Span::current().record("nodes", nodes.len());
     if nodes.is_empty() {
-        return Ok(());
+        return Ok(false);
     }
     let mut request = Request {
         date: context.date.to_string(),
@@ -119,7 +119,8 @@ pub fn apply(
         swaps.insert(id, nodes);
     }
     swap_root(root, transform.matches(), swaps);
-    check_result(name, root)
+    check_result(name, root)?;
+    Ok(true)
 }
 
 /// Where the problem says it is, or else the node it is about.

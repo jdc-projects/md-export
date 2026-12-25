@@ -1,0 +1,25 @@
+# Starts nothing: neither program exists.
+args = ["plugins", "list"]
+trust = ["."]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { shapes: { path: shapes, priority: -1 }, words: { path: words, enabled: false } } }"
+"shapes/md-export-plugin.yaml" = "{ contract: 1, name: shapes, kind: transform, command: [./none], match: [{ type: code, lang: shape }, { type: root }], required: [server], enabled: false }"
+"words/md-export-plugin.toml" = """
+contract = 1
+name = "words"
+kind = "renderer"
+format = "txt"
+command = ["./none"]
+"""
+
+[expect]
+code = 0
+stdout = ["""
+NAME     KIND       ENABLED  PRIORITY  PURPOSE
+mermaid  transform  yes      0         replaces mermaid code
+shapes   transform  no       -1        replaces shape code, root
+pdf      renderer   yes      0         writes pdf
+words    renderer   no       0         writes txt
+"""]
+stderr = []

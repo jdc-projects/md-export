@@ -1,13 +1,18 @@
 //! The document tree that md-export and its plugins exchange: [mdast](https://github.com/syntax-tree/mdast).
 
+mod manifest;
 mod messages;
+mod schemas;
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+pub use manifest::{Manifest, PluginKind, Runtime};
 pub use messages::{
-    CONTRACT, File, Form, Match, Matched, Metadata, Need, Problem, RenderRequest, RenderResponse,
-    Replacement, Request, Response, Syntax,
+    CONTRACT, File, Form, Match, Matched, Message, Metadata, Need, Problem, RenderRequest,
+    RenderResponse, Replacement, Request, Response, Syntax,
 };
+pub use schemas::schemas;
 
 mod packed {
     use base64::{Engine, prelude::BASE64_STANDARD};
@@ -26,7 +31,7 @@ mod packed {
 }
 
 /// One node of the document, and what is inside it.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Node {
     #[serde(flatten)]
     pub kind: Kind,
@@ -37,7 +42,7 @@ pub struct Node {
 }
 
 /// What mdast has no place for.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Data {
     /// The file a node is from, if not the main document.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -45,20 +50,20 @@ pub struct Data {
 }
 
 /// Where a node is in its source file.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Position {
     pub start: Point,
     pub end: Point,
 }
 
 /// Both count from 1; columns count characters.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Point {
     pub line: usize,
     pub column: usize,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Align {
     Left,
@@ -66,13 +71,13 @@ pub enum Align {
     Right,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Attributes {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Kind {
     Root {
@@ -82,6 +87,7 @@ pub enum Kind {
         children: Vec<Node>,
     },
     Heading {
+        #[schemars(range(min = 1, max = 6))]
         depth: u8,
         children: Vec<Node>,
     },
@@ -110,6 +116,8 @@ pub enum Kind {
         meta: Option<String>,
         value: String,
     },
+    /// Only while parsing.
+    #[schemars(skip)]
     Html {
         value: String,
     },
@@ -177,25 +185,26 @@ pub enum Kind {
 }
 
 /// An image a node refers to as `asset:<name>`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Asset {
     #[serde(rename = "type")]
     pub format: ImageFormat,
     #[serde(with = "packed")]
+    #[schemars(with = "String", extend("contentEncoding" = "base64"))]
     pub data: Vec<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub inline: Option<Inline>,
 }
 
 /// The size of an image that belongs in a line of text, in ems of that text.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Inline {
     pub height: f64,
     /// How much of the height is below the baseline.
     pub depth: f64,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum ImageFormat {
     #[serde(rename = "image/svg+xml")]
     Svg,

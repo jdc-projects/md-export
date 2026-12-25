@@ -9,12 +9,13 @@ use std::{
 };
 
 use jiff::SignedDuration;
+use md_export_contract::PluginKind;
 use serde_json::{Map, Value};
 
 use crate::{
     Error, OnError, SettingsFormat,
     format::{check_filled, join},
-    program::{Kind, Program},
+    program::Program,
 };
 
 type Table = Map<String, Value>;
@@ -71,11 +72,23 @@ pub struct Config {
     /// Every setting, in the layout of the file.
     settings: Table,
     given: Table,
+    plugins: Vec<Plugin>,
     pub(crate) on_error: OnError,
     /// In the order they run.
     pub(crate) transforms: Vec<Step>,
     /// Those with the highest priority first.
     pub(crate) renderers: Vec<Step>,
+}
+
+/// What there is to know of a plugin without starting it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Plugin {
+    pub name: String,
+    pub kind: PluginKind,
+    pub enabled: bool,
+    pub priority: i64,
+    /// Such as `replaces mermaid code` or `writes pdf`.
+    pub purpose: String,
 }
 
 /// An enabled plugin.
@@ -149,6 +162,7 @@ impl Config {
             _ => return Err(wrong("on_error", "must be \"fail\" or \"warn\"")),
         };
         let mut steps = vec![];
+        let mut listed = vec![];
         for (name, program) in programs {
             let is_replaced =
                 plugins(&given).any(|(key, plugin)| *key == name && plugin.get("path").is_some());
@@ -157,22 +171,45 @@ impl Config {
             if !is_replaced && let Some(plugin) = plugin.as_object_mut() {
                 plugin.remove("path");
             }
-            steps.extend(prepare(&name, program, plugin)?);
+            let manifest = &program.manifest;
+            let (kind, purpose) = (manifest.kind, manifest.purpose());
+            let step = prepare(&name, program, plugin)?;
+            listed.push(Plugin {
+                name,
+                kind,
+                enabled: step.is_some(),
+                priority: plugin["priority"].as_i64().unwrap_or_default(),
+                purpose,
+            });
+            steps.extend(step);
         }
+        listed.sort_by_key(|plugin| {
+            (
+                plugin.kind == PluginKind::Renderer,
+                Reverse(plugin.priority),
+            )
+        });
         steps.sort_by_key(|step| Reverse(step.priority)); // those with the same one stay in order of name
         let (transforms, renderers): (Vec<_>, _) = steps
             .into_iter()
-            .partition(|step| step.program.manifest.kind == Kind::Transform);
+            .partition(|step| step.program.manifest.kind == PluginKind::Transform);
         check_priorities(&transforms)?;
         check_priorities(&renderers)?;
         Ok(Self {
             format,
             settings,
             given,
+            plugins: listed,
             on_error,
             transforms,
             renderers,
         })
+    }
+
+    /// Every plugin, transforms first, each kind in the order it runs.
+    #[must_use]
+    pub fn plugins(&self) -> &[Plugin] {
+        &self.plugins
     }
 
     /// Every value in the format of the file, with whether it is from there or a default.

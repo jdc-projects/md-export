@@ -1,0 +1,65 @@
+# Each plugin is tried, whatever the others do. What `on_error` says does not hide an error.
+args = ["plugins", "check"]
+trust = ["."]
+
+[files]
+"md-export.yaml" = "{ version: 1, on_error: warn, plugins: { fails: { path: fails }, good: { path: good, priority: 1 }, missing: { path: missing }, outside: { path: outside }, silent: { path: silent }, unused: { path: unused } } }"
+"secret.md" = "```outside\n```\n"
+"good/docs/try.md" = "```good\n```\n\n![](../dot.svg)\n"
+"good/dot.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
+"fails/sample.md" = "Text\n\n```fails\n```\n"
+"unused/sample.md" = "Text\n"
+"good/md-export-plugin.yaml" = "{ contract: 1, name: good, kind: transform, command: [node, plugin.mjs], match: [{ type: code, lang: good }], sample: docs/try.md }"
+"good/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { nodes } = JSON.parse(readFileSync(0, "utf8"));
+const errors = [], replacements = nodes.map(({ id }) => ({ id, nodes: [{ type: "code", lang: "mermaid", value: "pie\n \"a\": 1" }] }));
+console.log(JSON.stringify({ contract: 1, replacements, errors }));
+'''
+"fails/md-export-plugin.yaml" = "{ contract: 1, name: fails, kind: transform, command: [node, plugin.mjs], match: [{ type: code, lang: fails }], sample: sample.md }"
+"fails/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { nodes } = JSON.parse(readFileSync(0, "utf8"));
+const replacements = [], errors = nodes.map(({ id }) => ({ id, message: "no good" }));
+console.log(JSON.stringify({ contract: 1, replacements, errors }));
+'''
+"missing/md-export-plugin.yaml" = "{ contract: 1, name: missing, kind: transform, command: [node, plugin.mjs], match: [{ type: code, lang: missing }], sample: none.md }"
+"missing/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { nodes } = JSON.parse(readFileSync(0, "utf8"));
+const errors = [], replacements = nodes.map(({ id }) => ({ id, nodes: [{ type: "code", lang: "mermaid", value: "pie\n \"a\": 1" }] }));
+console.log(JSON.stringify({ contract: 1, replacements, errors }));
+'''
+"outside/md-export-plugin.yaml" = "{ contract: 1, name: outside, kind: transform, command: [node, plugin.mjs], match: [{ type: code, lang: outside }], sample: ../secret.md }"
+"outside/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { nodes } = JSON.parse(readFileSync(0, "utf8"));
+const errors = [], replacements = nodes.map(({ id }) => ({ id, nodes: [{ type: "code", lang: "mermaid", value: "pie\n \"a\": 1" }] }));
+console.log(JSON.stringify({ contract: 1, replacements, errors }));
+'''
+"silent/md-export-plugin.yaml" = "{ contract: 1, name: silent, kind: transform, command: [node, plugin.mjs], match: [{ type: code, lang: silent }] }"
+"silent/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { nodes } = JSON.parse(readFileSync(0, "utf8"));
+const errors = [], replacements = nodes.map(({ id }) => ({ id, nodes: [{ type: "code", lang: "mermaid", value: "pie\n \"a\": 1" }] }));
+console.log(JSON.stringify({ contract: 1, replacements, errors }));
+'''
+"unused/md-export-plugin.yaml" = "{ contract: 1, name: unused, kind: transform, command: [node, plugin.mjs], match: [{ type: code, lang: unused }], sample: sample.md }"
+"unused/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { nodes } = JSON.parse(readFileSync(0, "utf8"));
+const errors = [], replacements = nodes.map(({ id }) => ({ id, nodes: [{ type: "code", lang: "mermaid", value: "pie\n \"a\": 1" }] }));
+console.log(JSON.stringify({ contract: 1, replacements, errors }));
+'''
+
+[expect]
+code = 3
+stdout = ["good: ok, and converted docs/try.md\n", "silent: ok, but has no sample to convert\n", "mermaid: ok", "pdf: ok"]
+stderr = [
+  "fails: sample.md: line 3: fails: no good",
+  "missing: none.md: not found",
+  "outside: ../secret.md: outside the plugin's directory",
+  "unused: sample.md: holds nothing that the plugin matches",
+  "ERROR 4 of 8 enabled plugins failed",
+]
+stderr_lines = 5
