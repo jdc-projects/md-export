@@ -117,7 +117,7 @@ jobs:
           unzip -j target/bun/bun.zip -d target/bun
       - name: Pack
         run: |
-          bun=$(find target/bun -name 'bun' -o -name 'bun.exe' 2> /dev/null || true)
+          bun=$(find target -path 'target/bun/bun*' -type f ! -name '*.zip')
           bun scripts/assemble.mjs target/release "target/packed/$NAME" target/licences ${bun:+"$bun"}
           cd target/packed
           if [ "$RUNNER_OS" = Windows ]; then 7z a "$NAME.zip" "$NAME"; else tar -czf "$NAME.tar.gz" "$NAME"; fi
