@@ -4,7 +4,7 @@ use std::{
     fs,
     io::{Read, Write},
     path::{Path, PathBuf},
-    process::{Child, ChildStdin, Command, ExitStatus, Stdio},
+    process::{ChildStdin, Command, ExitStatus, Stdio},
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     thread::{self, JoinHandle},
     time::{Duration, Instant},
@@ -16,7 +16,7 @@ use md_export_contract::{
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use tracing::debug;
 
-use crate::{SettingsFormat, Transform, format::check_filled};
+use crate::{SettingsFormat, Transform, format::check_filled, running::Running};
 
 /// The most a plugin may answer.
 const LARGEST_ANSWER: usize = 1 << 30;
@@ -175,22 +175,19 @@ impl Program {
             request,
         };
         let input = serde_json::to_vec(&message).map_err(|error| error.to_string())?;
-        let mut command = self.command();
-        let mut child = command.spawn().map_err(|error| {
-            let program = command.get_program().to_string_lossy();
-            format!("cannot start {program}: {error}")
-        })?;
-        let output = Pipe::read(child.stdout.take(), LARGEST_ANSWER);
-        let log = Pipe::read(child.stderr.take(), LARGEST_LOG);
-        if let Some(stdin) = child.stdin.take() {
+        let command = self.command();
+        let program = command.get_program().to_string_lossy().into_owned();
+        let mut running =
+            Running::start(command).map_err(|error| format!("cannot start {program}: {error}"))?;
+        let pipes = running.pipes();
+        let output = Pipe::read(pipes.stdout, LARGEST_ANSWER);
+        let log = Pipe::read(pipes.stderr, LARGEST_LOG);
+        if let Some(stdin) = pipes.stdin {
             send(stdin, input);
         }
-        let status = self.wait(&mut child, used);
-        if status.is_err() {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
-        // A program it started may keep them open.
+        let status = self.wait(&mut running, used);
+        drop(running);
+        // A program that got away may keep them open.
         let grace = Instant::now() + GRACE;
         while !(output.is_done() && log.is_done()) && Instant::now() < grace {
             thread::sleep(PAUSE);
@@ -209,10 +206,10 @@ impl Program {
         answer.map_err(|message| explain(message, &log))
     }
 
-    fn wait(&self, child: &mut Child, used: Duration) -> Result<ExitStatus, String> {
+    fn wait(&self, running: &mut Running, used: Duration) -> Result<ExitStatus, String> {
         let start = Instant::now();
         loop {
-            if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
+            if let Some(status) = running.try_wait().map_err(|e| e.to_string())? {
                 return Ok(status);
             }
             if used + start.elapsed() >= self.timeout {
