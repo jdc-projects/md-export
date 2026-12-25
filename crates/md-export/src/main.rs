@@ -2,21 +2,25 @@
 
 mod config;
 mod convert;
+mod jobs;
 mod plugins;
 mod trust;
 
 use std::{io::stderr, path::PathBuf, process::ExitCode};
 
-use clap::{ArgAction, Parser, Subcommand, ValueEnum};
+use clap::{ArgAction, CommandFactory, Parser, Subcommand, ValueEnum};
 use tracing::error;
 use tracing_subscriber::{EnvFilter, fmt::format::FmtSpan};
 
 /// Converts Markdown to other formats.
 #[derive(Parser)]
-#[command(version, arg_required_else_help = true)]
+#[command(
+    version,
+    after_help = "Without a command, runs every job in the config."
+)]
 struct Cli {
     #[command(subcommand)]
-    command: Command,
+    command: Option<Command>,
 
     /// Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or
     /// `.toml` in the current directory, the user's config directory or the computer's
@@ -35,6 +39,11 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     Convert(convert::Args),
+    /// Runs one of the config's jobs, each of which converts several documents
+    Run {
+        /// Its name in the config
+        job: String,
+    },
     /// Works with the config file
     #[command(subcommand)]
     Config(config::Command),
@@ -60,6 +69,15 @@ enum Failure {
 }
 
 impl Failure {
+    /// The same kind of failure, said in another way.
+    fn with(&self, message: String) -> Self {
+        match self {
+            Self::Document(_) => Self::Document(message),
+            Self::Usage(_) => Self::Usage(message),
+            Self::Plugin(_) => Self::Plugin(message),
+        }
+    }
+
     fn message(&self) -> &str {
         let (Self::Document(message) | Self::Usage(message) | Self::Plugin(message)) = self;
         message
@@ -71,10 +89,18 @@ fn main() -> ExitCode {
     start_logs(cli.verbose, cli.log_format);
     let config = cli.config.as_deref();
     let result = match cli.command {
-        Command::Convert(args) => convert::run(&args, config),
-        Command::Config(config::Command::Check) => config::check(config),
-        Command::Plugins(command) => plugins::run(&command, config),
-        Command::Trust(command) => trust::run(&command),
+        Some(Command::Convert(args)) => convert::run(&args, config),
+        Some(Command::Run { job }) => jobs::run(&job, config),
+        Some(Command::Config(config::Command::Check)) => config::check(config),
+        Some(Command::Plugins(command)) => plugins::run(&command, config),
+        Some(Command::Trust(command)) => trust::run(&command),
+        None => match jobs::run_all(config) {
+            Ok(false) => {
+                let _ = Cli::command().write_help(&mut stderr());
+                return ExitCode::from(2);
+            }
+            result => result.map(|_| ()),
+        },
     };
     let (message, code) = match result {
         Ok(()) => return ExitCode::SUCCESS,

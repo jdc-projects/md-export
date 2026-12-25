@@ -1,0 +1,13 @@
+# The first is not lost. Alone, either may run.
+args = []
+
+[files]
+"a.md" = "A"
+"b.md" = "B"
+"md-export.yaml" = "{ version: 1, jobs: { a: { files: [a.md], output: o.zip }, b: { files: [b.md], output: ./o.zip } } }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR b: ", "o.zip is the output of an earlier job\n", "ERROR 1 of 2 jobs failed\n"]
+stderr_lines = 2

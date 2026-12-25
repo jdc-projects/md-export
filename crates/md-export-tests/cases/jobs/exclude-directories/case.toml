@@ -1,0 +1,18 @@
+# Wherever they are, and without looking into them.
+args = ["run", "a"]
+
+[files]
+"a.md" = "A"
+"x/b.md" = "B"
+"x/drafts/c.md" = "C"
+"x/drafts/deep/d.md" = "D"
+"md-export.yaml" = "{ version: 1, jobs: { a: { files: ['**/*.md'], exclude: ['**/drafts'], output: out, mode: files } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+absent = ["out/x/drafts"]
+
+[expect.made]
+"out" = [["a.pdf", "%PDF"], ["x/b.pdf", "%PDF"]]

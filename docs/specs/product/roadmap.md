@@ -9,6 +9,7 @@
 | Mermaid diagrams                                                   | Other diagram languages, except through plugins           |
 | PDF: page numbers, bookmarks, highlighted code, accessibility tags | CSS themes and raw HTML, except through a renderer plugin |
 | One config file for styling, behaviour and plugins                 | Installing plugins, or runtimes other than Bun            |
+| Jobs that convert several files                                    |                                                           |
 
 ## Fast follows
 

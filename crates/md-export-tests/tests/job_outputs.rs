@@ -1,0 +1,129 @@
+//! What a job leaves when an output cannot be replaced, and with very many jobs or files.
+
+use std::{
+    env,
+    error::Error,
+    fmt::Write,
+    fs,
+    path::Path,
+    process::{Command, Output},
+    time::{Duration, Instant},
+};
+
+type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
+
+fn run(folder: &Path, args: &[&str]) -> Result<Output> {
+    let binary =
+        env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set: use `mise run test`")?;
+    Ok(Command::new(binary)
+        .args(args)
+        .current_dir(folder)
+        .output()?)
+}
+
+/// Linux lets only root keep a file from being replaced.
+#[cfg(not(target_os = "linux"))]
+#[test]
+fn a_job_that_cannot_replace_an_output_leaves_the_others() -> Result {
+    let folder = tempfile::tempdir()?;
+    let folder = folder.path();
+    let config = "{ version: 1, jobs: { a: { files: ['**/*.md'], output: out, mode: files } } }";
+    fs::create_dir_all(folder.join("new"))?;
+    fs::create_dir(folder.join("out"))?;
+    for (name, text) in [
+        ("md-export.yaml", config),
+        ("a.md", "A"),
+        ("b.md", "B"),
+        ("new/0.md", "0"),
+        ("z.md", "Z"),
+        ("out/a.pdf", "earlier a"),
+        ("out/z.pdf", "earlier z"),
+    ] {
+        fs::write(folder.join(name), text)?;
+    }
+    let locked = folder.join("out/z.pdf");
+    let lock = lock(&locked)?;
+    let output = run(folder, &["run", "a"])?;
+    unlock(lock)?;
+
+    let stderr = String::from_utf8(output.stderr)?;
+    assert_eq!(output.status.code(), Some(1), "{stderr}");
+    let mut left = vec![];
+    for entry in fs::read_dir(folder.join("out"))? {
+        let path = entry?.path();
+        left.push((
+            path.file_name().unwrap().to_owned(),
+            fs::read_to_string(path)?,
+        ));
+    }
+    left.sort();
+    let expected = [("a.pdf", "earlier a"), ("z.pdf", "earlier z")];
+    assert_eq!(
+        left,
+        expected.map(|(name, text)| (name.into(), text.into()))
+    );
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn lock(path: &Path) -> Result<&Path> {
+    flag(path, "uchg")?;
+    Ok(path)
+}
+
+#[cfg(target_os = "macos")]
+fn unlock(path: &Path) -> Result {
+    flag(path, "nouchg")
+}
+
+#[cfg(target_os = "macos")]
+fn flag(path: &Path, flag: &str) -> Result {
+    let status = Command::new("chflags").arg(flag).arg(path).status()?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err("chflags failed".into())
+    }
+}
+
+/// As a viewer does.
+#[cfg(windows)]
+fn lock(path: &Path) -> Result<fs::File> {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    const FILE_SHARE_READ: u32 = 1;
+    let mut options = fs::OpenOptions::new();
+    Ok(options.read(true).share_mode(FILE_SHARE_READ).open(path)?)
+}
+
+#[cfg(windows)]
+#[expect(clippy::unnecessary_wraps, reason = "it can fail elsewhere")]
+fn unlock(lock: fs::File) -> Result {
+    drop(lock);
+    Ok(())
+}
+
+/// Both once took minutes, and gigabytes of memory.
+#[test]
+fn many_jobs_and_files_take_little_time() -> Result {
+    let folder = tempfile::tempdir()?;
+    let folder = folder.path();
+    let mut config = String::from("version: 1\njobs:\n");
+    config +=
+        "  all: { files: ['*.md'], output: ., mode: files, options: { pdf: { paper: a0000 } } }\n";
+    for index in 0..3000 {
+        writeln!(config, "  j{index}: {{ files: [0.md], output: a.zip }}")?;
+        fs::write(folder.join(format!("{index}.md")), "A")?;
+    }
+    fs::write(folder.join("md-export.yaml"), config)?;
+    let start = Instant::now();
+    let output = run(folder, &["run", "all"])?;
+    let stderr = String::from_utf8(output.stderr)?;
+    assert!(stderr.contains("jobs.all.options.pdf.paper"), "{stderr}");
+    assert!(
+        start.elapsed() < Duration::from_secs(20),
+        "{:?}",
+        start.elapsed()
+    );
+    Ok(())
+}

@@ -1,0 +1,14 @@
+# Paths start in the current directory.
+args = ["run", "here"]
+
+[files]
+"a.md" = "A\n"
+"sub/b.md" = "B\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[expect.made]
+"out" = [["a.pdf", "%PDF"], ["sub/b.pdf", "%PDF"]]

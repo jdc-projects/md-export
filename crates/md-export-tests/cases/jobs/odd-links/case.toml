@@ -1,0 +1,18 @@
+args = ["run", "a"]
+
+[files]
+"a.md" = "[1](guide%2Fb.md) [2](guide/b.md/) [3](./guide/b.md?x#y)"
+"guide/b.md" = "B"
+"md-export.yaml" = "{ version: 1, jobs: { a: { files: ['**/*.md'], output: ., mode: files } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "a.pdf"
+pages = 1
+text = ["1 2 3"]
+urls = ["guide/b.pdf", "guide/b.md/", "./guide/b.pdf?x#y"]
+look = false

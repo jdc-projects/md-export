@@ -1,0 +1,22 @@
+# A link to a directory is only followed where the pattern names it.
+args = []
+unix_only = true
+links = { "docs/again" = "." }
+
+[files]
+"docs/a.md" = "A"
+"md-export.yaml" = '''
+version: 1
+jobs:
+  a: { files: ["docs/**/*.md"], output: a.zip }
+  b: { files: ["docs/again/*.md"], output: b.zip }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[expect.made]
+"a.zip" = [["docs/a.pdf", "%PDF"]]
+"b.zip" = [["docs/again/a.pdf", "%PDF"]]

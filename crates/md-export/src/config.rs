@@ -2,7 +2,7 @@ use std::{
     env,
     fs::{self, File},
     io::{self, Read, Write},
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf},
 };
 
 use md_export_core::{Allowed, Config, Error, Installed, SettingsFormat};
@@ -92,6 +92,19 @@ impl Source {
             result => result,
         }
         .map_err(|error| self.failure(&error))
+    }
+
+    /// Where the paths in jobs start. A config for every project means the current directory.
+    pub(crate) fn base(&self) -> PathBuf {
+        let folder = match self.text {
+            Some((_, _, Place::Named | Place::Local)) => self.folder.clone(),
+            _ => PathBuf::new(),
+        };
+        // Elsewhere than on Windows, `..` after a linked directory depends on where the link leads.
+        if cfg!(unix) && folder.components().any(|part| part == Component::ParentDir) {
+            return folder.canonicalize().unwrap_or(folder);
+        }
+        folder
     }
 
     pub(crate) fn failure(&self, error: &Error) -> Failure {

@@ -1,81 +1,81 @@
 {
-  "$defs": {
-    "Problem": {
-      "description": "An error or a warning. A transform's error needs an ID or an option.",
-      "properties": {
-        "file": {
-          "description": "By default the node's own.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "id": {
-          "description": "The node it is about.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "line": {
-          "description": "In `file`; by default the node's first.",
-          "format": "uint",
-          "minimum": 0,
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "message": {
-          "type": "string"
-        },
-        "option": {
-          "description": "The option with a bad value, dotted if it is inside a table. Stops the conversion.",
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "message"
-      ],
-      "type": "object"
-    }
-  },
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "What a renderer answers: the file, or errors.",
+  "type": "object",
   "properties": {
     "contract": {
-      "const": 1,
+      "type": "integer",
       "format": "uint32",
       "minimum": 0,
-      "type": "integer"
-    },
-    "errors": {
-      "default": [],
-      "items": {
-        "$ref": "#/$defs/Problem"
-      },
-      "type": "array"
+      "const": 1
     },
     "output": {
-      "contentEncoding": "base64",
-      "default": "",
+      "type": "string",
       "description": "The file, in base64.",
-      "type": "string"
+      "default": "",
+      "contentEncoding": "base64"
     },
-    "warnings": {
-      "default": [],
+    "errors": {
+      "type": "array",
       "items": {
         "$ref": "#/$defs/Problem"
       },
-      "type": "array"
+      "default": []
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Problem"
+      },
+      "default": []
     }
   },
   "required": [
     "contract"
   ],
+  "description": "What a renderer answers: the file, or errors.",
   "title": "RenderResponse",
-  "type": "object"
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Problem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The node it is about."
+        },
+        "option": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The option with a bad value, dotted if it is inside a table. Stops the conversion."
+        },
+        "message": {
+          "type": "string"
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0,
+          "description": "In `file`; by default the node's first."
+        },
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "By default the node's own."
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "description": "An error or a warning. A transform's error needs an ID or an option."
+    }
+  }
 }

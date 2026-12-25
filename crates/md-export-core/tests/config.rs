@@ -62,43 +62,59 @@ fn error(text: &str) -> String {
     parse(text).expect_err(text).to_string()
 }
 
-const YAML: &str = r#"on_error: "fail"  # default
+const YAML: &str = r#"version: 1  # my file
+on_error: "fail"  # default
 plugins:
   print:
     enabled: true  # default
     options:
-      page_numbers: true  # default
       paper: "a5"  # my file
+      page_numbers: true  # default
     priority: -1  # default
     timeout: "10m"  # default
   shapes:
     enabled: true  # default
     options:
+      theme: "default"  # default
+      shadows: false  # default
       config:
+        pie: {}  # my file
         flowchart:
           a b: 1.5  # my file
-        pie: {}  # my file
-      shadows: false  # default
-      theme: "default"  # default
     priority: 0  # default
     timeout: "60s"  # default
-version: 1  # my file
+jobs:
+  z:
+    files: ["b.md"]  # my file
+    exclude: []  # default
+    output: "z.zip"  # my file
+    mode: "zip"  # default
+    strict: false  # default
+    options:
+      print:
+        paper: "a6"  # my file
 "#;
 
-const TOML: &str = r#"on_error = "fail"  # default
+const TOML: &str = r#"version = 1  # my file
+on_error = "fail"  # default
 plugins.print.enabled = true  # default
-plugins.print.options.page_numbers = true  # default
 plugins.print.options.paper = "a5"  # my file
+plugins.print.options.page_numbers = true  # default
 plugins.print.priority = -1  # default
 plugins.print.timeout = "10m"  # default
 plugins.shapes.enabled = true  # default
-plugins.shapes.options.config.flowchart."a b" = 1.5  # my file
-plugins.shapes.options.config.pie = {}  # my file
-plugins.shapes.options.shadows = false  # default
 plugins.shapes.options.theme = "default"  # default
+plugins.shapes.options.shadows = false  # default
+plugins.shapes.options.config.pie = {}  # my file
+plugins.shapes.options.config.flowchart."a b" = 1.5  # my file
 plugins.shapes.priority = 0  # default
 plugins.shapes.timeout = "60s"  # default
-version = 1  # my file
+jobs.z.files = ["b.md"]  # my file
+jobs.z.exclude = []  # default
+jobs.z.output = "z.zip"  # my file
+jobs.z.mode = "zip"  # default
+jobs.z.strict = false  # default
+jobs.z.options.print.paper = "a6"  # my file
 "#;
 
 /// The description can itself be used as a config.
@@ -124,7 +140,7 @@ fn values_come_from_the_file_then_the_defaults() {
 
 #[test]
 fn yaml_shows_what_is_default() {
-    let text = "version: 1\nplugins:\n  shapes: {options: {config: {pie: {}, flowchart: {a b: 1.5}}}}\n  print:\n    options:\n      paper: a5";
+    let text = "version: 1\nplugins:\n  shapes: {options: {config: {pie: {}, flowchart: {a b: 1.5}}}}\n  print:\n    options:\n      paper: a5\njobs: {z: {output: z.zip, files: [b.md], options: {print: {paper: a6}}}}";
     assert_eq!(yaml(text).unwrap().describe("my file"), YAML);
 }
 
@@ -510,6 +526,95 @@ fn a_broken_installation_is_an_error() {
     let folder = tempfile::tempdir().unwrap();
     let error = Installed::read(folder.path()).unwrap_err().to_string();
     assert!(error.starts_with("installation: "), "{error}");
+}
+
+#[test]
+fn mistakes_in_jobs_name_the_key() {
+    for (given, expected) in [
+        ("jobs = 1", "jobs: expected a table, not a number"),
+        ("jobs.a = 1", "jobs.a: expected a table, not a number"),
+        ("jobs.a.output = 'a.zip'", "jobs.a.files: needed"),
+        ("jobs.a.files = ['a.md']", "jobs.a.output: needed"),
+        (
+            "jobs.a.files = 'a.md'",
+            "jobs.a.files: expected an array, not a string",
+        ),
+    ] {
+        assert!(
+            error(given).starts_with(expected),
+            "{given}: {}",
+            error(given)
+        );
+    }
+    let error = error("jobs.a = { files = ['a.md'], output = 'a' }");
+    assert!(
+        error.starts_with("jobs.a.output: must end in .zip"),
+        "{error}"
+    );
+}
+
+#[test]
+fn mistakes_in_a_setting_of_a_job_name_the_key() {
+    let right = "jobs.a.files = ['a.md']\njobs.a.output = 'a.zip'\n";
+    parse(right).unwrap();
+    for (given, expected) in [
+        (
+            "nope = 1",
+            "jobs.a.nope: unknown; expected one of: files, exclude, output",
+        ),
+        (
+            "exclude = [1]",
+            "jobs.a.exclude: expected strings, not a number",
+        ),
+        ("exclude = ['']", "jobs.a.exclude: \"\": must not be empty"),
+        (
+            "exclude = ['a[']",
+            "jobs.a.exclude: \"a[\": invalid range pattern",
+        ),
+        (
+            "exclude = ['*/../a']",
+            "jobs.a.exclude: \"*/../a\": has `..` after a wildcard",
+        ),
+        ("mode = 'one'", "jobs.a.mode: must be \"zip\" or \"files\""),
+        (
+            "format = 'nope'",
+            "jobs.a.format: no plugin writes \"nope\", only: ",
+        ),
+        (
+            "image_root = 1",
+            "jobs.a.image_root: expected a string, not a number",
+        ),
+        ("image_root = ''", "jobs.a.image_root: must not be empty"),
+        ("date = 'soon'", "jobs.a.date: \"soon\" is not a date"),
+        ("lang = 'a'", "jobs.a.lang: \"a\" is not a language"),
+        (
+            "strict = 'yes'",
+            "jobs.a.strict: expected true or false, not a string",
+        ),
+        (
+            "on_error = 'stop'",
+            "jobs.a.on_error: must be \"fail\" or \"warn\"",
+        ),
+        (
+            "options.nope = {}",
+            "jobs.a.options.nope: no such plugin, only: print, shapes",
+        ),
+        (
+            "options.print = 1",
+            "jobs.a.options.print: expected a table, not a number",
+        ),
+        (
+            "options.print.nope = 1",
+            "jobs.a.options.print.nope: unknown",
+        ),
+        (
+            "options.print.paper = 1",
+            "jobs.a.options.print.paper: expected a string",
+        ),
+    ] {
+        let error = error(&format!("{right}jobs.a.{given}"));
+        assert!(error.starts_with(expected), "{given}: {error}");
+    }
 }
 
 /// Neither program of this installation exists.

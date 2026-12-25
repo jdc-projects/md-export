@@ -1,0 +1,13 @@
+args = ["run", "a"]
+
+[files]
+"a.md" = "A"
+"a.pdf/b.md" = "B"
+"md-export.yaml" = "{ version: 1, jobs: { a: { files: ['**/*.md'], output: out, mode: files } } }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.yaml: jobs.a.files: the output of a.md is a directory of that of a.pdf/b.md"]
+stderr_lines = 1
+absent = ["out"]

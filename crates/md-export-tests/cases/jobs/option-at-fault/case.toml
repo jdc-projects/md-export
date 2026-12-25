@@ -1,0 +1,17 @@
+# Named where it is set, though the job sets another one beside it.
+args = ["run", "a"]
+
+[files]
+"a.md" = "```mermaid\nflowchart LR\n  A --> B\n```\n"
+"md-export.yaml" = '''
+version: 1
+plugins: { mermaid: { options: { config: { theme: 5 } } } }
+jobs:
+  a: { files: [a.md], output: a.zip, options: { mermaid: { config: { fontSize: 12 } } } }
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.yaml: plugins.mermaid.options.config.theme: "]
+stderr_lines = 1

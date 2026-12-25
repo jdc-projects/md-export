@@ -1,14 +1,630 @@
 {
+  "type": "object",
+  "properties": {
+    "contract": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0,
+      "const": 1
+    },
+    "kind": {
+      "const": "transform"
+    },
+    "date": {
+      "type": "string",
+      "description": "The document's creation date, in RFC 3339 and UTC."
+    },
+    "options": {
+      "description": "The plugin's defaults, with the user's options over them."
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Matched"
+      }
+    },
+    "files": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/File"
+      },
+      "description": "Those it has asked for so far, by the path it gave."
+    }
+  },
+  "required": [
+    "contract",
+    "kind",
+    "date",
+    "options",
+    "nodes"
+  ],
+  "description": "What a transform is given.",
+  "title": "Request",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "Matched": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "node": {
+          "$ref": "#/$defs/Node"
+        }
+      },
+      "required": [
+        "id",
+        "node"
+      ]
+    },
+    "Node": {
+      "type": "object",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "root"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Node"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "paragraph"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Node"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "heading"
+            },
+            "depth": {
+              "type": "integer",
+              "format": "uint8",
+              "minimum": 1,
+              "maximum": 6
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Node"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "depth",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "thematicBreak"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "blockquote"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Node"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "list"
+            },
+            "ordered": {
+              "type": "boolean",
+              "default": false
+            },
+            "start": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint",
+              "minimum": 0,
+              "default": null
+            },
+            "spread": {
+              "type": "boolean",
+              "default": false
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Node"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "ordered",
+            "start",
+            "spread",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "listItem"
+            },
+            "checked": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "default": null
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Node"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "checked",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "code"
+            },
+            "lang": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": null
+            },
+            "meta": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": null
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "lang",
+            "meta",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "text"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "emphasis"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Node"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "strong"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Node"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "delete"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Node"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "inlineCode"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "math"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "description": "Only for transforms, as is `inlineMath`: the core turns any left into code."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "inlineMath"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "break"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "link"
+            },
+            "url": {
+              "type": "string"
+            },
+            "title": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": null
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Node"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "url",
+            "title",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "image"
+            },
+            "url": {
+              "type": "string"
+            },
+            "title": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": null
+            },
+            "alt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "type",
+            "url",
+            "title",
+            "alt"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "footnoteReference"
+            },
+            "identifier": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "identifier"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "footnoteDefinition"
+            },
+            "identifier": {
+              "type": "string"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Node"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "identifier",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "table"
+            },
+            "align": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Align"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "default": []
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Node"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "align",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "tableRow"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Node"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "tableCell"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Node"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "containerDirective"
+            },
+            "name": {
+              "type": "string"
+            },
+            "attributes": {
+              "$ref": "#/$defs/Attributes",
+              "default": {}
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Node"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "name",
+            "attributes",
+            "children"
+          ],
+          "description": "Boxed content, named after the kind of box."
+        }
+      ],
+      "properties": {
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Data"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "description": "One node of the document, and what is inside it."
+    },
     "Align": {
+      "type": "string",
       "enum": [
         "left",
         "center",
         "right"
-      ],
-      "type": "string"
+      ]
     },
     "Attributes": {
+      "type": "object",
       "properties": {
         "title": {
           "type": [
@@ -16,26 +632,61 @@
             "null"
           ]
         }
+      }
+    },
+    "Position": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/Point"
+        },
+        "end": {
+          "$ref": "#/$defs/Point"
+        }
       },
-      "type": "object"
+      "required": [
+        "start",
+        "end"
+      ],
+      "description": "Where a node is in its source file."
+    },
+    "Point": {
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        },
+        "column": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "line",
+        "column"
+      ],
+      "description": "Both count from 1; columns count characters."
     },
     "Data": {
-      "description": "What mdast has no place for.",
+      "type": "object",
       "properties": {
         "file": {
-          "description": "The file a node is from, if not the main document.",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The file a node is from, if not the main document."
         }
       },
-      "type": "object"
+      "description": "What mdast has no place for."
     },
     "File": {
-      "description": "A file a transform asked for, in the forms it asked for, or why it cannot have it.",
+      "type": "object",
       "properties": {
-        "error": {
+        "text": {
           "type": [
             "string",
             "null"
@@ -51,665 +702,14 @@
             }
           ]
         },
-        "text": {
+        "error": {
           "type": [
             "string",
             "null"
           ]
         }
       },
-      "type": "object"
-    },
-    "Matched": {
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "node": {
-          "$ref": "#/$defs/Node"
-        }
-      },
-      "required": [
-        "id",
-        "node"
-      ],
-      "type": "object"
-    },
-    "Node": {
-      "description": "One node of the document, and what is inside it.",
-      "oneOf": [
-        {
-          "properties": {
-            "children": {
-              "items": {
-                "$ref": "#/$defs/Node"
-              },
-              "type": "array"
-            },
-            "type": {
-              "const": "root",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "children"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "children": {
-              "items": {
-                "$ref": "#/$defs/Node"
-              },
-              "type": "array"
-            },
-            "type": {
-              "const": "paragraph",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "children"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "children": {
-              "items": {
-                "$ref": "#/$defs/Node"
-              },
-              "type": "array"
-            },
-            "depth": {
-              "format": "uint8",
-              "maximum": 6,
-              "minimum": 1,
-              "type": "integer"
-            },
-            "type": {
-              "const": "heading",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "depth",
-            "children"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "type": {
-              "const": "thematicBreak",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "children": {
-              "items": {
-                "$ref": "#/$defs/Node"
-              },
-              "type": "array"
-            },
-            "type": {
-              "const": "blockquote",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "children"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "children": {
-              "items": {
-                "$ref": "#/$defs/Node"
-              },
-              "type": "array"
-            },
-            "ordered": {
-              "default": false,
-              "type": "boolean"
-            },
-            "spread": {
-              "default": false,
-              "type": "boolean"
-            },
-            "start": {
-              "default": null,
-              "format": "uint",
-              "minimum": 0,
-              "type": [
-                "integer",
-                "null"
-              ]
-            },
-            "type": {
-              "const": "list",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "ordered",
-            "start",
-            "spread",
-            "children"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "checked": {
-              "default": null,
-              "type": [
-                "boolean",
-                "null"
-              ]
-            },
-            "children": {
-              "items": {
-                "$ref": "#/$defs/Node"
-              },
-              "type": "array"
-            },
-            "type": {
-              "const": "listItem",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "checked",
-            "children"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "lang": {
-              "default": null,
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "meta": {
-              "default": null,
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "type": {
-              "const": "code",
-              "type": "string"
-            },
-            "value": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "lang",
-            "meta",
-            "value"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "type": {
-              "const": "text",
-              "type": "string"
-            },
-            "value": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "value"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "children": {
-              "items": {
-                "$ref": "#/$defs/Node"
-              },
-              "type": "array"
-            },
-            "type": {
-              "const": "emphasis",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "children"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "children": {
-              "items": {
-                "$ref": "#/$defs/Node"
-              },
-              "type": "array"
-            },
-            "type": {
-              "const": "strong",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "children"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "children": {
-              "items": {
-                "$ref": "#/$defs/Node"
-              },
-              "type": "array"
-            },
-            "type": {
-              "const": "delete",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "children"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "type": {
-              "const": "inlineCode",
-              "type": "string"
-            },
-            "value": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "value"
-          ],
-          "type": "object"
-        },
-        {
-          "description": "Only for transforms, as is `inlineMath`: the core turns any left into code.",
-          "properties": {
-            "type": {
-              "const": "math",
-              "type": "string"
-            },
-            "value": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "value"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "type": {
-              "const": "inlineMath",
-              "type": "string"
-            },
-            "value": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "value"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "type": {
-              "const": "break",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "children": {
-              "items": {
-                "$ref": "#/$defs/Node"
-              },
-              "type": "array"
-            },
-            "title": {
-              "default": null,
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "type": {
-              "const": "link",
-              "type": "string"
-            },
-            "url": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "url",
-            "title",
-            "children"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "alt": {
-              "default": null,
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "title": {
-              "default": null,
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "type": {
-              "const": "image",
-              "type": "string"
-            },
-            "url": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "url",
-            "title",
-            "alt"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "identifier": {
-              "type": "string"
-            },
-            "type": {
-              "const": "footnoteReference",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "identifier"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "children": {
-              "items": {
-                "$ref": "#/$defs/Node"
-              },
-              "type": "array"
-            },
-            "identifier": {
-              "type": "string"
-            },
-            "type": {
-              "const": "footnoteDefinition",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "identifier",
-            "children"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "align": {
-              "default": [],
-              "items": {
-                "anyOf": [
-                  {
-                    "$ref": "#/$defs/Align"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "type": "array"
-            },
-            "children": {
-              "items": {
-                "$ref": "#/$defs/Node"
-              },
-              "type": "array"
-            },
-            "type": {
-              "const": "table",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "align",
-            "children"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "children": {
-              "items": {
-                "$ref": "#/$defs/Node"
-              },
-              "type": "array"
-            },
-            "type": {
-              "const": "tableRow",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "children"
-          ],
-          "type": "object"
-        },
-        {
-          "properties": {
-            "children": {
-              "items": {
-                "$ref": "#/$defs/Node"
-              },
-              "type": "array"
-            },
-            "type": {
-              "const": "tableCell",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "children"
-          ],
-          "type": "object"
-        },
-        {
-          "description": "Boxed content, named after the kind of box.",
-          "properties": {
-            "attributes": {
-              "$ref": "#/$defs/Attributes",
-              "default": {}
-            },
-            "children": {
-              "items": {
-                "$ref": "#/$defs/Node"
-              },
-              "type": "array"
-            },
-            "name": {
-              "type": "string"
-            },
-            "type": {
-              "const": "containerDirective",
-              "type": "string"
-            }
-          },
-          "required": [
-            "type",
-            "name",
-            "attributes",
-            "children"
-          ],
-          "type": "object"
-        }
-      ],
-      "properties": {
-        "data": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Data"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "position": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Position"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "type": "object"
-    },
-    "Point": {
-      "description": "Both count from 1; columns count characters.",
-      "properties": {
-        "column": {
-          "format": "uint",
-          "minimum": 0,
-          "type": "integer"
-        },
-        "line": {
-          "format": "uint",
-          "minimum": 0,
-          "type": "integer"
-        }
-      },
-      "required": [
-        "line",
-        "column"
-      ],
-      "type": "object"
-    },
-    "Position": {
-      "description": "Where a node is in its source file.",
-      "properties": {
-        "end": {
-          "$ref": "#/$defs/Point"
-        },
-        "start": {
-          "$ref": "#/$defs/Point"
-        }
-      },
-      "required": [
-        "start",
-        "end"
-      ],
-      "type": "object"
+      "description": "A file a transform asked for, in the forms it asked for, or why it cannot have it."
     }
-  },
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "What a transform is given.",
-  "properties": {
-    "contract": {
-      "const": 1,
-      "format": "uint32",
-      "minimum": 0,
-      "type": "integer"
-    },
-    "date": {
-      "description": "The document's creation date, in RFC 3339 and UTC.",
-      "type": "string"
-    },
-    "files": {
-      "additionalProperties": {
-        "$ref": "#/$defs/File"
-      },
-      "description": "Those it has asked for so far, by the path it gave.",
-      "type": "object"
-    },
-    "kind": {
-      "const": "transform"
-    },
-    "nodes": {
-      "items": {
-        "$ref": "#/$defs/Matched"
-      },
-      "type": "array"
-    },
-    "options": {
-      "description": "The plugin's defaults, with the user's options over them."
-    }
-  },
-  "required": [
-    "contract",
-    "kind",
-    "date",
-    "options",
-    "nodes"
-  ],
-  "title": "Request",
-  "type": "object"
+  }
 }

@@ -1,0 +1,20 @@
+# Paths start in the directory of the config, and outputs keep the folders below the one that holds it and every input.
+args = ["--config", "conf/jobs.yaml"]
+
+[files]
+"conf/a.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
+"docs/a.md" = "![](../conf/a.svg)\n"
+"conf/own.md" = "Own\n"
+"conf/jobs.yaml" = '''
+version: 1
+jobs:
+  a: { files: ["../docs/*.md", own.md], output: ../out.zip, image_root: .. }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[expect.made]
+"out.zip" = [["docs/a.pdf", "%PDF"], ["conf/own.pdf", "%PDF"]]
