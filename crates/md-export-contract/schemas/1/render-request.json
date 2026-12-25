@@ -13,6 +13,7 @@
       "properties": {
         "data": {
           "contentEncoding": "base64",
+          "description": "In base64.",
           "type": "string"
         },
         "inline": {
@@ -400,7 +401,7 @@
           "type": "object"
         },
         {
-          "description": "Only for transforms, as is `InlineMath`: the core turns any left into code.",
+          "description": "Only for transforms, as is `inlineMath`: the core turns any left into code.",
           "properties": {
             "type": {
               "const": "math",
@@ -710,7 +711,7 @@
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "What a plugin reads from stdin.",
+  "description": "What a renderer is given.",
   "properties": {
     "assets": {
       "additionalProperties": {
@@ -725,6 +726,7 @@
       "type": "integer"
     },
     "date": {
+      "description": "The document's creation date, in RFC 3339 and UTC.",
       "type": "string"
     },
     "document": {
@@ -739,7 +741,9 @@
     "metadata": {
       "$ref": "#/$defs/Metadata"
     },
-    "options": true
+    "options": {
+      "description": "The plugin's defaults, with the user's options over them."
+    }
   },
   "required": [
     "contract",
@@ -751,6 +755,6 @@
     "metadata",
     "assets"
   ],
-  "title": "Message",
+  "title": "RenderRequest",
   "type": "object"
 }

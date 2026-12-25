@@ -14,6 +14,7 @@ pub const CONTRACT: u32 = 1;
 #[serde(deny_unknown_fields)]
 pub struct Match {
     /// The node's `type`.
+    #[schemars(extend("enum" = Kind::NAMES))]
     #[serde(rename = "type")]
     pub kind: String,
     /// For code blocks, the language, in any case.
@@ -58,7 +59,6 @@ pub enum Syntax {
 pub struct Message<'a, T> {
     #[schemars(extend("const" = CONTRACT))]
     pub contract: u32,
-    /// `transform` or `render`.
     pub kind: &'a str,
     #[serde(flatten)]
     pub request: T,
@@ -69,6 +69,7 @@ pub struct Message<'a, T> {
 pub struct Request {
     /// The document's creation date, in RFC 3339 and UTC.
     pub date: String,
+    /// The plugin's defaults, with the user's options over them.
     pub options: Value,
     pub nodes: Vec<Matched>,
     /// Those it has asked for so far, by the path it gave.
@@ -104,6 +105,7 @@ pub struct Response {
     pub needs: Vec<Need>,
     #[serde(default)]
     pub replacements: Vec<Replacement>,
+    /// New images, by the name that nodes use. Only SVG and PNG.
     #[serde(default)]
     pub assets: BTreeMap<String, Asset>,
     #[serde(default)]
@@ -134,9 +136,10 @@ pub struct Replacement {
     pub nodes: Vec<Node>,
 }
 
-/// An error, which needs an ID or an option, or a warning, which needs neither.
+/// An error or a warning. A transform's error needs an ID or an option.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Problem {
+    /// The node it is about.
     pub id: Option<String>,
     /// The option with a bad value, dotted if it is inside a table. Stops the conversion.
     pub option: Option<String>,
@@ -152,8 +155,10 @@ pub struct Problem {
 /// What a renderer is given.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct RenderRequest {
+    /// The document's creation date, in RFC 3339 and UTC.
     pub date: String,
     pub format: String,
+    /// The plugin's defaults, with the user's options over them.
     pub options: Value,
     pub document: Node,
     pub metadata: Metadata,
@@ -172,6 +177,7 @@ pub struct Metadata {
 pub struct RenderResponse {
     #[schemars(extend("const" = CONTRACT))]
     pub contract: u32,
+    /// The file, in base64.
     #[serde(default, with = "crate::packed")]
     #[schemars(with = "String", extend("contentEncoding" = "base64"))]
     pub output: Vec<u8>,

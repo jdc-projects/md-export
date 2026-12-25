@@ -15,6 +15,7 @@ pub enum PluginKind {
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Manifest {
+    /// The version of the plugin contract it follows.
     #[schemars(extend("const" = CONTRACT))]
     pub contract: u32,
     /// What a config calls it.
@@ -26,22 +27,28 @@ pub struct Manifest {
     /// Syntax to read documents with, for it to match.
     #[serde(default)]
     pub syntax: Vec<Syntax>,
-    /// For a renderer: what it writes, which is also the extension.
+    /// For a renderer: what it writes, which is also the extension, in lowercase letters and digits.
+    #[schemars(regex(pattern = "^[a-z0-9]+$"))]
     pub format: Option<String>,
-    /// A program and its arguments, or else a runtime that comes with md-export and a script for it.
+    /// A program and its arguments, unless there is a `runtime`. One with a path separator is relative to the plugin's
+    /// directory.
     #[serde(default)]
     pub command: Vec<String>,
+    /// What runs `main`, instead of a `command`. It comes with md-export.
     pub runtime: Option<Runtime>,
+    /// The script for `runtime`, in the plugin's directory.
     pub main: Option<String>,
     /// Markdown in the plugin's directory that `plugins check` converts.
     pub sample: Option<String>,
+    /// Whether it is on unless a config says otherwise.
     #[serde(default = "yes")]
     pub enabled: bool,
+    /// Higher runs first, unless a config says otherwise.
     #[serde(default)]
     pub priority: i64,
     /// Such as `90s` or `5m`.
     pub timeout: Option<String>,
-    /// The options it accepts.
+    /// The options it accepts, with their defaults.
     #[serde(default)]
     pub defaults: Map<String, Value>,
     /// Options without a default.

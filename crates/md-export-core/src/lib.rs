@@ -31,12 +31,17 @@ pub use transform::{Context, OnError, Transform, apply as apply_transform};
 /// Enough for the deepest document allowed. The main thread on Windows has only 1 MB.
 const STACK: usize = 32 << 20;
 
+/// What a conversion leaves besides its warnings, which are kept when it fails too.
+struct Done {
+    data: Vec<u8>,
+    /// The transforms that had something to do.
+    transforms: Vec<String>,
+}
+
 #[derive(Debug)]
 pub struct Output {
     pub data: Vec<u8>,
     pub warnings: Vec<Warning>,
-    /// The transforms that had something to do.
-    pub transforms: Vec<String>,
 }
 
 /// Converts Markdown, taking `date` as its creation date unless its front matter has one.
@@ -58,7 +63,12 @@ pub fn convert(
             let formats = config.formats().join(", ");
             config::wrong("plugins", format!("none writes {format}, only: {formats}"))
         })?;
-        run(markdown, renderer, date, files, config)
+        let mut warnings = vec![];
+        let done = run(markdown, renderer, date, files, config, &mut warnings)?;
+        Ok(Output {
+            data: done.data,
+            warnings,
+        })
     })
 }
 
@@ -79,17 +89,17 @@ fn run(
     date: Timestamp,
     files: &dyn Files,
     config: &Config,
-) -> Result<Output, Error> {
+    warnings: &mut Vec<Warning>,
+) -> Result<Done, Error> {
     let syntax: Vec<_> = config
         .transforms
         .iter()
         .flat_map(|step| &step.program.manifest.syntax)
         .copied()
         .collect();
-    let mut warnings = vec![];
     let markdown = markdown.strip_prefix('\u{feff}').unwrap_or(markdown);
     let mut document = info_span!("parse", nodes = Empty).in_scope(|| {
-        let document = parse(markdown, &syntax, &mut warnings)?;
+        let document = parse(markdown, &syntax, warnings)?;
         Span::current().record("nodes", count(&document.root));
         Ok::<_, Error>(document)
     })?;
@@ -113,7 +123,7 @@ fn run(
                     &context,
                     &mut document.root,
                     &mut assets,
-                    &mut warnings,
+                    warnings,
                 )
             })?;
         if had_work {
@@ -122,13 +132,12 @@ fn run(
     }
     parse::remove_optional(&mut document.root);
     info_span!("images")
-        .in_scope(|| load_images(&mut document.root, files, &mut assets, &mut warnings))?;
+        .in_scope(|| load_images(&mut document.root, files, &mut assets, warnings))?;
     let name = renderer.program.name();
     let bytes = info_span!("render", plugin = name)
-        .in_scope(|| render(renderer, document, assets, created, &mut warnings))?;
-    Ok(Output {
+        .in_scope(|| render(renderer, document, assets, created, warnings))?;
+    Ok(Done {
         data: bytes,
-        warnings,
         transforms,
     })
 }

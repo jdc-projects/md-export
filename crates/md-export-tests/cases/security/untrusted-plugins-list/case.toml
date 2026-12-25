@@ -9,3 +9,4 @@ code = 2
 stdout = []
 stderr = ["plugins.bad.path: adds a program, but this directory is not trusted"]
 stderr_lines = 1
+absent = ["started"]

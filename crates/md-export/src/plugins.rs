@@ -71,26 +71,27 @@ fn report(source: &Source, plugins: &[Checked]) -> Result<(), Failure> {
     for Checked {
         name,
         sample,
+        warnings,
         result,
     } in plugins
     {
         let name = plain(name);
         match (result, sample) {
             (Err(error), _) => failures.push(source.failure(error)),
-            (Ok(_), Sample::Tried(sample)) => {
+            (Ok(()), Sample::Tried(sample)) => {
                 passed.push(format!("{name}: ok, and converted {}\n", plain(sample)));
             }
-            (Ok(_), Sample::Skipped(sample)) => {
+            (Ok(()), Sample::Skipped(sample)) => {
                 let sample = plain(sample);
                 passed.push(format!(
                     "{name}: ok, but {sample} needs a renderer that works\n"
                 ));
             }
-            (Ok(_), Sample::None) => {
+            (Ok(()), Sample::None) => {
                 passed.push(format!("{name}: ok, but has no sample to convert\n"));
             }
         }
-        for warning in result.iter().flatten() {
+        for warning in warnings {
             warn!("{name}: {warning}");
         }
     }

@@ -7,8 +7,8 @@ use md_export_contract::PluginKind;
 use tracing::info_span;
 
 use crate::{
-    Assets, Config, Directory, Error, Files, OnError, Warning, config::Step, parse, render, run,
-    transform, with_stack,
+    Assets, Config, Directory, Error, FileError, Files, OnError, Warning, config::Step, one_line,
+    parse, render, run, transform, with_stack,
 };
 
 /// How an enabled plugin did.
@@ -16,8 +16,8 @@ use crate::{
 pub struct Checked {
     pub name: String,
     pub sample: Sample,
-    /// Its warnings, or what is wrong with it.
-    pub result: Result<Vec<Warning>, Error>,
+    pub warnings: Vec<Warning>,
+    pub result: Result<(), Error>,
 }
 
 /// What became of the Markdown that a plugin comes with to try it on.
@@ -51,63 +51,69 @@ pub fn check(config: &Config) -> Result<Vec<Warning>, Error> {
 #[must_use]
 pub fn check_plugins(config: &Config) -> Vec<Checked> {
     with_stack(&info_span!("check"), || {
-        let steps = config.transforms.iter().chain(&config.renderers);
-        let options: Vec<_> = steps.map(|step| (step, check_options(step))).collect();
-        // A plugin that does not work must not make the samples of others fail.
-        let broken: Vec<_> = options
-            .iter()
-            .filter(|(_, result)| result.is_err())
-            .map(|(step, _)| step.program.manifest.name.clone())
+        let renderers = config.renderers.iter();
+        let renderers: Vec<_> = renderers
+            .map(|step| check_plugin(step, Some(step), config))
             .collect();
-        let mut working = config.clone();
-        working.on_error = OnError::Fail;
-        let is_working = |step: &Step| !broken.contains(&step.program.manifest.name);
-        working.transforms.retain(is_working);
-        working.renderers.retain(is_working);
-        let checked = options.into_iter();
-        checked
-            .map(|(step, result)| check_sample(step, result, &working))
+        // A broken one would make every transform's sample fail.
+        let mut working = config.renderers.iter().zip(&renderers);
+        let working = working.find(|(_, checked)| checked.result.is_ok());
+        let working = working.map(|(step, _)| step);
+        let transforms = config.transforms.iter();
+        let transforms = transforms.map(|step| check_plugin(step, working, config));
+        transforms
+            .collect::<Vec<_>>()
+            .into_iter()
+            .chain(renderers)
             .collect()
     })
 }
 
-fn check_sample(step: &Step, options: Result<Vec<Warning>, Error>, config: &Config) -> Checked {
+fn check_plugin(step: &Step, renderer: Option<&Step>, config: &Config) -> Checked {
     let manifest = &step.program.manifest;
-    let name = manifest.name.clone();
-    let checked = |sample, result| Checked {
+    let name = &manifest.name;
+    let mut checked = Checked {
         name: name.clone(),
-        sample,
-        result,
+        sample: Sample::None,
+        warnings: vec![],
+        result: Ok(()),
     };
-    let (mut warnings, sample) = match (options, &manifest.sample) {
-        (Ok(warnings), Some(sample)) => (warnings, sample),
-        (result, _) => return checked(Sample::None, result),
-    };
-    let renderer = match manifest.kind {
-        PluginKind::Transform => config.renderers.first(),
-        PluginKind::Renderer => Some(step),
-    };
-    let Some(renderer) = renderer else {
-        return checked(Sample::Skipped(sample.clone()), Ok(warnings));
-    };
-    let result = match convert_sample(step, sample, renderer, config) {
-        Ok(more) => {
-            warnings.extend(more);
-            Ok(warnings)
+    match check_options(step) {
+        Ok(warnings) => checked.warnings = warnings,
+        Err(error) => {
+            checked.result = Err(error);
+            return checked;
         }
-        Err(error @ Error::Config { .. }) => Err(error),
-        Err(error) => Err(Error::Plugin {
-            message: match error {
-                Error::Plugin {
-                    name: at_fault,
-                    message,
-                } if at_fault == name => format!("{sample}: {message}"),
-                _ => format!("{sample}: {error}"),
-            },
-            name: name.clone(),
-        }),
+    }
+    let Some(sample) = &manifest.sample else {
+        return checked;
     };
-    checked(Sample::Tried(sample.clone()), result)
+    let shown = one_line(sample);
+    let Some(renderer) = renderer else {
+        checked.sample = Sample::Skipped(shown);
+        return checked;
+    };
+    let mut found = vec![];
+    let result = convert_sample(step, sample, renderer, config, &mut found);
+    checked.result = result.map_err(|error| match error {
+        Error::Config { .. } => error,
+        Error::Plugin {
+            name: at_fault,
+            message,
+        } if at_fault == *name => Error::Plugin {
+            message: format!("{shown}: {message}"),
+            name: at_fault,
+        },
+        _ => Error::Plugin {
+            name: name.clone(),
+            message: format!("{shown}: {error}"),
+        },
+    });
+    checked.sample = Sample::Tried(shown);
+    // Those about options come again.
+    found.retain(|warning| !checked.warnings.contains(warning));
+    checked.warnings.extend(found);
+    checked
 }
 
 fn check_options(step: &Step) -> Result<Vec<Warning>, Error> {
@@ -121,13 +127,14 @@ fn check_options(step: &Step) -> Result<Vec<Warning>, Error> {
     Ok(warnings)
 }
 
-/// Converts it as a document would be, so that the other plugins see what this one makes of it.
+/// Converts it without the other transforms, as they could fail, or take what this one matches.
 fn convert_sample(
     step: &Step,
     sample: &str,
     renderer: &Step,
     config: &Config,
-) -> Result<Vec<Warning>, Error> {
+    warnings: &mut Vec<Warning>,
+) -> Result<(), Error> {
     let name = &step.program.manifest.name;
     let failed = |message: String| Error::Plugin {
         name: name.clone(),
@@ -139,15 +146,18 @@ fn convert_sample(
     let open =
         |base: &Path| Directory::new(folder, base).map_err(|error| failed(error.to_string()));
     let text = open(folder)?.read(sample).map_err(|error| match error {
-        crate::FileError::Outside => failed("outside the plugin's directory".into()),
+        FileError::Outside => failed("outside the plugin's directory".into()),
         _ => failed(error.to_string()),
     })?;
     let text = String::from_utf8(text).map_err(|_| failed("not UTF-8 text".into()))?;
-    let date = Timestamp::UNIX_EPOCH;
-    let output = run(&text, renderer, date, &open(beside)?, config)?;
     let is_transform = step.program.manifest.kind == PluginKind::Transform;
-    if is_transform && !output.transforms.contains(name) {
+    let mut alone = config.clone();
+    alone.on_error = OnError::Fail;
+    alone.transforms = is_transform.then(|| step.clone()).into_iter().collect();
+    let date = Timestamp::UNIX_EPOCH;
+    let output = run(&text, renderer, date, &open(beside)?, &alone, warnings)?;
+    if is_transform && output.transforms.is_empty() {
         return Err(failed("holds nothing that the plugin matches".into()));
     }
-    Ok(output.warnings)
+    Ok(())
 }

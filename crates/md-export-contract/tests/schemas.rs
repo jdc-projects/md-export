@@ -163,3 +163,32 @@ fn an_answer_is_valid_if_the_core_can_read_it() {
         );
     }
 }
+
+#[test]
+fn a_manifest_leaves_out_what_it_does_not_set() {
+    let start = json!({"contract": 1, "name": "a", "kind": "transform", "command": ["a"]});
+    let is_right = |changes: Value| {
+        let mut manifest = start.clone();
+        let changes = changes.as_object().unwrap().clone();
+        manifest.as_object_mut().unwrap().extend(changes);
+        is_valid("manifest", &manifest)
+    };
+    for right in [
+        json!({"match": [{"type": "code", "lang": "a"}, {"type": "root"}], "syntax": ["math"]}),
+        json!({"format": "pdf2", "sample": "a.md", "timeout": "5m", "runtime": "bun", "main": "a"}),
+        json!({"defaults": {"a": {"b": null}}, "required": ["c"], "priority": -1}),
+    ] {
+        assert!(is_right(right.clone()), "{right}");
+    }
+    for wrong in [
+        json!({"sample": null}),
+        json!({"runtime": null}),
+        json!({"match": [{"type": "code", "lang": null}]}),
+        json!({"match": [{"type": "mystery"}]}),
+        json!({"format": "PDF"}),
+        json!({"contract": 2}),
+        json!({"other": 1}),
+    ] {
+        assert!(!is_right(wrong.clone()), "{wrong}");
+    }
+}

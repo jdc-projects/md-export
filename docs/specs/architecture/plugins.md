@@ -109,9 +109,9 @@ defaults:
 
 - `enabled: false` leaves the plugin off until the config turns it on. `priority` and `timeout` set its defaults for
   [those settings](configuration.md).
-- **`sample`** is converted with the whole config, by the renderer itself or else by the one with the highest priority. Any
-  error fails the check, whatever `on_error` says, as does a sample with nothing the plugin matches. It is skipped if no renderer works. The files it uses
-  must be in the plugin's directory.
+- **`sample`** is converted by the plugin alone, without other transforms. A transform's result goes to the renderer with the
+  highest priority that works, or the sample is skipped if none does. Any error fails the check, whatever `on_error` says,
+  as does a sample with nothing the plugin matches. The files it uses must be in the plugin's directory.
 - A renderer has `format: docx` instead of `match`. That is what `--format` takes, and the file extension, in
   lowercase letters and digits.
 

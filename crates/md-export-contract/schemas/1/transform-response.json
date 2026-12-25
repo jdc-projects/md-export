@@ -13,6 +13,7 @@
       "properties": {
         "data": {
           "contentEncoding": "base64",
+          "description": "In base64.",
           "type": "string"
         },
         "inline": {
@@ -397,7 +398,7 @@
           "type": "object"
         },
         {
-          "description": "Only for transforms, as is `InlineMath`: the core turns any left into code.",
+          "description": "Only for transforms, as is `inlineMath`: the core turns any left into code.",
           "properties": {
             "type": {
               "const": "math",
@@ -701,7 +702,7 @@
       "type": "object"
     },
     "Problem": {
-      "description": "An error, which needs an ID or an option, or a warning, which needs neither.",
+      "description": "An error or a warning. A transform's error needs an ID or an option.",
       "properties": {
         "file": {
           "description": "By default the node's own.",
@@ -711,6 +712,7 @@
           ]
         },
         "id": {
+          "description": "The node it is about.",
           "type": [
             "string",
             "null"
@@ -768,6 +770,7 @@
         "$ref": "#/$defs/Asset"
       },
       "default": {},
+      "description": "New images, by the name that nodes use. Only SVG and PNG.",
       "type": "object"
     },
     "contract": {

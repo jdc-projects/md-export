@@ -136,7 +136,7 @@ pub enum Kind {
     InlineCode {
         value: String,
     },
-    /// Only for transforms, as is `InlineMath`: the core turns any left into code.
+    /// Only for transforms, as is `inlineMath`: the core turns any left into code.
     Math {
         value: String,
     },
@@ -189,6 +189,7 @@ pub enum Kind {
 pub struct Asset {
     #[serde(rename = "type")]
     pub format: ImageFormat,
+    /// In base64.
     #[serde(with = "packed")]
     #[schemars(with = "String", extend("contentEncoding" = "base64"))]
     pub data: Vec<u8>,

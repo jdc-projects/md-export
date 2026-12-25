@@ -6,13 +6,36 @@
       "properties": {
         "lang": {
           "description": "For code blocks, the language, in any case.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "type": {
           "description": "The node's `type`.",
+          "enum": [
+            "root",
+            "paragraph",
+            "heading",
+            "thematicBreak",
+            "blockquote",
+            "list",
+            "listItem",
+            "code",
+            "text",
+            "emphasis",
+            "strong",
+            "delete",
+            "inlineCode",
+            "math",
+            "inlineMath",
+            "break",
+            "link",
+            "image",
+            "footnoteReference",
+            "footnoteDefinition",
+            "table",
+            "tableRow",
+            "tableCell",
+            "containerDirective"
+          ],
           "type": "string"
         }
       },
@@ -51,7 +74,7 @@
   "properties": {
     "command": {
       "default": [],
-      "description": "A program and its arguments, or else a runtime that comes with md-export and a script for it.",
+      "description": "A program and its arguments, unless there is a `runtime`. One with a path separator is relative to the plugin's\ndirectory.",
       "items": {
         "type": "string"
       },
@@ -59,6 +82,7 @@
     },
     "contract": {
       "const": 1,
+      "description": "The version of the plugin contract it follows.",
       "format": "uint32",
       "minimum": 0,
       "type": "integer"
@@ -66,28 +90,25 @@
     "defaults": {
       "additionalProperties": true,
       "default": {},
-      "description": "The options it accepts.",
+      "description": "The options it accepts, with their defaults.",
       "type": "object"
     },
     "enabled": {
       "default": true,
+      "description": "Whether it is on unless a config says otherwise.",
       "type": "boolean"
     },
     "format": {
-      "description": "For a renderer: what it writes, which is also the extension.",
-      "type": [
-        "string",
-        "null"
-      ]
+      "description": "For a renderer: what it writes, which is also the extension, in lowercase letters and digits.",
+      "pattern": "^[a-z0-9]+$",
+      "type": "string"
     },
     "kind": {
       "$ref": "#/$defs/PluginKind"
     },
     "main": {
-      "type": [
-        "string",
-        "null"
-      ]
+      "description": "The script for `runtime`, in the plugin's directory.",
+      "type": "string"
     },
     "match": {
       "description": "For a transform: the nodes it wants.",
@@ -102,6 +123,7 @@
     },
     "priority": {
       "default": 0,
+      "description": "Higher runs first, unless a config says otherwise.",
       "format": "int64",
       "type": "integer"
     },
@@ -117,18 +139,13 @@
       "anyOf": [
         {
           "$ref": "#/$defs/Runtime"
-        },
-        {
-          "type": "null"
         }
-      ]
+      ],
+      "description": "What runs `main`, instead of a `command`. It comes with md-export."
     },
     "sample": {
       "description": "Markdown in the plugin's directory that `plugins check` converts.",
-      "type": [
-        "string",
-        "null"
-      ]
+      "type": "string"
     },
     "syntax": {
       "description": "Syntax to read documents with, for it to match.",
@@ -139,10 +156,7 @@
     },
     "timeout": {
       "description": "Such as `90s` or `5m`.",
-      "type": [
-        "string",
-        "null"
-      ]
+      "type": "string"
     }
   },
   "required": [

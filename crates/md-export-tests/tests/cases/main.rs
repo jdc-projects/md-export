@@ -49,6 +49,9 @@ struct Expect {
     stderr: Vec<String>,
     /// How many lines stderr has, where any others would be a mistake.
     stderr_lines: Option<usize>,
+    /// Files that must not be there afterwards.
+    #[serde(default)]
+    absent: Vec<String>,
 }
 
 fn run(path: &Path) -> datatest_stable::Result<()> {
@@ -67,6 +70,14 @@ fn run(path: &Path) -> datatest_stable::Result<()> {
     let stderr = shown(&output.stderr);
     if output.status.code() != Some(case.expect.code) {
         return Err(format!("{}, not {}\n{stderr}", output.status, case.expect.code).into());
+    }
+    if let Some(file) = case
+        .expect
+        .absent
+        .iter()
+        .find(|file| here.join(file).exists())
+    {
+        return Err(format!("made {file}\n{stderr}").into());
     }
     check("stderr", &stderr, &case.expect.stderr)?;
     let lines = stderr.lines().count();
