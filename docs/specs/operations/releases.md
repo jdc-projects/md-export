@@ -8,7 +8,11 @@
 
 - Semantic versioning. The plugin contract and config carry versions of their own.
 - A version tag builds, tests and publishes an archive for each platform to GitHub Releases, with checksums and
-  build provenance. Each holds the [whole folder](../architecture/overview.md#installation).
+  build provenance. Each holds the [whole folder](../architecture/overview.md#installation), and every test runs against
+  that folder once unpacked. A version such as `1.2.0-rc.1` is a pre-release.
+- Linux archives are built on the oldest system GitHub has, to run on as many as possible. x86-64 ones hold the Bun that
+  needs no recent processor.
 - Each release includes the plugin JSON Schemas and third-party licences, including those of Mermaid, Bun and the
   embedded fonts.
-- Download size is recorded per release; an unexplained jump blocks it.
+- Download size is recorded per release. One over the limit in the release workflow blocks it, until a pull request
+  raises the limit and says why.

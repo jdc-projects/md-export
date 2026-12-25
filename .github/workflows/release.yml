@@ -1,0 +1,182 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request: # builds and tests the archives, and publishes nothing
+    paths:
+      - .github/workflows/release.yml
+      - about.*
+      - licences/**
+      - scripts/assemble.mjs
+      - scripts/baseline-bun.mjs
+      - scripts/licences.mjs
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_INCREMENTAL: 0
+  LARGEST_MB: 90 # raise it in a pull request that says why
+
+jobs:
+  prepare:
+    name: Prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # to find the tag's commit in trunk
+          persist-credentials: false
+      - name: Check the tag
+        if: github.event_name == 'push'
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/trunk
+      - name: Read the version
+        id: version
+        run: |
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "md-export").version')
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml has $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.16
+          install_args: bun node github:EmbarkStudios/cargo-about
+          cache: false
+      - run: mise run licences
+        env:
+          MISE_TASK_RUN_AUTO_INSTALL: "false"
+      - name: Pack the JSON Schemas
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: tar --directory crates/md-export-contract -czf "target/md-export-$VERSION-schemas.tar.gz" schemas
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: licences
+          path: target/licences
+          if-no-files-found: error
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: archive-schemas
+          path: target/md-export-*-schemas.tar.gz
+          if-no-files-found: error
+
+  build:
+    name: Build and test (${{ matrix.target }})
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: aarch64-apple-darwin, os: macos-latest }
+          - { target: x86_64-apple-darwin, os: macos-15-intel }
+          # The oldest, so that the programs run on older systems.
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm }
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04 }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest }
+    defaults:
+      run:
+        shell: bash
+    env:
+      NAME: md-export-${{ needs.prepare.outputs.version }}-${{ matrix.target }}
+      MISE_TASK_RUN_AUTO_INSTALL: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.16
+          install_args: bun node python
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: licences
+          path: target/licences
+      - run: mise run packages
+      - run: cargo build --locked --release --workspace --all-targets
+      - name: Fetch the Bun that every x86-64 processor can run
+        if: startsWith(matrix.target, 'x86_64')
+        run: |
+          bun scripts/baseline-bun.mjs target/bun
+          unzip -j target/bun/bun.zip -d target/bun
+      - name: Pack
+        run: |
+          bun=$(find target/bun -name 'bun' -o -name 'bun.exe' 2> /dev/null || true)
+          bun scripts/assemble.mjs target/release "target/packed/$NAME" target/licences ${bun:+"$bun"}
+          cd target/packed
+          if [ "$RUNNER_OS" = Windows ]; then 7z a "$NAME.zip" "$NAME"; else tar -czf "$NAME.tar.gz" "$NAME"; fi
+          rm -r "$NAME"
+          ls -l
+          [ "$(du -m "$NAME".* | cut -f1)" -le "$LARGEST_MB" ]
+      - name: Unpack
+        run: |
+          mkdir target/unpacked
+          if [ "$RUNNER_OS" = Windows ]; then 7z x "target/packed/$NAME.zip" -otarget/unpacked; else tar -xzf "target/packed/$NAME.tar.gz" -C target/unpacked; fi
+          bin="$PWD/target/unpacked/$NAME/md-export"
+          if [ "$RUNNER_OS" = Windows ]; then bin=$(cygpath -m "$bin.exe"); fi
+          "$bin" --version
+          echo "MD_EXPORT_BIN=$bin" >> "$GITHUB_ENV"
+      - run: bun test plugins/mermaid
+      - run: cargo test --locked --release --workspace
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: archive-${{ matrix.target }}
+          path: target/packed/${{ env.NAME }}.*
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    name: Publish
+    if: github.event_name == 'push'
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # create the release
+      id-token: write # sign the provenance
+      attestations: write # keep it
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: archive-*
+          path: archives
+          merge-multiple: true
+      - name: Add checksums
+        working-directory: archives
+        run: sha256sum -- * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: archives/*
+      - name: Publish
+        working-directory: archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          {
+            echo "See [how to install it](https://github.com/$GH_REPO/blob/$GITHUB_REF_NAME/README.md#install)."
+            echo
+            echo "| Download | Size |"
+            echo "| --- | --- |"
+            for file in md-export-*; do echo "| $file | $(du -m "$file" | cut -f1) MB |"; done
+          } > ../notes.md
+          prerelease=false
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then prerelease=true; fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "md-export ${GITHUB_REF_NAME#v}" \
+            --notes-file ../notes.md --generate-notes --prerelease="$prerelease" -- *

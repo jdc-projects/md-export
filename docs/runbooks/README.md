@@ -5,3 +5,4 @@ validation, and is safe to repeat.
 
 - [Local development](local-development.md)
 - [GitHub setup](github-setup.md)
+- [Releasing](releasing.md)

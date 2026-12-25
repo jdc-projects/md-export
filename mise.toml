@@ -10,6 +10,7 @@ bun = "1.4.5"
 python = "3.15.3" # for the plugins that the tests use
 actionlint = "1.7.12"
 cargo-deny = "0.22.3"
+"github:EmbarkStudios/cargo-about" = { version = "0.9.3", os = ["linux", "macos/arm64", "windows"] } # not built for others
 "aqua:bnjbvr/cargo-machete" = "0.10.1"
 "github:sourcefrog/cargo-mutants" = { version = "27.1.0", os = ["linux/x64"] } # not built for others
 gitleaks = "8.30.1"
@@ -67,6 +68,11 @@ run = [
   "bun scripts/assemble.mjs target/debug target/dist",
 ]
 env = { CARGO_TARGET_DIR = "{{config_root}}/target" }
+
+[tasks.licences]
+description = "Gather the licences of what a release holds in target/licences"
+depends = ["packages"]
+run = "bun scripts/licences.mjs target/licences"
 
 [tasks.test]
 description = "Build md-export and its plugins, then run every test"
