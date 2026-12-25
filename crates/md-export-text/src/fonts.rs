@@ -68,7 +68,7 @@ static WITH_SYSTEM: LazyLock<Fonts> = LazyLock::new(|| {
         let info = database.with_face_data(face.id, FontInfo::new).flatten();
         if let Some(info) = info.filter(|info| !draws_placeholders(&info.family)) {
             infos.push(info);
-            sources.push(Source::File(path.clone(), face.index));
+            sources.push(Source::File(path.clone(), face.index, OnceLock::new()));
         }
     }
     Fonts {
@@ -92,7 +92,8 @@ fn shapers(count: usize) -> Vec<OnceLock<Option<harfrust::Font>>> {
 #[derive(Clone)]
 enum Source {
     Loaded(Font),
-    File(PathBuf, u32),
+    /// Read when first needed, and kept, as Typst asks for the same font many times.
+    File(PathBuf, u32, OnceLock<Option<Font>>),
 }
 
 impl Fonts {
@@ -108,7 +109,10 @@ impl Fonts {
     pub fn get(&self, index: usize) -> Option<Font> {
         match self.sources.get(index)? {
             Source::Loaded(font) => Some(font.clone()),
-            Source::File(path, face) => Font::new(Bytes::new(std::fs::read(path).ok()?), *face),
+            Source::File(path, face, font) => {
+                let read = || Font::new(Bytes::new(std::fs::read(path).ok()?), *face);
+                font.get_or_init(read).clone()
+            }
         }
     }
 }

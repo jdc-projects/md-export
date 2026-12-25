@@ -2107,6 +2107,7 @@ dependencies = [
  "base64 0.23.1",
  "comrak",
  "filedescriptor",
+ "icu_segmenter",
  "jiff",
  "md-export-contract",
  "md-export-text",
@@ -2117,6 +2118,7 @@ dependencies = [
  "typst",
  "typst-layout",
  "typst-pdf",
+ "unicode-segmentation",
 ]
 
 [[package]]
