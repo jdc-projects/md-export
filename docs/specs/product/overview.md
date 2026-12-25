@@ -16,14 +16,16 @@ What each release holds is in the [roadmap](roadmap.md).
 
 ## Commands
 
-| Command                                   | Does                                                                    |
-| ----------------------------------------- | ----------------------------------------------------------------------- |
-| `md-export convert <input> [-o <output>]` | Converts one document; the output extension picks the format            |
-| `md-export plugins list`                  | Lists the plugins, and which are enabled                                |
-| `md-export plugins check`                 | Starts each enabled plugin and converts its sample, if it has one       |
-| `md-export config check`                  | Validates the config and prints the effective values                    |
-| `md-export trust add <directory>`         | Lets the config there add plugins; also `trust list` and `trust remove` |
+| Command                                   | Does                                                                                    |
+| ----------------------------------------- | --------------------------------------------------------------------------------------- |
+| `md-export convert <input> [-o <output>]` | Converts one document; the output extension picks the format                            |
+| `md-export run <job>`                     | Converts the files of one of the config's [jobs](../architecture/configuration.md#jobs) |
+| `md-export`                               | Runs every job, or shows the help if there are none                                     |
+| `md-export plugins list`                  | Lists the plugins, and which are enabled                                                |
+| `md-export plugins check`                 | Starts each enabled plugin and converts its sample, if it has one                       |
+| `md-export config check`                  | Validates the config and prints the effective values                                    |
+| `md-export trust add <directory>`         | Lets the config there add plugins; also `trust list` and `trust remove`                 |
 
 `-` as input or output means stdin or stdout. Without `-o`, the output goes beside the
 input, or to stdout for stdin. `--format` overrides the extension; with neither, the format is PDF. The formats are those of the enabled renderers, and any other is an error that lists them. Errors name the file, line
-and cause. A failed conversion leaves any earlier output as it was.
+and cause. A failed conversion leaves any earlier output as it was. When several documents or jobs fail, the exit code is that of the first.

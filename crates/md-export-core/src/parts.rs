@@ -13,7 +13,7 @@ use crate::{
 };
 
 /// What would mean something else in a URL.
-const UNSAFE: &AsciiSet = &CONTROLS.add(b' ').add(b'%').add(b'?').add(b'#');
+pub(crate) const UNSAFE: &AsciiSet = &CONTROLS.add(b' ').add(b'%').add(b'?').add(b'#');
 
 /// Reads what one transform asks for.
 pub(crate) struct Parts<'a> {
@@ -136,7 +136,7 @@ fn move_to(node: &mut Node, path: &str, folder: &str, notes: &BTreeMap<String, S
     }
 }
 
-fn is_relative(url: &str) -> bool {
+pub(crate) fn is_relative(url: &str) -> bool {
     let decoded = percent_decode_str(url).decode_utf8_lossy();
     !(url.is_empty() || url.starts_with(['#', '/', '\\']) || has_scheme(&decoded))
 }

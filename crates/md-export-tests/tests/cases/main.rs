@@ -1,4 +1,5 @@
 mod look;
+mod made;
 mod pdf;
 
 use std::{
@@ -52,6 +53,9 @@ struct Expect {
     /// Files that must not be there afterwards.
     #[serde(default)]
     absent: Vec<String>,
+    /// All that directories and zip archives must hold afterwards, in order, with some of the text of each.
+    #[serde(default)]
+    made: BTreeMap<String, Vec<(String, String)>>,
 }
 
 fn run(path: &Path) -> datatest_stable::Result<()> {
@@ -88,9 +92,16 @@ fn run(path: &Path) -> datatest_stable::Result<()> {
     {
         return Err(format!("stderr has {lines} lines:\n{stderr}").into());
     }
+    let made = made::check(&here, &case.expect.made)?;
     if case.pdf.as_ref().is_none_or(|pdf| pdf.file != "-") {
         let stdout = shown(&output.stdout);
         check("stdout", &stdout, &case.expect.stdout)?;
+    }
+    if !made.is_empty() {
+        let (again, _) = start(&case, source, home.path())?;
+        if made != made::check(again.path(), &case.expect.made)? {
+            return Err("a second run made something else".into());
+        }
     }
     let Some(expected) = &case.pdf else {
         return Ok(());

@@ -1,0 +1,16 @@
+args = ["run", "nope"]
+
+[files]
+"a.md" = "A\n"
+"md-export.yaml" = '''
+version: 1
+jobs:
+  b: { files: [a.md], output: b.zip }
+  a: { files: [a.md], output: a.zip }
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR no job \"nope\", only: b, a"]
+stderr_lines = 1

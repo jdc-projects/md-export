@@ -1,0 +1,9 @@
+args = []
+
+[files]
+"md-export.yaml" = "version: 1"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["Usage: md-export", "Without a command, runs every job in the config."]

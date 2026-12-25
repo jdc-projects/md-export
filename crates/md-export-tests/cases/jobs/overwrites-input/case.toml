@@ -1,0 +1,32 @@
+args = ["run", "a"]
+trust = ["."]
+
+[files]
+"a.md" = "A\n"
+"md-export.yaml" = '''
+version: 1
+plugins:
+  text: { path: ./text, options: { sign: "+" } }
+jobs:
+  a: { files: [a.md], output: ., mode: files, format: md }
+'''
+"text/md-export-plugin.yaml" = '''
+contract: 1
+name: text
+kind: renderer
+command: [node, text.js]
+format: md
+defaults: { sign: "" }
+'''
+"text/text.js" = '''
+const { document, metadata, date, options } = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const texts = (node) => [node.value, node.url, ...(node.children ?? []).flatMap(texts)].filter(Boolean);
+const text = [options.sign, metadata.lang, date.slice(0, 10), ...texts(document)].join(" ").trim();
+console.log(JSON.stringify({ contract: 1, output: Buffer.from(text).toString("base64") }));
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR a: ", "a.md would overwrite itself"]
+stderr_lines = 1

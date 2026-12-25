@@ -1,0 +1,15 @@
+args = ["run", "a"]
+
+[files]
+"a.md" = "A\n"
+"md-export.yaml" = '''
+version: 1
+jobs:
+  a: { files: ["*.md"], exclude: ["*"], output: a.zip }
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.yaml: jobs.a.files: \"*.md\" matches no file that `exclude` leaves"]
+stderr_lines = 1

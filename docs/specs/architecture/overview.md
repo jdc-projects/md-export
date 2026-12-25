@@ -20,7 +20,7 @@ A Cargo workspace, and `plugins/`:
 | Part                 | Responsibility                                                                  |
 | -------------------- | ------------------------------------------------------------------------------- |
 | `md-export-contract` | Document tree, manifest, plugin messages and their JSON Schemas; no other logic |
-| `md-export-core`     | Pipeline, parsing, config and running plugins                                   |
+| `md-export-core`     | Pipeline, parsing, config, jobs and running plugins                             |
 | `md-export`          | CLI: arguments, files, finding the config, terminal output and exit codes only  |
 | `md-export-text`     | The embedded fonts, and measuring and placing text, for our plugins             |
 | `md-export-pdf`      | The PDF renderer                                                                |
@@ -62,6 +62,7 @@ current directory or `PATH`.
 | Mermaid       | Official Mermaid in Bun, with a Rust add-on (`napi`) for text |
 | CLI           | `clap`                                                        |
 | Config        | YAML (`serde-saphyr`) or TOML (`toml`)                        |
+| Jobs          | `glob` for patterns, `zip` for archives                       |
 | JSON, schemas | `serde`, `schemars`                                           |
 | Logs          | `tracing`                                                     |
 

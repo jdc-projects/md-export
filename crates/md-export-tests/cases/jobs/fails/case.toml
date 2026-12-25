@@ -1,0 +1,33 @@
+# Each error is shown, a job that fails leaves what was there, and the rest still run.
+args = []
+
+[files]
+"bad.md" = "![](gone.png)\n"
+"good.md" = "Good\n"
+"worse.md" = "---\ndate: soon\n---\n"
+"html.md" = "<b>x\n"
+"out/broken.zip" = "earlier"
+"md-export.yaml" = '''
+version: 1
+jobs:
+  broken: { files: ["*.md"], output: out/broken.zip }
+  strict: { files: [html.md], output: out/strict, mode: files, strict: true }
+  works: { files: [good.md, html.md], output: out/works, mode: files }
+'''
+
+[expect]
+code = 1
+stdout = []
+stderr = [
+  "ERROR bad.md: line 1: image gone.png: not found\n",
+  "ERROR worse.md: line 1: front matter: \"soon\" is not a date",
+  "ERROR broken: nothing written, as 2 of 4 documents failed\n",
+  "ERROR html.md: has warnings, which `strict` does not allow\n",
+  "ERROR strict: nothing written, as 1 of 1 documents failed\n",
+  "ERROR 2 of 3 jobs failed\n",
+]
+stderr_lines = 9
+absent = ["out/strict"]
+
+[expect.made]
+"out" = [["broken.zip", "earlier"], ["works/good.pdf", "%PDF"], ["works/html.pdf", "%PDF"]]

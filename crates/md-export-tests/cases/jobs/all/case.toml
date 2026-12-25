@@ -1,0 +1,63 @@
+# In the order that the config has them, which is not that of their names.
+args = []
+trust = ["."]
+
+[files]
+"intro.md" = "# Intro\n\n[a](guide/a%20b.md#part) [me](./intro.md) [out](draft.md) [web](https://a.example/intro.md) [top](/intro.md)\n"
+"draft.md" = "Draft\n"
+"guide/a b.md" = "---\nlang: fr\ndate: 2025-05-05\n---\n\n[up](../intro.md?x#y) [deep](deep/c.md) [far](../../intro.md)\n"
+"guide/deep/c.md" = "Deep\n"
+"guide/old/d.md" = "Old\n"
+"guide/.hidden/e.md" = "Hidden\n"
+"guide/.f.md" = "Hidden\n"
+"guide/notes.txt" = "Notes\n"
+"md-export.yaml" = '''
+version: 1
+plugins:
+  text: { path: ./text, options: { sign: "+" } }
+jobs:
+  second:
+    files: [intro.md, "guide/**/*.md", ./guide/deep/c.md, "*.md"]
+    exclude: [guide/old, "dr*"]
+    output: out/second.zip
+    format: TXT
+    lang: de
+    date: "2024-01-02"
+  first:
+    files: ["guide/*.md", "guide/.hidden/*"]
+    output: out/pages
+    mode: files
+    format: txt
+    options: { text: { sign: "*" } }
+'''
+"text/md-export-plugin.yaml" = '''
+contract: 1
+name: text
+kind: renderer
+command: [node, text.js]
+format: txt
+defaults: { sign: "" }
+'''
+"text/text.js" = '''
+const { document, metadata, date, options } = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const texts = (node) => [node.value, node.url, ...(node.children ?? []).flatMap(texts)].filter(Boolean);
+const text = [options.sign, metadata.lang, date.slice(0, 10), ...texts(document)].join(" ").trim();
+console.log(JSON.stringify({ contract: 1, output: Buffer.from(text).toString("base64") }));
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[expect.made]
+"out" = [
+  ["pages/guide/.hidden/e.txt", "*  2026-01-31 Hidden"],
+  ["pages/guide/a b.txt", "* fr 2025-05-05 ../intro.md?x#y up   deep/c.md deep   ../../intro.md far"],
+  ["second.zip", ""],
+]
+"out/second.zip" = [
+  ["intro.txt", "+ de 2024-01-02 Intro guide/a%20b.txt#part a   ./intro.txt me   draft.md out   https://a.example/intro.md web   /intro.md top"],
+  ["guide/a b.txt", "+ fr 2025-05-05 ../intro.txt?x#y up   deep/c.txt deep   ../../intro.md far"],
+  ["guide/deep/c.txt", "+ de 2024-01-02 Deep"],
+]

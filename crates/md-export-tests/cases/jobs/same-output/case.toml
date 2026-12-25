@@ -1,0 +1,17 @@
+args = ["run", "a"]
+
+[files]
+"x.md" = "A\n"
+"x.txt" = "B\n"
+"md-export.yaml" = '''
+version: 1
+jobs:
+  a: { files: [x.md, x.txt], output: a.zip }
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.yaml: jobs.a.files: x.md and x.txt would both be x.pdf"]
+stderr_lines = 1
+absent = ["a.zip"]

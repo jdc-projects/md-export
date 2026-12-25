@@ -1,0 +1,16 @@
+args = ["run", "a"]
+
+[files]
+"a.md" = "A\n"
+"md-export.yaml" = '''
+version: 1
+jobs:
+  a: { files: [a.md, "guide/*.md"], output: a.zip }
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.yaml: jobs.a.files: \"guide/*.md\" matches no file"]
+stderr_lines = 1
+absent = ["a.zip"]

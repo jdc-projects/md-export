@@ -5,8 +5,8 @@ use std::{
 };
 
 use jiff::Timestamp;
-use md_export_core::{Config, Directory, Error, convert};
-use tempfile::NamedTempFile;
+use md_export_core::{Config, Directory, Error, Warning, convert};
+use tempfile::{NamedTempFile, TempPath};
 use tracing::warn;
 
 use crate::{Failure, config::Source};
@@ -65,20 +65,29 @@ pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
     let files = Directory::new(root, base)
         .map_err(|error| Failure::Usage(format!("image root {}: {error}", root.display())))?;
 
-    let converted =
-        convert(&markdown, &format, date, &files, &settings).map_err(|error| match error {
-            Error::Plugin { .. } => Failure::Plugin(format!("{name}: {error}")),
-            Error::Config { .. } => config.failure(&error),
-            _ => document(&error),
-        })?;
-    for warning in &converted.warnings {
-        warn!("{name}: {warning}");
-    }
+    let converted = convert(&markdown, &format, date, &files, &settings);
+    let converted = converted.map_err(|error| failed(&name, &error, &config))?;
+    warn_of(&name, &converted.warnings);
     if args.strict && !converted.warnings.is_empty() {
         return Err(document(&"has warnings, which --strict does not allow"));
     }
     write(&output, &converted.data)
         .map_err(|error| Failure::Document(format!("{}: {error}", output.display())))
+}
+
+/// Why the document `name` could not be converted.
+pub(crate) fn failed(name: &str, error: &Error, config: &Source) -> Failure {
+    match error {
+        Error::Plugin { .. } => Failure::Plugin(format!("{name}: {error}")),
+        Error::Config { .. } => config.failure(error),
+        _ => Failure::Document(format!("{name}: {error}")),
+    }
+}
+
+pub(crate) fn warn_of(name: &str, warnings: &[Warning]) {
+    for warning in warnings {
+        warn!("{name}: {warning}");
+    }
 }
 
 /// Whether both lead to one file, however they are written.
@@ -91,35 +100,26 @@ fn is_dash(path: &Path) -> bool {
 }
 
 fn format(args: &Args, config: &Config) -> Result<String, Failure> {
-    let formats = config.formats();
-    let known = |wanted: &str| {
-        let found = formats
-            .iter()
-            .find(|format| format.eq_ignore_ascii_case(wanted));
-        found.map(|format| (*format).to_owned())
-    };
-    let names = formats.join(", ");
     if let Some(format) = &args.format {
-        return known(format)
-            .ok_or_else(|| Failure::Usage(format!("no plugin writes {format:?}, only: {names}")));
+        let known = config.format(format).map_err(Failure::Usage)?;
+        return Ok(known.into());
     }
     let extension = args.output.as_ref().and_then(|path| path.extension());
-    match extension {
-        Some(extension) => {
-            let extension = extension.to_string_lossy();
-            known(&extension).ok_or_else(|| {
-                Failure::Usage(format!(
-                    "cannot write .{extension}; use --format, or an extension such as .pdf"
-                ))
-            })
-        }
-        None => known("pdf")
-            .or(formats.first().map(|format| (*format).into()))
-            .ok_or_else(|| Failure::Usage("no plugin writes any format".into())),
+    if let Some(extension) = extension {
+        let extension = extension.to_string_lossy();
+        let known = config.format(&extension).map_err(|_| {
+            Failure::Usage(format!(
+                "cannot write .{extension}; use --format, or an extension such as .pdf"
+            ))
+        })?;
+        return Ok(known.into());
     }
+    let format = config.default_format();
+    let format = format.ok_or_else(|| Failure::Usage("no plugin writes any format".into()))?;
+    Ok(format.into())
 }
 
-fn creation_date() -> Result<Timestamp, Failure> {
+pub(crate) fn creation_date() -> Result<Timestamp, Failure> {
     let Some(value) = env::var_os("SOURCE_DATE_EPOCH") else {
         return Ok(Timestamp::now());
     };
@@ -149,23 +149,93 @@ pub(crate) fn write(output: &Path, data: &[u8]) -> io::Result<()> {
         stdout.write_all(data)?;
         return stdout.flush();
     }
-    let output = output.canonicalize().unwrap_or_else(|_| output.into());
-    let existing = fs::metadata(&output).ok();
-    if existing
-        .as_ref()
-        .is_some_and(|existing| !existing.is_file())
-    {
-        return fs::write(output, data);
+    Written::new(output, data)?.finish()
+}
+
+/// An output that has yet to replace what was there, so that a full disk does not cost the previous version.
+pub(crate) enum Written<'a> {
+    Beside(TempPath, PathBuf),
+    /// What cannot be replaced, such as a pipe.
+    Device(PathBuf, &'a [u8]),
+}
+
+impl<'a> Written<'a> {
+    pub(crate) fn new(output: &Path, data: &'a [u8]) -> io::Result<Self> {
+        let output = output.canonicalize().unwrap_or_else(|_| output.into());
+        let existing = fs::metadata(&output).ok();
+        match &existing {
+            Some(existing) if existing.is_dir() => return Err(io::ErrorKind::IsADirectory.into()),
+            Some(existing) if !existing.is_file() => return Ok(Self::Device(output, data)),
+            _ => {}
+        }
+        let folder = output.parent().filter(|folder| *folder != Path::new(""));
+        let mut file = new_file(folder.unwrap_or(Path::new(".")))?;
+        file.write_all(data)?;
+        if let Some(existing) = existing {
+            file.as_file().set_permissions(existing.permissions())?;
+        }
+        // Closed, as a job may have more of them than may be open at once.
+        Ok(Self::Beside(file.into_temp_path(), output))
     }
-    // Written beside it first, so that a full disk does not cost the previous version.
-    let folder = output.parent().filter(|folder| *folder != Path::new(""));
-    let mut file = new_file(folder.unwrap_or(Path::new(".")))?;
-    file.write_all(data)?;
-    if let Some(existing) = existing {
-        file.as_file().set_permissions(existing.permissions())?;
+
+    /// What it would replace, kept under another name.
+    pub(crate) fn earlier(&self) -> io::Result<Option<Earlier>> {
+        let Self::Beside(new, output) = self else {
+            return Ok(None);
+        };
+        let folder = new.parent().unwrap_or(Path::new("."));
+        let keep = |path: &Path| {
+            // Not every file system has links. A copy must not be locked as the file may be, as `fs::copy` makes it.
+            fs::hard_link(output, path).or_else(|_| {
+                io::copy(
+                    &mut fs::File::open(output)?,
+                    &mut fs::File::create_new(path)?,
+                )?;
+                fs::set_permissions(path, fs::metadata(output)?.permissions())
+            })
+        };
+        let kept = output.exists().then(|| {
+            let kept = tempfile::Builder::new().make_in(folder, keep);
+            kept.map(NamedTempFile::into_temp_path)
+        });
+        Ok(Some(Earlier {
+            output: output.clone(),
+            kept: kept.transpose()?,
+        }))
     }
-    file.persist(output)?;
-    Ok(())
+
+    pub(crate) fn finish(self) -> io::Result<()> {
+        match self {
+            Self::Beside(file, output) => file.persist(output)?,
+            Self::Device(output, data) => fs::write(output, data)?,
+        }
+        Ok(())
+    }
+}
+
+/// What was in the place of an output.
+pub(crate) struct Earlier {
+    output: PathBuf,
+    kept: Option<TempPath>,
+}
+
+impl Earlier {
+    pub(crate) fn restore(self) {
+        let output = self.output.display();
+        match self.kept.map(|kept| kept.persist(&self.output)) {
+            Some(Err(failed)) => {
+                let error = failed.error;
+                let kept = failed.path.keep();
+                let kept = kept.unwrap_or_else(|failed| failed.path.to_path_buf());
+                warn!(
+                    "{output}: {error}; its earlier version is {}",
+                    kept.display()
+                );
+            }
+            Some(Ok(())) => {}
+            None => drop(fs::remove_file(&self.output)),
+        }
+    }
 }
 
 #[cfg(unix)]

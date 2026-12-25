@@ -9,16 +9,17 @@ use std::{
 };
 
 use jiff::SignedDuration;
-use md_export_contract::PluginKind;
+use md_export_contract::{Manifest, PluginKind};
 use serde_json::{Map, Value};
 
 use crate::{
     Error, OnError, SettingsFormat,
     format::{check_filled, join},
+    jobs::{self, Job},
     program::Program,
 };
 
-type Table = Map<String, Value>;
+pub(crate) type Table = Map<String, Value>;
 
 const VERSION: i64 = 1;
 const TIMEOUT: &str = "60s";
@@ -73,6 +74,13 @@ pub struct Config {
     settings: Table,
     given: Table,
     plugins: Vec<Plugin>,
+    pub(crate) steps: Steps,
+    jobs: Vec<Job>,
+}
+
+/// The enabled plugins, and what to do when one finds a mistake.
+#[derive(Clone, Debug)]
+pub(crate) struct Steps {
     pub(crate) on_error: OnError,
     /// In the order they run.
     pub(crate) transforms: Vec<Step>,
@@ -150,17 +158,14 @@ impl Config {
             if plugin.get("path").is_some()
                 && let Some(plugins) = base.get_mut("plugins").and_then(Value::as_object_mut)
             {
-                plugins.remove(name);
+                plugins.shift_remove(name);
             }
         }
         let programs = find_programs(&[(&base, &installed.folder), (&given, folder)], installed)?;
         let mut settings = merge(&defaults(&programs), put_over(base, given.clone()), "")?;
 
-        let on_error = match settings["on_error"].as_str() {
-            Some("fail") => OnError::Fail,
-            Some("warn") => OnError::Warn,
-            _ => return Err(wrong("on_error", "must be \"fail\" or \"warn\"")),
-        };
+        let on_error = read_on_error(&settings["on_error"], "on_error")?;
+        let jobs = jobs::read(&mut settings, &programs)?;
         let mut steps = vec![];
         let mut listed = vec![];
         for (name, program) in programs {
@@ -169,7 +174,7 @@ impl Config {
             let plugin = &mut settings["plugins"][&name];
             // An upgrade may move those that come with md-export.
             if !is_replaced && let Some(plugin) = plugin.as_object_mut() {
-                plugin.remove("path");
+                plugin.shift_remove("path");
             }
             let manifest = &program.manifest;
             let (kind, purpose) = (manifest.kind, manifest.purpose());
@@ -189,21 +194,48 @@ impl Config {
                 Reverse(plugin.priority),
             )
         });
-        steps.sort_by_key(|step| Reverse(step.priority)); // those with the same one stay in order of name
-        let (transforms, renderers): (Vec<_>, _) = steps
-            .into_iter()
-            .partition(|step| step.program.manifest.kind == PluginKind::Transform);
-        check_priorities(&transforms)?;
-        check_priorities(&renderers)?;
-        Ok(Self {
+        let mut config = Self {
             format,
             settings,
             given,
             plugins: listed,
-            on_error,
-            transforms,
-            renderers,
-        })
+            steps: Steps::new(on_error, steps)?,
+            jobs: vec![],
+        };
+        let jobs = jobs
+            .into_iter()
+            .map(|(name, job)| Job::new(name, &job, &config));
+        config.jobs = jobs.collect::<Result<_, _>>()?;
+        Ok(config)
+    }
+
+    /// In the order they were written.
+    #[must_use]
+    pub fn jobs(&self) -> &[Job] {
+        &self.jobs
+    }
+
+    /// The format to write unless something says otherwise, if there is any.
+    #[must_use]
+    pub fn default_format(&self) -> Option<&str> {
+        let formats = self.formats();
+        let first = formats.first().copied();
+        formats
+            .into_iter()
+            .find(|format| *format == "pdf")
+            .or(first)
+    }
+
+    /// The name of a format that a plugin writes, given in any case.
+    ///
+    /// # Errors
+    /// If none writes it.
+    pub fn format(&self, wanted: &str) -> Result<&str, String> {
+        let formats = self.formats();
+        let names = formats.join(", ");
+        let mut formats = formats.into_iter();
+        let found = formats.find(|format| format.eq_ignore_ascii_case(wanted));
+        found.ok_or_else(|| format!("no plugin writes {wanted:?}, only: {names}"))
     }
 
     /// Every plugin, transforms first, each kind in the order it runs.
@@ -223,6 +255,26 @@ impl Config {
     /// The formats that the enabled plugins write, which are also their extensions.
     #[must_use]
     pub fn formats(&self) -> Vec<&str> {
+        self.steps.formats()
+    }
+}
+
+impl Steps {
+    fn new(on_error: OnError, mut steps: Vec<Step>) -> Result<Self, Error> {
+        steps.sort_by_key(|step| Reverse(step.priority)); // those with the same one stay in order of name
+        let (transforms, renderers): (Vec<_>, _) = steps
+            .into_iter()
+            .partition(|step| step.program.manifest.kind == PluginKind::Transform);
+        check_priorities(&transforms)?;
+        check_priorities(&renderers)?;
+        Ok(Self {
+            on_error,
+            transforms,
+            renderers,
+        })
+    }
+
+    fn formats(&self) -> Vec<&str> {
         let mut formats: Vec<_> = self
             .renderers
             .iter()
@@ -233,9 +285,13 @@ impl Config {
         formats
     }
 
-    pub(crate) fn renderer(&self, format: &str) -> Option<&Step> {
+    pub(crate) fn renderer(&self, format: &str) -> Result<&Step, Error> {
         let mut renderers = self.renderers.iter();
-        renderers.find(|step| step.program.manifest.format.as_deref() == Some(format))
+        let found = renderers.find(|step| step.program.manifest.format.as_deref() == Some(format));
+        found.ok_or_else(|| {
+            let formats = self.formats().join(", ");
+            wrong("plugins", format!("none writes {format}, only: {formats}"))
+        })
     }
 }
 
@@ -266,6 +322,14 @@ fn read(text: &str, format: SettingsFormat) -> Result<Table, Error> {
     }
 }
 
+pub(crate) fn read_on_error(value: &Value, key: &str) -> Result<OnError, Error> {
+    match value.as_str() {
+        Some("fail") => Ok(OnError::Fail),
+        Some("warn") => Ok(OnError::Warn),
+        _ => Err(wrong(key, "must be \"fail\" or \"warn\"")),
+    }
+}
+
 fn plugins(config: &Table) -> impl Iterator<Item = (&String, &Value)> {
     let plugins = config.get("plugins").and_then(Value::as_object);
     plugins.into_iter().flatten()
@@ -274,15 +338,11 @@ fn plugins(config: &Table) -> impl Iterator<Item = (&String, &Value)> {
 /// Everything a config may hold. What has no default is null.
 fn defaults(programs: &BTreeMap<String, Program>) -> Table {
     let plugins = programs.iter().map(|(name, Program { manifest, .. })| {
-        let mut options = manifest.defaults.clone();
-        for option in &manifest.required {
-            options.entry(option).or_insert(Value::Null);
-        }
         let timeout = manifest.timeout.as_deref().unwrap_or(TIMEOUT);
         let plugin = Table::from_iter([
             ("path".into(), "".into()),
             ("enabled".into(), manifest.enabled.into()),
-            ("options".into(), options.into()),
+            ("options".into(), default_options(manifest).into()),
             ("priority".into(), manifest.priority.into()),
             ("timeout".into(), timeout.into()),
         ]);
@@ -292,7 +352,17 @@ fn defaults(programs: &BTreeMap<String, Program>) -> Table {
         ("version".into(), VERSION.into()),
         ("on_error".into(), "fail".into()),
         ("plugins".into(), plugins.collect::<Table>().into()),
+        ("jobs".into(), Table::new().into()),
     ])
+}
+
+/// Every option of a plugin, with null for what has no default.
+pub(crate) fn default_options(manifest: &Manifest) -> Table {
+    let mut options = manifest.defaults.clone();
+    for option in &manifest.required {
+        options.entry(option).or_insert(Value::Null);
+    }
+    options
 }
 
 /// Reads the manifest of every plugin in these configs, each of which comes with its directory.
@@ -378,19 +448,20 @@ fn check_priorities(steps: &[Step]) -> Result<(), Error> {
 }
 
 /// Tables combine; anything else in `upper` replaces what was there.
-fn put_over(mut lower: Table, upper: Table) -> Table {
+pub(crate) fn put_over(mut lower: Table, upper: Table) -> Table {
     for (name, value) in upper {
-        let value = match (lower.remove(&name), value) {
-            (Some(Value::Object(lower)), Value::Object(upper)) => put_over(lower, upper).into(),
-            (_, value) => value,
-        };
-        lower.insert(name, value);
+        match (lower.get_mut(&name), value) {
+            (Some(Value::Object(lower)), Value::Object(upper)) => {
+                *lower = put_over(std::mem::take(lower), upper);
+            }
+            (_, value) => _ = lower.insert(name, value),
+        }
     }
     lower
 }
 
 /// Puts what was given over the defaults, which say what there is and of what type.
-fn merge(defaults: &Table, given: Table, at: &str) -> Result<Table, Error> {
+pub(crate) fn merge(defaults: &Table, given: Table, at: &str) -> Result<Table, Error> {
     let mut merged = defaults.clone();
     for (name, value) in given {
         let key = join(at, &name);
@@ -414,7 +485,7 @@ fn merge(defaults: &Table, given: Table, at: &str) -> Result<Table, Error> {
     Ok(merged)
 }
 
-fn kind(value: &Value) -> &'static str {
+pub(crate) fn kind(value: &Value) -> &'static str {
     match value {
         Value::Number(_) => "a number",
         Value::String(_) => "a string",

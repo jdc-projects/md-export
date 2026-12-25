@@ -406,12 +406,13 @@ fn front_matter(text: &str) -> Result<Metadata, Error> {
         message: format!("front matter: {message}"),
     };
     let front: FrontMatter = read_front_matter(text)?;
-    let date = front.date.map(|date| {
-        timestamp(&date).ok_or_else(|| error(format!("{date:?} is not a date such as 2026-01-31")))
-    });
-    let lang = front.lang.filter(|lang| !lang.is_empty()).map(|lang| {
-        language(&lang).ok_or_else(|| error(format!("{lang:?} is not a language such as en-GB")))
-    });
+    let date = front
+        .date
+        .map(|date| timestamp(&date).ok_or_else(|| error(not_a_date(&date))));
+    let lang = front
+        .lang
+        .filter(|lang| !lang.is_empty())
+        .map(|lang| language(&lang).ok_or_else(|| error(not_a_language(&lang))));
     Ok(Metadata {
         title: front.title,
         authors: match front.author {
@@ -424,8 +425,16 @@ fn front_matter(text: &str) -> Result<Metadata, Error> {
     })
 }
 
+pub(crate) fn not_a_date(text: &str) -> String {
+    format!("{text:?} is not a date such as 2026-01-31")
+}
+
+pub(crate) fn not_a_language(text: &str) -> String {
+    format!("{text:?} is not a language such as en-GB")
+}
+
 /// Checks only the form of a tag such as `en`, `en-GB` or `zh-Hans-CN`.
-fn language(text: &str) -> Option<String> {
+pub(crate) fn language(text: &str) -> Option<String> {
     let tag = text.replace('_', "-");
     let mut parts = tag.split('-');
     let is_language = parts.next().is_some_and(|part| {
@@ -438,7 +447,7 @@ fn language(text: &str) -> Option<String> {
 }
 
 /// A date or time without a zone is taken as UTC, so the result does not depend on the computer.
-fn timestamp(text: &str) -> Option<Timestamp> {
+pub(crate) fn timestamp(text: &str) -> Option<Timestamp> {
     text.parse().ok().or_else(|| {
         let time: civil::DateTime = text.parse().ok()?;
         TimeZone::UTC.to_timestamp(time).ok()

@@ -1,0 +1,15 @@
+# Only the plugin knows that it is wrong.
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = '''
+version: 1
+jobs:
+  a b: { files: [a.md], output: a.zip, options: { pdf: { paper: nope } } }
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.yaml: jobs.\"a b\".options.pdf.paper: unknown paper \"nope\""]
+stderr_lines = 1

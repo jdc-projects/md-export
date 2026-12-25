@@ -18,6 +18,9 @@ stderr = ["WARN page.md: line 1: "]
 stderr_lines = 1                        # optional: how many there are, where more would be a mistake
 absent = ["started"]                    # optional: files that must not exist afterwards
 
+[expect.made]                           # optional: all that directories and zip archives hold, with some of each file's text
+"out.zip" = [["a.txt", "Text"]]         # a second run must give the same bytes
+
 [pdf]                                   # optional: checks the PDF, and that a second run gives the same bytes
 file = "page.pdf"                       # or "-" for stdout
 pages = 1

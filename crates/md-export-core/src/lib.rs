@@ -4,8 +4,10 @@
 mod check;
 mod config;
 mod files;
+mod find;
 mod format;
 mod images;
+mod jobs;
 mod limits;
 mod parse;
 mod parts;
@@ -20,11 +22,14 @@ use jiff::Timestamp;
 use md_export_contract::{Node, Problem, RenderRequest};
 use tracing::{Span, field::Empty, info_span};
 
+use config::Steps;
+
 pub use check::{Checked, Sample, check, check_plugins};
 pub use config::{Allowed, Config, Installed, Plugin};
 pub use files::{Directory, FileError, Files};
 pub use format::SettingsFormat;
 pub use images::{Assets, load as load_images};
+pub use jobs::{Job, JobDocument, Mode, archive};
 pub use md_export_contract::PluginKind;
 pub use parse::{Document, Metadata, parse};
 pub use transform::{Context, OnError, Transform, apply as apply_transform};
@@ -59,13 +64,32 @@ pub fn convert(
     files: &(dyn Files + Sync),
     config: &Config,
 ) -> Result<Output, Error> {
+    let source = Source {
+        markdown,
+        date,
+        lang: None,
+        files,
+        links: None,
+    };
+    convert_source(&source, format, &config.steps)
+}
+
+/// A document to convert, and what it needs from outside.
+struct Source<'a> {
+    markdown: &'a str,
+    /// For a document that does not say, as is `lang`.
+    date: Timestamp,
+    lang: Option<&'a str>,
+    files: &'a (dyn Files + Sync),
+    /// Where links to other documents of the same job lead.
+    links: Option<jobs::Links<'a>>,
+}
+
+fn convert_source(source: &Source, format: &str, steps: &Steps) -> Result<Output, Error> {
     with_stack(&info_span!("convert", ?format), || {
-        let renderer = config.renderer(format).ok_or_else(|| {
-            let formats = config.formats().join(", ");
-            config::wrong("plugins", format!("none writes {format}, only: {formats}"))
-        })?;
+        let renderer = steps.renderer(format)?;
         let mut warnings = vec![];
-        let done = run(markdown, renderer, date, files, config, &mut warnings)?;
+        let done = run(source, renderer, steps, &mut warnings)?;
         Ok(Output {
             data: done.data,
             warnings,
@@ -85,14 +109,13 @@ fn with_stack<T: Send>(span: &Span, work: impl FnOnce() -> T + Send) -> T {
 }
 
 fn run(
-    markdown: &str,
+    source: &Source,
     renderer: &config::Step,
-    date: Timestamp,
-    files: &dyn Files,
-    config: &Config,
+    steps: &Steps,
     warnings: &mut Vec<Warning>,
 ) -> Result<Done, Error> {
-    let syntax: Vec<_> = config
+    let (markdown, files) = (source.markdown, source.files);
+    let syntax: Vec<_> = steps
         .transforms
         .iter()
         .flat_map(|step| &step.program.manifest.syntax)
@@ -105,16 +128,19 @@ fn run(
         Ok::<_, Error>(document)
     })?;
     images::check_names(&document.root)?;
-    let created = document.metadata.date.unwrap_or(date);
+    let created = document.metadata.date.unwrap_or(source.date);
+    if document.metadata.lang.is_none() {
+        document.metadata.lang = source.lang.map(Into::into);
+    }
     let context = Context {
         date: created,
-        on_error: config.on_error,
+        on_error: steps.on_error,
         files,
         syntax: &syntax,
     };
     let mut assets = Assets::new();
     let mut transforms = vec![];
-    for step in &config.transforms {
+    for step in &steps.transforms {
         let transform = &step.program;
         let had_work =
             info_span!("transform", plugin = transform.name(), nodes = Empty).in_scope(|| {
@@ -132,6 +158,9 @@ fn run(
         }
     }
     parse::remove_optional(&mut document.root);
+    if let Some(links) = &source.links {
+        links.follow(&mut document.root);
+    }
     info_span!("images")
         .in_scope(|| load_images(&mut document.root, files, &mut assets, warnings))?;
     let name = renderer.program.name();

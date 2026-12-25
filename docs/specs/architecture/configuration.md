@@ -38,6 +38,49 @@ file's directory. An unknown key is an error, and `version` is required.
 - **`on_error`** covers errors a transform reports for a node: `warn` keeps that node unchanged. A
   plugin that itself fails, or a renderer error, always stops the conversion.
 
+## Jobs
+
+A job converts a set of files. Any config may define some:
+
+```yaml
+jobs:
+  handbook:
+    files: [intro.md, "guide/**/*.md"]
+    exclude: [guide/drafts]
+    output: dist/handbook.zip
+    mode: zip # the default, or files
+    options:
+      pdf:
+        paper: a5
+```
+
+| Setting               | Meaning                                                                                                                |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `files`               | What to convert, in this order, with the matches of each pattern in order of path. A file that comes twice counts once |
+| `exclude`             | What to leave out. A directory stands for everything in it                                                             |
+| `output`              | The archive, which ends in `.zip`, or the directory                                                                    |
+| `mode`                | `zip` puts the outputs in one archive; `files` writes them to a directory                                              |
+| `format`              | As `--format`; by default PDF                                                                                          |
+| `image_root`          | As `--image-root`                                                                                                      |
+| `strict`              | As `--strict`                                                                                                          |
+| `date`, `lang`        | For documents whose front matter has none                                                                              |
+| `on_error`, `options` | Instead of the config's own; `options` are those of each plugin, by its name                                           |
+
+- **Patterns:** within a name, `*` matches anything, `?` one character and `[a-z]` one of those. `**` matches any
+  directories. Names that start with a dot need one in the pattern, and linked directories are not searched. One that
+  matches no file, or only excluded ones, is an error. `[[]` stands for `[`.
+- **Paths** start in the config file's directory, but in the current one for a user or global config, so that its jobs can
+  be for any project. They may lead anywhere.
+- **Outputs keep the inputs' directories**, below the one that holds the start of the paths and every input. Two inputs with the
+  same output are an error, as is one that would be overwritten, and an output that an earlier job in the same run wrote. Outputs of earlier runs are not removed.
+- **Links** from one document to another in the job lead to its output.
+- **With a [fixed date](../product/overview.md), the same input gives the same archive**, in which every file has the same fixed time.
+- **A document that fails** does not stop the others from being tried, but the job then writes nothing. If an
+  output cannot be replaced, those before it are put back. Nor does a job that fails stop the next.
+- Jobs run in the order they are written, and need no [trust](#safety), as only plugins do.
+
+`config check` checks the settings of jobs, but does not look for their files.
+
 ## Formats
 
 The extension says which it is: `.yaml` or `.yml`, or else `.toml`. Both hold the same settings, under the same rules, so

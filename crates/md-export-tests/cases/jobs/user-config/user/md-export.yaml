@@ -1,0 +1,6 @@
+version: 1
+jobs:
+  here:
+    files: ["**/*.md"]
+    output: out
+    mode: files

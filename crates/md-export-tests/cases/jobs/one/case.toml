@@ -1,0 +1,28 @@
+# Jobs alone need no trust.
+args = ["run", "pages"]
+
+[files]
+"a.md" = "[b](sub/b.md#b)\n"
+"sub/b.md" = "# B\n\n[a](../a.md)\n"
+"other.md" = "Other\n"
+"md-export.toml" = '''
+version = 1
+jobs.other = { files = ["other.md"], output = "other.zip" }
+jobs.pages = { files = ["a.md", "sub/*.md"], mode = "files", output = ".", options.pdf.paper = "a5" }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+absent = ["other.zip", "other.pdf"]
+
+[expect.made]
+"sub" = [["b.md", "# B"], ["b.pdf", "../a.pdf"]]
+
+[pdf]
+file = "a.pdf"
+pages = 1
+text = ["b"]
+urls = ["sub/b.pdf#b"]
+look = false
