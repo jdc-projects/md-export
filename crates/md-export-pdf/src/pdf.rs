@@ -130,6 +130,7 @@ pub(crate) fn render(
     let mut links = Links::default();
     let mut root = links.view(&request.document);
     warnings.extend(links.missing(&mut root));
+    let notes = take_notes(&mut root);
     let inline: HashMap<_, _> = request
         .assets
         .iter()
@@ -137,6 +138,7 @@ pub(crate) fn render(
         .collect();
     let input = json!({
         "root": root,
+        "notes": notes,
         "title": request.metadata.title,
         "authors": request.metadata.authors,
         "lang": request.metadata.lang,
@@ -306,6 +308,80 @@ impl Links {
             Ok(Some(id.into_owned()))
         } else {
             Err(format!("link to a heading that does not exist: #{id}"))
+        }
+    }
+}
+
+/// Moves the footnotes out of the tree, and marks the reference that draws each one with `first`.
+///
+/// Decided here, as a note that leads back to itself may never settle if Typst has to look for the first. Text comes
+/// before notes, so that a note is on the page where the text refers to it, and what a note leads to before the next.
+fn take_notes(root: &mut Value) -> BTreeMap<String, Value> {
+    let mut notes = BTreeMap::new();
+    remove_notes(root, &mut notes);
+    let mut references = References::default();
+    references.mark(root, false);
+    let mut pending = references.take_found();
+    while let Some(name) = pending.pop() {
+        if let Some(note) = notes.get_mut(&name) {
+            references.mark(note, false);
+            pending.extend(references.take_found());
+        }
+    }
+    notes
+}
+
+/// Of two with the same name, the first counts, as on GitHub.
+fn remove_notes(view: &mut Value, notes: &mut BTreeMap<String, Value>) {
+    let Some(children) = view.get_mut("children").and_then(Value::as_array_mut) else {
+        return;
+    };
+    for mut child in std::mem::take(children) {
+        if child["type"] != "footnoteDefinition" {
+            remove_notes(&mut child, notes);
+            children.push(child);
+            continue;
+        }
+        let name = child["identifier"].as_str().unwrap_or_default().to_owned();
+        if !notes.contains_key(&name) {
+            notes.insert(name.clone(), Value::Null);
+            remove_notes(&mut child, notes);
+            notes.insert(name, child);
+        }
+    }
+}
+
+#[derive(Default)]
+struct References {
+    seen: HashSet<String>,
+    /// Notes whose own references are still to be marked.
+    found: Vec<String>,
+}
+
+impl References {
+    /// The first to follow is last.
+    fn take_found(&mut self) -> Vec<String> {
+        let mut found = std::mem::take(&mut self.found);
+        found.reverse();
+        found
+    }
+
+    /// `repeats` is for the header of a table, which is drawn again on each page.
+    fn mark(&mut self, view: &mut Value, repeats: bool) {
+        if view["type"] == "footnoteReference" {
+            let name = view["identifier"].as_str().unwrap_or_default().to_owned();
+            let is_first = self.seen.insert(name.clone());
+            view["first"] = is_first.into();
+            view["repeats"] = repeats.into();
+            if is_first {
+                self.found.push(name);
+            }
+        }
+        let is_table = view["type"] == "table";
+        if let Some(children) = view.get_mut("children").and_then(Value::as_array_mut) {
+            for (index, child) in children.iter_mut().enumerate() {
+                self.mark(child, repeats || (is_table && index == 0));
+            }
         }
     }
 }

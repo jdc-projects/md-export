@@ -1,0 +1,15 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+bookmarks = ["Title", "Subtitle"]
+text = [
+  "1 In a title, see1. 2 Once, see2. 3 Twice, see3. 4 Alpha, see5. 5 Beta, see4. 6 Gamma, see7. 7 Delta, see6.",
+  "8 One, see9. 9 Two, see10. 10 Three, see8. 11 Outer, see12. 12 Inner. 13 Last. 14 Head, see15. 15 Cell, see14.",
+]

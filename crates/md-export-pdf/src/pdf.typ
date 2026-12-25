@@ -72,13 +72,6 @@
   caution: rgb("#cf222e"),
 )
 
-#let find(node, type) = {
-  if node.type == type { (node,) } else { () }
-  for child in node.at("children", default: ()) { find(child, type) }
-}
-#let notes = (:)
-#for note in find(doc.root, "footnoteDefinition") { notes.insert(note.identifier, note) }
-
 // A pixel is 0.75pt, as in a browser. Never wider than the page, nor so tall that a heading cannot fit above.
 #let picture(node) = {
   let show-at = image.with(node.url.trim("asset:", at: start), alt: node.alt)
@@ -164,11 +157,16 @@
     )
   }
   else if kind == "footnoteReference" {
-    // A second reference shares the first one's note.
-    context {
-      let mark = label("note:" + node.identifier) // no heading has a colon
-      if query(selector(mark).before(here())).len() > 0 { footnote(mark) }
-      else [#footnote(beside(notes.at(node.identifier)))#mark]
+    let mark = label("note:" + node.identifier) // no heading has a colon
+    if not node.first { footnote(mark) }
+    else {
+      // Outside the function below: Typst hashes all that one holds, so holding `doc` would be slow.
+      let note = doc.notes.at(node.identifier)
+      let draw-note = () => [#footnote(beside(note))#mark]
+      // `context` keeps the note out of the bookmark of a heading, and one that others lead to from nesting too deep.
+      // The header of a table is drawn again on each page.
+      if node.repeats { context if query(selector(mark).before(here())).len() > 0 { footnote(mark) } else { draw-note() } }
+      else { context draw-note() }
     }
   }
   else if kind == "root" { inner() }
