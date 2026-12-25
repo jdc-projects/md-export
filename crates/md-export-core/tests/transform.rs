@@ -552,6 +552,7 @@ fn refuses_what_no_renderer_could_draw() {
     }
     for node in [
         json!({"type": "heading", "depth": 6, "children": []}),
+        json!({"type": "list", "ordered": true, "start": 999_999_999, "children": []}),
         table(json!([row(vec![cell; 100].into())])),
         deep["children"][0].clone(),
     ] {
