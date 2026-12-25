@@ -20,12 +20,13 @@ use typst::{
     diag::{FileError, FileResult, SourceDiagnostic},
     foundations::{Bytes, Datetime, Duration, Smart},
     layout::{Abs, Paper},
-    syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot},
+    syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot, is_newline},
     text::{Font, FontBook},
     utils::LazyHash,
 };
 use typst_layout::PagedDocument;
 use typst_pdf::PdfOptions;
+use unicode_segmentation::UnicodeSegmentation;
 
 type Assets = BTreeMap<String, Asset>;
 
@@ -35,6 +36,7 @@ const LONGEST_URL: usize = 8000;
 
 /// The same as in the template.
 const TAB_SIZE: usize = 4;
+const SPACES: &str = "    ";
 
 /// In bytes. Shorter words fit on any line but those of narrow cells.
 const LONG_WORD: usize = 8;
@@ -412,16 +414,15 @@ fn placed(whole: &str, shortest: usize) -> Value {
     json!({ "whole": whole, "words": words })
 }
 
+/// By the text of the line, as Typst draws it.
 fn place_lines(view: &mut Value) {
     let code = view["value"].as_str().unwrap_or_default();
     let mut lines = Map::new();
-    for (index, line) in code.lines().enumerate() {
-        let text = placed(&expand_tabs(line), LONG_WORD);
-        if text["words"]
-            .as_array()
-            .is_some_and(|words| !words.is_empty())
-        {
-            lines.insert((index + 1).to_string(), text);
+    for line in code.split(is_newline) {
+        let line = expand_tabs(line);
+        if line.len() >= LONG_WORD {
+            let text = placed(&line, LONG_WORD);
+            lines.insert(line, text);
         }
     }
     view["lines"] = lines.into();
@@ -430,13 +431,19 @@ fn place_lines(view: &mut Value) {
 /// As Typst does.
 fn expand_tabs(line: &str) -> String {
     let mut expanded = String::new();
-    for part in line.split_inclusive('\t') {
-        let text = part.trim_end_matches('\t');
-        expanded.push_str(text);
-        if text.len() < part.len() {
-            let spaces = TAB_SIZE - expanded.chars().count() % TAB_SIZE;
-            expanded.push_str(&" ".repeat(spaces));
-        }
+    let mut column = 0;
+    for character in line.graphemes(true) {
+        let width = if character == "\t" {
+            TAB_SIZE - column % TAB_SIZE
+        } else {
+            1
+        };
+        expanded.push_str(if character == "\t" {
+            &SPACES[..width]
+        } else {
+            character
+        });
+        column += width;
     }
     expanded
 }

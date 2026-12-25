@@ -41,15 +41,17 @@
 #let fit(width, (whole, words), body, scale: 1) = if words.len() == 0 { body } else { context {
   // No character is wider, even in bold.
   let most = width / (1.4 * scale * text.size.to-absolute())
-  // The width of one in several styles is an estimate.
-  let is-wide(start, end) = measure(starts(0, whole.slice(start - 1, end - 1))).width * scale * 1.1 > width
+  // An estimate, for those in several styles.
+  let is-wide(start, end) = {
+    let word = whole.slice(start - 1, end - 1)
+    (word, strong(word), raw(word)).any(body => measure(starts(0, body)).width * scale > width)
+  }
   let words = words.filter(((start, end)) => end - start > most).map(((start, end)) => (start, end, is-wide(start, end)))
   if words.len() == 0 { return body }
   show text: it => context {
     let from = text.features.at("from", default: 0)
     let to = from + it.text.len()
     let is-wide((start, end, is-wide)) = {
-      // The width of one in several styles is an estimate.
       if start < from or end > to { is-wide } else { measure(starts(0, it.text.slice(start - from, end - from))).width > width }
     }
     let wide = if from == 0 { () } else { words.filter(((start, end, _)) => start < to and end > from).filter(is-wide) }
@@ -73,7 +75,10 @@
 #let fit-text(width, text) = fit(width, text, starts(1, text.whole))
 
 // Highlighted code is a piece for each colour.
-#let fit-line(width, line, text) = {
+#let fit-line(width, line, lines) = {
+  if line.text.len() < 8 { return line }
+  // One that is not known may break anywhere.
+  let text = lines.at(line.text, default: (whole: line.text, words: ((1, line.text.len() + 1),)))
   let length(body) = {
     let fields = body.fields()
     if "text" in fields { body.text.len() }
@@ -81,7 +86,7 @@
     else { fields.at("children", default: ()).map(length).sum(default: 0) }
   }
   let pieces = line.body.fields().at("children", default: (line.body,))
-  if line.text != text.whole or pieces.map(length).sum(default: 0) != line.text.len() { return line }
+  if pieces.map(length).sum(default: 0) != line.text.len() { return line }
   let at = 1
   fit(width, text, for piece in pieces {
     starts(at, piece)
@@ -131,10 +136,12 @@
   else {
     layout(area => {
       let own = measure(show-at())
-      show-at(width: own.width * calc.min(0.75, area.width / own.width, 0.85 * area.height / own.height))
+      show-at(width: own.width * calc.min(0.75, area.width / own.width, 0.85 * options.height * 1pt / own.height))
     })
   }
 }
+
+#let has-picture(node) = node.type == "image" or node.at("children", default: ()).any(has-picture)
 
 #let checkbox(checked) = figure(alt: if checked { "Done" } else { "Not done" }, box(
   width: 0.75em, height: 0.75em, stroke: 0.6pt, radius: 1.5pt, baseline: 0.05em,
@@ -190,10 +197,8 @@
     let show-code = raw.with(node.value, lang: node.lang, block: true)
     let (fill, code) = if options.dark_code { (rgb("#0d1117"), text(fill: rgb(dark.text), show-code(theme: dark.theme))) }
     else { (luma(246), show-code()) }
-    show raw.line: it => {
-      let text = node.lines.at(str(it.number), default: none)
-      if text == none { it } else { fit-line(width - 16pt, it, text) }
-    }
+    let lines = node.lines
+    show raw.line: it => fit-line(width - 16pt, it, lines)
     block(fill: fill, inset: 8pt, radius: 3pt, width: 100%, code)
   }
   else if kind == "break" { [ ]; linebreak() }
@@ -214,8 +219,9 @@
   }
   else if kind == "image" { box(picture(node)) }
   else if kind == "list" {
-    // Room for the marker, and at most five digits.
-    let width = width - 4 * size
+    // A little more than what the marker takes.
+    let digits = if node.ordered { str(node.start + node.children.len()).len() } else { 0 }
+    let width = width - (1.3 + 0.6 * digits) * size
     let beside = beside.with(draw: draw.with(width: width), width: width)
     let tasks = node.children.all(item => item.checked != none)
     let items = node.children.map(item => {
@@ -236,12 +242,17 @@
     let (head, ..rows) = node.children
     let head = cells(head)
     let columns = head.len()
-    // A tall header would leave too little of each page for the rows, or be longer than a page, which Typst cuts off.
-    let is-tall() = head.any(cell => measure(block(width: width / columns, cell)).height > 0.25 * options.height * 1pt)
+    // A picture may take 85% of a page.
+    let most = if rows.any(has-picture) { 0.1 } else { 0.4 }
+    let header() = {
+      let height = calc.max(..head.map(cell => measure(block(width: width / columns, cell)).height)) / (options.height * 1pt)
+      // Typst cuts off a header longer than a page.
+      if height > 0.9 { head } else { (table.header(repeat: height < most, ..head),) }
+    }
     context table(
       columns: columns,
       align: node.align.map(side => if side == "right" { right } else if side == "center" { center } else if side == "left" { left } else { start }),
-      ..if is-tall() { head } else { (table.header(..head),) },
+      ..header(),
       ..rows.map(cells).flatten(),
     )
   }

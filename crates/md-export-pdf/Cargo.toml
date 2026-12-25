@@ -20,6 +20,7 @@ serde_json.workspace = true
 typst.workspace = true
 typst-layout.workspace = true
 typst-pdf.workspace = true
+unicode-segmentation.workspace = true
 
 [dev-dependencies]
 base64.workspace = true
