@@ -1,7 +1,7 @@
 // Gathers the licences of what a release holds, with the Bun that runs this: bun scripts/licences.mjs <folder to replace>
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 
 const [to] = process.argv.slice(2);
 if (!to) throw new Error("needs the folder to replace");
@@ -9,19 +9,80 @@ const root = join(import.meta.dirname, "..");
 const copy = (from, name) => cpSync(join(root, from), join(to, name));
 
 rmSync(to, { recursive: true, force: true });
-for (const folder of ["bun", "fonts", "mermaid"]) mkdirSync(join(to, folder), { recursive: true });
+for (const folder of ["bun", "fonts", "mermaid", "rust"])
+  mkdirSync(join(to, folder), { recursive: true });
 
-const about = [
-  "generate",
-  "--locked",
-  "--workspace",
-  "--fail",
-  "--output-file",
-  join(to, "rust.txt"),
-  "about.hbs",
-];
-if (spawnSync("cargo-about", about, { cwd: root, stdio: "inherit" }).status !== 0)
-  throw new Error("cargo-about failed");
+const run = (command, ...args) => {
+  const { status, stdout, error } = spawnSync(command, args, {
+    cwd: root,
+    encoding: "utf8",
+    maxBuffer: 1e9,
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  if (status !== 0) throw error ?? new Error(`${command} failed`);
+  return stdout;
+};
+const download = async (repo, commit, path) => {
+  const answer = await fetch(`https://raw.githubusercontent.com/${repo}/${commit}/${path}`);
+  if (!answer.ok) throw new Error(`no ${path} in ${repo} at ${commit}: ${answer.status}`);
+  return answer.text();
+};
+
+const rust = JSON.parse(
+  run("cargo-about", "generate", "--locked", "--workspace", "--fail", "--format", "json"),
+);
+const crates = rust.crates.map((entry) => entry.package);
+const title = ({ name, version, authors, repository }) =>
+  `- ${name} ${version}${authors.length ? `, by ${authors.join(", ")}` : ""}${repository ? ` (${repository})` : ""}`;
+const line = "=".repeat(80);
+const section = (about, text) => `${line}\n${about.join("\n")}\n${line}\n\n${text.trim()}\n`;
+
+writeFileSync(
+  join(to, "rust/licences.txt"),
+  [
+    "The Rust libraries in md-export and its plugins, by licence. notices.txt has the files that came with them.\n",
+    ...rust.licenses.map(({ name, text, used_by }) =>
+      section([name, ...used_by.map((use) => title(use.crate))], text),
+    ),
+  ].join("\n"),
+);
+
+// Fonts and data in a library have notices of their own, which `cargo-about` does not look for.
+const isNotice = (path) =>
+  /^(licen[cs]e|copying|copyright|notice)/i.test(basename(path)) && !/\.(rs|html)$/.test(path);
+const notices = new Map();
+for (const crate of crates) {
+  const folder = dirname(crate.manifest_path);
+  for (const path of readdirSync(folder, { recursive: true }).filter(isNotice).sort()) {
+    let text;
+    try {
+      text = readFileSync(join(folder, path), "utf8").trim();
+    } catch (error) {
+      if (error.code === "EISDIR") continue;
+      throw error;
+    }
+    notices.set(text, [...(notices.get(text) ?? []), `- ${crate.name} ${crate.version}: ${path}`]);
+  }
+}
+writeFileSync(
+  join(to, "rust/notices.txt"),
+  [...notices].map(([text, from]) => section(from, text)).join("\n"),
+);
+
+const sysroot = run("rustc", "--print", "sysroot").trim();
+cpSync(
+  join(sysroot, "share/doc/rust/COPYRIGHT-library.html"),
+  join(to, "rust/standard-library.html"),
+);
+
+const twoFace = crates.find((crate) => crate.name === "two-face");
+const { git } = JSON.parse(
+  readFileSync(join(dirname(twoFace.manifest_path), ".cargo_vcs_info.json"), "utf8"),
+);
+writeFileSync(
+  join(to, "rust/code-highlighting.md"),
+  await download("CosmicHorrorDev/two-face", git.sha1, "generated/acknowledgements_full.md"),
+);
 
 const fonts = "crates/md-export-text/fonts";
 for (const name of readdirSync(join(root, fonts))) {
@@ -31,9 +92,7 @@ for (const name of ["LICENSE", "THIRD_PARTY_NOTICES"])
   copy(`node_modules/mermaid/${name}`, `mermaid/${name}`);
 
 const tag = `bun-v${process.versions.bun}`;
-const answer = await fetch(`https://raw.githubusercontent.com/oven-sh/bun/${tag}/LICENSE.md`);
-if (!answer.ok) throw new Error(`no licence for ${tag}: ${answer.status}`);
-writeFileSync(join(to, "bun/LICENSE.md"), await answer.text());
+writeFileSync(join(to, "bun/LICENSE.md"), await download("oven-sh/bun", tag, "LICENSE.md"));
 for (const name of readdirSync(join(root, "licences"))) copy(`licences/${name}`, `bun/${name}`);
 writeFileSync(
   join(to, "bun/README.txt"),

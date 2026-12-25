@@ -29,21 +29,27 @@ Download the archive for your computer from the [latest release](https://github.
 | Linux, ARM                  | `aarch64-unknown-linux-gnu.tar.gz` |
 | Windows                     | `x86_64-pc-windows-msvc.zip`       |
 
-On Linux it needs glibc 2.28 or later, which rules out Alpine.
+It needs macOS 13 or later, or on Linux glibc 2.28 or later, which rules out Alpine.
 
-Unpack it somewhere to keep, and leave its files together: md-export needs those beside it. Then either add the folder to
-your `PATH`, or on macOS and Linux link to the program from a folder already there:
+Unpack it somewhere to keep, and leave its files together: md-export needs those beside it.
+
+**On macOS**, the programs are not signed by Apple, so it refuses to open them if a browser downloaded the archive. To
+allow them, run this in a terminal in the unpacked folder, before you first open them. If macOS has already refused,
+unpack the archive again first.
 
 ```bash
+xattr -dr com.apple.quarantine .
+```
+
+**On macOS and Linux**, link to the program from a folder on your `PATH`, again in the unpacked folder:
+
+```bash
+sudo mkdir -p /usr/local/bin
 sudo ln -s "$PWD/md-export" /usr/local/bin/md-export
 ```
 
-**On macOS**, the programs are not signed by Apple, so it refuses to open them if a browser downloaded the archive. To
-allow them, run this on the unpacked folder:
-
-```bash
-xattr -dr com.apple.quarantine md-export-*/
-```
+**On Windows**, search the Start menu for "environment variables", choose "Edit environment variables for your account",
+and add the unpacked folder to `Path`. Then open a new terminal.
 
 To check that GitHub built an archive from this repository, run
 `gh attestation verify <archive> --repo jdc-projects/md-export`.
@@ -64,4 +70,4 @@ See the [documentation](docs/README.md). To build md-export yourself, start with
 [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. md-export comes with
 others' work under its own terms: fonts under [several licences](crates/md-export-text/fonts), Mermaid under the MIT
 licence, and Bun under the MIT licence with parts under the [LGPL and others](https://bun.sh/docs/project/license). A release has
-them all in its `licences` folder.
+these, and those of the Rust libraries, in its `licences` folder.

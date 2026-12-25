@@ -14,12 +14,16 @@ so try a pre-release first when the packaging has changed.
    ```bash
    git fetch origin
    version=$(git show origin/trunk:Cargo.toml | sed -n 's/^version = "\(.*\)"/\1/p')
-   git tag "v$version" origin/trunk
-   git push origin "v$version"
+   git tag "v$version" origin/trunk && git push origin "v$version"
    ```
 
 The Release workflow does the rest. If it fails before publishing for a passing reason, re-run its failed jobs. If the
-code is at fault, delete the tag, fix it and start again: `git push --delete origin "v$version"`.
+code is at fault, delete the tag in both places, or the next push sends the old commit again. Then fix it and start again:
+
+```bash
+git push --delete origin "v$version"
+git tag --delete "v$version"
+```
 
 ## Validation
 

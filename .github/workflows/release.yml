@@ -5,9 +5,12 @@ on:
     tags: ["v*"]
   pull_request: # builds and tests the archives, and publishes nothing
     paths:
+      - .cargo/config.toml
       - .github/workflows/release.yml
+      - Cargo.toml # with the version, so each release is tried before its tag
       - about.*
       - licences/**
+      - rust-toolchain.toml
       - scripts/assemble.mjs
       - scripts/baseline-bun.mjs
       - scripts/licences.mjs
@@ -133,6 +136,10 @@ jobs:
           bun=$(find target -path 'target/bun/bun*' -type f ! -name '*.zip')
           bun scripts/assemble.mjs target/release "target/packed/$NAME" target/licences ${bun:+"$bun"}
           cd target/packed
+          if grep -rliE 'vcruntime[0-9]+[.]dll' "$NAME" --include='*.exe' --include='*.node'; then
+            echo "::error::These need a C runtime that Windows does not come with"
+            exit 1
+          fi
           if [ "$RUNNER_OS" = Windows ]; then 7z a "$NAME.zip" "$NAME"; else tar -czf "$NAME.tar.gz" "$NAME"; fi
           rm -r "$NAME"
           ls -l
