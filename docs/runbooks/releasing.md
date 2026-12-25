@@ -2,8 +2,8 @@
 
 ## Context
 
-Publishes a [release](../specs/operations/releases.md) from a commit on `trunk`. A published version cannot be taken back,
-so try a pre-release first when the packaging has changed.
+Publishes a [release](../specs/operations/releases.md) from a commit on `trunk`. GitHub lets
+only administrators add or delete version tags, and nobody change a published release, so try a pre-release first when the packaging has changed.
 
 ## Execution
 
