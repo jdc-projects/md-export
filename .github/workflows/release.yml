@@ -127,7 +127,7 @@ jobs:
         if: startsWith(matrix.target, 'x86_64')
         run: |
           bun scripts/baseline-bun.mjs target/bun
-          unzip -j target/bun/bun.zip -d target/bun
+          if [ "$RUNNER_OS" = Windows ]; then 7z e target/bun/bun.zip -otarget/bun; else unzip -j target/bun/bun.zip -d target/bun; fi
       - name: Pack
         run: |
           bun=$(find target -path 'target/bun/bun*' -type f ! -name '*.zip')
