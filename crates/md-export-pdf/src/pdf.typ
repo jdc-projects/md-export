@@ -219,11 +219,13 @@
   }
   else if kind == "image" { box(picture(node)) }
   else if kind == "list" {
-    // A little more than what the marker takes.
-    let digits = if node.ordered { str(node.start + node.children.len()).len() } else { 0 }
-    let width = width - (1.3 + 0.6 * digits) * size
-    let beside = beside.with(draw: draw.with(width: width), width: width)
     let tasks = node.children.all(item => item.checked != none)
+    // A little more than what the markers take.
+    let digits = if node.ordered { str(node.start + node.children.len()).len() } else { 0 }
+    let marker = if tasks and not node.ordered { 0 } else { 1.3 + 0.6 * digits }
+    let checkbox-room = if node.children.any(item => item.checked != none) { 1.3 } else { 0 }
+    let width = width - (marker + checkbox-room) * size
+    let beside = beside.with(draw: draw.with(width: width), width: width)
     let items = node.children.map(item => {
       if item.checked == none { beside(item) }
       else { grid(columns: (0.75em, 1fr), column-gutter: 0.5em, checkbox(item.checked), beside(item)) }
