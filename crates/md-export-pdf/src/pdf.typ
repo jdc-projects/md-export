@@ -96,7 +96,8 @@
 
 #let note-label(name) = label("note:" + name) // no heading has a colon
 
-// These take `draw`, as Typst hashes all that a function holds: made for each node, they would hold `doc` each time.
+// The next three take `draw` instead of being inside it: Typst hashes all that a function holds, so making them for each
+// node would hash `doc` each time.
 
 // A paragraph of its own would start on a new line, below the marker.
 #let beside(item, draw) = for (index, child) in item.at("children", default: ()).enumerate() {
@@ -174,10 +175,10 @@
     )
   }
   else if kind == "footnoteReference" {
-    if node.first { draw-note(node.identifier, draw); draw-unseen(doc.leads.at(node.identifier), draw) }
+    if node.first { draw-note(node.identifier, draw); draw-unseen(doc.leads.at(node.identifier).slice(1), draw) }
     else { footnote(note-label(node.identifier)) }
   }
-  else if kind == "notes" { for name in node.names { draw-unseen((name, ..doc.leads.at(name)), draw) } }
+  else if kind == "notes" { for name in node.names { draw-unseen(doc.leads.at(name), draw) } }
   else if kind == "root" { inner() }
   else if kind == "part" { pagebreak(weak: true); inner() }
 }

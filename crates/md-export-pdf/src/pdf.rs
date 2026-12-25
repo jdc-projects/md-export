@@ -400,7 +400,7 @@ fn brief(view: &Value, inline: &HashMap<String, Inline>) -> Option<Value> {
 }
 
 /// Moves the footnotes out of the tree, and marks the reference that draws each one with `first`. Also gives, for each
-/// note the text refers to, those to draw after it, as only it leads to them.
+/// note the text refers to, those to draw there: itself, then those only it leads to.
 ///
 /// Decided here, as a note that leads back to itself may never settle if Typst has to look for the first, and as Typst
 /// can lose a note inside another at the end of a page. Text comes before notes, so that a note is on the page where
@@ -421,7 +421,6 @@ fn take_notes(root: &mut Value) -> (BTreeMap<String, Value>, BTreeMap<String, Ve
             }
             names.push(name);
         }
-        names.remove(0);
         leads.insert(first, names);
     }
     notes.retain(|name, _| references.seen.contains(name));
@@ -474,6 +473,7 @@ impl References {
             && is_table
             && draws
         {
+            // Those in the header have then been seen, so none is `first` below.
             self.move_notes(header, first_row);
         }
         for child in children {
