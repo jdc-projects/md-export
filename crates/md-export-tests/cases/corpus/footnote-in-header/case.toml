@@ -1,0 +1,13 @@
+# The header is on each page, but its note only on the first.
+args = ["convert", "page.md"]
+files = { "md-export.yaml" = "{ version: 1, plugins: { pdf: { options: { paper: a6 } } } }" }
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 3
+text = ["The header's note, see1.", "2The next note."]
