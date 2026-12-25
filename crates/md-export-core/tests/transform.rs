@@ -524,6 +524,10 @@ fn refuses_what_no_renderer_could_draw() {
             "fake: made a heading of depth 7, not 1 to 6",
         ),
         (
+            json!({"type": "list", "ordered": true, "start": 1_000_000_000, "children": []}),
+            "fake: made a list that starts at 1000000000, above 999999999",
+        ),
+        (
             table(json!([])),
             r#"fake: made a node of type "table" with nothing in it"#,
         ),
@@ -614,6 +618,7 @@ fn needs(all: &[(&str, Form)]) -> Response {
         form: *form,
     };
     Response {
+        contract: md_export_contract::CONTRACT,
         needs: all.iter().map(need).collect(),
         ..Response::default()
     }
@@ -661,6 +666,7 @@ fn gives_files_in_the_forms_asked_for() {
             ("c", b"\xff"),
             ("../out.md", b""),
             ("asset.md", b"\n![](asset:image1)"),
+            ("rule.md", b"---\n\nNot settings.\n\n---\n"),
         ],
         "```x\n```",
         &[
@@ -672,6 +678,8 @@ fn gives_files_in_the_forms_asked_for() {
             ("../out.md", Form::Mdast),
             ("none.md", Form::Text),
             ("asset.md", Form::Mdast),
+            ("rule.md", Form::Mdast),
+            ("rule.md", Form::Text),
         ],
     );
     assert_eq!(done.received.len(), 2);
@@ -679,6 +687,11 @@ fn gives_files_in_the_forms_asked_for() {
     let root = files["a.md"].mdast.as_ref().unwrap();
     assert_eq!(outline(root), "root(heading(A))");
     assert_eq!(files["b.md"].mdast, None);
+    // Text between two rules is not front matter to leave out.
+    let rule = &files["rule.md"];
+    assert!(rule.text.is_some() && rule.mdast.is_none());
+    let error = rule.error.as_deref().unwrap();
+    assert!(error.starts_with("line 3: front matter: "), "{error}");
     for (path, error) in [
         ("c", "not UTF-8 text"),
         ("../out.md", "outside the image root"),
@@ -699,7 +712,7 @@ fn gives_files_in_the_forms_asked_for() {
 #[test]
 fn a_part_means_the_same_in_the_main_document() {
     let part = "---\ndate: never\n---\n[a](b.md) [c][d] ![e](f%20g.png) [h](#i) [j](https://k.l/m) \
-                [n](/o) [p](mailto:q@r.s)\n\nSee[^1] $x$ <b>\n\n[^1]: Note\n\n[d]: ../t.md\n";
+                [n](/o) [p](mailto:q@r.s) [t](uv%3Aw)\n\nSee[^1] $x$ <b>\n\n[^1]: Note\n\n[d]: ../t.md\n";
     let path = "sub #1/part.md";
     let main = "Main[^1]\n\n```x\n```\n\n[^1]: Own\n";
     let (files, done) = ask_for(&[(path, part.as_bytes())], main, &[(path, Form::Mdast)]);
@@ -727,6 +740,7 @@ fn a_part_means_the_same_in_the_main_document() {
         "https://k.l/m",
         "/o",
         "mailto:q@r.s",
+        "uv%3Aw",
     ];
     assert_eq!(urls, expected);
     assert_eq!(notes, [format!("{path}:1"), format!("{path}:1")]);
@@ -891,6 +905,48 @@ fn an_image_must_be_what_it_says() {
         Some(wrong)
     );
     assert_eq!(error(asset(ImageFormat::Png, &png, Some(0.5))), None);
+    let huge = asset(ImageFormat::Png, &png, Some(1e300));
+    assert!(error(huge).is_some());
     let flat = error(asset(ImageFormat::Png, &png, Some(0.0)));
-    assert_eq!(flat.as_deref(), Some(r#"fake: image "a" has no height"#));
+    assert_eq!(
+        flat.as_deref(),
+        Some(r#"fake: image "a" has an unusable `inline` size"#)
+    );
+}
+
+#[test]
+fn a_node_keeps_the_file_of_its_own_position() {
+    let position = json!({"start": {"line": 7, "column": 1}, "end": {"line": 7, "column": 2}});
+    let data = json!({"file": "a.md"});
+    let quote = json!([{"type": "blockquote", "position": position, "data": data, "children": [
+        {"type": "thematicBreak", "position": position},
+        {"type": "thematicBreak", "data": {"file": "b.md"}},
+    ]}]);
+    let mut root = put(quote).unwrap().root;
+    let echo = Fake {
+        matches: vec![wants("blockquote", None)],
+        answer: |request: &Request| {
+            Ok(Response {
+                replacements: vec![replace("n1", vec![request.nodes[0].node.clone()])],
+                ..Response::default()
+            })
+        },
+        received: RefCell::default(),
+    };
+    apply_transform(
+        &echo,
+        &Value::Null,
+        &context(&no_files(), OnError::Fail),
+        &mut root,
+        &mut Assets::new(),
+        &mut vec![],
+    )
+    .unwrap();
+    let places: Vec<_> = root.children()[0]
+        .children()
+        .iter()
+        .map(|node| (node.file(), node.position.unwrap().start.line))
+        .collect();
+    // The second had no position, so it is where the code block was.
+    assert_eq!(places, [(None, 7), (None, 1)]);
 }

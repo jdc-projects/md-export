@@ -63,11 +63,11 @@ writing it again.
   `{ "parts/intro.md": { "mdast": { "type": "root", "children": [] } } }`.
 - Each key is the path as the plugin wrote it. Its value holds `text` (UTF-8), `mdast` or both, as asked
   for, or an `error` message if the file is missing, not allowed or unreadable, for the plugin to report
-  against its node.
+  against its node. Text that cannot be parsed as Markdown has both, if both forms were asked for.
 - `mdast` is the file parsed as the main document is, optional syntax included, and made safe to insert:
   front matter removed, reference-style links and images made ordinary, footnote names made unique,
   relative links and image paths (but not `#heading` links) adjusted to the main document, and every node
-  marked with its path in `data.file`. Front matter is not checked, and warnings name the file.
+  marked with its path in `data.file`. Front matter must be YAML settings, but their values are not checked. Warnings name the file.
 - Paths are relative to the main document, so a plugin resolves those it finds in an included file itself.
   It also reports files that include each other.
 - A transform may ask up to 10 times in one conversion; after that it fails. `timeout` covers all of it.

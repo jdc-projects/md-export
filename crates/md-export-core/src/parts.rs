@@ -3,10 +3,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use md_export_contract::{File, Form, Kind, Need, Node};
-use percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
+use percent_encoding::{AsciiSet, CONTROLS, percent_decode_str, utf8_percent_encode};
 
 use crate::{
-    At, Context, Warning,
+    Context, Warning,
     images::{self, has_scheme},
     limits::Notes,
     parse::parse_part,
@@ -44,7 +44,7 @@ impl<'a> Parts<'a> {
             Form::Text => file.text.is_some(),
             Form::Mdast => file.mdast.is_some(),
         };
-        if has_it || file.error.is_some() {
+        if has_it {
             return;
         }
         let text = self.read(&path);
@@ -80,13 +80,13 @@ impl<'a> Parts<'a> {
         let mut root =
             parse_part(text, self.context.syntax, &mut found).map_err(|e| e.to_string())?;
         images::check_names(&root).map_err(|e| e.to_string())?;
-        warnings.extend(found.into_iter().map(|warning| Warning {
-            at: At {
-                file: Some(path.into()),
-                ..warning.at
-            },
-            ..warning
-        }));
+        for mut warning in found {
+            warning.at.file = Some(path.into());
+            // Another transform may have asked for the same file.
+            if !warnings.contains(&warning) {
+                warnings.push(warning);
+            }
+        }
         let defined = Notes::of(&root).defined;
         let names: BTreeMap<_, _> = defined
             .into_iter()
@@ -137,5 +137,6 @@ fn move_to(node: &mut Node, path: &str, folder: &str, notes: &BTreeMap<String, S
 }
 
 fn is_relative(url: &str) -> bool {
-    !(url.is_empty() || url.starts_with(['#', '/', '\\']) || has_scheme(url))
+    let decoded = percent_decode_str(url).decode_utf8_lossy();
+    !(url.is_empty() || url.starts_with(['#', '/', '\\']) || has_scheme(&decoded))
 }

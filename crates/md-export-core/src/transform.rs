@@ -5,8 +5,8 @@ use std::{
 
 use jiff::Timestamp;
 use md_export_contract::{
-    Align, Asset, ImageFormat, Kind, Match, Matched, Node, Problem, Replacement, Request, Response,
-    Syntax,
+    Align, Asset, ImageFormat, Inline, Kind, Match, Matched, Node, Problem, Replacement, Request,
+    Response, Syntax,
 };
 use serde_json::Value;
 use tracing::Span;
@@ -21,6 +21,10 @@ use crate::{
 
 /// How often a transform may ask for files in one conversion.
 const MOST_ASKS: usize = 10;
+/// In ems, for an image in a line of text. No page is as tall.
+const LARGEST_INLINE: f64 = 1000.0;
+/// The most that Markdown can say.
+const LARGEST_START: usize = 999_999_999;
 
 /// What to do about an error a transform reports for a node.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -347,8 +351,11 @@ fn accept_assets(
         {
             return Err(format!("image {key:?} is not of the type it gives"));
         }
-        if asset.inline.is_some_and(|size| size.height <= 0.0) {
-            return Err(format!("image {key:?} has no height"));
+        let is_usual = |size: Inline| {
+            size.height > 0.0 && size.height <= LARGEST_INLINE && size.depth.abs() <= LARGEST_INLINE
+        };
+        if !asset.inline.is_none_or(is_usual) {
+            return Err(format!("image {key:?} has an unusable `inline` size"));
         }
         match asset.format {
             ImageFormat::Svg => {
@@ -389,9 +396,10 @@ fn prepare(
 
 /// Adds what the original node had and this one lacks, and what mdast lets a plugin leave out.
 fn finish(node: &mut Node, original: &Node, names: &HashMap<String, String>) -> Result<(), String> {
-    node.position = node.position.or(original.position);
-    if let (None, Some(file)) = (node.file(), original.file()) {
-        node.data.get_or_insert_default().file = Some(file.into());
+    // Together, as a line means nothing in another file.
+    if node.position.is_none() {
+        node.position = original.position;
+        node.data.clone_from(&original.data);
     }
     if let Kind::List {
         ordered: true,
@@ -500,6 +508,13 @@ fn check_place(node: &Node, place: Option<Place>) -> Result<(), String> {
     match &node.kind {
         Kind::Heading { depth, .. } if !(1..=6).contains(depth) => {
             return Err(format!("made a heading of depth {depth}, not 1 to 6"));
+        }
+        Kind::List {
+            start: Some(start), ..
+        } if *start > LARGEST_START => {
+            return Err(format!(
+                "made a list that starts at {start}, above {LARGEST_START}"
+            ));
         }
         Kind::Table { children, .. } | Kind::TableRow { children } if children.is_empty() => {
             let kind = node.kind.name();

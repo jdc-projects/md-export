@@ -5,7 +5,7 @@ use comrak::{
 };
 use jiff::{Timestamp, civil, tz::TimeZone};
 use md_export_contract::{Align, Kind, Node, Point, Position, Syntax};
-use serde::Deserialize;
+use serde::{Deserialize, de::DeserializeOwned};
 
 use crate::{At, Error, Warning, limits};
 
@@ -174,8 +174,10 @@ impl Parser<'_> {
         let line = position(node).start.line;
         match &node.data().value {
             NodeValue::FrontMatter(text) => {
-                if let Some(metadata) = &mut self.metadata {
-                    *metadata = front_matter(text)?;
+                match &mut self.metadata {
+                    Some(metadata) => *metadata = front_matter(text)?,
+                    // Text between two rules looks the same, and must not disappear.
+                    None => _ = read_front_matter::<AnySettings>(text)?,
                 }
                 return Ok(None);
             }
@@ -375,28 +377,35 @@ struct FrontMatter {
     lang: Option<String>,
 }
 
+/// Accepts any keys, but nothing other than keys.
+#[derive(Default, Deserialize)]
+struct AnySettings {}
+
+fn read_front_matter<T: Default + DeserializeOwned>(text: &str) -> Result<T, Error> {
+    let yaml = text.trim().trim_start_matches("---");
+    let yaml = yaml.strip_suffix("---").unwrap_or(yaml);
+    if yaml.trim().is_empty() {
+        return Ok(T::default());
+    }
+    // A snippet would show the document's content.
+    let options = serde_saphyr::options! { with_snippet: false };
+    serde_saphyr::from_str_with_options(yaml, options).map_err(|cause| Error::Document {
+        at: At::line(
+            cause
+                .location()
+                .and_then(|location| location.line().try_into().ok())
+                .unwrap_or(1),
+        ),
+        message: format!("front matter: {}", cause.without_snippet()),
+    })
+}
+
 fn front_matter(text: &str) -> Result<Metadata, Error> {
     let error = |message: String| Error::Document {
         at: At::line(1),
         message: format!("front matter: {message}"),
     };
-    let yaml = text.trim().trim_start_matches("---");
-    let yaml = yaml.strip_suffix("---").unwrap_or(yaml);
-    if yaml.trim().is_empty() {
-        return Ok(Metadata::default());
-    }
-    // A snippet would show the document's content.
-    let options = serde_saphyr::options! { with_snippet: false };
-    let front: FrontMatter =
-        serde_saphyr::from_str_with_options(yaml, options).map_err(|cause| Error::Document {
-            at: At::line(
-                cause
-                    .location()
-                    .and_then(|location| location.line().try_into().ok())
-                    .unwrap_or(1),
-            ),
-            message: format!("front matter: {}", cause.without_snippet()),
-        })?;
+    let front: FrontMatter = read_front_matter(text)?;
     let date = front.date.map(|date| {
         timestamp(&date).ok_or_else(|| error(format!("{date:?} is not a date such as 2026-01-31")))
     });

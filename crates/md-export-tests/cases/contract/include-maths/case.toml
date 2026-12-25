@@ -1,0 +1,29 @@
+# Maths is read in an included file too, and an error there names that file.
+args = ["convert", "page.md"]
+trust = ["."]
+
+[files]
+"page.md" = "```include\npart.md\n```\n"
+"part.md" = "Text\n\nWith $x$\n"
+"md-export.yaml" = "{ version: 1, plugins: { include: { path: include, priority: 1 }, maths: { path: maths } } }"
+"include/md-export-plugin.yaml" = "{ contract: 1, name: include, kind: transform, command: [node, plugin.mjs], match: [{ type: code, lang: include }] }"
+"include/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { nodes, files } = JSON.parse(readFileSync(0, "utf8"));
+const replacements = files && nodes.map(({ id, node }) => ({ id, nodes: files[node.value].mdast.children }));
+const needs = nodes.map(({ node }) => ({ path: node.value, as: "mdast" }));
+console.log(JSON.stringify(files ? { contract: 1, replacements } : { contract: 1, needs }));
+'''
+"maths/md-export-plugin.yaml" = "{ contract: 1, name: maths, kind: transform, command: [node, plugin.mjs], syntax: [math], match: [{ type: inlineMath }] }"
+"maths/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { nodes } = JSON.parse(readFileSync(0, "utf8"));
+const errors = nodes.map(({ id, node }) => ({ id, message: `cannot draw ${node.value}` }));
+console.log(JSON.stringify({ contract: 1, errors }));
+'''
+
+[expect]
+code = 1
+stdout = []
+stderr = ["ERROR page.md: part.md line 3: maths: cannot draw x"]
+stderr_lines = 1
