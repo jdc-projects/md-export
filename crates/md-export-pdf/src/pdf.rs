@@ -93,6 +93,8 @@ impl Options {
         Ok(json!({
             "paper": self.paper.to_lowercase(),
             "margin": margin.to_pt(),
+            // Less than a line of the page, as text may be in a list or box.
+            "line": (paper.width() - margin * 2.0).to_pt() * 0.8,
             "font": self.font,
             "font_size": size,
             "page_numbers": self.page_numbers,

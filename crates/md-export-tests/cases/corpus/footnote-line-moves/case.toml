@@ -1,0 +1,13 @@
+# The notes leave too little of the second page to keep the last two lines of the item together.
+args = ["convert", "page.md"]
+files = { "md-export.yaml" = "{ version: 1, plugins: { pdf: { options: { paper: a6, margin: 50pt } } } }" }
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 2
+text = ["one1", "three", "four2", "five", "Second.", "2Outer3.", "Line 46."]

@@ -1,6 +1,7 @@
 #let doc = json("document.json")
 #let options = doc.options
 #let size = options.font_size * 1pt
+#let line-width = options.line * 1pt
 
 #set document(title: doc.title, author: doc.authors)
 #set page(
@@ -27,16 +28,71 @@
   inset: ((side): 10pt, y: 2pt), stroke: ((side): 2pt + luma(200)), it.body,
 )
 #show table.cell.where(y: 0): strong
+// Typst loses a line of a block that crosses a page if notes make the next page too short to keep two lines together.
+#show block: set text(costs: if doc.notes.len() > 0 { (widow: 0%, orphan: 0%) } else { (:) })
 #set table(stroke: 0.5pt + luma(200), inset: 6pt)
 
-// Lets a word wider than `width` break anywhere. Unlike a zero-width space, an empty box is not copied with the text.
+// An empty box lets a line break. Unlike a zero-width space, it is not copied with the text.
+#let split(word) = word.clusters().join(box())
+
+// Rules for text apply to their own result too. A font feature that no font has marks what they have seen.
+#let seen(body) = text(features: (seen: 0), body)
+#let is-seen() = "seen" in text.features
+
+// Splits those of `words`, which are matches in `text`.
+#let split-words(text, words) = {
+  let end = 0
+  for word in words {
+    text.slice(end, word.start)
+    split(word.text)
+    end = word.end
+  }
+  text.slice(end)
+}
+#let long-word(shortest) = regex("\\S{" + str(shortest) + ",}")
+
+// Lets those of `words` that are wider than `width` break anywhere, though `body` has them in pieces of several styles.
+#let breakable-pieces(width, words, body) = if words.len() == 0 { body } else {
+  context {
+    let wide = words.filter(word => calc.max(measure(word).width, measure(strong(word)).width) > width)
+    if wide.len() == 0 { return body }
+    show text: it => context {
+      let is-part(piece) = wide.any(word => piece.text in word)
+      let pieces = if is-seen() { () } else { it.text.matches(long-word(1)).filter(is-part) }
+      // The box is for the end of the piece.
+      if pieces.len() == 0 { it } else { seen(split-words(it.text, pieces) + box()) }
+    }
+    body
+  }
+}
+
+// Lets a word wider than `width` break anywhere. A rule for each word would fail: Typst takes at most 512 matches in a
+// paragraph or block of code.
 #let breakable(width, shortest, body) = {
-  show regex("\\S{" + str(shortest) + ",}"): it => context {
-    if measure(it).width > width { it.text.clusters().join(box()) } else { it }
+  let long = long-word(shortest)
+  show raw.line: it => if long not in it.text { it } else {
+    context {
+      let fits = measure(it.text).width <= width
+      breakable-pieces(width, if fits { () } else { it.text.matches(long).map(word => word.text) }, it)
+    }
+  }
+  show text: it => if long not in it.text { it } else {
+    context {
+      let is-wide(word) = measure(seen(word.text)).width > width
+      let wide = if is-seen() { () } else { it.text.matches(long).filter(is-wide) }
+      if wide.len() == 0 { it } else { seen(split-words(it.text, wide)) }
+    }
   }
   body
 }
-#let cell(body) = layout(area => breakable(area.width, 2, body))
+
+// The text of a node, with `edge` between its pieces.
+#let edge = "\u{1}"
+#let plain(node) = {
+  if node.type in ("text", "inlineCode") { node.value }
+  else if node.type in ("break", "image") { " " }
+  else { node.at("children", default: ()).map(plain).join(edge, default: "") }
+}
 
 // Typst's own theme in the colours of GitHub's dark one. Typst only takes themes in this XML.
 #let dark = {
@@ -96,13 +152,22 @@
 
 #let note-label(name) = label("note:" + name) // no heading has a colon
 
-// The next three take `draw` instead of being inside it: Typst hashes all that a function holds, so making them for each
+// The next four take `draw` instead of being inside it: Typst hashes all that a function holds, so making them for each
 // node would hash `doc` each time.
+
+// Draws what is in a paragraph, heading or cell.
+#let draw-words(node, draw, width: line-width, shortest: 30) = {
+  let body = for child in node.at("children", default: ()) { draw(child) }
+  let words = plain(node).matches(long-word(shortest)).map(word => word.text)
+  if words.len() == 0 { return body }
+  let mixed = words.filter(word => edge in word.trim(edge)).map(word => word.replace(edge, ""))
+  breakable(width, shortest, breakable-pieces(width, mixed, body))
+}
 
 // A paragraph of its own would start on a new line, below the marker.
 #let beside(item, draw) = for (index, child) in item.at("children", default: ()).enumerate() {
   if index == 0 and child.type == "paragraph" {
-    for part in child.children { draw(part) }
+    draw-words(child, draw)
     if item.children.len() > 1 and item.children.at(1).type != "list" { parbreak() }
   } else { draw(child) }
 }
@@ -123,9 +188,9 @@
   if kind == "text" { node.value.replace("\n", " ") }
   else if kind == "paragraph" {
     if node.children.len() == 1 and node.children.first().type == "image" { block(picture(node.children.first())) }
-    else { par(inner()) }
+    else { par(draw-words(node, draw)) }
   }
-  else if kind == "heading" [#heading(level: node.depth, inner())#label(node.id)]
+  else if kind == "heading" [#heading(level: node.depth, draw-words(node, draw))#label(node.id)]
   else if kind == "emphasis" { emph(inner()) }
   else if kind == "strong" { strong(inner()) }
   else if kind == "delete" { strike(inner()) }
@@ -135,7 +200,7 @@
     let show-code = raw.with(node.value, lang: node.lang, block: true)
     let (fill, code) = if options.dark_code { (rgb("#0d1117"), text(fill: rgb(dark.text), show-code(theme: dark.theme))) }
     else { (luma(246), show-code()) }
-    block(fill: fill, inset: 8pt, radius: 3pt, width: 100%, code)
+    block(fill: fill, inset: 8pt, radius: 3pt, width: 100%, breakable(line-width, 30, code))
   }
   else if kind == "break" { [ ]; linebreak() }
   else if kind == "thematicBreak" { line(length: 100%, stroke: 0.5pt + luma(180)) }
@@ -147,7 +212,7 @@
     let title = node.attributes.at("title", default: none)
     block(
       width: 100%, inset: 10pt, radius: 2pt, fill: colour.lighten(93%), stroke: ((side): 3pt + colour),
-      { if title != none { block(text(fill: colour, strong(title))) }; inner() },
+      { if title != none { block(text(fill: colour, breakable(line-width, 30, strong(title)))) }; inner() },
     )
   }
   else if kind == "link" {
@@ -165,7 +230,8 @@
     else { list(tight: not node.spread, ..items) }
   }
   else if kind == "table" {
-    let cells = row => row.children.map(node => cell(for child in node.at("children", default: ()) { draw(child) }))
+    let cell(node) = layout(area => draw-words(node, draw, width: area.width, shortest: 2))
+    let cells = row => row.children.map(cell)
     let (head, ..rows) = node.children
     table(
       columns: head.children.len(),
@@ -194,8 +260,5 @@
   }
   outline(depth: options.contents_depth, indent: 1.2em)
 }
-// Narrower than the page, as text may be in a list or box.
-#context breakable(0.8 * (page.width - 2pt * options.margin), 30, {
-  if is-combined { front }
-  draw(doc.root)
-})
+#if is-combined { breakable(line-width, 30, front) }
+#draw(doc.root)

@@ -1,0 +1,13 @@
+# Typst takes at most 512 matches of a rule in one of these.
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+look = false
+pages = 18
+text = ["word1 word2 ", "word1999 word2000", "a-long-word-of-a-paragraph-600", "a-long-line-of-code-without-spaces-1", "a-long-line-of-code-without-spaces-600"]
