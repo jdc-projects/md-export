@@ -4,16 +4,10 @@ use comrak::{
     parse_document,
 };
 use jiff::{Timestamp, civil, tz::TimeZone};
-use md_export_contract::{Align, Kind, Node, Point, Position};
+use md_export_contract::{Align, Kind, Node, Point, Position, Syntax};
 use serde::Deserialize;
 
-use crate::{Error, Warning};
-
-/// Typst fails at 31 levels of quotes, and a transform may add one.
-const MAX_DEPTH: usize = 28;
-
-/// More could not fit on a page, and every short row is filled up to its table's width.
-const MAX_COLUMNS: usize = 100;
+use crate::{At, Error, Warning, limits};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Document {
@@ -29,31 +23,74 @@ pub struct Metadata {
     pub lang: Option<String>,
 }
 
-/// Reads Markdown as GitHub does, with optional front matter.
+/// Reads Markdown as GitHub does, with optional front matter and any other `syntax` asked for.
 ///
 /// # Errors
 /// If the front matter is not valid, the document is nested too deeply, or a table is too wide.
-pub fn parse(markdown: &str, warnings: &mut Vec<Warning>) -> Result<Document, Error> {
+pub fn parse(
+    markdown: &str,
+    syntax: &[Syntax],
+    warnings: &mut Vec<Warning>,
+) -> Result<Document, Error> {
+    read(markdown, syntax, Some(Metadata::default()), warnings)
+}
+
+/// Reads a file that becomes part of another, and leaves out its front matter.
+pub(crate) fn parse_part(
+    markdown: &str,
+    syntax: &[Syntax],
+    warnings: &mut Vec<Warning>,
+) -> Result<Node, Error> {
+    read(markdown, syntax, None, warnings).map(|document| document.root)
+}
+
+fn read(
+    markdown: &str,
+    syntax: &[Syntax],
+    metadata: Option<Metadata>,
+    warnings: &mut Vec<Warning>,
+) -> Result<Document, Error> {
     let arena = Arena::new();
-    let root = parse_document(&arena, markdown, &options());
-    check_size(root)?;
-    let mut parser = Parser {
-        metadata: Metadata::default(),
-        warnings,
-    };
+    let root = parse_document(&arena, markdown, &options(syntax));
+    check_depth(root)?;
+    let mut parser = Parser { metadata, warnings };
     let root = Node {
         kind: Kind::Root {
             children: parser.children(root)?,
         },
         position: Some(position(root)),
+        data: None,
     };
+    limits::check(&root, limits::DEPTH).map_err(|(at, message)| Error::Document { at, message })?;
     Ok(Document {
         root,
-        metadata: parser.metadata,
+        metadata: parser.metadata.unwrap_or_default(),
     })
 }
 
-fn options() -> Options<'static> {
+/// Turns what no renderer knows into code.
+pub(crate) fn remove_optional(node: &mut Node) {
+    match &mut node.kind {
+        Kind::Math { value } => {
+            node.kind = Kind::Code {
+                lang: None,
+                meta: None,
+                value: std::mem::take(value),
+            }
+        }
+        Kind::InlineMath { value } => {
+            node.kind = Kind::InlineCode {
+                value: value.replace('\n', " "),
+            }
+        }
+        _ => {}
+    }
+    for child in node.children_mut().into_iter().flatten() {
+        remove_optional(child);
+    }
+}
+
+fn options(syntax: &[Syntax]) -> Options<'static> {
     let mut options = Options::default();
     options.extension.strikethrough = true;
     options.extension.table = true;
@@ -61,47 +98,25 @@ fn options() -> Options<'static> {
     options.extension.tasklist = true;
     options.extension.footnotes = true;
     options.extension.front_matter_delimiter = Some("---".into());
+    let math = syntax.contains(&Syntax::Math);
+    options.extension.math_dollars = math;
+    options.extension.math_dollars_block = math;
     options.parse.leave_footnote_definitions = true;
     options.parse.sourcepos_chars = true;
     options
 }
 
 /// Walks without recursion, as the document may be nested deeply enough to exhaust the stack.
-fn check_size(root: Source<'_>) -> Result<(), Error> {
-    let too_deep = |line| Error::Document {
-        line,
-        message: format!("nested more than {MAX_DEPTH} levels deep"),
-    };
-    let mut pending = vec![(root, 0, false)];
-    let mut deepest_note = 0;
-    let mut deepest_reference = (0, 1);
-    while let Some((node, depth, in_note)) = pending.pop() {
-        let line = position(node).start.line;
-        if depth > MAX_DEPTH {
-            return Err(too_deep(line));
-        }
-        let value = &node.data().value;
-        if let NodeValue::Table(table) = value
-            && table.num_columns > MAX_COLUMNS
-        {
+fn check_depth(root: Source<'_>) -> Result<(), Error> {
+    let mut pending = vec![(root, 0)];
+    while let Some((node, depth)) = pending.pop() {
+        if depth > limits::DEPTH {
             return Err(Error::Document {
-                line,
-                message: format!("table with more than {MAX_COLUMNS} columns"),
+                at: At::line(position(node).start.line),
+                message: limits::too_deep(limits::DEPTH),
             });
         }
-        if matches!(value, NodeValue::FootnoteReference(_)) {
-            deepest_reference = deepest_reference.max((depth, line));
-        }
-        let in_note = in_note || matches!(value, NodeValue::FootnoteDefinition(_));
-        if in_note {
-            deepest_note = deepest_note.max(depth);
-        }
-        pending.extend(node.children().map(|child| (child, depth + 1, in_note)));
-    }
-    // A note is drawn where it is referred to.
-    let (depth, line) = deepest_reference;
-    if depth > 0 && depth + deepest_note > MAX_DEPTH {
-        return Err(too_deep(line));
+        pending.extend(node.children().map(|child| (child, depth + 1)));
     }
     Ok(())
 }
@@ -121,7 +136,8 @@ fn position(node: Source<'_>) -> Position {
 }
 
 struct Parser<'w> {
-    metadata: Metadata,
+    /// `None` if front matter is to be left out.
+    metadata: Option<Metadata>,
     warnings: &'w mut Vec<Warning>,
 }
 
@@ -137,6 +153,7 @@ impl Parser<'_> {
                 && let Some(Node {
                     kind: Kind::Text { value: before },
                     position: Some(range),
+                    ..
                 }) = nodes.last_mut()
             {
                 before.push_str(value);
@@ -146,6 +163,7 @@ impl Parser<'_> {
             nodes.push(Node {
                 kind,
                 position: Some(position),
+                data: None,
             });
         }
         Ok(nodes)
@@ -156,11 +174,21 @@ impl Parser<'_> {
         let line = position(node).start.line;
         match &node.data().value {
             NodeValue::FrontMatter(text) => {
-                self.metadata = front_matter(text)?;
+                if let Some(metadata) = &mut self.metadata {
+                    *metadata = front_matter(text)?;
+                }
                 return Ok(None);
             }
             NodeValue::HtmlBlock(html) => return Ok(self.html(&html.literal, line)),
             NodeValue::HtmlInline(html) => return Ok(self.html(html, line)),
+            NodeValue::MathBlock(math) if !math.closed => {
+                self.warn(line, "`$$` without another to end it".into());
+            }
+            NodeValue::Paragraph => {
+                if let Some(math) = only_math(node) {
+                    return Ok(Some(math));
+                }
+            }
             _ => {}
         }
         if let Some(kind) = leaf(node) {
@@ -170,7 +198,7 @@ impl Parser<'_> {
         container(&node.data().value, children)
             .map(Some)
             .ok_or_else(|| Error::Document {
-                line,
+                at: At::line(line),
                 message: format!("unsupported syntax: {}", node.data().value.xml_node_name()),
             })
     }
@@ -183,12 +211,16 @@ impl Parser<'_> {
         }
         let only_comment = html.starts_with("<!--") && html.find("-->") == Some(html.len() - 3);
         if !only_comment {
-            self.warnings.push(Warning {
-                line: Some(line),
-                message: format!("HTML is left out: {}", tag_name(html)),
-            });
+            self.warn(line, format!("HTML is left out: {}", tag_name(html)));
         }
         None
+    }
+
+    fn warn(&mut self, line: usize, message: String) {
+        self.warnings.push(Warning {
+            at: At::line(line),
+            message,
+        });
     }
 }
 
@@ -197,6 +229,20 @@ fn tag_name(html: &str) -> String {
     let is_name = |c: &char| c.is_ascii_alphanumeric() || "</!-".contains(*c);
     let name: String = html.chars().take_while(is_name).take(30).collect();
     name + ">"
+}
+
+/// What `$$...$$` holds when it is a paragraph of its own, as it then stands apart from any text.
+fn only_math(paragraph: Source<'_>) -> Option<Kind> {
+    let only = paragraph.first_child()?;
+    if only.next_sibling().is_some() {
+        return None;
+    }
+    match &only.data().value {
+        NodeValue::Math(math) if math.display_math => Some(Kind::Math {
+            value: math.literal.trim_matches('\n').into(),
+        }),
+        _ => None,
+    }
 }
 
 fn leaf(node: Source<'_>) -> Option<Kind> {
@@ -222,6 +268,12 @@ fn leaf(node: Source<'_>) -> Option<Kind> {
         NodeValue::LineBreak => Kind::Break,
         NodeValue::Code(code) => Kind::InlineCode {
             value: code.literal.clone(),
+        },
+        NodeValue::Math(math) => Kind::InlineMath {
+            value: math.literal.clone(),
+        },
+        NodeValue::MathBlock(math) => Kind::Math {
+            value: math.literal.trim_end_matches('\n').into(),
         },
         NodeValue::Image(image) => Kind::Image {
             url: image.url.clone(),
@@ -297,6 +349,7 @@ fn plain_text(node: Source<'_>) -> String {
         .filter_map(|node| match &node.data().value {
             NodeValue::Text(text) => Some(text.to_string()),
             NodeValue::Code(code) => Some(code.literal.clone()),
+            NodeValue::Math(math) => Some(math.literal.clone()),
             NodeValue::SoftBreak | NodeValue::LineBreak => Some(" ".into()),
             _ => None,
         })
@@ -324,7 +377,7 @@ struct FrontMatter {
 
 fn front_matter(text: &str) -> Result<Metadata, Error> {
     let error = |message: String| Error::Document {
-        line: 1,
+        at: At::line(1),
         message: format!("front matter: {message}"),
     };
     let yaml = text.trim().trim_start_matches("---");
@@ -336,10 +389,12 @@ fn front_matter(text: &str) -> Result<Metadata, Error> {
     let options = serde_saphyr::options! { with_snippet: false };
     let front: FrontMatter =
         serde_saphyr::from_str_with_options(yaml, options).map_err(|cause| Error::Document {
-            line: cause
-                .location()
-                .and_then(|location| location.line().try_into().ok())
-                .unwrap_or(1),
+            at: At::line(
+                cause
+                    .location()
+                    .and_then(|location| location.line().try_into().ok())
+                    .unwrap_or(1),
+            ),
             message: format!("front matter: {}", cause.without_snippet()),
         })?;
     let date = front.date.map(|date| {

@@ -1,0 +1,24 @@
+args = ["convert", "page.md"]
+trust = ["."]
+
+[files]
+"page.md" = "```include\na\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { include: { path: include } } }"
+"include/md-export-plugin.yaml" = '''
+contract: 1
+name: include
+kind: transform
+command: [node, plugin.mjs]
+priority: 10
+match: [{ type: code, lang: include }]
+'''
+"include/plugin.mjs" = '''
+
+console.log(JSON.stringify({ contract: 1, needs: [{ path: "a", as: "text" }] }));
+'''
+
+[expect]
+code = 3
+stdout = []
+stderr = ["ERROR page.md: include: asked for files more than 10 times"]
+stderr_lines = 1

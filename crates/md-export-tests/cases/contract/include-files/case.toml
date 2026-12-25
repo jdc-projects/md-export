@@ -1,0 +1,50 @@
+# The plugin finds includes inside files it has included, and Mermaid then draws what is in them.
+args = ["convert", "docs/page.md"]
+trust = ["."]
+
+[files]
+"docs/page.md" = "Main[^1]\n\n```include\nparts/one.md\n```\n\n[^1]: Main note\n"
+"docs/parts/one.md" = "---\ntitle: Unused\n---\n\nFirst[^1] <i>\n\n```include\ndeep/two.md\n```\n\n[^1]: First note\n"
+"docs/parts/deep/two.md" = "Second ![](../dot.svg)\n\n```mermaid\npie\n  \"Included\": 1\n```\n\n[away](#nowhere)\n"
+"docs/parts/dot.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><rect width='9' height='9'/></svg>"
+"md-export.yaml" = "{ version: 1, plugins: { include: { path: include } } }"
+"include/md-export-plugin.yaml" = '''
+contract: 1
+name: include
+kind: transform
+command: [node, plugin.mjs]
+priority: 10
+match: [{ type: code, lang: include }]
+'''
+"include/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+import { posix } from "node:path";
+const { nodes, files = {} } = JSON.parse(readFileSync(0, "utf8"));
+const needs = [];
+function include(node, folder) {
+  if (node.type === "code" && node.lang === "include") {
+    const path = posix.join(folder, node.value);
+    if (files[path]) return files[path].mdast.children.flatMap((child) => include(child, posix.dirname(path)));
+    needs.push({ path, as: "mdast" });
+  }
+  return [node];
+}
+const replacements = nodes.map(({ id, node }) => ({ id, nodes: include(node, "") }));
+console.log(JSON.stringify(needs.length ? { contract: 1, needs } : { contract: 1, replacements }));
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN docs/page.md: parts/one.md line 5: HTML is left out: <i>",
+  "WARN docs/page.md: parts/deep/two.md line 8: link to a heading that does not exist: #nowhere",
+]
+stderr_lines = 2
+
+[pdf]
+file = "docs/page.pdf"
+pages = 1
+text = ["Main note", "First note", "Second", "Included"]
+absent = ["Unused"]
+look = false
