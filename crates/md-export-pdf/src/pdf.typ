@@ -92,6 +92,8 @@
   )) },
 ))
 
+#let is-combined = doc.root.at("children", default: ()).any(node => node.type == "part")
+
 #let draw(node) = {
   let kind = node.type
   let inner = () => for child in node.at("children", default: ()) { draw(child) }
@@ -170,6 +172,22 @@
     }
   }
   else if kind == "root" { inner() }
+  else if kind == "part" { pagebreak(weak: true); inner() }
+}
+#let front = {
+  if doc.title != none { block(below: 1.5em, text(size: 1.8em, weight: "bold", doc.title)) }
+  show outline.entry: it => {
+    // Those in notes are not listed.
+    let heading = doc.contents.at(str(it.element.label), default: none)
+    if heading != none {
+      let line = { heading.map(draw).join(); [ ]; box(width: 1fr, it.fill); [ ]; it.page() }
+      link(it.element.location(), text(fill: black, it.indented(none, line)))
+    }
+  }
+  outline(depth: options.contents_depth, indent: 1.2em)
 }
 // Narrower than the page, as text may be in a list or box.
-#context breakable(0.8 * (page.width - 2pt * options.margin), 30, draw(doc.root))
+#context breakable(0.8 * (page.width - 2pt * options.margin), 30, {
+  if is-combined { front }
+  draw(doc.root)
+})

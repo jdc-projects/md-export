@@ -1,0 +1,71 @@
+args = ["run", "book"]
+
+[files]
+"intro.md" = '''
+# Welcome[^1]
+
+Read [setup](guide/setup.md), [its options](guide/setup.md#options), [my options](#options), [nothing](guide/setup.md#nope) and [another file](other.md).
+
+## Options
+
+Mine.
+
+[^1]: The first note.
+'''
+"guide/setup.md" = '''
+---
+title: Setting up
+lang: fr
+---
+
+## Options
+
+Theirs[^1]. [Back](../intro.md#welcome), [on](last%20one.md) and [nowhere](#welcome). ![Logo](../images/logo.svg)
+
+```mermaid
+flowchart LR
+  A[Start] --> B[End]
+```
+
+### Third
+
+#### Fourth
+
+[^1]: The second note.
+'''
+"guide/last one.md" = "No title. [Beside](beside.md)\n\n![Logo](../images/logo.svg)\n"
+"images/logo.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='80' height='30'><rect width='80' height='30' fill='teal'/></svg>"
+"md-export.yaml" = '''
+version: 1
+jobs:
+  book:
+    files: [intro.md, guide/setup.md, "guide/*.md"]
+    output: out/book.pdf
+    mode: combined
+    title: The handbook
+    author: [Ann, Bo]
+    lang: en-GB
+    date: "2026-02-03"
+    image_root: .
+    options: { pdf: { paper: a6 } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN book: intro.md line 3: link to a heading that does not exist: guide/setup.md#nope\n",
+  "WARN book: guide/setup.md line 8: link to a heading that does not exist: #welcome\n",
+]
+stderr_lines = 2
+
+[pdf]
+file = "out/book.pdf"
+pages = 4
+text = ["The handbook Contents Welcome", "1 / 4 Welcome1", "1The first note.", "Theirs2", "2The second note.", "last one No title."]
+absent = ["1The first note.1", "2The first note."]
+bookmarks = ["Welcome", "Options", "Setting up", "Options", "Third", "Fourth", "last one"]
+headings = ["welcome", "options", "setting-up", "options-1", "last-one"]
+urls = ["other.md", "guide/beside.md"]
+info = { Title = "The handbook", CreationDate = "D:20260203000000Z" }
+lang = "en-GB"

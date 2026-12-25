@@ -23,6 +23,15 @@
     "document": {
       "$ref": "#/$defs/Node"
     },
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "format": "uint",
+        "minimum": 0
+      },
+      "description": "If the document is several combined, where each starts among the children of its root. Each belongs on a page of\nits own, after a list of contents that links to their headings."
+    },
     "metadata": {
       "$ref": "#/$defs/Metadata"
     },

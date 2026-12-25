@@ -1,0 +1,40 @@
+# What a heading holds is not all in the contents, and a link to a document leads to its title.
+args = ["run", "book"]
+
+[files]
+"a.md" = '''
+---
+title: "  "
+---
+[^1]: # In a note
+
+# Real `title`[^2] ![Big](big.svg) [linked](http://example.com)
+
+Text[^1], [unused](#unused).
+
+[^2]: A note
+    ## Deep in a note
+
+[^3]: Never used
+    ## Unused
+'''
+"a.markdown" = "![Big](big.svg)\n\n# After a picture\n\n[To a](a.md)"
+"b.md" = "---\ntitle: ' '\n---\n## Averyveryveryveryveryveryveryveryveryveryveryveryveryveryveryverylongword"
+"big.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='900' height='300'><rect width='900' height='300' fill='teal'/></svg>"
+"md-export.yaml" = '''
+version: 1
+jobs:
+  book: { files: [a.md, a.markdown, b.md], output: book.pdf, mode: combined, options: { pdf: { paper: a6, contents_depth: 2 } } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = ["WARN book: a.md line 8: link to a heading that does not exist: #unused\n"]
+
+[pdf]
+file = "book.pdf"
+pages = 4
+text = ["Contents Real title Big linked"]
+absent = ["Unused"]
+headings = ["real-title--linked"]

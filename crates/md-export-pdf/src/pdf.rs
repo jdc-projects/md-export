@@ -6,14 +6,14 @@ use std::{
 
 use comrak::html::Anchorizer;
 use jiff::{Timestamp, tz::TimeZone};
-use md_export_contract::{Asset, ImageFormat, Kind, Node, Problem, RenderRequest};
+use md_export_contract::{Asset, ImageFormat, Inline, Kind, Node, Problem, RenderRequest};
 use md_export_text::{
     fonts::{self, Fonts},
     svg_text,
 };
 use percent_encoding::percent_decode_str;
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::{Map, Number, Value, json};
 use typst::{
     Library, LibraryExt, World,
     diag::{FileError, FileResult, SourceDiagnostic},
@@ -46,6 +46,7 @@ struct Options {
     font_size: String,
     page_numbers: bool,
     code_theme: String,
+    contents_depth: Number,
 }
 
 fn wrong(option: &str, message: impl Into<String>) -> Problem {
@@ -81,6 +82,9 @@ impl Options {
         if !FONT_SIZES.contains(&size) {
             return Err(wrong("font_size", "must be from 1pt to 100pt"));
         }
+        let depth = self.contents_depth.as_u64();
+        let depth = depth.filter(|depth| (1..=6).contains(depth));
+        let depth = depth.ok_or_else(|| wrong("contents_depth", "must be from 1 to 6"))?;
         let is_dark = match self.code_theme.as_str() {
             "light" => false,
             "dark" => true,
@@ -93,6 +97,7 @@ impl Options {
             "font_size": size,
             "page_numbers": self.page_numbers,
             "dark_code": is_dark,
+            "contents_depth": depth,
         }))
     }
 }
@@ -129,14 +134,20 @@ pub(crate) fn render(
 
     let mut links = Links::default();
     let mut root = links.view(&request.document);
-    warnings.extend(links.missing(&mut root));
-    let notes = take_notes(&mut root);
+    split(&mut root, &request.parts);
+    let mut notes = take_notes(&mut root);
+    links.follow(&mut root, &mut notes, warnings);
     let inline: HashMap<_, _> = request
         .assets
         .iter()
         .filter_map(|(name, asset)| Some((format!("asset:{name}"), asset.inline?)))
         .collect();
+    let mut contents = Map::new();
+    if !request.parts.is_empty() {
+        add_contents(&root, &inline, &mut contents);
+    }
     let input = json!({
+        "contents": contents,
         "root": root,
         "notes": notes,
         "title": request.metadata.title,
@@ -251,7 +262,6 @@ impl Links {
             let mut texts = vec![];
             collect_text(node, &mut texts);
             let id = self.anchors.anchorize(&texts.concat());
-            self.ids.insert(id.clone());
             view["id"] = id.into();
         }
         if let (Kind::Link { .. }, Some(position)) = (&node.kind, node.position) {
@@ -268,7 +278,33 @@ impl Links {
         view
     }
 
-    /// Turns links that lead nowhere into plain text, and warns of them.
+    /// Finds where each link leads, among what is drawn.
+    fn follow(
+        &mut self,
+        root: &mut Value,
+        notes: &mut BTreeMap<String, Value>,
+        warnings: &mut Vec<Problem>,
+    ) {
+        self.add_ids(root);
+        for note in notes.values() {
+            self.add_ids(note);
+        }
+        let mut missing = self.missing(root);
+        for note in notes.values_mut() {
+            missing.extend(self.missing(note));
+        }
+        missing.sort_by_key(|problem| problem.line);
+        warnings.extend(missing);
+    }
+
+    fn add_ids(&mut self, view: &Value) {
+        self.ids.extend(view["id"].as_str().map(Into::into));
+        for child in view["children"].as_array().into_iter().flatten() {
+            self.add_ids(child);
+        }
+    }
+
+    /// Turns links that lead nowhere into plain text, and gives a warning for each.
     fn missing(&self, view: &mut Value) -> Vec<Problem> {
         let mut missing = vec![];
         if view["type"] == "link" {
@@ -312,6 +348,56 @@ impl Links {
     }
 }
 
+/// Puts each part of a combined document in a node of its own.
+fn split(root: &mut Value, starts: &[usize]) {
+    let Some(children) = root.get_mut("children").and_then(Value::as_array_mut) else {
+        return;
+    };
+    let mut parts = vec![];
+    for start in starts.iter().rev() {
+        let inside = children.split_off((*start).min(children.len()));
+        parts.push(json!({ "type": "part", "children": inside }));
+    }
+    children.extend(parts.into_iter().rev());
+}
+
+/// What to show of each heading in the contents, by its `id`: neither its notes, nor its links, nor its pictures, which
+/// may be of any size.
+fn add_contents(view: &Value, inline: &HashMap<String, Inline>, contents: &mut Map<String, Value>) {
+    let children = view["children"].as_array().into_iter().flatten();
+    if let Some(id) = view["id"].as_str() {
+        let brief: Vec<_> = children.filter_map(|child| brief(child, inline)).collect();
+        contents.insert(id.into(), brief.into());
+        return;
+    }
+    for child in children {
+        add_contents(child, inline, contents);
+    }
+}
+
+fn brief(view: &Value, inline: &HashMap<String, Inline>) -> Option<Value> {
+    let url = view["url"].as_str().unwrap_or_default();
+    match view["type"].as_str()? {
+        "footnoteReference" => return None,
+        "image" if !inline.contains_key(url) => {
+            return Some(json!({ "type": "text", "value": view["alt"] }));
+        }
+        "break" => return Some(json!({ "type": "text", "value": " " })),
+        _ => {}
+    }
+    let mut brief = view.clone();
+    if brief["type"] == "link" {
+        brief["type"] = "span".into();
+    }
+    if let Some(children) = view["children"].as_array() {
+        let children = children
+            .iter()
+            .filter_map(|child| self::brief(child, inline));
+        brief["children"] = children.collect();
+    }
+    Some(brief)
+}
+
 /// Moves the footnotes out of the tree, and marks the reference that draws each one with `first`.
 ///
 /// Decided here, as a note that leads back to itself may never settle if Typst has to look for the first. Text comes
@@ -328,6 +414,7 @@ fn take_notes(root: &mut Value) -> BTreeMap<String, Value> {
             pending.extend(references.take_found());
         }
     }
+    notes.retain(|name, _| references.seen.contains(name));
     notes
 }
 

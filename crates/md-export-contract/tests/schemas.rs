@@ -102,6 +102,7 @@ fn what_the_core_sends_is_valid() {
         format: "pdf".into(),
         options: json!({}),
         document: everything(),
+        parts: vec![0],
         metadata: Metadata::default(),
         assets: BTreeMap::new(),
     };

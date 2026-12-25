@@ -1,0 +1,17 @@
+args = ["run", "all"]
+
+[files]
+"a.md" = "One"
+"sub/b.md" = "Two\n\n![](gone.png)"
+"sub/c.md" = "```mermaid\nnope\n```"
+"all.pdf" = "earlier"
+"md-export.yaml" = "{ version: 1, jobs: { all: { files: ['**/*.md'], output: all.pdf, mode: combined } } }"
+
+[expect]
+code = 1
+stdout = []
+stderr = [
+  "b.md: line 3: image gone.png: not found\n",
+  "c.md: line 2: ",
+  "ERROR all: nothing written, as 2 of 3 documents failed\n",
+]
