@@ -32,66 +32,61 @@
 #show block: set text(costs: if doc.notes.len() > 0 { (widow: 0%, orphan: 0%) } else { (:) })
 #set table(stroke: 0.5pt + luma(200), inset: 6pt)
 
-// An empty box lets a line break. Unlike a zero-width space, it is not copied with the text.
-#let split(word) = word.clusters().join(box())
+// Marks where a piece of text starts in the whole that `fit` is given, from 1. No font has such a feature.
+#let starts(at, body) = text(features: (from: at), body)
 
-// Rules for text apply to their own result too. A font feature that no font has marks what they have seen.
-#let seen(body) = text(features: (seen: 0), body)
-#let is-seen() = "seen" in text.features
-
-// Splits those of `words`, which are matches in `text`.
-#let split-words(text, words) = {
-  let end = 0
-  for word in words {
-    text.slice(end, word.start)
-    split(word.text)
-    end = word.end
-  }
-  text.slice(end)
-}
-#let long-word(shortest) = regex("\\S{" + str(shortest) + ",}")
-
-// Lets those of `words` that are wider than `width` break anywhere, though `body` has them in pieces of several styles.
-#let breakable-pieces(width, words, body) = if words.len() == 0 { body } else {
-  context {
-    let wide = words.filter(word => calc.max(measure(word).width, measure(strong(word)).width) > width)
-    if wide.len() == 0 { return body }
-    show text: it => context {
-      let is-part(piece) = wide.any(word => piece.text in word)
-      let pieces = if is-seen() { () } else { it.text.matches(long-word(1)).filter(is-part) }
-      // The box is for the end of the piece.
-      if pieces.len() == 0 { it } else { seen(split-words(it.text, pieces) + box()) }
+// Lets those of `words` that are wider than `width` break anywhere. They are the starts and ends in `whole` of what a line
+// cannot break otherwise, and `body` draws `whole` in marked pieces of any style. Rules that match words would fail: Typst
+// takes at most 512 matches in a paragraph or block of code.
+#let fit(width, (whole, words), body, scale: 1) = if words.len() == 0 { body } else { context {
+  // No character is wider, even in bold.
+  let most = width / (1.4 * scale * text.size.to-absolute())
+  // The width of one in several styles is an estimate.
+  let is-wide(start, end) = measure(starts(0, whole.slice(start - 1, end - 1))).width * scale * 1.1 > width
+  let words = words.filter(((start, end)) => end - start > most).map(((start, end)) => (start, end, is-wide(start, end)))
+  if words.len() == 0 { return body }
+  show text: it => context {
+    let from = text.features.at("from", default: 0)
+    let to = from + it.text.len()
+    let is-wide((start, end, is-wide)) = {
+      // The width of one in several styles is an estimate.
+      if start < from or end > to { is-wide } else { measure(starts(0, it.text.slice(start - from, end - from))).width > width }
     }
-    body
-  }
-}
-
-// Lets a word wider than `width` break anywhere. A rule for each word would fail: Typst takes at most 512 matches in a
-// paragraph or block of code.
-#let breakable(width, shortest, body) = {
-  let long = long-word(shortest)
-  show raw.line: it => if long not in it.text { it } else {
-    context {
-      let fits = measure(it.text).width <= width
-      breakable-pieces(width, if fits { () } else { it.text.matches(long).map(word => word.text) }, it)
-    }
-  }
-  show text: it => if long not in it.text { it } else {
-    context {
-      let is-wide(word) = measure(seen(word.text)).width > width
-      let wide = if is-seen() { () } else { it.text.matches(long).filter(is-wide) }
-      if wide.len() == 0 { it } else { seen(split-words(it.text, wide)) }
-    }
+    let wide = if from == 0 { () } else { words.filter(((start, end, _)) => start < to and end > from).filter(is-wide) }
+    if wide.len() == 0 { return it }
+    // The rule applies to its own result too, so that has no place.
+    starts(0, {
+      let done = 0
+      for (start, end, _) in wide {
+        let (start, last) = (calc.max(start, from) - from, calc.min(end, to) - from)
+        it.text.slice(done, start)
+        // An empty box lets a line break. Unlike a zero-width space, it is not copied with the text.
+        it.text.slice(start, last).clusters().join(box())
+        if end > to { box() }
+        done = last
+      }
+      it.text.slice(done)
+    })
   }
   body
-}
+} }
+#let fit-text(width, text) = fit(width, text, starts(1, text.whole))
 
-// The text of a node, with `edge` between its pieces.
-#let edge = "\u{1}"
-#let plain(node) = {
-  if node.type in ("text", "inlineCode") { node.value }
-  else if node.type in ("break", "image") { " " }
-  else { node.at("children", default: ()).map(plain).join(edge, default: "") }
+// Highlighted code is a piece for each colour.
+#let fit-line(width, line, text) = {
+  let length(body) = {
+    let fields = body.fields()
+    if "text" in fields { body.text.len() }
+    else if "child" in fields { length(body.child) }
+    else { fields.at("children", default: ()).map(length).sum(default: 0) }
+  }
+  let pieces = line.body.fields().at("children", default: (line.body,))
+  if line.text != text.whole or pieces.map(length).sum(default: 0) != line.text.len() { return line }
+  let at = 1
+  fit(width, text, for piece in pieces {
+    starts(at, piece)
+    at += length(piece)
+  })
 }
 
 // Typst's own theme in the colours of GitHub's dark one. Typst only takes themes in this XML.
@@ -152,29 +147,20 @@
 
 #let note-label(name) = label("note:" + name) // no heading has a colon
 
-// The next four take `draw` instead of being inside it: Typst hashes all that a function holds, so making them for each
+// The next three take `draw` instead of being inside it: Typst hashes all that a function holds, so making them for each
 // node would hash `doc` each time.
 
-// Draws what is in a paragraph, heading or cell.
-#let draw-words(node, draw, width: line-width, shortest: 30) = {
-  let body = for child in node.at("children", default: ()) { draw(child) }
-  let words = plain(node).matches(long-word(shortest)).map(word => word.text)
-  if words.len() == 0 { return body }
-  let mixed = words.filter(word => edge in word.trim(edge)).map(word => word.replace(edge, ""))
-  breakable(width, shortest, breakable-pieces(width, mixed, body))
-}
-
 // A paragraph of its own would start on a new line, below the marker.
-#let beside(item, draw) = for (index, child) in item.at("children", default: ()).enumerate() {
+#let beside(item, draw: none, width: line-width) = for (index, child) in item.at("children", default: ()).enumerate() {
   if index == 0 and child.type == "paragraph" {
-    draw-words(child, draw)
+    fit(width, child.text, for part in child.children { draw(part) })
     if item.children.len() > 1 and item.children.at(1).type != "list" { parbreak() }
   } else { draw(child) }
 }
 #let draw-note(name, draw) = {
   let note = doc.notes.at(name)
   // `context` keeps the note out of the bookmark of a heading.
-  context [#footnote(beside(note, draw))#note-label(name)]
+  context [#footnote(beside(note, draw: draw))#note-label(name)]
 }
 // Without a number in the text, for notes that only other notes or the header of a table refer to.
 #let draw-unseen(names, draw) = {
@@ -182,37 +168,45 @@
   for name in names { draw-note(name, draw) }
 }
 
-#let draw(node) = {
+// `width` is at most that of a line where the node is.
+#let draw(node, width: line-width) = {
   let kind = node.type
-  let inner = () => for child in node.at("children", default: ()) { draw(child) }
-  if kind == "text" { node.value.replace("\n", " ") }
+  let inner(narrower: 0pt) = for child in node.at("children", default: ()) { draw(child, width: width - narrower) }
+  if kind == "text" { starts(node.at("from", default: 0), node.value) }
   else if kind == "paragraph" {
     if node.children.len() == 1 and node.children.first().type == "image" { block(picture(node.children.first())) }
-    else { par(draw-words(node, draw)) }
+    else { par(fit(width, node.text, inner())) }
   }
-  else if kind == "heading" [#heading(level: node.depth, draw-words(node, draw))#label(node.id)]
+  else if kind == "heading" {
+    // Inside the heading, `fit` would keep the text out of its bookmark.
+    fit(width, node.text, [#heading(level: node.depth, inner())#label(node.id)], scale: 1.4)
+  }
   else if kind == "emphasis" { emph(inner()) }
   else if kind == "strong" { strong(inner()) }
   else if kind == "delete" { strike(inner()) }
   else if kind == "span" { inner() }
-  else if kind == "inlineCode" { raw(node.value) }
+  else if kind == "inlineCode" { starts(node.at("from", default: 0), raw(node.value)) }
   else if kind == "code" {
     let show-code = raw.with(node.value, lang: node.lang, block: true)
     let (fill, code) = if options.dark_code { (rgb("#0d1117"), text(fill: rgb(dark.text), show-code(theme: dark.theme))) }
     else { (luma(246), show-code()) }
-    block(fill: fill, inset: 8pt, radius: 3pt, width: 100%, breakable(line-width, 30, code))
+    show raw.line: it => {
+      let text = node.lines.at(str(it.number), default: none)
+      if text == none { it } else { fit-line(width - 16pt, it, text) }
+    }
+    block(fill: fill, inset: 8pt, radius: 3pt, width: 100%, code)
   }
   else if kind == "break" { [ ]; linebreak() }
   else if kind == "thematicBreak" { line(length: 100%, stroke: 0.5pt + luma(180)) }
   else if kind == "blockquote" {
-    quote(block: true, inner())
+    quote(block: true, inner(narrower: 10pt))
   }
   else if kind == "containerDirective" {
     let colour = boxes.at(node.name, default: luma(120))
-    let title = node.attributes.at("title", default: none)
+    let title = node.at("title", default: none)
     block(
       width: 100%, inset: 10pt, radius: 2pt, fill: colour.lighten(93%), stroke: ((side): 3pt + colour),
-      { if title != none { block(text(fill: colour, breakable(line-width, 30, strong(title)))) }; inner() },
+      { if title != none { block(text(fill: colour, strong(fit-text(width - 20pt, title)))) }; inner(narrower: 20pt) },
     )
   }
   else if kind == "link" {
@@ -220,23 +214,34 @@
   }
   else if kind == "image" { box(picture(node)) }
   else if kind == "list" {
+    // Room for the marker, and at most five digits.
+    let width = width - 4 * size
+    let beside = beside.with(draw: draw.with(width: width), width: width)
     let tasks = node.children.all(item => item.checked != none)
     let items = node.children.map(item => {
-      if item.checked == none { beside(item, draw) }
-      else { grid(columns: (0.75em, 1fr), column-gutter: 0.5em, checkbox(item.checked), beside(item, draw)) }
+      if item.checked == none { beside(item) }
+      else { grid(columns: (0.75em, 1fr), column-gutter: 0.5em, checkbox(item.checked), beside(item)) }
     })
     if node.ordered { enum(start: node.start, tight: not node.spread, ..items) }
     else if tasks { list(marker: none, body-indent: 0pt, tight: not node.spread, ..items) }
     else { list(tight: not node.spread, ..items) }
   }
   else if kind == "table" {
-    let cell(node) = layout(area => draw-words(node, draw, width: area.width, shortest: 2))
+    // Drawn outside `layout`, whose function would otherwise hold `draw`, and so `doc`.
+    let cell(node) = {
+      let body = for child in node.at("children", default: ()) { draw(child) }
+      layout(area => fit(area.width, node.text, body))
+    }
     let cells = row => row.children.map(cell)
     let (head, ..rows) = node.children
-    table(
-      columns: head.children.len(),
+    let head = cells(head)
+    let columns = head.len()
+    // A tall header would leave too little of each page for the rows, or be longer than a page, which Typst cuts off.
+    let is-tall() = head.any(cell => measure(block(width: width / columns, cell)).height > 0.25 * options.height * 1pt)
+    context table(
+      columns: columns,
       align: node.align.map(side => if side == "right" { right } else if side == "center" { center } else if side == "left" { left } else { start }),
-      table.header(..cells(head)),
+      ..if is-tall() { head } else { (table.header(..head),) },
       ..rows.map(cells).flatten(),
     )
   }
@@ -249,16 +254,16 @@
   else if kind == "part" { pagebreak(weak: true); inner() }
 }
 #let front = {
-  if doc.title != none { block(below: 1.5em, text(size: 1.8em, weight: "bold", doc.title)) }
+  if doc.title != none { block(below: 1.5em, text(size: 1.8em, weight: "bold", fit-text(line-width, doc.drawn_title))) }
   show outline.entry: it => {
     // Those in notes are not listed.
     let heading = doc.contents.at(str(it.element.label), default: none)
     if heading != none {
-      let line = { heading.map(draw).join(); [ ]; box(width: 1fr, it.fill); [ ]; it.page() }
+      let line = { fit(0.8 * line-width, heading.text, heading.children.map(draw).join()); [ ]; box(width: 1fr, it.fill); [ ]; it.page() }
       link(it.element.location(), text(fill: black, it.indented(none, line)))
     }
   }
   outline(depth: options.contents_depth, indent: 1.2em)
 }
-#if is-combined { breakable(line-width, 30, front) }
+#if is-combined { front }
 #draw(doc.root)

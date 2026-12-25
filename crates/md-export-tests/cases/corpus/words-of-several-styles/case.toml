@@ -8,4 +8,4 @@ stderr = []
 [pdf]
 file = "page.pdf"
 pages = 1
-text = ["boldplainboldplain", "see codeplainitalicplain end", "links stay"]
+text = ["boldplainboldplain", "see codeplainitalicplain end", "links stay", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx beside it"]

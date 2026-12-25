@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 comrak.workspace = true
 filedescriptor.workspace = true
+icu_segmenter.workspace = true
 jiff.workspace = true
 md-export-contract = { path = "../md-export-contract" }
 md-export-text = { path = "../md-export-text" }

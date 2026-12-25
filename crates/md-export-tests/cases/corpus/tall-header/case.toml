@@ -1,0 +1,12 @@
+# Drawn again on each page, this header would leave no room for the next row.
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 2
+text = ["Sign in", "Home"]

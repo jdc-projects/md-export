@@ -5,6 +5,7 @@ use std::{
 };
 
 use comrak::html::Anchorizer;
+use icu_segmenter::{LineSegmenter, options::LineBreakOptions};
 use jiff::{Timestamp, tz::TimeZone};
 use md_export_contract::{Asset, ImageFormat, Inline, Kind, Node, Problem, RenderRequest};
 use md_export_text::{
@@ -31,6 +32,12 @@ type Assets = BTreeMap<String, Asset>;
 const TEMPLATE: &str = include_str!("pdf.typ");
 /// Typst refuses longer ones.
 const LONGEST_URL: usize = 8000;
+
+/// The same as in the template.
+const TAB_SIZE: usize = 4;
+
+/// In bytes. Shorter words fit on any line but those of narrow cells.
+const LONG_WORD: usize = 8;
 
 /// The least width and height that margins may leave, in millimetres.
 const LEAST_SPACE: f64 = 10.0;
@@ -93,8 +100,8 @@ impl Options {
         Ok(json!({
             "paper": self.paper.to_lowercase(),
             "margin": margin.to_pt(),
-            // Less than a line of the page, as text may be in a list or box.
-            "line": (paper.width() - margin * 2.0).to_pt() * 0.8,
+            "line": (paper.width() - margin * 2.0).to_pt(),
+            "height": (paper.height() - margin * 2.0).to_pt(),
             "font": self.font,
             "font_size": size,
             "page_numbers": self.page_numbers,
@@ -139,6 +146,8 @@ pub(crate) fn render(
     split(&mut root, &request.parts);
     let (mut notes, leads) = take_notes(&mut root);
     links.follow(&mut root, &mut notes, warnings);
+    place_text(&mut root);
+    notes.values_mut().for_each(place_text);
     let inline: HashMap<_, _> = request
         .assets
         .iter()
@@ -154,6 +163,7 @@ pub(crate) fn render(
         "notes": notes,
         "leads": leads,
         "title": request.metadata.title,
+        "drawn_title": request.metadata.title.as_deref().map(|title| placed(title, LONG_WORD)),
         "authors": request.metadata.authors,
         "lang": request.metadata.lang,
         "options": view,
@@ -364,13 +374,102 @@ fn split(root: &mut Value, starts: &[usize]) {
     children.extend(parts.into_iter().rev());
 }
 
+/// Finds the text that may be too wide to fit. Each paragraph, heading, cell, line of code and title gets its `text`, and
+/// each piece of a text in several gets the byte it starts `from` there, so that the template can also break words that are
+/// in several styles. Bytes count from 1.
+fn place_text(view: &mut Value) {
+    let shortest = match view["type"].as_str() {
+        Some("paragraph" | "heading") => LONG_WORD,
+        Some("tableCell") => 2,
+        Some("code") => return place_lines(view),
+        _ => {
+            if let Some(title) = view.pointer("/attributes/title").and_then(Value::as_str) {
+                view["title"] = placed(title, LONG_WORD);
+            }
+            if let Some(children) = view.get_mut("children").and_then(Value::as_array_mut) {
+                children.iter_mut().for_each(place_text);
+            }
+            return;
+        }
+    };
+    let mut whole = String::new();
+    place_pieces(view, &mut whole);
+    view["text"] = placed(&whole, shortest);
+}
+
+/// The text with the start and end of each part of at least `shortest` bytes that a line cannot break, by Typst's rules.
+fn placed(whole: &str, shortest: usize) -> Value {
+    let mut words = vec![];
+    let mut start = 0;
+    let segmenter = LineSegmenter::new_auto(LineBreakOptions::default());
+    for end in segmenter.segment_str(whole).skip(1) {
+        let length = whole[start..end].trim_end().len();
+        if length >= shortest {
+            words.push([start + 1, start + length + 1]);
+        }
+        start = end;
+    }
+    json!({ "whole": whole, "words": words })
+}
+
+fn place_lines(view: &mut Value) {
+    let code = view["value"].as_str().unwrap_or_default();
+    let mut lines = Map::new();
+    for (index, line) in code.lines().enumerate() {
+        let text = placed(&expand_tabs(line), LONG_WORD);
+        if text["words"]
+            .as_array()
+            .is_some_and(|words| !words.is_empty())
+        {
+            lines.insert((index + 1).to_string(), text);
+        }
+    }
+    view["lines"] = lines.into();
+}
+
+/// As Typst does.
+fn expand_tabs(line: &str) -> String {
+    let mut expanded = String::new();
+    for part in line.split_inclusive('\t') {
+        let text = part.trim_end_matches('\t');
+        expanded.push_str(text);
+        if text.len() < part.len() {
+            let spaces = TAB_SIZE - expanded.chars().count() % TAB_SIZE;
+            expanded.push_str(&" ".repeat(spaces));
+        }
+    }
+    expanded
+}
+
+fn place_pieces(view: &mut Value, whole: &mut String) {
+    match view["type"].as_str() {
+        Some("text" | "inlineCode") => {
+            // Typst would draw tabs as several characters.
+            let text = view["value"].as_str().unwrap_or_default();
+            let text = text.replace(['\n', '\t'], " ");
+            view["from"] = (whole.len() + 1).into();
+            whole.push_str(&text);
+            view["value"] = text.into();
+        }
+        Some("break" | "image") => whole.push(' '),
+        _ => {}
+    }
+    if let Some(children) = view.get_mut("children").and_then(Value::as_array_mut) {
+        for child in children {
+            place_pieces(child, whole);
+        }
+    }
+}
+
 /// What to show of each heading in the contents, by its `id`: neither its notes, nor its links, nor its pictures, which
 /// may be of any size.
 fn add_contents(view: &Value, inline: &HashMap<String, Inline>, contents: &mut Map<String, Value>) {
     let children = view["children"].as_array().into_iter().flatten();
     if let Some(id) = view["id"].as_str() {
         let brief: Vec<_> = children.filter_map(|child| brief(child, inline)).collect();
-        contents.insert(id.into(), brief.into());
+        let mut heading = json!({ "type": "heading", "children": brief });
+        place_text(&mut heading);
+        contents.insert(id.into(), heading);
         return;
     }
     for child in children {
