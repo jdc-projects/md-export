@@ -94,16 +94,32 @@
 
 #let is-combined = doc.root.at("children", default: ()).any(node => node.type == "part")
 
+#let note-label(name) = label("note:" + name) // no heading has a colon
+
+// The next three take `draw` instead of being inside it: Typst hashes all that a function holds, so making them for each
+// node would hash `doc` each time.
+
+// A paragraph of its own would start on a new line, below the marker.
+#let beside(item, draw) = for (index, child) in item.at("children", default: ()).enumerate() {
+  if index == 0 and child.type == "paragraph" {
+    for part in child.children { draw(part) }
+    if item.children.len() > 1 and item.children.at(1).type != "list" { parbreak() }
+  } else { draw(child) }
+}
+#let draw-note(name, draw) = {
+  let note = doc.notes.at(name)
+  // `context` keeps the note out of the bookmark of a heading.
+  context [#footnote(beside(note, draw))#note-label(name)]
+}
+// Without a number in the text, for notes that only other notes or the header of a table refer to.
+#let draw-unseen(names, draw) = {
+  show super: none
+  for name in names { draw-note(name, draw) }
+}
+
 #let draw(node) = {
   let kind = node.type
   let inner = () => for child in node.at("children", default: ()) { draw(child) }
-  // A paragraph of its own would start on a new line, below the marker.
-  let beside = item => for (index, child) in item.at("children", default: ()).enumerate() {
-    if index == 0 and child.type == "paragraph" {
-      for part in child.children { draw(part) }
-      if item.children.len() > 1 and item.children.at(1).type != "list" { parbreak() }
-    } else { draw(child) }
-  }
   if kind == "text" { node.value.replace("\n", " ") }
   else if kind == "paragraph" {
     if node.children.len() == 1 and node.children.first().type == "image" { block(picture(node.children.first())) }
@@ -141,8 +157,8 @@
   else if kind == "list" {
     let tasks = node.children.all(item => item.checked != none)
     let items = node.children.map(item => {
-      if item.checked == none { beside(item) }
-      else { grid(columns: (0.75em, 1fr), column-gutter: 0.5em, checkbox(item.checked), beside(item)) }
+      if item.checked == none { beside(item, draw) }
+      else { grid(columns: (0.75em, 1fr), column-gutter: 0.5em, checkbox(item.checked), beside(item, draw)) }
     })
     if node.ordered { enum(start: node.start, tight: not node.spread, ..items) }
     else if tasks { list(marker: none, body-indent: 0pt, tight: not node.spread, ..items) }
@@ -159,18 +175,10 @@
     )
   }
   else if kind == "footnoteReference" {
-    let mark = label("note:" + node.identifier) // no heading has a colon
-    if not node.first { footnote(mark) }
-    else {
-      // Outside the function below: Typst hashes all that one holds, so holding `doc` would be slow.
-      let note = doc.notes.at(node.identifier)
-      let draw-note = () => [#footnote(beside(note))#mark]
-      // `context` keeps the note out of the bookmark of a heading, and one that others lead to from nesting too deep.
-      // The header of a table is drawn again on each page.
-      if node.repeats { context if query(selector(mark).before(here())).len() > 0 { footnote(mark) } else { draw-note() } }
-      else { context draw-note() }
-    }
+    if node.first { draw-note(node.identifier, draw); draw-unseen(doc.leads.at(node.identifier).slice(1), draw) }
+    else { footnote(note-label(node.identifier)) }
   }
+  else if kind == "notes" { for name in node.names { draw-unseen(doc.leads.at(name), draw) } }
   else if kind == "root" { inner() }
   else if kind == "part" { pagebreak(weak: true); inner() }
 }

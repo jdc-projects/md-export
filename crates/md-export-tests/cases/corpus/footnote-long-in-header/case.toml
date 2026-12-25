@@ -1,0 +1,13 @@
+# A note longer than a page, from a header that is drawn on each page, and one only it leads to.
+args = ["convert", "page.md"]
+files = { "md-export.yaml" = "{ version: 1, plugins: { pdf: { options: { paper: a6 } } } }" }
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 4
+text = ["Line 1.", "Line 45.", "Last line2.", "2The inner note.", "3The next note."]
