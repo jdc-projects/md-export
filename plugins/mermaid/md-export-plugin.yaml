@@ -1,6 +1,7 @@
 contract: 1
 name: mermaid
 kind: transform
+sample: sample.md
 runtime: bun
 main: plugin.js
 match:

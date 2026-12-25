@@ -95,7 +95,8 @@ Trust the config, never the document.
 - **Named, user and global configs need no trust**, as the user or an administrator chose them. A relative path in
   `MD_EXPORT_CONFIG` does, as it leads to a different file in each project. Nor do the plugins that ship
   with md-export.
-- **`config check` and `plugins check` start the enabled plugins too.** `plugins list` only reads their manifests.
+- **`config check` and `plugins check` start the enabled plugins too.** `plugins list` only reads their manifests. All
+  three need a config without mistakes, and `list` needs no program to exist.
 - **A document never runs code.** Neither its text nor its front matter can add, configure or change a plugin.
 
 `version` works as the plugin contract's does: a breaking change raises it.

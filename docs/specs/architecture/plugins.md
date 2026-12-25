@@ -99,7 +99,7 @@ contract: 1
 name: plantuml
 kind: transform
 command: [node, plugin.js]
-sample: sample.md # optional: converted by `plugins check`
+sample: sample.md # optional: Markdown that `plugins check` converts
 match:
   - type: code
     lang: plantuml
@@ -109,6 +109,9 @@ defaults:
 
 - `enabled: false` leaves the plugin off until the config turns it on. `priority` and `timeout` set its defaults for
   [those settings](configuration.md).
+- **`sample`** is converted by the plugin alone, without other transforms. A transform's result goes to the renderer with the
+  highest priority that works, or the sample is skipped if none does. Any error fails the check, whatever `on_error` says,
+  as does a sample with nothing the plugin matches. The files it uses must be in the plugin's directory.
 - A renderer has `format: docx` instead of `match`. That is what `--format` takes, and the file extension, in
   lowercase letters and digits.
 
@@ -248,5 +251,5 @@ response has `output` (base64) or `errors` without IDs, and `warnings`.
 ## Versioning
 
 `contract` is a whole number. Additions that old plugins can ignore keep it; anything else raises it.
-The core states which versions it supports and refuses others by name. JSON Schemas for each version
-are generated from the Rust types and published with each release.
+The core states which versions it supports and refuses others by name. [JSON Schemas](../../../crates/md-export-contract/schemas/) of the
+manifest and each message are generated from the Rust types, and published with each release.

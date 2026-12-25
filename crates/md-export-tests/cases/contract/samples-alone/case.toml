@@ -1,0 +1,36 @@
+# `toc` fails once it is sent nodes, and `mine` would take Mermaid's. Neither makes another plugin's sample fail, and a
+# warning about options is given once.
+args = ["plugins", "check"]
+trust = ["."]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { mine: { path: mine, priority: 1 }, toc: { path: toc, priority: 2 } } }"
+"mine/try.md" = "```mermaid\n```\n"
+"mine/md-export-plugin.yaml" = '''
+contract: 1
+name: mine
+kind: transform
+sample: try.md
+command: [node, -e, "const { nodes } = JSON.parse(require('fs').readFileSync(0)); console.log(JSON.stringify({ contract: 1, warnings: [{ message: 'old option' }], replacements: nodes.map(({ id }) => ({ id, nodes: [] })) }))"]
+match: [{ type: code, lang: mermaid }]
+'''
+"toc/try.md" = "Text\n"
+"toc/md-export-plugin.yaml" = '''
+contract: 1
+name: toc
+kind: transform
+sample: try.md
+command: [node, -e, "const { nodes } = JSON.parse(require('fs').readFileSync(0)); if (nodes.length) process.exit(4); console.log(JSON.stringify({ contract: 1, warnings: [{ message: 'a hint' }] }))"]
+match: [{ type: root }]
+'''
+
+[expect]
+code = 3
+stdout = ["mine: ok, and converted try.md\nmermaid: ok, and converted sample.md\npdf: ok, and converted sample.md\n"]
+stderr = [
+  "WARN mine: mine: old option",
+  "WARN toc: toc: a hint",
+  "ERROR md-export.yaml: toc: try.md: failed",
+  "ERROR 1 of 4 enabled plugins failed",
+]
+stderr_lines = 4

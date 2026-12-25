@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -9,10 +10,11 @@ use crate::{Asset, Kind, Node};
 pub const CONTRACT: u32 = 1;
 
 /// Which nodes a transform wants.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Match {
     /// The node's `type`.
+    #[schemars(extend("enum" = Kind::NAMES))]
     #[serde(rename = "type")]
     pub kind: String,
     /// For code blocks, the language, in any case.
@@ -45,18 +47,29 @@ impl Match {
 }
 
 /// Syntax that is ordinary text unless a transform asks for it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Syntax {
     /// `$...$` and `$$...$$`.
     Math,
 }
 
+/// What a plugin reads from stdin.
+#[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
+pub struct Message<'a, T> {
+    #[schemars(extend("const" = CONTRACT))]
+    pub contract: u32,
+    pub kind: &'a str,
+    #[serde(flatten)]
+    pub request: T,
+}
+
 /// What a transform is given.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
 pub struct Request {
     /// The document's creation date, in RFC 3339 and UTC.
     pub date: String,
+    /// The plugin's defaults, with the user's options over them.
     pub options: Value,
     pub nodes: Vec<Matched>,
     /// Those it has asked for so far, by the path it gave.
@@ -65,7 +78,7 @@ pub struct Request {
 }
 
 /// A file a transform asked for, in the forms it asked for, or why it cannot have it.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, JsonSchema)]
 pub struct File {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
@@ -75,7 +88,7 @@ pub struct File {
     pub error: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
 pub struct Matched {
     pub id: String,
     pub node: Node,
@@ -83,19 +96,25 @@ pub struct Matched {
 
 /// What a transform answers: only `needs`, or each ID exactly once in `replacements` or `errors`, unless an option is
 /// wrong.
-#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
-#[serde(default)]
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, JsonSchema)]
 pub struct Response {
+    #[schemars(extend("const" = CONTRACT))]
     pub contract: u32,
     /// Files to have before it can answer.
+    #[serde(default)]
     pub needs: Vec<Need>,
+    #[serde(default)]
     pub replacements: Vec<Replacement>,
+    /// New images, by the name that nodes use. Only SVG and PNG.
+    #[serde(default)]
     pub assets: BTreeMap<String, Asset>,
+    #[serde(default)]
     pub errors: Vec<Problem>,
+    #[serde(default)]
     pub warnings: Vec<Problem>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
 pub struct Need {
     /// Relative to the main document.
     pub path: String,
@@ -103,7 +122,7 @@ pub struct Need {
     pub form: Form,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Form {
     Text,
@@ -111,15 +130,16 @@ pub enum Form {
     Mdast,
 }
 
-#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, JsonSchema)]
 pub struct Replacement {
     pub id: String,
     pub nodes: Vec<Node>,
 }
 
-/// An error, which needs an ID or an option, or a warning, which needs neither.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// An error or a warning. A transform's error needs an ID or an option.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Problem {
+    /// The node it is about.
     pub id: Option<String>,
     /// The option with a bad value, dotted if it is inside a table. Stops the conversion.
     pub option: Option<String>,
@@ -133,17 +153,19 @@ pub struct Problem {
 }
 
 /// What a renderer is given.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct RenderRequest {
+    /// The document's creation date, in RFC 3339 and UTC.
     pub date: String,
     pub format: String,
+    /// The plugin's defaults, with the user's options over them.
     pub options: Value,
     pub document: Node,
     pub metadata: Metadata,
     pub assets: BTreeMap<String, Asset>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Metadata {
     pub title: Option<String>,
     pub authors: Vec<String>,
@@ -151,12 +173,16 @@ pub struct Metadata {
 }
 
 /// What a renderer answers: the file, or errors.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct RenderResponse {
+    #[schemars(extend("const" = CONTRACT))]
     pub contract: u32,
-    #[serde(with = "crate::packed")]
+    /// The file, in base64.
+    #[serde(default, with = "crate::packed")]
+    #[schemars(with = "String", extend("contentEncoding" = "base64"))]
     pub output: Vec<u8>,
+    #[serde(default)]
     pub errors: Vec<Problem>,
+    #[serde(default)]
     pub warnings: Vec<Problem>,
 }

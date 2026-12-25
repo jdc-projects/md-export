@@ -1,6 +1,7 @@
 contract: 1
 name: pdf
 kind: renderer
+sample: sample.md
 format: pdf
 command: [./md-export-pdf]
 timeout: 10m # for very long documents

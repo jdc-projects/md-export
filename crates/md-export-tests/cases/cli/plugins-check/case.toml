@@ -1,0 +1,6 @@
+args = ["plugins", "check"]
+
+[expect]
+code = 0
+stdout = ["mermaid: ok, and converted sample.md\npdf: ok, and converted sample.md\n"]
+stderr = []

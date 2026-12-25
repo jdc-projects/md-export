@@ -16,6 +16,7 @@ code = 0
 stdout = []                             # each must appear; an empty list means no output at all
 stderr = ["WARN page.md: line 1: "]
 stderr_lines = 1                        # optional: how many there are, where more would be a mistake
+absent = ["started"]                    # optional: files that must not exist afterwards
 
 [pdf]                                   # optional: checks the PDF, and that a second run gives the same bytes
 file = "page.pdf"                       # or "-" for stdout

@@ -1,0 +1,13 @@
+args = ["plugins", "check"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { pdf: { options: { paper: a99 } } } }"
+
+[expect]
+code = 2
+stdout = ["mermaid: ok, but sample.md needs a renderer that works\n"]
+stderr = [
+  "ERROR md-export.yaml: plugins.pdf.options.paper: unknown paper",
+  "ERROR 1 of 2 enabled plugins failed",
+]
+stderr_lines = 2

@@ -2,6 +2,7 @@
 
 mod config;
 mod convert;
+mod plugins;
 mod trust;
 
 use std::{io::stderr, path::PathBuf, process::ExitCode};
@@ -37,6 +38,9 @@ enum Command {
     /// Works with the config file
     #[command(subcommand)]
     Config(config::Command),
+    /// Shows the plugins, and tries them out
+    #[command(subcommand)]
+    Plugins(plugins::Command),
     /// Says which projects may bring plugins, which are programs, in their own config
     #[command(subcommand)]
     Trust(trust::Command),
@@ -55,6 +59,13 @@ enum Failure {
     Plugin(String),
 }
 
+impl Failure {
+    fn message(&self) -> &str {
+        let (Self::Document(message) | Self::Usage(message) | Self::Plugin(message)) = self;
+        message
+    }
+}
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
     start_logs(cli.verbose, cli.log_format);
@@ -62,6 +73,7 @@ fn main() -> ExitCode {
     let result = match cli.command {
         Command::Convert(args) => convert::run(&args, config),
         Command::Config(config::Command::Check) => config::check(config),
+        Command::Plugins(command) => plugins::run(&command, config),
         Command::Trust(command) => trust::run(&command),
     };
     let (message, code) = match result {

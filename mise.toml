@@ -78,7 +78,7 @@ CARGO_TARGET_DIR = "{{config_root}}/target"
 MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export{% if os() == 'windows' %}.exe{% endif %}"
 
 [tasks.approve]
-description = "Replace the approved pages with what is drawn now"
+description = "Replace the approved pages and JSON Schemas with what the code makes now"
 run = "mise run test"
 env = { MD_EXPORT_APPROVE = "1" }
 

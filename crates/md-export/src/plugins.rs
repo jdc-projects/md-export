@@ -1,0 +1,119 @@
+use std::{
+    io::{self, Write},
+    path::Path,
+};
+
+use md_export_core::{Checked, Plugin, PluginKind, Sample, check_plugins};
+use tracing::{error, warn};
+
+use crate::{Failure, config::Source};
+
+#[derive(clap::Subcommand)]
+pub(crate) enum Command {
+    /// Lists every plugin, without starting any
+    List,
+    /// Starts each enabled plugin, and converts its sample if it has one
+    Check,
+}
+
+pub(crate) fn run(command: &Command, config: Option<&Path>) -> Result<(), Failure> {
+    let source = Source::find(config)?;
+    let config = source.read()?;
+    match command {
+        Command::List => print(&list(config.plugins())),
+        Command::Check => report(&source, &check_plugins(&config)),
+    }
+}
+
+fn print(text: &str) -> Result<(), Failure> {
+    let written = io::stdout().lock().write_all(text.as_bytes());
+    written.map_err(|error| Failure::Document(format!("stdout: {error}")))
+}
+
+fn list(plugins: &[Plugin]) -> String {
+    let heading = ["NAME", "KIND", "ENABLED", "PRIORITY", "PURPOSE"].map(String::from);
+    let rows = plugins.iter().map(|plugin| {
+        let kind = match plugin.kind {
+            PluginKind::Transform => "transform",
+            PluginKind::Renderer => "renderer",
+        };
+        let is_enabled = if plugin.enabled { "yes" } else { "no" };
+        [
+            plugin.name.clone(),
+            kind.into(),
+            is_enabled.into(),
+            plugin.priority.to_string(),
+            plugin.purpose.clone(),
+        ]
+    });
+    let rows: Vec<_> = [heading]
+        .into_iter()
+        .chain(rows)
+        .map(|row| row.map(|cell| plain(&cell)))
+        .collect();
+    let width = |column: usize| rows.iter().map(|row| row[column].chars().count()).max();
+    let widths = [0, 1, 2, 3].map(|column| width(column).unwrap_or_default());
+    let line = |[name, kind, enabled, priority, purpose]: &[String; 5]| {
+        let [a, b, c, d] = widths;
+        format!("{name:a$}  {kind:b$}  {enabled:c$}  {priority:d$}  {purpose}\n")
+    };
+    rows.iter().map(line).collect()
+}
+
+/// Names come from plugins, and must not control the terminal.
+fn plain(text: &str) -> String {
+    text.replace(char::is_control, "?")
+}
+
+fn report(source: &Source, plugins: &[Checked]) -> Result<(), Failure> {
+    let mut passed = vec![];
+    let mut failures = vec![];
+    for Checked {
+        name,
+        sample,
+        warnings,
+        result,
+    } in plugins
+    {
+        let name = plain(name);
+        match (result, sample) {
+            (Err(error), _) => failures.push(source.failure(error)),
+            (Ok(()), Sample::Tried(sample)) => {
+                passed.push(format!("{name}: ok, and converted {}\n", plain(sample)));
+            }
+            (Ok(()), Sample::Skipped(sample)) => {
+                let sample = plain(sample);
+                passed.push(format!(
+                    "{name}: ok, but {sample} needs a renderer that works\n"
+                ));
+            }
+            (Ok(()), Sample::None) => {
+                passed.push(format!("{name}: ok, but has no sample to convert\n"));
+            }
+        }
+        for warning in warnings {
+            warn!("{name}: {warning}");
+        }
+    }
+    print(&passed.concat())?;
+    let Some(is_config) = failures
+        .iter()
+        .map(|failure| matches!(failure, Failure::Usage(_)))
+        .reduce(|a, b| a && b)
+    else {
+        return Ok(());
+    };
+    for failure in &failures {
+        error!("{}", failure.message());
+    }
+    let message = format!(
+        "{} of {} enabled plugins failed",
+        failures.len(),
+        plugins.len()
+    );
+    Err(if is_config {
+        Failure::Usage(message)
+    } else {
+        Failure::Plugin(message)
+    })
+}

@@ -1,0 +1,169 @@
+{
+  "$defs": {
+    "Match": {
+      "additionalProperties": false,
+      "description": "Which nodes a transform wants.",
+      "properties": {
+        "lang": {
+          "description": "For code blocks, the language, in any case.",
+          "type": "string"
+        },
+        "type": {
+          "description": "The node's `type`.",
+          "enum": [
+            "root",
+            "paragraph",
+            "heading",
+            "thematicBreak",
+            "blockquote",
+            "list",
+            "listItem",
+            "code",
+            "text",
+            "emphasis",
+            "strong",
+            "delete",
+            "inlineCode",
+            "math",
+            "inlineMath",
+            "break",
+            "link",
+            "image",
+            "footnoteReference",
+            "footnoteDefinition",
+            "table",
+            "tableRow",
+            "tableCell",
+            "containerDirective"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "PluginKind": {
+      "enum": [
+        "transform",
+        "renderer"
+      ],
+      "type": "string"
+    },
+    "Runtime": {
+      "enum": [
+        "bun"
+      ],
+      "type": "string"
+    },
+    "Syntax": {
+      "description": "Syntax that is ordinary text unless a transform asks for it.",
+      "oneOf": [
+        {
+          "const": "math",
+          "description": "`$...$` and `$$...$$`.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Describes a plugin, in `md-export-plugin.yaml`, `.yml` or `.toml` in its directory.",
+  "properties": {
+    "command": {
+      "default": [],
+      "description": "A program and its arguments, unless there is a `runtime`. One with a path separator is relative to the plugin's\ndirectory.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "contract": {
+      "const": 1,
+      "description": "The version of the plugin contract it follows.",
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "defaults": {
+      "additionalProperties": true,
+      "default": {},
+      "description": "The options it accepts, with their defaults.",
+      "type": "object"
+    },
+    "enabled": {
+      "default": true,
+      "description": "Whether it is on unless a config says otherwise.",
+      "type": "boolean"
+    },
+    "format": {
+      "description": "For a renderer: what it writes, which is also the extension, in lowercase letters and digits.",
+      "pattern": "^[a-z0-9]+$",
+      "type": "string"
+    },
+    "kind": {
+      "$ref": "#/$defs/PluginKind"
+    },
+    "main": {
+      "description": "The script for `runtime`, in the plugin's directory.",
+      "type": "string"
+    },
+    "match": {
+      "description": "For a transform: the nodes it wants.",
+      "items": {
+        "$ref": "#/$defs/Match"
+      },
+      "type": "array"
+    },
+    "name": {
+      "description": "What a config calls it.",
+      "type": "string"
+    },
+    "priority": {
+      "default": 0,
+      "description": "Higher runs first, unless a config says otherwise.",
+      "format": "int64",
+      "type": "integer"
+    },
+    "required": {
+      "default": [],
+      "description": "Options without a default.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "runtime": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Runtime"
+        }
+      ],
+      "description": "What runs `main`, instead of a `command`. It comes with md-export."
+    },
+    "sample": {
+      "description": "Markdown in the plugin's directory that `plugins check` converts.",
+      "type": "string"
+    },
+    "syntax": {
+      "description": "Syntax to read documents with, for it to match.",
+      "items": {
+        "$ref": "#/$defs/Syntax"
+      },
+      "type": "array"
+    },
+    "timeout": {
+      "description": "Such as `90s` or `5m`.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "contract",
+    "name",
+    "kind"
+  ],
+  "title": "Manifest",
+  "type": "object"
+}
