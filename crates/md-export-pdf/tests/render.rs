@@ -37,7 +37,7 @@ fn request(children: &Value) -> Value {
         "date": "2026-01-31T09:00:00Z",
         "format": "pdf",
         "options": { "paper": "a4", "margin": "20mm", "font": "Libertinus Serif",
-            "font_size": "11pt", "page_numbers": true, "code_theme": "light" },
+            "font_size": "11pt", "page_numbers": true, "code_theme": "light", "contents_depth": 3 },
         "document": { "type": "root", "children": children },
         "metadata": { "title": null, "authors": [], "lang": null },
         "assets": {},

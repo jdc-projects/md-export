@@ -30,6 +30,9 @@ pub struct Manifest {
     /// For a renderer: what it writes, which is also the extension, in lowercase letters and digits.
     #[schemars(regex(pattern = "^[a-z0-9]+$"))]
     pub format: Option<String>,
+    /// For a renderer: whether it can draw several documents as one.
+    #[serde(default = "yes")]
+    pub combined: bool,
     /// A program and its arguments, unless there is a `runtime`. One with a path separator is relative to the plugin's
     /// directory.
     #[serde(default)]

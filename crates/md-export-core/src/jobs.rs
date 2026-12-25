@@ -15,7 +15,8 @@ use tracing::info_span;
 use zip::{ZipWriter, write::SimpleFileOptions};
 
 use crate::{
-    Config, Error, Files, OnError, Output, Source,
+    Config, Document, Error, Files, Metadata, OnError, Output, Part, Prepared, Source, Warning,
+    combine::combine,
     config::{Steps, Table, default_options, kind, merge, put_over, read_on_error, wrong},
     convert_source,
     find::{Found, Pattern, find},
@@ -23,7 +24,9 @@ use crate::{
     one_line,
     parse::{language, not_a_date, not_a_language, timestamp},
     parts::{UNSAFE, is_relative},
+    prepare,
     program::Program,
+    render, with_stack,
 };
 
 /// What a job makes of the outputs of its documents.
@@ -33,6 +36,8 @@ pub enum Mode {
     Zip,
     /// A directory of them.
     Files,
+    /// One document of all their text.
+    Combined,
 }
 
 /// A set of files to convert, with settings of its own.
@@ -55,6 +60,9 @@ pub struct Job {
     /// The options it sets, by plugin.
     options: Table,
     on_error: Option<OnError>,
+    /// Those of a combined document.
+    title: Option<String>,
+    authors: Vec<String>,
 }
 
 /// One of a job's documents.
@@ -62,9 +70,9 @@ pub struct Job {
 pub struct JobDocument {
     pub path: PathBuf,
     /// Below the folder that all of them are in, with `/` between folders.
-    name: String,
+    pub(crate) name: String,
     /// The names of others that are the same file.
-    others: Vec<String>,
+    pub(crate) others: Vec<String>,
     /// As `name`, with the extension of the format.
     pub output: String,
 }
@@ -78,6 +86,8 @@ fn defaults() -> Table {
         ("output".into(), none()),
         ("mode".into(), "zip".into()),
         ("format".into(), none()),
+        ("title".into(), none()),
+        ("author".into(), none()),
         ("image_root".into(), none()),
         ("lang".into(), none()),
         ("date".into(), none()),
@@ -145,18 +155,6 @@ impl Settings<'_> {
         read.transpose()
     }
 
-    fn format(&self, config: &Config) -> Result<String, Error> {
-        let format = match self.text("format")? {
-            Some(wanted) => config
-                .format(&wanted)
-                .map_err(|message| self.wrong("format", message))?,
-            None => config
-                .default_format()
-                .ok_or_else(|| self.wrong("format", "no plugin writes any"))?,
-        };
-        Ok(format.into())
-    }
-
     fn output(&self) -> Result<(Mode, String), Error> {
         let output = self.text("output")?;
         let output = output.ok_or_else(|| self.wrong("output", "needed: where to write"))?;
@@ -164,11 +162,57 @@ impl Settings<'_> {
         let is_zip = extension.is_some_and(|name| name.eq_ignore_ascii_case("zip"));
         match self.table["mode"].as_str() {
             Some("files") => Ok((Mode::Files, output)),
+            Some("combined") => Ok((Mode::Combined, output)),
             Some("zip") if is_zip => Ok((Mode::Zip, output)),
-            Some("zip") => {
-                Err(self.wrong("output", "must end in .zip, unless `mode` is \"files\""))
+            Some("zip") => Err(self.wrong(
+                "output",
+                "must end in .zip, unless `mode` is \"files\" or \"combined\"",
+            )),
+            _ => Err(self.wrong("mode", "must be \"zip\", \"files\" or \"combined\"")),
+        }
+    }
+
+    fn format(&self, mode: Mode, output: &str, config: &Config) -> Result<String, Error> {
+        let given = self.text("format")?;
+        let extension = Path::new(output).extension();
+        let extension = extension.filter(|_| mode == Mode::Combined);
+        let format = match (&given, extension) {
+            (Some(wanted), _) => config
+                .format(wanted)
+                .map_err(|message| self.wrong("format", message))?,
+            (None, Some(extension)) => {
+                let extension = extension.to_string_lossy();
+                config
+                    .format(&extension)
+                    .map_err(|message| self.wrong("output", message))?
             }
-            _ => Err(self.wrong("mode", "must be \"zip\" or \"files\"")),
+            (None, None) => config
+                .default_format()
+                .ok_or_else(|| self.wrong("format", "no plugin writes any"))?,
+        };
+        let renderer = &config.steps.renderer(format)?.program.manifest;
+        if mode == Mode::Combined && !renderer.combined {
+            let message = format!("{} cannot combine documents", renderer.name);
+            return Err(self.wrong("mode", message));
+        }
+        Ok(format.into())
+    }
+
+    fn only_combined<T>(&self, mode: Mode, name: &str, value: T) -> Result<T, Error> {
+        if mode != Mode::Combined && self.table.contains_key(name) {
+            return Err(self.wrong(name, "only for `mode` \"combined\""));
+        }
+        Ok(value)
+    }
+
+    fn authors(&self) -> Result<Vec<String>, Error> {
+        match self.table.get("author") {
+            Some(Value::Array(authors)) => {
+                let texts = authors.iter().map(|author| author.as_str().map(Into::into));
+                let texts: Option<_> = texts.collect();
+                texts.ok_or_else(|| self.wrong("author", "expected strings"))
+            }
+            _ => Ok(self.text("author")?.into_iter().collect()),
         }
     }
 
@@ -211,12 +255,15 @@ impl Job {
             return Err(settings.wrong("files", "needed: the files to convert"));
         }
         let (mode, output) = settings.output()?;
+        let format = settings.format(mode, &output, config)?;
         Ok(Self {
             output,
             mode,
             image_root: settings.text("image_root")?,
             strict: table["strict"] == true,
-            format: settings.format(config)?,
+            format,
+            title: settings.only_combined(mode, "title", settings.text("title")?)?,
+            authors: settings.only_combined(mode, "author", settings.authors()?)?,
             files,
             exclude: settings.patterns("exclude")?,
             date: settings.date()?,
@@ -259,7 +306,9 @@ impl Job {
             }
             let output = with_extension(&name, &self.format);
             // Many file systems take no notice of case.
-            if let Some(other) = outputs.insert(output.to_lowercase(), name.clone()) {
+            if self.mode == Mode::Combined {
+                // It has only the job's own output.
+            } else if let Some(other) = outputs.insert(output.to_lowercase(), name.clone()) {
                 return Err(fail(format!("{other} and {name} would both be {output}")));
             }
             documents.push(JobDocument {
@@ -306,6 +355,79 @@ impl Job {
             links: Some(Links::new(documents, &documents[index].name)),
         };
         convert_source(&source, &self.format, &self.steps(config)).map_err(|error| self.own(error))
+    }
+
+    /// Does all but draw `document`, for [`combine`](Self::combine), and gives its warnings.
+    ///
+    /// # Errors
+    /// As [`convert`](crate::convert).
+    ///
+    /// # Panics
+    /// As [`convert`](crate::convert).
+    pub fn prepare(
+        &self,
+        config: &Config,
+        document: &JobDocument,
+        markdown: &str,
+        files: &(dyn Files + Sync),
+        date: Timestamp,
+    ) -> Result<(Part, Vec<Warning>), Error> {
+        let source = Source {
+            markdown,
+            date: self.date.unwrap_or(date),
+            lang: self.lang.as_deref(),
+            files,
+            links: None,
+        };
+        with_stack(&info_span!("prepare", document = document.name), || {
+            let mut warnings = vec![];
+            let prepared = prepare(&source, &self.steps(config), &mut warnings);
+            let prepared = prepared.map_err(|error| self.own(error))?;
+            let part = Part {
+                name: document.name.clone(),
+                others: document.others.clone(),
+                prepared,
+            };
+            Ok((part, warnings))
+        })
+    }
+
+    /// Makes one document of `parts`, whose links to each other lead to their places in it.
+    ///
+    /// # Errors
+    /// As [`convert`](crate::convert).
+    ///
+    /// # Panics
+    /// As [`convert`](crate::convert).
+    pub fn combine(
+        &self,
+        config: &Config,
+        parts: Vec<Part>,
+        date: Timestamp,
+    ) -> Result<Output, Error> {
+        with_stack(&info_span!("combine"), || {
+            let mut warnings = vec![];
+            let steps = self.steps(config);
+            let renderer = steps.renderer(&self.format)?;
+            let (root, assets, starts) = combine(parts, &mut warnings);
+            let metadata = Metadata {
+                title: self.title.clone(),
+                authors: self.authors.clone(),
+                lang: self.lang.clone(),
+                date: self.date,
+            };
+            let whole = Prepared {
+                document: Document { root, metadata },
+                assets,
+                date: self.date.unwrap_or(date),
+                transforms: vec![],
+            };
+            let drawn = render(renderer, whole, starts, &mut warnings);
+            Ok(Output {
+                data: drawn.map_err(|error| self.own(error))?,
+                warnings,
+            })
+        })
     }
 
     /// Whether it sets any option of this plugin.
@@ -400,11 +522,11 @@ impl<'a> Links<'a> {
     }
 }
 
-fn folder_of(path: &str) -> &str {
+pub(crate) fn folder_of(path: &str) -> &str {
     &path[..path.len() - file_name(path).len()]
 }
 
-fn file_name(path: &str) -> &str {
+pub(crate) fn file_name(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
 }
 
@@ -415,7 +537,7 @@ fn with_extension(name: &str, extension: &str) -> String {
 }
 
 /// Follows `path` from `folder`, unless it leaves the folder that all the documents are in.
-fn resolve(folder: &str, path: &str) -> Option<String> {
+pub(crate) fn resolve(folder: &str, path: &str) -> Option<String> {
     if path.ends_with('/') {
         return None; // a directory
     }

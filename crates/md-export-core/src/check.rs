@@ -7,9 +7,9 @@ use md_export_contract::PluginKind;
 use tracing::info_span;
 
 use crate::{
-    Assets, Config, Directory, Error, FileError, Files, OnError, Source, Warning,
+    Assets, Config, Directory, Error, FileError, Files, OnError, Prepared, Source, Warning,
     config::{Step, Steps},
-    one_line, parse, render, run, transform, with_stack,
+    one_line, parse, prepare, render, transform, with_stack,
 };
 
 /// How an enabled plugin did.
@@ -143,7 +143,13 @@ fn check_options(step: &Step) -> Result<Vec<Warning>, Error> {
     let mut warnings = vec![];
     let document = parse("", &[], &mut warnings)?;
     let date = Timestamp::UNIX_EPOCH;
-    render(step, document, Assets::new(), date, &mut warnings)?;
+    let empty = Prepared {
+        document,
+        assets: Assets::new(),
+        date,
+        transforms: vec![],
+    };
+    render(step, empty, vec![], &mut warnings)?;
     Ok(warnings)
 }
 
@@ -182,8 +188,10 @@ fn convert_sample(
         files: &open(beside)?,
         links: None,
     };
-    let output = run(&source, renderer, &alone, warnings)?;
-    if is_transform && output.transforms.is_empty() {
+    let prepared = prepare(&source, &alone, warnings)?;
+    let has_work = !prepared.transforms.is_empty();
+    render(renderer, prepared, vec![], warnings)?;
+    if is_transform && !has_work {
         return Err(failed("holds nothing that the plugin matches".into()));
     }
     Ok(())

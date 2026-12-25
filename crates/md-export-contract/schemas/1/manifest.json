@@ -35,6 +35,11 @@
       "description": "For a renderer: what it writes, which is also the extension, in lowercase letters and digits.",
       "pattern": "^[a-z0-9]+$"
     },
+    "combined": {
+      "type": "boolean",
+      "description": "For a renderer: whether it can draw several documents as one.",
+      "default": true
+    },
     "command": {
       "type": "array",
       "items": {

@@ -106,7 +106,7 @@ impl<'a> Parts<'a> {
 }
 
 /// The start of a URL to anything beside the file, or nothing if it is beside the main document.
-fn folder(path: &str) -> String {
+pub(crate) fn folder(path: &str) -> String {
     let end = path
         .rfind(std::path::is_separator)
         .map_or(0, |last| last + 1);

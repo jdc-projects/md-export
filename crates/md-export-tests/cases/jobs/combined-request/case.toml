@@ -1,0 +1,32 @@
+# What a renderer is given.
+args = ["run", "all"]
+trust = ["."]
+
+[files]
+"a.md" = "One[^n]\n\n[^n]: Note a\n\n![](p.svg)\n"
+"sub/b.md" = "# Two\n\nb[^n]\n\n[^n]: Note b\n\n![](../p.svg)\n"
+"p.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
+"md-export.yaml" = "{ version: 1, plugins: { text: { path: text } }, jobs: { all: { files: ['**/*.md'], output: out/all.txt, mode: combined, image_root: . } } }"
+"text/md-export-plugin.yaml" = '''
+contract: 1
+name: text
+kind: renderer
+command: [node, text.js]
+format: txt
+'''
+"text/text.js" = '''
+const { document, parts, metadata, assets } = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const texts = (node) => [node.value, node.identifier, node.url, ...(node.children ?? []).flatMap(texts)].filter(Boolean);
+const text = JSON.stringify([metadata, parts, Object.keys(assets), ...document.children.map((node) => [node.data.file, ...texts(node)].join(" "))]);
+console.log(JSON.stringify({ contract: 1, output: Buffer.from(text).toString("base64") }));
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[expect.made]
+"out" = [
+  ["all.txt", "[{\"title\":null,\"authors\":[],\"lang\":null},[0,4],[\"image1\"],\"a.md a\",\"a.md One a.md:n\",\"a.md a.md:n Note a\",\"a.md asset:image1\",\"sub/b.md Two\",\"sub/b.md b sub/b.md:n\",\"sub/b.md sub/b.md:n Note b\",\"sub/b.md asset:image1\"]"],
+]

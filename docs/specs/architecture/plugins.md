@@ -114,6 +114,7 @@ defaults:
   as does a sample with nothing the plugin matches. The files it uses must be in the plugin's directory.
 - A renderer has `format: docx` instead of `match`. That is what `--format` takes, and the file extension, in
   lowercase letters and digits.
+- **`combined: false`** says that a renderer cannot draw [several documents as one](configuration.md#combined-documents).
 
 ### Starting it
 
@@ -152,14 +153,15 @@ default is named in `required: [server]` instead, and leaving it out is a config
 
 A Rust program. Its `timeout` is 10 minutes by default, for very long documents.
 
-| Option         | Default              | Meaning                                                                            |
-| -------------- | -------------------- | ---------------------------------------------------------------------------------- |
-| `paper`        | `"a4"`               | Any Typst paper name, in any case                                                  |
-| `margin`       | `"20mm"`             | All four sides; must leave 10mm of the paper, and be at least 5mm for page numbers |
-| `font`         | `"Libertinus Serif"` | Body text: an embedded font, or one on this computer; an unknown one is an error   |
-| `font_size`    | `"11pt"`             | Body text, from 1pt to 100pt; headings scale with it                               |
-| `page_numbers` | `true`               | Page number and count in the footer                                                |
-| `code_theme`   | `"light"`            | Highlighting colours: `"light"` or `"dark"`                                        |
+| Option           | Default              | Meaning                                                                            |
+| ---------------- | -------------------- | ---------------------------------------------------------------------------------- |
+| `paper`          | `"a4"`               | Any Typst paper name, in any case                                                  |
+| `margin`         | `"20mm"`             | All four sides; must leave 10mm of the paper, and be at least 5mm for page numbers |
+| `font`           | `"Libertinus Serif"` | Body text: an embedded font, or one on this computer; an unknown one is an error   |
+| `font_size`      | `"11pt"`             | Body text, from 1pt to 100pt; headings scale with it                               |
+| `page_numbers`   | `true`               | Page number and count in the footer                                                |
+| `code_theme`     | `"light"`            | Highlighting colours: `"light"` or `"dark"`                                        |
+| `contents_depth` | `3`                  | How many levels of headings the contents of a combined document list, from 1 to 6  |
 
 Lengths are in `mm`, `cm`, `in` or `pt`.
 
@@ -248,7 +250,7 @@ and stops the conversion, whatever `on_error` says. One inside a table is dotted
 and never read the clock.
 
 A render request has `kind: "render"`, `date`, `format`, `options`, `document` (the tree), `metadata` (`title`,
-`authors` and `lang`) and `assets`. Its
+`authors` and `lang`) and `assets`. For [several documents combined](configuration.md#combined-documents), `parts` says where each starts among the children of the root, and `data.file` which one a node is from. The renderer adds the contents and starts each on a new page. One that ignores `parts` still draws them all. Its
 response has `output` (base64) or `errors` without IDs, and `warnings`.
 
 ## Versioning

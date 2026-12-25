@@ -575,7 +575,6 @@ fn mistakes_in_a_setting_of_a_job_name_the_key() {
             "exclude = ['*/../a']",
             "jobs.a.exclude: \"*/../a\": has `..` after a wildcard",
         ),
-        ("mode = 'one'", "jobs.a.mode: must be \"zip\" or \"files\""),
         (
             "format = 'nope'",
             "jobs.a.format: no plugin writes \"nope\", only: ",
@@ -613,6 +612,37 @@ fn mistakes_in_a_setting_of_a_job_name_the_key() {
         ),
     ] {
         let error = error(&format!("{right}jobs.a.{given}"));
+        assert!(error.starts_with(expected), "{given}: {error}");
+    }
+}
+
+#[test]
+fn mistakes_in_the_mode_of_a_job_name_the_key() {
+    let zip = "jobs.a = { files = ['a.md'], output = 'a.zip'";
+    let combined = "jobs.a = { files = ['a.md'], mode = 'combined', output";
+    for (given, expected) in [
+        (
+            format!("{zip}, mode = 'one' }}"),
+            "jobs.a.mode: must be \"zip\", \"files\" or \"combined\"",
+        ),
+        (
+            format!("{zip}, title = 'A' }}"),
+            "jobs.a.title: only for `mode` \"combined\"",
+        ),
+        (
+            format!("{zip}, author = 'A' }}"),
+            "jobs.a.author: only for `mode` \"combined\"",
+        ),
+        (
+            format!("{combined} = 'a.txt', author = [1] }}"),
+            "jobs.a.author: expected strings",
+        ),
+        (
+            format!("{combined} = 'a.nope' }}"),
+            "jobs.a.output: no plugin writes \"nope\", only: ",
+        ),
+    ] {
+        let error = error(&given);
         assert!(error.starts_with(expected), "{given}: {error}");
     }
 }

@@ -48,23 +48,24 @@ jobs:
     files: [intro.md, "guide/**/*.md"]
     exclude: [guide/drafts]
     output: dist/handbook.zip
-    mode: zip # the default, or files
+    mode: zip # the default, or files or combined
     options:
       pdf:
         paper: a5
 ```
 
-| Setting               | Meaning                                                                                                                |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `files`               | What to convert, in this order, with the matches of each pattern in order of path. A file that comes twice counts once |
-| `exclude`             | What to leave out. A directory stands for everything in it                                                             |
-| `output`              | The archive, which ends in `.zip`, or the directory                                                                    |
-| `mode`                | `zip` puts the outputs in one archive; `files` writes them to a directory                                              |
-| `format`              | As `--format`; by default PDF                                                                                          |
-| `image_root`          | As `--image-root`                                                                                                      |
-| `strict`              | As `--strict`                                                                                                          |
-| `date`, `lang`        | For documents whose front matter has none                                                                              |
-| `on_error`, `options` | Instead of the config's own; `options` are those of each plugin, by its name                                           |
+| Setting               | Meaning                                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `files`               | What to convert, in this order, with the matches of each pattern in order of path. A file that comes twice counts once          |
+| `exclude`             | What to leave out. A directory stands for everything in it                                                                      |
+| `output`              | The archive, which ends in `.zip`, the directory, or the one file                                                               |
+| `mode`                | `zip` puts the outputs in one archive; `files` writes them to a directory; `combined` [makes one document](#combined-documents) |
+| `format`              | As `--format`; by default the extension of a combined `output`, or else PDF                                                     |
+| `title`, `author`     | Those of a combined document                                                                                                    |
+| `image_root`          | As `--image-root`                                                                                                               |
+| `strict`              | As `--strict`                                                                                                                   |
+| `date`, `lang`        | For documents whose front matter has none                                                                                       |
+| `on_error`, `options` | Instead of the config's own; `options` are those of each plugin, by its name                                                    |
 
 - **Patterns:** within a name, `*` matches anything, `?` one character and `[a-z]` one of those. `**` matches any
   directories. Names that start with a dot need one in the pattern, and linked directories are not searched. One that
@@ -80,6 +81,18 @@ jobs:
 - Jobs run in the order they are written, and need no [trust](#safety), as only plugins do.
 
 `config check` checks the settings of jobs, but does not look for their files.
+
+### Combined documents
+
+`combined` makes one document of all of them, in order, after a list of contents. Each starts on a new page.
+
+- **Titles:** the contents list each document's headings, so one that does not start with a level 1 heading, pictures aside, gets one: the
+  `title` in its front matter, or else its file name.
+- **Links** to another document in the job lead to its first heading, or to the heading they name. One to a heading that
+  does not exist becomes plain text, with a warning.
+- **Headings and footnotes** that have the same name in two documents stay apart.
+- **`title`, `author`, `date` and `lang`** of the whole come from the job alone, as the documents may disagree.
+- A renderer that cannot do this [says so](plugins.md#manifest), and using it is a config error.
 
 ## Formats
 

@@ -13,3 +13,4 @@ defaults:
   font_size: 11pt
   page_numbers: true
   code_theme: light
+  contents_depth: 3

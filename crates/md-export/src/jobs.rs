@@ -7,7 +7,7 @@ use std::{
 };
 
 use jiff::Timestamp;
-use md_export_core::{Config, Directory, Job, JobDocument, Mode, archive};
+use md_export_core::{Config, Directory, Job, JobDocument, Mode, Warning, archive};
 use tracing::{error, info_span};
 
 use crate::{
@@ -84,7 +84,7 @@ impl<'a> Run<'a> {
         let documents = documents.map_err(|error| self.source.failure(&error))?;
         let output = base.join(&job.output);
         let outputs: Vec<PathBuf> = match job.mode {
-            Mode::Zip => vec![output],
+            Mode::Zip | Mode::Combined => vec![output],
             Mode::Files => documents
                 .iter()
                 .map(|document| output.join(&document.output))
@@ -92,14 +92,17 @@ impl<'a> Run<'a> {
         };
         self.check_outputs(&documents, &outputs)
             .map_err(|message| Failure::Usage(format!("{name}: {message}")))?;
-        let mut converted = self.convert_all(job, &name, &documents)?;
-        if job.mode == Mode::Zip {
-            let names = documents.iter().map(|document| &*document.output);
-            let files = names.zip(converted.iter().map(Vec::as_slice));
-            let zip = archive(files)
-                .map_err(|error| Failure::Document(format!("{}: {error}", shown(&outputs[0]))))?;
-            converted = vec![zip];
-        }
+        let converted = match job.mode {
+            Mode::Combined => vec![self.combine(job, &name, &documents)?],
+            Mode::Zip => {
+                let converted = self.convert(job, &name, &documents)?;
+                let names = documents.iter().map(|document| &*document.output);
+                let zip = archive(names.zip(converted.iter().map(Vec::as_slice)));
+                let output = shown(&outputs[0]);
+                vec![zip.map_err(|error| Failure::Document(format!("{output}: {error}")))?]
+            }
+            Mode::Files => self.convert(job, &name, &documents)?,
+        };
         write(&outputs, &converted)?;
         let written = outputs.iter().filter_map(|path| path.canonicalize().ok());
         self.written.extend(written);
@@ -131,60 +134,107 @@ impl<'a> Run<'a> {
         Ok(())
     }
 
-    fn convert_all(
+    fn convert(
         &self,
         job: &Job,
         name: &str,
         documents: &[JobDocument],
     ) -> Result<Vec<Vec<u8>>, Failure> {
-        let mut converted = vec![];
-        let mut failures = vec![];
-        for index in 0..documents.len() {
-            match self.convert(job, documents, index) {
-                Ok(output) => converted.push(output),
-                // It would be the same for the rest.
-                Err(failure @ Failure::Usage(_)) => return Err(failure),
-                Err(failure) => {
-                    error!("{}", failure.message());
-                    failures.push(failure);
-                }
-            }
-        }
-        if let Some(first) = failures.first() {
-            let (failed, all) = (failures.len(), documents.len());
-            return Err(first.with(format!(
-                "{name}: nothing written, as {failed} of {all} documents failed"
-            )));
-        }
-        Ok(converted)
+        each(name, documents, |index| {
+            let from = Input::open(job, &documents[index], self.source)?;
+            let (markdown, files) = (&from.markdown, &from.files);
+            let done = job.convert(self.config, documents, index, markdown, files, self.date);
+            let done = done.map_err(|error| failed(&from.name, &error, self.source))?;
+            warn(&from.name, job, &done.warnings)?;
+            Ok(done.data)
+        })
     }
 
-    fn convert(
+    fn combine(
         &self,
         job: &Job,
+        name: &str,
         documents: &[JobDocument],
-        index: usize,
     ) -> Result<Vec<u8>, Failure> {
-        let path = &documents[index].path;
+        let parts = each(name, documents, |index| {
+            let document = &documents[index];
+            let from = Input::open(job, document, self.source)?;
+            let (markdown, files) = (&from.markdown, &from.files);
+            let done = job.prepare(self.config, document, markdown, files, self.date);
+            let (part, warnings) = done.map_err(|error| failed(&from.name, &error, self.source))?;
+            warn(&from.name, job, &warnings)?;
+            Ok(part)
+        })?;
+        let whole = job.combine(self.config, parts, self.date);
+        let whole = whole.map_err(|error| failed(name, &error, self.source))?;
+        warn(name, job, &whole.warnings)?;
+        Ok(whole.data)
+    }
+}
+
+/// Shows the warnings, which fail a strict job.
+fn warn(name: &str, job: &Job, warnings: &[Warning]) -> Result<(), Failure> {
+    warn_of(name, warnings);
+    if job.strict && !warnings.is_empty() {
+        let message = "has warnings, which `strict` does not allow";
+        return Err(Failure::Document(format!("{name}: {message}")));
+    }
+    Ok(())
+}
+
+/// Does `work` for each document, going on after one that fails, which then fails them all.
+fn each<T>(
+    job: &str,
+    documents: &[JobDocument],
+    work: impl Fn(usize) -> Result<T, Failure>,
+) -> Result<Vec<T>, Failure> {
+    let mut done = vec![];
+    let mut failures = vec![];
+    for index in 0..documents.len() {
+        match work(index) {
+            Ok(result) => done.push(result),
+            // It would be the same for the rest.
+            Err(failure @ Failure::Usage(_)) => return Err(failure),
+            Err(failure) => {
+                error!("{}", failure.message());
+                failures.push(failure);
+            }
+        }
+    }
+    if let Some(first) = failures.first() {
+        let (failed, all) = (failures.len(), documents.len());
+        return Err(first.with(format!(
+            "{job}: nothing written, as {failed} of {all} documents failed"
+        )));
+    }
+    Ok(done)
+}
+
+/// One document, and what it needs.
+struct Input {
+    name: String,
+    markdown: String,
+    files: Directory,
+}
+
+impl Input {
+    fn open(job: &Job, document: &JobDocument, source: &Source) -> Result<Self, Failure> {
+        let path = &document.path;
         let here = std::env::current_dir().unwrap_or_default();
         let name = shown(path.strip_prefix(here).unwrap_or(path));
-        let wrong = |message: String| Failure::Document(format!("{name}: {message}"));
-        let markdown = fs::read_to_string(path).map_err(|error| wrong(error.to_string()))?;
+        let markdown = fs::read_to_string(path)
+            .map_err(|error| Failure::Document(format!("{name}: {error}")))?;
         let beside = path.parent().unwrap_or(Path::new(""));
-        let root = job
-            .image_root
-            .as_ref()
-            .map(|root| self.source.base().join(root));
+        let root = job.image_root.as_ref();
+        let root = root.map(|root| source.base().join(root));
         let root = root.as_deref().unwrap_or(beside);
         let files = Directory::new(root, beside)
             .map_err(|error| Failure::Usage(format!("image root {}: {error}", shown(root))))?;
-        let converted = job.convert(self.config, documents, index, &markdown, &files, self.date);
-        let converted = converted.map_err(|error| failed(&name, &error, self.source))?;
-        warn_of(&name, &converted.warnings);
-        if job.strict && !converted.warnings.is_empty() {
-            return Err(wrong("has warnings, which `strict` does not allow".into()));
-        }
-        Ok(converted.data)
+        Ok(Self {
+            name,
+            markdown,
+            files,
+        })
     }
 }
 

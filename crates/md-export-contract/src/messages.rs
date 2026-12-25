@@ -161,6 +161,10 @@ pub struct RenderRequest {
     /// The plugin's defaults, with the user's options over them.
     pub options: Value,
     pub document: Node,
+    /// If the document is several combined, where each starts among the children of its root. Each belongs on a page of
+    /// its own, after a list of contents that links to their headings.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<usize>,
     pub metadata: Metadata,
     pub assets: BTreeMap<String, Asset>,
 }

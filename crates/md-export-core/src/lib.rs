@@ -2,6 +2,7 @@
 //! plugins, and the clock only for time limits.
 
 mod check;
+mod combine;
 mod config;
 mod files;
 mod find;
@@ -25,6 +26,7 @@ use tracing::{Span, field::Empty, info_span};
 use config::Steps;
 
 pub use check::{Checked, Sample, check, check_plugins};
+pub use combine::Part;
 pub use config::{Allowed, Config, Installed, Plugin};
 pub use files::{Directory, FileError, Files};
 pub use format::SettingsFormat;
@@ -37,9 +39,11 @@ pub use transform::{Context, OnError, Transform, apply as apply_transform};
 /// Enough for the deepest document allowed. The main thread on Windows has only 1 MB.
 const STACK: usize = 32 << 20;
 
-/// What a conversion leaves besides its warnings, which are kept when it fails too.
-struct Done {
-    data: Vec<u8>,
+/// A document that is ready to be drawn.
+struct Prepared {
+    document: Document,
+    assets: Assets,
+    date: Timestamp,
     /// The transforms that had something to do.
     transforms: Vec<String>,
 }
@@ -89,11 +93,9 @@ fn convert_source(source: &Source, format: &str, steps: &Steps) -> Result<Output
     with_stack(&info_span!("convert", ?format), || {
         let renderer = steps.renderer(format)?;
         let mut warnings = vec![];
-        let done = run(source, renderer, steps, &mut warnings)?;
-        Ok(Output {
-            data: done.data,
-            warnings,
-        })
+        let prepared = prepare(source, steps, &mut warnings)?;
+        let data = render(renderer, prepared, vec![], &mut warnings)?;
+        Ok(Output { data, warnings })
     })
 }
 
@@ -108,12 +110,7 @@ fn with_stack<T: Send>(span: &Span, work: impl FnOnce() -> T + Send) -> T {
     })
 }
 
-fn run(
-    source: &Source,
-    renderer: &config::Step,
-    steps: &Steps,
-    warnings: &mut Vec<Warning>,
-) -> Result<Done, Error> {
+fn prepare(source: &Source, steps: &Steps, warnings: &mut Vec<Warning>) -> Result<Prepared, Error> {
     let (markdown, files) = (source.markdown, source.files);
     let syntax: Vec<_> = steps
         .transforms
@@ -163,34 +160,36 @@ fn run(
     }
     info_span!("images")
         .in_scope(|| load_images(&mut document.root, files, &mut assets, warnings))?;
-    let name = renderer.program.name();
-    let bytes = info_span!("render", plugin = name)
-        .in_scope(|| render(renderer, document, assets, created, warnings))?;
-    Ok(Done {
-        data: bytes,
+    Ok(Prepared {
+        document,
+        assets,
+        date: created,
         transforms,
     })
 }
 
+/// `parts` is where each document starts, if it is several combined.
 fn render(
     step: &config::Step,
-    Document { root, metadata }: Document,
-    assets: Assets,
-    date: Timestamp,
+    prepared: Prepared,
+    parts: Vec<usize>,
     warnings: &mut Vec<Warning>,
 ) -> Result<Vec<u8>, Error> {
     let name = step.program.name();
+    let _span = info_span!("render", plugin = name).entered();
+    let Document { root, metadata } = prepared.document;
     let request = RenderRequest {
-        date: date.to_string(),
+        date: prepared.date.to_string(),
         format: step.program.manifest.format.clone().unwrap_or_default(),
         options: step.options.clone(),
         document: root,
+        parts,
         metadata: md_export_contract::Metadata {
             title: metadata.title,
             authors: metadata.authors,
             lang: metadata.lang,
         },
-        assets,
+        assets: prepared.assets,
     };
     let failed = |message| Error::Plugin {
         name: name.into(),
