@@ -23,7 +23,7 @@ flowchart LR
 - **Branches must be up to date with `trunk` to merge.** What was tested is then what lands, so
   `trunk` does not repeat the tests. It only saves the caches that pull requests restore, and runs
   CodeQL to keep its alerts current.
-- **A pull request finishes within 15 minutes.** Going over is a bug.
+- **A pull request finishes within 15 minutes.** Going over is a bug, except when it also builds the release archives.
 - **Failures leave evidence:** the PDFs, page images and visual differences are kept as artefacts.
 
 ## Security

@@ -1,9 +1,9 @@
-// Lays out what Cargo built as a release would be, with the Bun that runs this:
-// bun scripts/assemble.mjs <Cargo's output> <folder to replace>
+// Lays out what Cargo built as a release:
+// bun scripts/assemble.mjs <Cargo's output> <folder to replace> [folder of licences] [Bun, by default the one running this]
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-const [built, to] = process.argv.slice(2);
+const [built, to, licences, bun = process.execPath] = process.argv.slice(2);
 if (!to) throw new Error("needs the folder of Cargo's output, and the one to replace");
 
 const root = join(import.meta.dirname, "..");
@@ -16,12 +16,14 @@ const library = {
 
 const files = {
   [`md-export${exe}`]: join(built, `md-export${exe}`),
-  [`runtimes/bun${exe}`]: process.execPath,
+  [`runtimes/bun${exe}`]: bun,
   [`plugins/pdf/md-export-pdf${exe}`]: join(built, `md-export-pdf${exe}`),
   "plugins/mermaid/text.node": join(built, library),
   "plugins/mermaid/mermaid.min.js": join(root, "node_modules/mermaid/dist/mermaid.min.js"),
 };
 for (const name of [
+  "LICENSE-APACHE",
+  "LICENSE-MIT",
   "plugins/defaults.yaml",
   "plugins/pdf/md-export-plugin.yaml",
   "plugins/pdf/sample.md",
@@ -39,3 +41,4 @@ for (const [name, from] of Object.entries(files)) {
   cpSync(from, join(to, name), { dereference: true });
 }
 writeFileSync(join(to, "runtimes/bunfig.toml"), "");
+if (licences) cpSync(licences, join(to, "licences"), { recursive: true });
