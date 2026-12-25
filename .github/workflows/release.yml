@@ -84,9 +84,12 @@ jobs:
         include:
           - { target: aarch64-apple-darwin, os: macos-latest }
           - { target: x86_64-apple-darwin, os: macos-15-intel }
-          # The oldest, so that the programs run on older systems.
-          - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm }
-          - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04 }
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            image: quay.io/pypa/manylinux_2_28_aarch64@sha256:daedec8eee37001857cff8e048a301ccb6b70ac8e3c7200b6c431a8748028e96 # 2026.12.11-1
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            image: quay.io/pypa/manylinux_2_28_x86_64@sha256:a68affc83eb85ea2d53c3ae9a72166148da53633b0a0e78b09b4ada08d958f5e # 2026.12.11-1
           - { target: x86_64-pc-windows-msvc, os: windows-latest }
     defaults:
       run:
@@ -109,7 +112,17 @@ jobs:
           name: licences
           path: target/licences
       - run: mise run packages
-      - run: cargo build --locked --release --workspace --all-targets
+      - name: Build
+        if: "!matrix.image"
+        run: cargo build --locked --release --workspace --all-targets
+      - name: Build for older Linux systems too
+        if: matrix.image
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" --volume "$HOME:$HOME" --workdir "$PWD" \
+            --env HOME --env CARGO_INCREMENTAL "$IMAGE" \
+            sh -c 'PATH="$HOME/.cargo/bin:$PATH" cargo build --locked --release --workspace --all-targets'
       - name: Fetch the Bun that every x86-64 processor can run
         if: startsWith(matrix.target, 'x86_64')
         run: |

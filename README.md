@@ -29,6 +29,8 @@ Download the archive for your computer from the [latest release](https://github.
 | Linux, ARM                  | `aarch64-unknown-linux-gnu.tar.gz` |
 | Windows                     | `x86_64-pc-windows-msvc.zip`       |
 
+On Linux it needs glibc 2.28 or later, which rules out Alpine.
+
 Unpack it somewhere to keep, and leave its files together: md-export needs those beside it. Then either add the folder to
 your `PATH`, or on macOS and Linux link to the program from a folder already there:
 
