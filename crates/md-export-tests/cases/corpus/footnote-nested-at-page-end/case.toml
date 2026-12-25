@@ -1,0 +1,13 @@
+# The first note just fits on the page, and the one only it leads to does not.
+args = ["convert", "page.md"]
+files = { "md-export.yaml" = "{ version: 1, plugins: { pdf: { options: { paper: a6, margin: 50pt } } } }" }
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 2
+text = ["Three2", "Last.", "2The inner note."]
