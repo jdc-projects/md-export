@@ -21,7 +21,7 @@ fn load(folder: &Path, markdown: &str) -> Result<(String, Assets, Vec<String>), 
     let docs = folder.join("docs");
     let files = Directory::new(&docs, &docs).unwrap();
     let mut warnings = vec![];
-    let mut document = parse(markdown, &mut warnings).unwrap();
+    let mut document = parse(markdown, &[], &mut warnings).unwrap();
     let mut assets = Assets::new();
     load_images(&mut document.root, &files, &mut assets, &mut warnings)
         .map_err(|e| e.to_string())?;

@@ -1,0 +1,32 @@
+# What a document names stays inside the image root, and an error can be about another file.
+args = ["convert", "docs/page.md"]
+trust = ["."]
+
+[files]
+"docs/page.md" = "```include\n../secret.md\n```\n"
+"secret.md" = "Secret\n"
+"md-export.yaml" = "{ version: 1, plugins: { include: { path: include } } }"
+"include/md-export-plugin.yaml" = '''
+contract: 1
+name: include
+kind: transform
+command: [node, plugin.mjs]
+priority: 10
+match: [{ type: code, lang: include }]
+'''
+"include/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { nodes, files } = JSON.parse(readFileSync(0, "utf8"));
+const [{ id, node }] = nodes;
+const path = node.value;
+const answer = files
+  ? { errors: [{ id, file: path, line: 3, message: `${files[path].error}, ${Object.keys(files[path])}` }] }
+  : { needs: [{ path, as: "text" }] };
+console.log(JSON.stringify({ contract: 1, ...answer }));
+'''
+
+[expect]
+code = 1
+stdout = []
+stderr = ["ERROR docs/page.md: ../secret.md line 3: include: outside the image root, error"]
+stderr_lines = 1

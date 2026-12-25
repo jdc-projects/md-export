@@ -1,10 +1,13 @@
-use std::cell::RefCell;
+use std::{cell::RefCell, fs, time::Duration};
 
 use jiff::Timestamp;
 use md_export_contract::{
-    Asset, ImageFormat, Kind, Match, Node, Problem, Replacement, Request, Response,
+    Asset, File, Form, ImageFormat, Kind, Match, Need, Node, Problem, Replacement, Request,
+    Response, Syntax,
 };
-use md_export_core::{Assets, Error, OnError, Transform, apply_transform, parse};
+use md_export_core::{
+    Assets, Context, Directory, Error, OnError, Transform, apply_transform, parse,
+};
 use serde_json::{Value, json};
 
 /// Answers with whatever the test gives, and keeps what it was sent.
@@ -21,7 +24,7 @@ impl<F: Fn(&Request) -> Result<Response, String>> Transform for Fake<F> {
     fn matches(&self) -> &[Match] {
         &self.matches
     }
-    fn run(&self, request: &Request) -> Result<Response, String> {
+    fn run(&self, request: &Request, _: Duration) -> Result<Response, String> {
         self.received.borrow_mut().push(request.clone());
         (self.answer)(request)
     }
@@ -31,6 +34,21 @@ fn wants(kind: &str, lang: Option<&str>) -> Match {
     Match {
         kind: kind.into(),
         lang: lang.map(Into::into),
+    }
+}
+
+/// A directory without files, for transforms that ask for none.
+fn no_files() -> Directory {
+    let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/installed");
+    Directory::new(&here, &here).unwrap()
+}
+
+fn context(files: &Directory, on_error: OnError) -> Context<'_> {
+    Context {
+        date: Timestamp::UNIX_EPOCH,
+        on_error,
+        files,
+        syntax: &[Syntax::Math],
     }
 }
 
@@ -47,19 +65,30 @@ fn run(
     on_error: OnError,
     answer: impl Fn(&Request) -> Result<Response, String>,
 ) -> Result<Outcome, Error> {
+    run_with(&no_files(), markdown, matches, on_error, answer)
+}
+
+fn run_with(
+    files: &Directory,
+    markdown: &str,
+    matches: Vec<Match>,
+    on_error: OnError,
+    answer: impl Fn(&Request) -> Result<Response, String>,
+) -> Result<Outcome, Error> {
     let fake = Fake {
         matches,
         answer,
         received: RefCell::default(),
     };
     let mut warnings = vec![];
-    let mut root = parse(markdown, &mut warnings).unwrap().root;
+    let mut root = parse(markdown, &[Syntax::Math], &mut warnings)
+        .unwrap()
+        .root;
     let mut assets = Assets::from([("image1".into(), svg("old"))]);
     apply_transform(
         &fake,
         &json!({"size": 1}),
-        Timestamp::UNIX_EPOCH,
-        on_error,
+        &context(files, on_error),
         &mut root,
         &mut assets,
         &mut warnings,
@@ -99,6 +128,7 @@ fn problem(id: Option<&str>, line: Option<usize>) -> Problem {
         option: None,
         message: "wrong".into(),
         line,
+        file: None,
     }
 }
 
@@ -120,6 +150,9 @@ fn outline(node: &Node) -> String {
     let inner: Vec<_> = node.children().iter().map(outline).collect();
     match &node.kind {
         Kind::Text { value } | Kind::Code { value, .. } => value.clone(),
+        Kind::Math { value } | Kind::InlineMath { value } => {
+            format!("{}[{value}]", node.kind.name())
+        }
         kind => format!("{}({})", kind.name(), inner.join(" ")),
     }
 }
@@ -332,7 +365,7 @@ fn images_get_names_of_their_own() {
 fn images_from_before_may_be_kept_but_not_redefined() {
     let start = |response: Response| {
         let first = [wants("code", Some("x"))];
-        let mut root = parse("```x\n```\n", &mut vec![]).unwrap().root;
+        let mut root = parse("```x\n```\n", &[], &mut vec![]).unwrap().root;
         let mut assets = Assets::new();
         let made = Response {
             replacements: vec![replace("n1", picture("a"))],
@@ -345,14 +378,12 @@ fn images_from_before_may_be_kept_but_not_redefined() {
                 answer: move |_: &Request| Ok(response.clone()),
                 received: RefCell::default(),
             };
-            let date = Timestamp::UNIX_EPOCH;
             let warnings = &mut vec![];
             let options = Value::Null;
             apply_transform(
                 &fake,
                 &options,
-                date,
-                OnError::Fail,
+                &context(&no_files(), OnError::Fail),
                 &mut root,
                 &mut assets,
                 warnings,
@@ -410,7 +441,7 @@ fn cleans_svgs_but_not_pngs() {
     let loads = svg(r#"<image href="http://example.com/a.png"/>"#);
     let png = Asset {
         format: ImageFormat::Png,
-        data: b"\x89PNG".into(),
+        data: b"\x89PNG\r\n\x1a\nrest".into(),
         inline: None,
     };
     let done = answer(
@@ -462,4 +493,461 @@ fn a_transform_that_fails_always_stops_the_conversion() {
     assert!(
         matches!(error, Some(Error::Plugin { name, message }) if name == "fake" && message == "crashed")
     );
+}
+
+/// Replaces `x` code with these nodes.
+fn put(new: Value) -> Result<Outcome, String> {
+    let response = Response {
+        replacements: vec![replace("n1", nodes(new))],
+        ..Response::default()
+    };
+    answer("```x\n```", &response)
+}
+
+#[test]
+fn refuses_what_no_renderer_could_draw() {
+    let cell = json!({"type": "tableCell", "children": []});
+    let table = |rows: Value| json!({"type": "table", "children": rows});
+    let row = |cells: Value| json!({"type": "tableRow", "children": cells});
+    let note = json!({"type": "footnoteReference", "identifier": "a"});
+    let mut deep = json!({"type": "blockquote", "children": []});
+    for _ in 1..30 {
+        deep = json!({"type": "blockquote", "children": [deep]});
+    }
+    for (node, expected) in [
+        (
+            json!({"type": "heading", "depth": 0, "children": []}),
+            "fake: made a heading of depth 0, not 1 to 6",
+        ),
+        (
+            json!({"type": "heading", "depth": 7, "children": []}),
+            "fake: made a heading of depth 7, not 1 to 6",
+        ),
+        (
+            json!({"type": "list", "ordered": true, "start": 1_000_000_000, "children": []}),
+            "fake: made a list that starts at 1000000000, above 999999999",
+        ),
+        (
+            table(json!([])),
+            r#"fake: made a node of type "table" with nothing in it"#,
+        ),
+        (
+            table(json!([row(json!([]))])),
+            r#"fake: made a node of type "tableRow" with nothing in it"#,
+        ),
+        (
+            table(json!([row(vec![cell.clone(); 101].into())])),
+            "line 1: fake: table with more than 100 columns",
+        ),
+        (
+            json!({"type": "paragraph", "children": [note]}),
+            r#"fake: left a reference to the footnote "a", but not the footnote"#,
+        ),
+        (
+            deep.clone(),
+            "line 1: fake: nested more than 29 levels deep",
+        ),
+    ] {
+        assert_eq!(put(json!([node])).err().as_deref(), Some(expected));
+    }
+    for node in [
+        json!({"type": "heading", "depth": 6, "children": []}),
+        json!({"type": "list", "ordered": true, "start": 999_999_999, "children": []}),
+        table(json!([row(vec![cell; 100].into())])),
+        deep["children"][0].clone(),
+    ] {
+        assert_eq!(put(json!([node])).err(), None);
+    }
+}
+
+#[test]
+fn a_footnote_counts_where_it_is_referred_to() {
+    let deep = |kind: &str, levels: usize, inside: Value| {
+        (0..levels).fold(
+            inside,
+            |inside, _| json!({"type": kind, "children": [inside]}),
+        )
+    };
+    let try_levels = |levels| {
+        let reference = json!({"type": "footnoteReference", "identifier": "a"});
+        let text = json!({"type": "paragraph", "children": [reference]});
+        let note = deep(
+            "blockquote",
+            13,
+            json!({"type": "paragraph", "children": []}),
+        );
+        let note = json!({"type": "footnoteDefinition", "identifier": "a", "children": [note]});
+        put(json!([deep("blockquote", levels, text), note])).err()
+    };
+    // The note's deepest is at 15, and the reference at 2 more than its quotes.
+    assert_eq!(try_levels(12), None);
+    let error = "line 1: fake: nested more than 29 levels deep";
+    assert_eq!(try_levels(13).as_deref(), Some(error));
+}
+
+#[test]
+fn fills_in_what_mdast_leaves_out() {
+    let text = |value: &str| json!({"type": "text", "value": value});
+    let cell = |value: &str| json!({"type": "tableCell", "children": [text(value)]});
+    let done = put(json!([
+        {"type": "list", "ordered": true, "children": []},
+        {"type": "list", "children": []},
+        {"type": "list", "ordered": true, "start": 3, "children": []},
+        {"type": "table", "align": ["left"], "children": [
+            {"type": "tableRow", "children": [cell("a")]},
+            {"type": "tableRow", "children": [cell("b"), cell("c")]},
+        ]},
+    ]))
+    .unwrap();
+    let children = done.root.children();
+    let starts = children.iter().filter_map(|node| match node.kind {
+        Kind::List { start, .. } => Some(start),
+        _ => None,
+    });
+    assert_eq!(starts.collect::<Vec<_>>(), [Some(1), None, Some(3)]);
+    let table = &children[3];
+    assert_eq!(
+        outline(table),
+        "table(tableRow(tableCell(a) tableCell()) tableRow(tableCell(b) tableCell(c)))"
+    );
+    assert!(matches!(&table.kind, Kind::Table { align, .. } if align.len() == 2));
+}
+
+fn needs(all: &[(&str, Form)]) -> Response {
+    let need = |(path, form): &(&str, Form)| Need {
+        path: (*path).into(),
+        form: *form,
+    };
+    Response {
+        contract: md_export_contract::CONTRACT,
+        needs: all.iter().map(need).collect(),
+        ..Response::default()
+    }
+}
+
+/// What a transform gets when it asks for these files, and what else it leads to.
+fn ask_for(
+    files: &[(&str, &[u8])],
+    markdown: &str,
+    all: &[(&str, Form)],
+) -> (std::collections::BTreeMap<String, File>, Outcome) {
+    let folder = tempfile::tempdir().unwrap();
+    let docs = folder.path().join("docs");
+    for (path, data) in files {
+        let path = docs.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, data).unwrap();
+    }
+    let files = Directory::new(&docs, &docs).unwrap();
+    let matches = vec![wants("code", Some("x"))];
+    let done = run_with(&files, markdown, matches, OnError::Fail, |request| {
+        if request.files.is_empty() {
+            return Ok(needs(all));
+        }
+        let parts = request
+            .files
+            .values()
+            .filter_map(|file| file.mdast.as_ref());
+        let nodes = parts.flat_map(|part| part.children().to_vec()).collect();
+        Ok(Response {
+            replacements: vec![replace("n1", nodes)],
+            ..Response::default()
+        })
+    })
+    .unwrap();
+    (done.received.last().unwrap().files.clone(), done)
+}
+
+#[test]
+fn gives_files_in_the_forms_asked_for() {
+    let (files, done) = ask_for(
+        &[
+            ("a.md", b"\xef\xbb\xbf# A"),
+            ("b.md", b"[b"),
+            ("c", b"\xff"),
+            ("../out.md", b""),
+            ("asset.md", b"\n![](asset:image1)"),
+            ("rule.md", b"---\n\nNot settings.\n\n---\n"),
+        ],
+        "```x\n```",
+        &[
+            ("a.md", Form::Text),
+            ("a.md", Form::Mdast),
+            ("a.md", Form::Text),
+            ("b.md", Form::Text),
+            ("c", Form::Text),
+            ("../out.md", Form::Mdast),
+            ("none.md", Form::Text),
+            ("asset.md", Form::Mdast),
+            ("rule.md", Form::Mdast),
+            ("rule.md", Form::Text),
+        ],
+    );
+    assert_eq!(done.received.len(), 2);
+    assert_eq!(files["a.md"].text.as_deref(), Some("# A"));
+    let root = files["a.md"].mdast.as_ref().unwrap();
+    assert_eq!(outline(root), "root(heading(A))");
+    assert_eq!(files["b.md"].mdast, None);
+    // Text between two rules is not front matter to leave out.
+    let rule = &files["rule.md"];
+    assert!(rule.text.is_some() && rule.mdast.is_none());
+    let error = rule.error.as_deref().unwrap();
+    assert!(error.starts_with("line 3: front matter: "), "{error}");
+    for (path, error) in [
+        ("c", "not UTF-8 text"),
+        ("../out.md", "outside the image root"),
+        ("none.md", "not found"),
+        (
+            "asset.md",
+            "line 2: asset:image1 is a name for plugins, not an image",
+        ),
+    ] {
+        let expected = File {
+            error: Some(error.into()),
+            ..File::default()
+        };
+        assert_eq!(files[path], expected, "{path}");
+    }
+}
+
+#[test]
+fn a_part_means_the_same_in_the_main_document() {
+    let part = "---\ndate: never\n---\n[a](b.md) [c][d] ![e](f%20g.png) [h](#i) [j](https://k.l/m) \
+                [n](/o) [p](mailto:q@r.s) [t](uv%3Aw)\n\nSee[^1] $x$ <b>\n\n[^1]: Note\n\n[d]: ../t.md\n";
+    let path = "sub #1/part.md";
+    let main = "Main[^1]\n\n```x\n```\n\n[^1]: Own\n";
+    let (files, done) = ask_for(&[(path, part.as_bytes())], main, &[(path, Form::Mdast)]);
+    let root = files[path].mdast.as_ref().unwrap();
+    let mut urls = vec![];
+    let mut notes = vec![];
+    let mut pending = vec![root];
+    while let Some(node) = pending.pop() {
+        assert_eq!(node.file(), Some(path));
+        match &node.kind {
+            Kind::Link { url, .. } | Kind::Image { url, .. } => urls.push(url.as_str()),
+            Kind::FootnoteDefinition { identifier, .. }
+            | Kind::FootnoteReference { identifier } => {
+                notes.push(identifier.as_str());
+            }
+            _ => {}
+        }
+        pending.extend(node.children().iter().rev());
+    }
+    let expected = [
+        "sub%20%231/b.md",
+        "sub%20%231/../t.md",
+        "sub%20%231/f%20g.png",
+        "#i",
+        "https://k.l/m",
+        "/o",
+        "mailto:q@r.s",
+        "uv%3Aw",
+    ];
+    assert_eq!(urls, expected);
+    assert_eq!(notes, [format!("{path}:1"), format!("{path}:1")]);
+    assert!(outline(root).contains("inlineMath[x]"));
+    // Counted in the file, front matter included.
+    assert_eq!(
+        done.warnings,
+        [format!("{path} line 6: HTML is left out: <b>")]
+    );
+    assert_eq!(done.root.children()[0].file(), None);
+}
+
+#[test]
+fn footnotes_of_a_part_never_take_a_name_in_use() {
+    let main = "Main[^a.md:1]\n\n```x\n```\n\n[^a.md:1]: Own\n";
+    let (files, _) = ask_for(
+        &[("a.md", b"A[^1]\n\n[^1]: Note\n")],
+        main,
+        &[("a.md", Form::Mdast)],
+    );
+    let root = files["a.md"].mdast.as_ref().unwrap();
+    let expected = Kind::FootnoteReference {
+        identifier: "a.md:1+".into(),
+    };
+    assert_eq!(root.children()[0].children()[1].kind, expected);
+}
+
+#[test]
+fn a_folder_like_a_scheme_stays_a_folder() {
+    if cfg!(windows) {
+        return; // no file can have a colon in its name
+    }
+    let (files, _) = ask_for(
+        &[("ab:c/a.md", b"[a](b.md)")],
+        "```x\n```",
+        &[("ab:c/a.md", Form::Mdast)],
+    );
+    let root = files["ab:c/a.md"].mdast.as_ref().unwrap();
+    let link = &root.children()[0].children()[0].kind;
+    assert!(
+        matches!(link, Kind::Link { url, .. } if url == "./ab:c/b.md"),
+        "{link:?}"
+    );
+}
+
+#[test]
+fn a_transform_may_only_ask_so_often_and_not_while_answering() {
+    let ask_until = |times: usize| {
+        let asked = RefCell::new(0);
+        run(
+            "```x\n```",
+            vec![wants("code", None)],
+            OnError::Fail,
+            |_| {
+                *asked.borrow_mut() += 1;
+                if *asked.borrow() <= times {
+                    return Ok(needs(&[("a", Form::Text)]));
+                }
+                Ok(Response {
+                    replacements: vec![replace("n1", vec![])],
+                    ..Response::default()
+                })
+            },
+        )
+        .err()
+        .map(|error| error.to_string())
+    };
+    assert_eq!(ask_until(10), None);
+    let error = "fake: asked for files more than 10 times";
+    assert_eq!(ask_until(11).as_deref(), Some(error));
+
+    let both = Response {
+        warnings: vec![problem(None, None)],
+        ..needs(&[("a", Form::Text)])
+    };
+    let error = answer("```x\n```", &both).err();
+    assert_eq!(
+        error.as_deref(),
+        Some("fake: asked for files and answered at once")
+    );
+}
+
+#[test]
+fn problems_in_a_part_name_its_file() {
+    let from = json!({"file": "a.md"});
+    let position = json!({"start": {"line": 7, "column": 1}, "end": {"line": 7, "column": 2}});
+    let made =
+        json!([{"type": "code", "lang": "y", "value": "", "data": from, "position": position}]);
+    let mut root = parse("```x\n```\n", &[], &mut vec![]).unwrap().root;
+    let mut warnings = vec![];
+    let made = Response {
+        replacements: vec![replace("n1", nodes(made))],
+        ..Response::default()
+    };
+    let in_file = |line, file: Option<&str>| Problem {
+        file: file.map(Into::into),
+        ..problem(None, line)
+    };
+    let second = Response {
+        replacements: vec![replace("n1", text("a"))],
+        warnings: vec![
+            problem(Some("n1"), None),
+            problem(Some("n1"), Some(9)),
+            in_file(None, Some("b.md")),
+            in_file(Some(2), Some("b\n.md")),
+        ],
+        ..Response::default()
+    };
+    for (lang, response) in [("x", made), ("y", second)] {
+        let fake = Fake {
+            matches: vec![wants("code", Some(lang))],
+            answer: move |_: &Request| Ok(response.clone()),
+            received: RefCell::default(),
+        };
+        let files = no_files();
+        apply_transform(
+            &fake,
+            &Value::Null,
+            &context(&files, OnError::Fail),
+            &mut root,
+            &mut Assets::new(),
+            &mut warnings,
+        )
+        .unwrap();
+    }
+    let warnings: Vec<_> = warnings.iter().map(ToString::to_string).collect();
+    let expected = [
+        "a.md line 7: fake: wrong",
+        "a.md line 9: fake: wrong",
+        "b.md: fake: wrong",
+        "b .md line 2: fake: wrong",
+    ];
+    assert_eq!(warnings, expected);
+    let replaced = &root.children()[0].children()[0];
+    assert_eq!(replaced.file(), Some("a.md"));
+    assert_eq!(replaced.position.unwrap().start.line, 7);
+}
+
+#[test]
+fn an_image_must_be_what_it_says() {
+    let png = b"\x89PNG\r\n\x1a\nrest".to_vec();
+    let asset = |format, data: &[u8], height: Option<f64>| Asset {
+        format,
+        data: data.into(),
+        inline: height.map(|height| md_export_contract::Inline { height, depth: 0.0 }),
+    };
+    let error = |asset: Asset| {
+        let response = Response {
+            replacements: vec![replace("n1", picture("a"))],
+            assets: [("a".into(), asset)].into(),
+            ..Response::default()
+        };
+        answer("```x\n```", &response).err()
+    };
+    let wrong = r#"fake: image "a" is not of the type it gives"#;
+    assert_eq!(
+        error(asset(ImageFormat::Svg, &png, None)).as_deref(),
+        Some(wrong)
+    );
+    assert_eq!(
+        error(asset(ImageFormat::Png, b"<svg/>", None)).as_deref(),
+        Some(wrong)
+    );
+    assert_eq!(error(asset(ImageFormat::Png, &png, Some(0.5))), None);
+    let huge = asset(ImageFormat::Png, &png, Some(1e300));
+    assert!(error(huge).is_some());
+    let flat = error(asset(ImageFormat::Png, &png, Some(0.0)));
+    assert_eq!(
+        flat.as_deref(),
+        Some(r#"fake: image "a" has an unusable `inline` size"#)
+    );
+}
+
+#[test]
+fn a_node_keeps_the_file_of_its_own_position() {
+    let position = json!({"start": {"line": 7, "column": 1}, "end": {"line": 7, "column": 2}});
+    let data = json!({"file": "a.md"});
+    let quote = json!([{"type": "blockquote", "position": position, "data": data, "children": [
+        {"type": "thematicBreak", "position": position},
+        {"type": "thematicBreak", "data": {"file": "b.md"}},
+    ]}]);
+    let mut root = put(quote).unwrap().root;
+    let echo = Fake {
+        matches: vec![wants("blockquote", None)],
+        answer: |request: &Request| {
+            Ok(Response {
+                replacements: vec![replace("n1", vec![request.nodes[0].node.clone()])],
+                ..Response::default()
+            })
+        },
+        received: RefCell::default(),
+    };
+    apply_transform(
+        &echo,
+        &Value::Null,
+        &context(&no_files(), OnError::Fail),
+        &mut root,
+        &mut Assets::new(),
+        &mut vec![],
+    )
+    .unwrap();
+    let places: Vec<_> = root.children()[0]
+        .children()
+        .iter()
+        .map(|node| (node.file(), node.position.unwrap().start.line))
+        .collect();
+    // The second had no position, so it is where the code block was.
+    assert_eq!(places, [(None, 7), (None, 1)]);
 }

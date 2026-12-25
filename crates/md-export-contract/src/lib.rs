@@ -5,8 +5,8 @@ mod messages;
 use serde::{Deserialize, Serialize};
 
 pub use messages::{
-    CONTRACT, Match, Matched, Metadata, Problem, RenderRequest, RenderResponse, Replacement,
-    Request, Response,
+    CONTRACT, File, Form, Match, Matched, Metadata, Need, Problem, RenderRequest, RenderResponse,
+    Replacement, Request, Response, Syntax,
 };
 
 mod packed {
@@ -32,6 +32,16 @@ pub struct Node {
     pub kind: Kind,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub position: Option<Position>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<Data>,
+}
+
+/// What mdast has no place for.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Data {
+    /// The file a node is from, if not the main document.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
 }
 
 /// Where a node is in its source file.
@@ -116,6 +126,13 @@ pub enum Kind {
         children: Vec<Node>,
     },
     InlineCode {
+        value: String,
+    },
+    /// Only for transforms, as is `InlineMath`: the core turns any left into code.
+    Math {
+        value: String,
+    },
+    InlineMath {
         value: String,
     },
     Break,
@@ -211,6 +228,8 @@ macro_rules! children {
             | Kind::Html { .. }
             | Kind::Text { .. }
             | Kind::InlineCode { .. }
+            | Kind::Math { .. }
+            | Kind::InlineMath { .. }
             | Kind::Break
             | Kind::Image { .. }
             | Kind::FootnoteReference { .. } => $none,
@@ -219,6 +238,12 @@ macro_rules! children {
 }
 
 impl Node {
+    /// The file it is from, if not the main document.
+    #[must_use]
+    pub fn file(&self) -> Option<&str> {
+        self.data.as_ref()?.file.as_deref()
+    }
+
     #[must_use]
     pub fn children(&self) -> &[Node] {
         children!(&self.kind, children, children, &[])
@@ -232,7 +257,7 @@ impl Node {
 
 impl Kind {
     /// The `type` of every node that a document can hold, which `html` is not once parsed.
-    pub(crate) const NAMES: [&str; 22] = [
+    pub(crate) const NAMES: [&str; 24] = [
         "root",
         "paragraph",
         "heading",
@@ -246,6 +271,8 @@ impl Kind {
         "strong",
         "delete",
         "inlineCode",
+        "math",
+        "inlineMath",
         "break",
         "link",
         "image",
@@ -275,6 +302,8 @@ impl Kind {
             Self::Strong { .. } => "strong",
             Self::Delete { .. } => "delete",
             Self::InlineCode { .. } => "inlineCode",
+            Self::Math { .. } => "math",
+            Self::InlineMath { .. } => "inlineMath",
             Self::Break => "break",
             Self::Link { .. } => "link",
             Self::Image { .. } => "image",

@@ -1,14 +1,30 @@
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::{
+    collections::{BTreeMap, BTreeSet, HashMap},
+    time::{Duration, Instant},
+};
 
 use jiff::Timestamp;
 use md_export_contract::{
-    Asset, ImageFormat, Kind, Match, Matched, Node, Position, Problem, Replacement, Request,
-    Response,
+    Align, Asset, ImageFormat, Inline, Kind, Match, Matched, Node, Problem, Replacement, Request,
+    Response, Syntax,
 };
 use serde_json::Value;
 use tracing::Span;
 
-use crate::{Assets, Error, Warning, images, one_line, svg};
+use crate::{
+    Assets, At, Error, Files, Warning, images,
+    limits::{self, Notes},
+    one_line,
+    parts::Parts,
+    svg,
+};
+
+/// How often a transform may ask for files in one conversion.
+const MOST_ASKS: usize = 10;
+/// In ems, for an image in a line of text. No page is as tall.
+const LARGEST_INLINE: f64 = 1000.0;
+/// The most that Markdown can say.
+const LARGEST_START: usize = 999_999_999;
 
 /// What to do about an error a transform reports for a node.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -25,20 +41,34 @@ pub trait Transform {
     fn name(&self) -> &str;
     fn matches(&self) -> &[Match];
 
+    /// `used` is how long it has already taken in this conversion, when asked again with files it needs.
+    ///
     /// # Errors
     /// If the transform itself fails, rather than one of the nodes.
-    fn run(&self, request: &Request) -> Result<Response, String>;
+    fn run(&self, request: &Request, used: Duration) -> Result<Response, String>;
+}
+
+/// What is the same for every transform in a conversion.
+#[derive(Clone, Copy)]
+pub struct Context<'a> {
+    /// The document's creation date.
+    pub date: Timestamp,
+    pub on_error: OnError,
+    /// Where the files that transforms ask for come from.
+    pub files: &'a dyn Files,
+    /// How to read those that are Markdown.
+    pub syntax: &'a [Syntax],
 }
 
 /// Runs one transform over the document, adding its images to `assets`.
 ///
 /// # Errors
-/// If the transform fails, breaks the contract, or reports an error that `on_error` does not allow.
+/// If the transform fails, breaks the contract, makes a document that is too deep or wide, or reports an error that
+/// `on_error` does not allow.
 pub fn apply(
     transform: &dyn Transform,
     options: &Value,
-    date: Timestamp,
-    on_error: OnError,
+    context: &Context<'_>,
     root: &mut Node,
     assets: &mut Assets,
     warnings: &mut Vec<Warning>,
@@ -49,46 +79,36 @@ pub fn apply(
     if nodes.is_empty() {
         return Ok(());
     }
-    let request = Request {
-        date: date.to_string(),
+    let mut request = Request {
+        date: context.date.to_string(),
         options: options.clone(),
         nodes,
+        files: BTreeMap::new(),
     };
     let name = transform.name();
     let failed = |message| Error::Plugin {
         name: name.into(),
         message,
     };
-    let response = ask(transform, &request)?;
+    let mut parts = Parts::new(context, root);
+    let response = ask(transform, &mut request, Some(&mut parts), warnings)?;
 
-    let lines: HashMap<_, _> = request
+    let places: HashMap<_, _> = request
         .nodes
         .iter()
-        .map(|matched| (matched.id.as_str(), line(&matched.node)))
+        .map(|matched| (matched.id.as_str(), At::node(&matched.node)))
         .collect();
-    let place = |problem: &Problem| {
-        let node = problem.id.as_deref().and_then(|id| lines.get(id));
-        problem.line.or(node.copied())
-    };
+    let place = |problem: &Problem| place_of(problem, &places);
     warnings.extend(response.warnings.iter().map(|problem| Warning {
-        line: place(problem),
+        at: place(problem),
         message: format!("{name}: {}", one_line(&problem.message)),
     }));
-    report(name, on_error, &response.errors, place, warnings)?;
+    report(name, context.on_error, &response.errors, place, warnings)?;
 
-    let mut users = HashMap::new();
-    for replacement in &response.replacements {
-        let mut names = BTreeSet::new();
-        replacement
-            .nodes
-            .iter()
-            .for_each(|node| asset_names(node, &mut names));
-        let line = lines.get(replacement.id.as_str());
-        users.extend(names.into_iter().zip(std::iter::repeat(line.copied())));
-    }
+    let users = asset_users(&response.replacements, &places);
     let removed = |asset: &str| {
         warnings.push(Warning {
-            line: users.get(asset).copied().flatten(),
+            at: users.get(asset).cloned().unwrap_or_default(),
             message: format!("{name}: an image's references to other files are left out"),
         });
     };
@@ -99,7 +119,38 @@ pub fn apply(
         swaps.insert(id, nodes);
     }
     swap_root(root, transform.matches(), swaps);
-    Ok(())
+    check_result(name, root)
+}
+
+/// Where the problem says it is, or else the node it is about.
+fn place_of(problem: &Problem, nodes: &HashMap<&str, At>) -> At {
+    let node = problem.id.as_deref().and_then(|id| nodes.get(id));
+    let node = node.cloned().unwrap_or_default();
+    if problem.file.is_some() {
+        return At {
+            file: problem.file.clone(),
+            line: problem.line,
+        };
+    }
+    At {
+        line: problem.line.or(node.line),
+        ..node
+    }
+}
+
+/// Checks what only shows once the replacements are in the document.
+fn check_result(name: &str, root: &Node) -> Result<(), Error> {
+    limits::check(root, limits::TRANSFORMED_DEPTH).map_err(|(at, message)| Error::Document {
+        at,
+        message: format!("{name}: {message}"),
+    })?;
+    match Notes::of(root).missing() {
+        Some(note) => Err(Error::Plugin {
+            name: name.into(),
+            message: format!("left a reference to the footnote {note:?}, but not the footnote"),
+        }),
+        None => Ok(()),
+    }
 }
 
 /// Whether the transform accepts these options, and what it warns of, without any document.
@@ -108,34 +159,68 @@ pub(crate) fn try_options(
     options: &Value,
 ) -> Result<Vec<Warning>, Error> {
     let name = transform.name();
-    let request = Request {
+    let mut request = Request {
         date: Timestamp::UNIX_EPOCH.to_string(),
         options: options.clone(),
         nodes: vec![],
+        files: BTreeMap::new(),
     };
-    let response = ask(transform, &request)?;
+    let response = ask(transform, &mut request, None, &mut vec![])?;
     let warnings = response.warnings.into_iter().map(|problem| Warning {
-        line: None,
+        at: At::default(),
         message: format!("{name}: {}", one_line(&problem.message)),
     });
     Ok(warnings.collect())
 }
 
-/// Runs the transform, and checks that it accepts its options and answers for each node.
-fn ask(transform: &dyn Transform, request: &Request) -> Result<Response, Error> {
+/// Runs the transform, again with each file it asks for, and checks that it accepts its options and answers for each
+/// node. Without `parts` it can have none.
+fn ask(
+    transform: &dyn Transform,
+    request: &mut Request,
+    mut parts: Option<&mut Parts<'_>>,
+    warnings: &mut Vec<Warning>,
+) -> Result<Response, Error> {
     let name = transform.name();
-    let failed = |message| Error::Plugin {
+    let failed = |message: String| Error::Plugin {
         name: name.into(),
         message,
     };
-    let response = transform.run(request).map_err(failed)?;
-    let mut errors = response.errors.iter();
-    let wrong = errors.find_map(|error| Some((error.option.as_ref()?, &error.message)));
-    if let Some((option, message)) = wrong {
-        return Err(Error::option(name, option, one_line(message)));
+    let start = Instant::now();
+    for _ in 0..=MOST_ASKS {
+        let response = transform.run(request, start.elapsed()).map_err(failed)?;
+        let mut errors = response.errors.iter();
+        let wrong = errors.find_map(|error| Some((error.option.as_ref()?, &error.message)));
+        if let Some((option, message)) = wrong {
+            return Err(Error::option(name, option, one_line(message)));
+        }
+        if response.needs.is_empty() {
+            check_ids(request, &response).map_err(failed)?;
+            return Ok(response);
+        }
+        let Response {
+            contract, needs, ..
+        } = &response;
+        let only_needs = Response {
+            contract: *contract,
+            needs: needs.clone(),
+            ..Response::default()
+        };
+        if response != only_needs {
+            return Err(failed("asked for files and answered at once".into()));
+        }
+        let Some(parts) = &mut parts else {
+            return Err(failed(
+                "asked for files without being sent any nodes".into(),
+            ));
+        };
+        for need in response.needs {
+            parts.add(need, &mut request.files, warnings);
+        }
     }
-    check_ids(request, &response).map_err(failed)?;
-    Ok(response)
+    Err(failed(format!(
+        "asked for files more than {MOST_ASKS} times"
+    )))
 }
 
 type Swaps = BTreeMap<String, Vec<Node>>;
@@ -146,10 +231,6 @@ fn is_match(node: &Node, matches: &[Match]) -> bool {
 
 fn id(index: usize) -> String {
     format!("n{}", index + 1)
-}
-
-fn line(node: &Node) -> usize {
-    node.position.map_or(1, |position| position.start.line)
 }
 
 /// Only the outermost of nested matches, in document order.
@@ -193,12 +274,12 @@ fn report(
     name: &str,
     on_error: OnError,
     errors: &[Problem],
-    place: impl Fn(&Problem) -> Option<usize>,
+    place: impl Fn(&Problem) -> At,
     warnings: &mut Vec<Warning>,
 ) -> Result<(), Error> {
     if on_error == OnError::Warn {
         warnings.extend(errors.iter().map(|error| Warning {
-            line: place(error),
+            at: place(error),
             message: format!("{name}: left as it was: {}", one_line(&error.message)),
         }));
         return Ok(());
@@ -206,17 +287,34 @@ fn report(
     let [first, others @ ..] = errors else {
         return Ok(());
     };
-    let others: Vec<_> = others.iter().filter_map(&place).collect();
-    let others: Vec<_> = others.iter().map(ToString::to_string).collect();
+    let others: Vec<_> = others
+        .iter()
+        .map(|error| place(error).to_string())
+        .collect();
     let more = if others.is_empty() {
         String::new()
     } else {
-        format!("; more errors at line {}", others.join(", "))
+        format!("; more errors at {}", others.join(", "))
     };
     Err(Error::Document {
-        line: place(first).unwrap_or(1),
+        at: place(first),
         message: format!("{name}: {}{more}", one_line(&first.message)),
     })
+}
+
+/// Where the original of each node that shows an asset was.
+fn asset_users(replacements: &[Replacement], nodes: &HashMap<&str, At>) -> HashMap<String, At> {
+    let mut users = HashMap::new();
+    for replacement in replacements {
+        let mut names = BTreeSet::new();
+        for node in &replacement.nodes {
+            asset_names(node, &mut names);
+        }
+        let place = nodes.get(replacement.id.as_str()).cloned();
+        let place = place.unwrap_or_default();
+        users.extend(names.into_iter().map(|name| (name.into(), place.clone())));
+    }
+    users
 }
 
 /// Every name of an asset in these nodes.
@@ -248,6 +346,16 @@ fn accept_assets(
     for (key, mut asset) in response {
         if received.contains(key.as_str()) {
             return Err(format!("redefined the image {key:?}"));
+        }
+        if asset.format != ImageFormat::Jpeg && images::format_of(&asset.data) != Some(asset.format)
+        {
+            return Err(format!("image {key:?} is not of the type it gives"));
+        }
+        let is_usual = |size: Inline| {
+            size.height > 0.0 && size.height <= LARGEST_INLINE && size.depth.abs() <= LARGEST_INLINE
+        };
+        if !asset.inline.is_none_or(is_usual) {
+            return Err(format!("image {key:?} has an unusable `inline` size"));
         }
         match asset.format {
             ImageFormat::Svg => {
@@ -281,17 +389,29 @@ fn prepare(
     }
     for node in &mut nodes {
         check_place(node, place)?;
-        finish(node, original.position, names)?;
+        finish(node, original, names)?;
     }
     Ok((id, nodes))
 }
 
-fn finish(
-    node: &mut Node,
-    position: Option<Position>,
-    names: &HashMap<String, String>,
-) -> Result<(), String> {
-    node.position = node.position.or(position);
+/// Adds what the original node had and this one lacks, and what mdast lets a plugin leave out.
+fn finish(node: &mut Node, original: &Node, names: &HashMap<String, String>) -> Result<(), String> {
+    // Together, as a line means nothing in another file.
+    if node.position.is_none() {
+        node.position = original.position;
+        node.data.clone_from(&original.data);
+    }
+    if let Kind::List {
+        ordered: true,
+        start,
+        ..
+    } = &mut node.kind
+    {
+        start.get_or_insert(1);
+    }
+    if let Kind::Table { align, children } = &mut node.kind {
+        fill_rows(align, children);
+    }
     if let Kind::Image { url, .. } = &mut node.kind
         && let Some(name) = url.strip_prefix("asset:")
     {
@@ -302,9 +422,23 @@ fn finish(
         );
     }
     for child in node.children_mut().into_iter().flatten() {
-        finish(child, position, names)?;
+        finish(child, original, names)?;
     }
     Ok(())
+}
+
+/// Gives every row as many cells as the longest.
+fn fill_rows(align: &mut Vec<Option<Align>>, rows: &mut [Node]) {
+    let width = rows.iter().map(|row| row.children().len()).max();
+    let width = width.unwrap_or_default();
+    align.resize(width, None);
+    for cells in rows.iter_mut().filter_map(Node::children_mut) {
+        cells.resize_with(width, || Node {
+            kind: Kind::TableCell { children: vec![] },
+            position: None,
+            data: None,
+        });
+    }
 }
 
 /// What may stand where.
@@ -333,6 +467,7 @@ impl Place {
             | Kind::Blockquote { .. }
             | Kind::List { .. }
             | Kind::Code { .. }
+            | Kind::Math { .. }
             | Kind::FootnoteDefinition { .. }
             | Kind::Table { .. }
             | Kind::ContainerDirective { .. } => Self::Block,
@@ -341,6 +476,7 @@ impl Place {
             | Kind::Strong { .. }
             | Kind::Delete { .. }
             | Kind::InlineCode { .. }
+            | Kind::InlineMath { .. }
             | Kind::Break
             | Kind::Link { .. }
             | Kind::Image { .. }
@@ -368,6 +504,23 @@ fn check_place(node: &Node, place: Option<Place>) -> Result<(), String> {
     if place.is_none() || Place::of(&node.kind) != place {
         let kind = node.kind.name();
         return Err(format!("put a node of type {kind:?} where it cannot be"));
+    }
+    match &node.kind {
+        Kind::Heading { depth, .. } if !(1..=6).contains(depth) => {
+            return Err(format!("made a heading of depth {depth}, not 1 to 6"));
+        }
+        Kind::List {
+            start: Some(start), ..
+        } if *start > LARGEST_START => {
+            return Err(format!(
+                "made a list that starts at {start}, above {LARGEST_START}"
+            ));
+        }
+        Kind::Table { children, .. } | Kind::TableRow { children } if children.is_empty() => {
+            let kind = node.kind.name();
+            return Err(format!("made a node of type {kind:?} with nothing in it"));
+        }
+        _ => {}
     }
     let inside = Some(Place::inside(&node.kind));
     let mut children = node.children().iter();

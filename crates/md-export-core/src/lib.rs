@@ -5,7 +5,9 @@ mod config;
 mod files;
 mod format;
 mod images;
+mod limits;
 mod parse;
+mod parts;
 mod program;
 mod svg;
 mod transform;
@@ -21,7 +23,7 @@ pub use files::{Directory, FileError, Files};
 pub use format::SettingsFormat;
 pub use images::{Assets, load as load_images};
 pub use parse::{Document, Metadata, parse};
-pub use transform::{OnError, Transform, apply as apply_transform};
+pub use transform::{Context, OnError, Transform, apply as apply_transform};
 
 /// Enough for the deepest document allowed. The main thread on Windows has only 1 MB.
 const STACK: usize = 32 << 20;
@@ -65,7 +67,7 @@ pub fn check(config: &Config) -> Result<Vec<Warning>, Error> {
             warnings.extend(transform::try_options(&step.program, &step.options)?);
         }
         for step in &config.renderers {
-            let document = parse("", &mut warnings)?;
+            let document = parse("", &[], &mut warnings)?;
             let date = Timestamp::UNIX_EPOCH;
             render(step, document, Assets::new(), date, &mut warnings)?;
         }
@@ -95,15 +97,27 @@ fn run(
         let formats = config.formats().join(", ");
         config::wrong("plugins", format!("none writes {format}, only: {formats}"))
     })?;
+    let syntax: Vec<_> = config
+        .transforms
+        .iter()
+        .flat_map(|step| &step.program.manifest.syntax)
+        .copied()
+        .collect();
     let mut warnings = vec![];
     let markdown = markdown.strip_prefix('\u{feff}').unwrap_or(markdown);
     let mut document = info_span!("parse", nodes = Empty).in_scope(|| {
-        let document = parse(markdown, &mut warnings)?;
+        let document = parse(markdown, &syntax, &mut warnings)?;
         Span::current().record("nodes", count(&document.root));
         Ok::<_, Error>(document)
     })?;
     images::check_names(&document.root)?;
     let created = document.metadata.date.unwrap_or(date);
+    let context = Context {
+        date: created,
+        on_error: config.on_error,
+        files,
+        syntax: &syntax,
+    };
     let mut assets = Assets::new();
     for step in &config.transforms {
         let transform = &step.program;
@@ -111,14 +125,14 @@ fn run(
             apply_transform(
                 transform,
                 &step.options,
-                created,
-                config.on_error,
+                &context,
                 &mut document.root,
                 &mut assets,
                 &mut warnings,
             )
         })?;
     }
+    parse::remove_optional(&mut document.root);
     info_span!("images")
         .in_scope(|| load_images(&mut document.root, files, &mut assets, &mut warnings))?;
     let name = output.program.name();
@@ -156,7 +170,10 @@ fn render(
     };
     let response = step.program.render(&request).map_err(failed)?;
     warnings.extend(response.warnings.into_iter().map(|problem| Warning {
-        line: problem.line,
+        at: At {
+            file: problem.file,
+            line: problem.line,
+        },
         message: one_line(&problem.message),
     }));
     match response.errors.into_iter().next() {
@@ -186,14 +203,48 @@ fn count(node: &Node) -> usize {
 /// Something the reader of the output should know about, that did not stop the conversion.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Warning {
-    pub line: Option<usize>,
+    pub at: At,
     pub message: String,
+}
+
+/// A place in the main document, or in a file that is part of it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct At {
+    /// `None` for the main document.
+    pub file: Option<String>,
+    pub line: Option<usize>,
+}
+
+impl At {
+    pub(crate) fn line(line: usize) -> Self {
+        Self {
+            file: None,
+            line: Some(line),
+        }
+    }
+
+    pub(crate) fn node(node: &Node) -> Self {
+        Self {
+            file: node.file().map(Into::into),
+            line: Some(node.position.map_or(1, |position| position.start.line)),
+        }
+    }
+}
+
+/// Such as `parts/a.md line 3`, or nothing for the main document as a whole.
+impl fmt::Display for At {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let file = self.file.as_deref().map(one_line);
+        let line = self.line.map(|line| format!("line {line}"));
+        let parts: Vec<_> = file.into_iter().chain(line).collect();
+        f.write_str(&parts.join(" "))
+    }
 }
 
 impl fmt::Display for Warning {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if let Some(line) = self.line {
-            write!(f, "line {line}: ")?;
+        if self.at != At::default() {
+            write!(f, "{}: ", self.at)?;
         }
         f.write_str(&self.message)
     }
@@ -202,8 +253,8 @@ impl fmt::Display for Warning {
 /// Why a document could not be converted, or a config not used.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("line {line}: {message}")]
-    Document { line: usize, message: String },
+    #[error("{at}: {message}")]
+    Document { at: At, message: String },
     /// The plugin itself, not the document.
     #[error("{name}: {message}")]
     Plugin { name: String, message: String },

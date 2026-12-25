@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, HashMap};
 use md_export_contract::{Asset, ImageFormat, Kind, Node};
 use percent_encoding::percent_decode_str;
 
-use crate::{Error, Files, Warning, files::is_network, svg};
+use crate::{At, Error, Files, Warning, files::is_network, svg};
 
 pub type Assets = BTreeMap<String, Asset>;
 
@@ -19,15 +19,14 @@ pub(crate) fn check_names(node: &Node) -> Result<(), Error> {
     if let Kind::Image { url, .. } = &node.kind
         && url.starts_with("asset:")
     {
-        let line = node.position.map_or(1, |position| position.start.line);
-        return Err(reserved(url, line));
+        return Err(reserved(url, At::node(node)));
     }
     node.children().iter().try_for_each(check_names)
 }
 
-fn reserved(url: &str, line: usize) -> Error {
+fn reserved(url: &str, at: At) -> Error {
     Error::Document {
-        line,
+        at,
         message: format!("{url} is a name for plugins, not an image"),
     }
 }
@@ -61,13 +60,13 @@ struct Loader<'a> {
 
 impl Loader<'_> {
     fn visit(&mut self, node: &mut Node, in_link: bool) -> Result<(), Error> {
-        let line = node.position.map_or(1, |position| position.start.line);
+        let at = At::node(node);
         if let Kind::Image { url, title, alt } = &mut node.kind {
             if let Some(name) = url.strip_prefix("asset:") {
                 let is_known = self.assets.contains_key(name);
-                return is_known.then_some(()).ok_or_else(|| reserved(url, line));
+                return is_known.then_some(()).ok_or_else(|| reserved(url, at));
             }
-            if let Some(name) = self.name(url, line)? {
+            if let Some(name) = self.name(url, &at)? {
                 *url = format!("asset:{name}");
                 return Ok(());
             }
@@ -83,6 +82,7 @@ impl Loader<'_> {
                     children: vec![Node {
                         kind: text,
                         position: node.position,
+                        data: node.data.clone(),
                     }],
                 }
             };
@@ -95,11 +95,14 @@ impl Loader<'_> {
         Ok(())
     }
 
-    fn name(&mut self, url: &str, line: usize) -> Result<Option<String>, Error> {
-        let error = |message: String| Error::Document { line, message };
+    fn name(&mut self, url: &str, at: &At) -> Result<Option<String>, Error> {
+        let error = |message: String| Error::Document {
+            at: at.clone(),
+            message,
+        };
         let decoded = percent_decode_str(url).decode_utf8_lossy();
         if has_scheme(&decoded) || is_network(&decoded) {
-            self.warn(line, format!("remote image is not fetched: {}", short(url)));
+            self.warn(at, format!("remote image is not fetched: {}", short(url)));
             return Ok(None);
         }
         // GitHub links often end `?raw=true`.
@@ -114,31 +117,26 @@ impl Loader<'_> {
             .files
             .read(&path)
             .map_err(|cause| error(format!("image {path}: {cause}")))?;
-        let asset = self.asset(data, &path, line).map_err(error)?;
+        let asset = self.asset(data, &path, at).map_err(error)?;
         let name = asset.map(|asset| add(self.assets, asset));
         self.names.insert(path, name.clone());
         Ok(name)
     }
 
-    fn asset(&mut self, data: Vec<u8>, path: &str, line: usize) -> Result<Option<Asset>, String> {
-        let format = if data.starts_with(b"\x89PNG\r\n\x1a\n") {
-            ImageFormat::Png
-        } else if data.starts_with(b"\xff\xd8\xff") {
-            ImageFormat::Jpeg
-        } else if svg::is_svg(&data) {
+    fn asset(&mut self, data: Vec<u8>, path: &str, at: &At) -> Result<Option<Asset>, String> {
+        let Some(format) = format_of(&data) else {
+            self.warn(at, format!("image {path} is not an SVG, PNG or JPEG"));
+            return Ok(None);
+        };
+        let data = if format == ImageFormat::Svg {
             let cleaned = svg::clean(&data).map_err(|cause| format!("image {path}: {cause}"))?;
             if cleaned.removed > 0 {
                 let message = format!("image {path}: references to other files are left out");
-                self.warn(line, message);
+                self.warn(at, message);
             }
-            return Ok(Some(Asset {
-                format: ImageFormat::Svg,
-                data: cleaned.data,
-                inline: None,
-            }));
+            cleaned.data
         } else {
-            self.warn(line, format!("image {path} is not an SVG, PNG or JPEG"));
-            return Ok(None);
+            data
         };
         Ok(Some(Asset {
             format,
@@ -147,16 +145,27 @@ impl Loader<'_> {
         }))
     }
 
-    fn warn(&mut self, line: usize, message: String) {
+    fn warn(&mut self, at: &At, message: String) {
         self.warnings.push(Warning {
-            line: Some(line),
+            at: at.clone(),
             message,
         });
     }
 }
 
+/// What an image really is, whatever its name says.
+pub(crate) fn format_of(data: &[u8]) -> Option<ImageFormat> {
+    if data.starts_with(b"\x89PNG\r\n\x1a\n") {
+        return Some(ImageFormat::Png);
+    }
+    if data.starts_with(b"\xff\xd8\xff") {
+        return Some(ImageFormat::Jpeg);
+    }
+    svg::is_svg(data).then_some(ImageFormat::Svg)
+}
+
 /// One letter is a Windows drive, not a scheme.
-fn has_scheme(url: &str) -> bool {
+pub(crate) fn has_scheme(url: &str) -> bool {
     url.split_once(':').is_some_and(|(scheme, _)| {
         scheme.len() > 1
             && scheme.starts_with(|c: char| c.is_ascii_alphabetic())

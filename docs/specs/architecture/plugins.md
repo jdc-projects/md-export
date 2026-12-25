@@ -30,6 +30,10 @@ sequenceDiagram
   inline syntax. It must be replaced by exactly one `root`.
 - **Replacements** are [nodes](#nodes) valid where the original was: blocks for a block, inline
   for inline, and never `html`. Renderers therefore know nothing about transforms.
+- **What replacements leave out** is filled in as mdast means it: an ordered list without `start` begins at 1, and
+  short table rows get empty cells.
+- **What no renderer could draw** is an error that names the plugin: a heading depth outside 1 to 6, a table or row with
+  nothing in it, a reference without its footnote, or a document that is then [too deep or wide](overview.md#document-handling).
 - **Each transform runs once**, apart from [asking for files](#files), sees the results of those before it, and gets all its matches in one
   request. In a conversion it does not run without matches.
 - **Order, and what happens when two plugins want the same thing**, follow their
@@ -44,7 +48,7 @@ and `attributes.title` its heading, as plain text (not the extension's
 
 A transform can ask the parser for optional syntax with `syntax: [math]` in its manifest. While it is
 enabled, `$...$` and `$$...$$` become mdast's `inlineMath` and `math` nodes, for it to match and
-replace. After the last transform the core turns any left, such as those with errors, into `inlineCode` and
+replace. `$$...$$` within a line of text is `inlineMath` too, and one never closed gives a warning. After the last transform the core turns any left, such as those with errors, into `inlineCode` and
 `code`, so renderers never see them. Otherwise `$` is ordinary text.
 
 ## Files
@@ -53,24 +57,24 @@ Transforms do not look for files themselves: they ask, and the core reads. This 
 document may reach, the [image root](overview.md#document-handling), and saves each plugin from
 writing it again.
 
-- Instead of anything else, a response may hold `needs`, such as
+- Instead of anything else, a response to nodes may hold `needs`, such as
   `[{ "path": "parts/intro.md", "as": "mdast" }]`. The core runs the transform again with the same request
   plus `files`, holding every file so far:
   `{ "parts/intro.md": { "mdast": { "type": "root", "children": [] } } }`.
 - Each key is the path as the plugin wrote it. Its value holds `text` (UTF-8), `mdast` or both, as asked
   for, or an `error` message if the file is missing, not allowed or unreadable, for the plugin to report
-  against its node.
+  against its node. Text that cannot be parsed as Markdown has both, if both forms were asked for.
 - `mdast` is the file parsed as the main document is, optional syntax included, and made safe to insert:
   front matter removed, reference-style links and images made ordinary, footnote names made unique,
   relative links and image paths (but not `#heading` links) adjusted to the main document, and every node
-  marked with its path in `data.file`.
+  marked with its path in `data.file`. Front matter must be YAML settings, but their values are not checked. Warnings name the file.
 - Paths are relative to the main document, so a plugin resolves those it finds in an included file itself.
   It also reports files that include each other.
 - A transform may ask up to 10 times in one conversion; after that it fails. `timeout` covers all of it.
 
 ## Images
 
-- Transforms return SVG or PNG. SVG must not use CSS variables or scripts. The core removes anything an
+- Transforms return SVG or PNG, which must be what its `type` says. SVG must not use CSS variables or scripts. The core removes anything an
   SVG would load, with a warning: only `#fragment` and `data:` references stay, checked inside embedded
   SVGs too. Links are kept.
 - A name in a response's own `assets` refers to that asset, and the core makes it unique. Any other

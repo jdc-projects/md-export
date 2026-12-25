@@ -243,6 +243,7 @@ impl Links {
                 other => other.clone(),
             },
             position: None,
+            data: None,
         });
         if let Kind::Heading { .. } = node.kind {
             let mut texts = vec![];
@@ -253,6 +254,7 @@ impl Links {
         }
         if let (Kind::Link { .. }, Some(position)) = (&node.kind, node.position) {
             view["line"] = position.start.line.into();
+            view["file"] = node.file().into();
         }
         if !node.children().is_empty() {
             view["children"] = node
@@ -274,6 +276,7 @@ impl Links {
                     view["type"] = "span".into();
                     missing.push(Problem {
                         line: view["line"].as_u64().and_then(|line| line.try_into().ok()),
+                        file: view["file"].as_str().map(Into::into),
                         ..problem(message)
                     });
                 }

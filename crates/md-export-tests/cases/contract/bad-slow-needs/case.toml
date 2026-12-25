@@ -1,0 +1,25 @@
+# The time limit covers all the times it runs, or it would only stop after the tenth.
+args = ["convert", "page.md"]
+trust = ["."]
+
+[files]
+"page.md" = "```include\na\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { include: { path: include, timeout: 2s } } }"
+"include/md-export-plugin.yaml" = '''
+contract: 1
+name: include
+kind: transform
+command: [node, plugin.mjs]
+priority: 10
+match: [{ type: code, lang: include }]
+'''
+"include/plugin.mjs" = '''
+await new Promise((done) => setTimeout(done, 600));
+console.log(JSON.stringify({ contract: 1, needs: [{ path: "a", as: "text" }] }));
+'''
+
+[expect]
+code = 3
+stdout = []
+stderr = ["ERROR page.md: include: took longer than 2s"]
+stderr_lines = 1

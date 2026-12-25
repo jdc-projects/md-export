@@ -10,7 +10,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-use md_export_contract::{CONTRACT, Match, RenderRequest, RenderResponse, Request, Response};
+use md_export_contract::{
+    CONTRACT, Match, RenderRequest, RenderResponse, Request, Response, Syntax,
+};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
 use tracing::debug;
@@ -50,6 +52,9 @@ pub(crate) struct Manifest {
     pub(crate) kind: Kind,
     #[serde(default, rename = "match")]
     matches: Vec<Match>,
+    /// Syntax to read documents with, for it to match.
+    #[serde(default)]
+    pub(crate) syntax: Vec<Syntax>,
     pub(crate) format: Option<String>,
     /// A program and its arguments, or else a runtime that comes with md-export and a script for it.
     #[serde(default)]
@@ -126,6 +131,9 @@ impl Manifest {
         match (self.kind, self.matches.is_empty(), &self.format) {
             (Kind::Transform, false, None) => {}
             (Kind::Transform, ..) => return Err("a transform needs `match`, not `format`".into()),
+            (Kind::Renderer, ..) if !self.syntax.is_empty() => {
+                return Err("only a transform can have `syntax`".into());
+            }
             (Kind::Renderer, true, Some(format)) if is_extension(format) => {}
             (Kind::Renderer, true, Some(format)) => {
                 return Err(format!("{format:?} is not lowercase letters and digits"));
@@ -255,7 +263,13 @@ impl Program {
         command
     }
 
-    fn ask<T: Serialize, R: DeserializeOwned>(&self, kind: &str, request: &T) -> Result<R, String> {
+    /// `used` is how much of its time limit is already gone.
+    fn ask<T: Serialize, R: DeserializeOwned>(
+        &self,
+        kind: &str,
+        request: &T,
+        used: Duration,
+    ) -> Result<R, String> {
         let message = Message {
             contract: CONTRACT,
             kind,
@@ -272,7 +286,7 @@ impl Program {
         if let Some(stdin) = child.stdin.take() {
             send(stdin, input);
         }
-        let status = self.wait(&mut child);
+        let status = self.wait(&mut child, used);
         if status.is_err() {
             let _ = child.kill();
             let _ = child.wait();
@@ -296,13 +310,13 @@ impl Program {
         answer.map_err(|message| explain(message, &log))
     }
 
-    fn wait(&self, child: &mut Child) -> Result<ExitStatus, String> {
+    fn wait(&self, child: &mut Child, used: Duration) -> Result<ExitStatus, String> {
         let start = Instant::now();
         loop {
             if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
                 return Ok(status);
             }
-            if start.elapsed() >= self.timeout {
+            if used + start.elapsed() >= self.timeout {
                 return Err(format!("took longer than {:?}", self.timeout));
             }
             thread::sleep(PAUSE);
@@ -310,7 +324,7 @@ impl Program {
     }
 
     pub(crate) fn render(&self, request: &RenderRequest) -> Result<RenderResponse, String> {
-        self.ask("render", request)
+        self.ask("render", request, Duration::ZERO)
     }
 }
 
@@ -403,7 +417,7 @@ impl Transform for Program {
         &self.manifest.matches
     }
 
-    fn run(&self, request: &Request) -> Result<Response, String> {
-        self.ask("transform", request)
+    fn run(&self, request: &Request, used: Duration) -> Result<Response, String> {
+        self.ask("transform", request, used)
     }
 }

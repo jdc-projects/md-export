@@ -1,0 +1,40 @@
+# Without a plugin that asks for it, `$` is ordinary text.
+args = ["convert", "page.md"]
+trust = ["."]
+
+[files]
+"page.md" = "Costs $a+b$ or $bad$\n\n$$\nc\n$$\n\n$$bad too$$\n"
+"md-export.yaml" = "{ version: 1, on_error: warn, plugins: { maths: { path: maths, enabled: false } } }"
+"maths/md-export-plugin.yaml" = '''
+contract: 1
+name: maths
+kind: transform
+command: [python, plugin.py]
+syntax: [math]
+match: [{ type: math }, { type: inlineMath }]
+'''
+"maths/plugin.py" = '''
+import json, sys
+replacements, errors = [], []
+for item in json.load(sys.stdin)["nodes"]:
+    kind, value = item["node"]["type"], item["node"]["value"]
+    if "bad" in value:
+        errors.append({"id": item["id"], "message": "no such command"})
+        continue
+    new = {"type": "text", "value": f"<{kind}:{value}>"}
+    if kind == "math":
+        new = {"type": "paragraph", "children": [new]}
+    replacements.append({"id": item["id"], "nodes": [new]})
+json.dump({"contract": 1, "replacements": replacements, "errors": errors}, sys.stdout)
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Costs $a+b$ or $bad$", "$$ c $$", "$$bad too$$"]
+look = false
