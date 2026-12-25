@@ -18,8 +18,8 @@ type Result = std::result::Result<(), Box<dyn Error>>;
 /// Only a failure takes this long.
 const PATIENCE: Duration = Duration::from_secs(60);
 
-/// It and the program it starts each connect to the test, which can then tell when they are gone. It ends when the
-/// test writes to it, and the other does not.
+/// It and the program it starts each connect to the test, which can then tell when they are gone. When the test writes
+/// to it, it ends, or stops as if it had asked something in the terminal. The other takes no notice.
 const PLUGIN: &str = r#"
 const net = require("net");
 const connect = () => net.connect(process.env.TEST_PORT, "127.0.0.1");
@@ -27,7 +27,10 @@ if (process.argv[2]) {
   connect().resume();
 } else {
   require("child_process").spawn(process.execPath, [__filename, "other"], { stdio: "inherit" });
-  connect().on("data", () => process.exit(1));
+  connect().on("data", (data) => {
+    if (String(data) === "end") process.exit(1);
+    process.kill(0, "SIGSTOP");
+  });
 }
 "#;
 
@@ -100,8 +103,28 @@ impl Busy {
                 _ => {}
             }
         }
-        self.md_export.wait()?;
+        let start = Instant::now();
+        while self.md_export.try_wait()?.is_none() {
+            if start.elapsed() > PATIENCE {
+                return Err("md-export is still running".into());
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
         Ok(())
+    }
+
+    fn write(&mut self, text: &str) -> Result {
+        for connection in &mut self.connections {
+            connection.write_all(text.as_bytes())?;
+        }
+        Ok(())
+    }
+}
+
+impl Drop for Busy {
+    fn drop(&mut self) {
+        let _ = self.md_export.kill();
+        let _ = self.md_export.wait();
     }
 }
 
@@ -113,9 +136,16 @@ fn after_the_time_limit() -> Result {
 #[test]
 fn after_the_plugin_has_ended() -> Result {
     let mut busy = Busy::start("10m")?;
-    for connection in &mut busy.connections {
-        connection.write_all(b"end")?;
-    }
+    busy.write("end")?;
+    busy.check_all_gone()
+}
+
+/// The time limit still holds, though the plugin has stopped everything in its group.
+#[cfg(unix)]
+#[test]
+fn after_everything_was_stopped() -> Result {
+    let mut busy = Busy::start("15s")?;
+    busy.write("stop")?;
     busy.check_all_gone()
 }
 
