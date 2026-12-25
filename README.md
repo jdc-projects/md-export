@@ -49,7 +49,7 @@ sudo ln -s "$PWD/md-export" /usr/local/bin/md-export
 ```
 
 **On Windows**, search the Start menu for "environment variables", choose "Edit environment variables for your account",
-and add the unpacked folder to `Path`. Then open a new terminal.
+and add the folder that holds `md-export.exe` to `Path`. Then open a new terminal.
 
 To check that GitHub built an archive from this repository, run
 `gh attestation verify <archive> --repo jdc-projects/md-export`.

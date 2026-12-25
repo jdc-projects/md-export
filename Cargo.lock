@@ -2044,7 +2044,7 @@ dependencies = [
 
 [[package]]
 name = "md-export"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "clap",
  "jiff",
@@ -2058,7 +2058,7 @@ dependencies = [
 
 [[package]]
 name = "md-export-contract"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "base64 0.23.1",
  "jsonschema",
@@ -2069,7 +2069,7 @@ dependencies = [
 
 [[package]]
 name = "md-export-core"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "base64 0.23.1",
  "comrak",
@@ -2092,7 +2092,7 @@ dependencies = [
 
 [[package]]
 name = "md-export-mermaid-text"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "md-export-text",
  "napi",
@@ -2102,7 +2102,7 @@ dependencies = [
 
 [[package]]
 name = "md-export-pdf"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "base64 0.23.1",
  "comrak",
@@ -2123,7 +2123,7 @@ dependencies = [
 
 [[package]]
 name = "md-export-tests"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "datatest-stable",
  "hayro",
@@ -2137,7 +2137,7 @@ dependencies = [
 
 [[package]]
 name = "md-export-text"
-version = "1.0.0-rc.1"
+version = "1.0.0"
 dependencies = [
  "fontdb",
  "harfrust",
