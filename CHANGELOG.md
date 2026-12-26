@@ -1,0 +1,30 @@
+# Changelog
+
+What changed for those who use md-export or write plugins for it, in the format of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each item is one line, as GitHub shows every line break in a release's notes.
+
+## [Unreleased]
+
+### Added
+
+- An archive for Windows on ARM.
+- Scripts that install md-export on macOS, Linux and Windows with one command.
+- `md-export update`, which updates a copy that those scripts installed. With `--check`, it says whether there is a newer version, however md-export was installed.
+
+### Changed
+
+- The Bun that comes with md-export is now 1.5.0. Downloads are about 27 MB larger for it.
+
+## [1.0.0] - 2026-12-25
+
+The first release. md-export turns a Markdown document into a PDF, with nothing else to install: no browser, and no network.
+
+### Added
+
+- **Markdown as GitHub has it:** tables, task lists, footnotes and highlighted code.
+- **Mermaid diagrams**, drawn by Mermaid itself.
+- **A config file** for the paper size, font, contents and other options, for one project, your account or the whole computer.
+- **Jobs**, which convert a set of files, or combine them into one document with its own contents.
+- **Plugins in any language**, to change a document or write another format. A downloaded project can add them only once you trust it.
+
+[Unreleased]: https://github.com/jdc-projects/md-export/compare/v1.0.0...trunk
+[1.0.0]: https://github.com/jdc-projects/md-export/releases/tag/v1.0.0
