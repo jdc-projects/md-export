@@ -9,7 +9,7 @@ The documentation at https://md-export.jdc-projects.dev, made with [Docusaurus](
 | `versioned_docs/` | Those of each released minor version; the newest is what visitors see first |
 | `tests/`          | Checks that `docs/` is true of the program, as part of `mise run test`      |
 
-- **A released version's docs** change only [if it is true of that release](../docs/specs/operations/website.md#released-versions).
+- **A released version's docs** change only in ways that are [true of that release](../docs/specs/operations/website.md#released-versions).
   New features go in `docs/` alone.
 - **A code block with a title is a file.** The tests write each page's in order, convert those in Markdown and check the
   configs, so they must work.
