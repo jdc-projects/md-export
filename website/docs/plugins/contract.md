@@ -115,4 +115,5 @@ A request has `kind: "render"` and these, besides `contract`, `date` and `option
 | `assets`   | Every picture, by the name after `asset:`. SVG, PNG or JPEG |
 | `parts`    | For combined documents, where each starts                   |
 
-The response has `output`, the file in base64, or `errors`. Either can come with `warnings`.
+The response has `output`, the file in base64, or `errors`. For a file for each page, it has `pages`, a list of them in base64,
+instead of `output`. That needs md-export 1.3 or later. Either can come with `warnings`.

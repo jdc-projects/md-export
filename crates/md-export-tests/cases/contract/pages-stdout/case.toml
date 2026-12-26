@@ -1,0 +1,17 @@
+args = ["convert", "-", "--format", "txt"]
+trust = ["."]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { pages: { path: pages } } }"
+"pages/md-export-plugin.yaml" = "{ contract: 1, name: pages, kind: renderer, format: txt, command: [node, plugin.mjs] }"
+"pages/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { document } = JSON.parse(readFileSync(0, "utf8"));
+const pages = document.children.map(({ children }) => btoa(children[0].value));
+console.log(JSON.stringify({ contract: 1, pages: pages.length ? pages : [btoa("none")] }));
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR stdin: stdout cannot take a file for each page: use --output"]

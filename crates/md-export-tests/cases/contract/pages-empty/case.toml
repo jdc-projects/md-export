@@ -1,0 +1,13 @@
+args = ["convert", "a.md", "--format", "txt"]
+trust = ["."]
+
+[files]
+"a.md" = "Text"
+"md-export.yaml" = "{ version: 1, plugins: { pages: { path: pages } } }"
+"pages/md-export-plugin.yaml" = """{ contract: 1, name: pages, kind: renderer, format: txt, command: [node, -e, "console.log(JSON.stringify({ contract: 1, pages: [btoa('b'), ''] }))"] }"""
+
+[expect]
+code = 3
+stdout = []
+stderr = ["ERROR a.md: pages: gave an empty page"]
+stderr_lines = 1

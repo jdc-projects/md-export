@@ -6,7 +6,7 @@ use std::{
 
 use icu_segmenter::{LineSegmenter, options::LineBreakOptions};
 use jiff::{Timestamp, tz::TimeZone};
-use md_export_contract::{Asset, ImageFormat, Inline, Kind, Node, Problem, RenderRequest};
+use md_export_contract::{Asset, Drawn, ImageFormat, Inline, Kind, Node, Problem, RenderRequest};
 use md_export_render::{
     Headings, collect_text, contents_depth, inline_images, is_dark, problem, wrong,
 };
@@ -54,18 +54,18 @@ struct Options {
     margin: String,
     font: String,
     font_size: String,
-    /// Only of PDFs.
-    #[serde(default)]
     page_numbers: bool,
-    /// Only of images.
+    /// Only of images, as is `scale`.
+    #[serde(default)]
+    pages: String,
     scale: Option<Number>,
     code_theme: String,
     contents_depth: Number,
 }
 
 impl Options {
-    /// What the template reads, with lengths in points. An image is as tall as what is in it.
-    fn view(&self, is_image: bool) -> Result<Value, Problem> {
+    /// What the template reads, with lengths in points. With `is_whole`, there is one page, as tall as what is in it.
+    fn view(&self, is_whole: bool) -> Result<Value, Problem> {
         let paper = Paper::from_str(&self.paper)
             .map_err(|_| wrong("paper", format!("unknown paper {:?}", self.paper)))?;
         let margin = length("margin", &self.margin)?;
@@ -73,7 +73,7 @@ impl Options {
         if margin < Abs::zero() {
             return Err(wrong("margin", "must not be negative"));
         }
-        if self.page_numbers && margin < Abs::mm(LEAST_FOOTER) {
+        if self.page_numbers && !is_whole && margin < Abs::mm(LEAST_FOOTER) {
             let message =
                 format!("needs {LEAST_FOOTER}mm for page numbers, unless `page_numbers` is false");
             return Err(wrong("margin", message));
@@ -95,10 +95,10 @@ impl Options {
             "margin": margin.to_pt(),
             "line": (paper.width() - margin * 2.0).to_pt(),
             "height": (paper.height() - margin * 2.0).to_pt(),
-            "is_image": is_image,
+            "is_whole": is_whole,
             "font": self.font,
             "font_size": size,
-            "page_numbers": self.page_numbers,
+            "page_numbers": self.page_numbers && !is_whole,
             "dark_code": is_dark("code_theme", &self.code_theme)?,
             "contents_depth": contents_depth(&self.contents_depth)?,
         }))
@@ -128,15 +128,18 @@ fn length(option: &str, text: &str) -> Result<Abs, Problem> {
 pub(crate) fn render(
     request: &RenderRequest,
     warnings: &mut Vec<Problem>,
-) -> Result<Vec<u8>, Problem> {
+) -> Result<Drawn, Problem> {
     let date = request.date.parse().map_err(|_| problem("bad date"))?;
     let options =
         Options::deserialize(&request.options).map_err(|error| problem(error.to_string()))?;
-    let scale = match request.format.as_str() {
-        "png" => Some(image::scale(options.scale.as_ref())?),
+    let image = match request.format.as_str() {
+        "png" => {
+            let is_separate = image::is_separate(&options.pages)?;
+            Some((image::scale(options.scale.as_ref())?, is_separate))
+        }
         _ => None,
     };
-    let view = options.view(scale.is_some())?;
+    let view = options.view(image.is_some_and(|(_, is_separate)| !is_separate))?;
     let fonts = choose_fonts(&options.font, request, warnings)?;
 
     let inline = inline_images(request);
@@ -164,9 +167,9 @@ pub(crate) fn render(
         "inline": inline,
     });
     let document = compile(&Sources::new(&input, &request.assets, fonts), warnings)?;
-    match scale {
-        Some(scale) => image::png(&document, scale),
-        None => pdf(&document, date),
+    match image {
+        Some((scale, is_separate)) => image::draw(&document, scale, is_separate),
+        None => pdf(&document, date).map(Drawn::File),
     }
 }
 

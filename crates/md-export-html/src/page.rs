@@ -1,6 +1,6 @@
 use std::{collections::HashMap, fmt::Write, ptr};
 
-use md_export_contract::{Kind, Node, Problem, RenderRequest};
+use md_export_contract::{Drawn, Kind, Node, Problem, RenderRequest};
 use md_export_render::{Headings, collect_text, inline_images};
 
 use crate::{
@@ -21,7 +21,7 @@ const RIGHT_TO_LEFT: [&str; 10] = ["ar", "dv", "fa", "he", "ks", "ps", "sd", "ug
 pub(crate) fn render(
     request: &RenderRequest,
     warnings: &mut Vec<Problem>,
-) -> Result<Vec<u8>, Problem> {
+) -> Result<Drawn, Problem> {
     let options = Options::read(&request.options)?;
     let document = &request.document;
     let inline = inline_images(request);
@@ -66,7 +66,7 @@ pub(crate) fn render(
     html.push_str(&contents);
     html.push_str(&body);
     html.push_str("</main>\n</body>\n</html>\n");
-    Ok(html.into_bytes())
+    Ok(Drawn::File(html.into_bytes()))
 }
 
 fn name_all(node: &Node, headings: &mut Headings, names: &mut HashMap<*const Node, String>) {

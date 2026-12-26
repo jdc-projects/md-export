@@ -25,4 +25,4 @@ stdout = []
 stderr = []
 
 [png]
-file = "page.png"
+files = ["page.png"]

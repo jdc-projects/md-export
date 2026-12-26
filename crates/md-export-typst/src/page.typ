@@ -5,9 +5,9 @@
 
 #set document(title: doc.title, author: doc.authors)
 #set page(
-  ..if options.is_image { (width: options.width * 1pt, height: auto) } else { (paper: options.paper) },
+  ..if options.is_whole { (width: options.width * 1pt, height: auto) } else { (paper: options.paper) },
   // A page that ends with its last line ends at the foot of its letters, which leaves out the tails of some.
-  margin: if options.is_image { (x: options.margin * 1pt, y: calc.max(options.margin * 1pt, 0.6 * size)) } else { options.margin * 1pt },
+  margin: if options.is_whole { (x: options.margin * 1pt, y: calc.max(options.margin * 1pt, 0.6 * size)) } else { options.margin * 1pt },
   numbering: if options.page_numbers { "1 / 1" },
   footer: if options.page_numbers {
     // Small enough for the margin.
@@ -280,7 +280,7 @@
   else if kind == "notes" { for name in node.names { draw-unseen(doc.leads.at(name), draw) } }
   else if kind == "root" { inner() }
   else if kind == "part" {
-    if options.is_image { line(length: 100%, stroke: 0.5pt + luma(180)) } else { pagebreak(weak: true) }
+    if options.is_whole { line(length: 100%, stroke: 0.5pt + luma(180)) } else { pagebreak(weak: true) }
     inner()
   }
 }
@@ -291,7 +291,7 @@
     let heading = doc.contents.at(str(it.element.label), default: none)
     if heading != none {
       let entry = fit(0.8 * line-width, heading.text, heading.children.map(draw.with(width: 0.8 * line-width)).join())
-      let line = if options.is_image { entry } else { entry; [ ]; box(width: 1fr, it.fill); [ ]; it.page() }
+      let line = if options.is_whole { entry } else { entry; [ ]; box(width: 1fr, it.fill); [ ]; it.page() }
       link(it.element.location(), text(fill: black, it.indented(none, line)))
     }
   }

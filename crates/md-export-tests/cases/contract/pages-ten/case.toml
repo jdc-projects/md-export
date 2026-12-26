@@ -1,0 +1,24 @@
+# An earlier version had fewer pages, so other names.
+args = ["convert", "in/a.md", "-o", "out/a.txt"]
+trust = ["."]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { pages: { path: pages } } }"
+"pages/md-export-plugin.yaml" = "{ contract: 1, name: pages, kind: renderer, format: txt, command: [node, plugin.mjs] }"
+"pages/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { document } = JSON.parse(readFileSync(0, "utf8"));
+const pages = document.children.map(({ children }) => btoa(children[0].value));
+console.log(JSON.stringify({ contract: 1, pages: pages.length ? pages : [btoa("none")] }));
+'''
+"in/a.md" = "p1\n\np2\n\np3\n\np4\n\np5\n\np6\n\np7\n\np8\n\np9\n\np10"
+"out/a-1.txt" = "old"
+
+[expect]
+code = 0
+stdout = []
+stderr = ["WARN out/a-1.txt was already there, and is not a page of this document"]
+stderr_lines = 1
+
+[expect.made]
+out = [["a-01.txt", "p1"], ["a-02.txt", "p2"], ["a-03.txt", "p3"], ["a-04.txt", "p4"], ["a-05.txt", "p5"], ["a-06.txt", "p6"], ["a-07.txt", "p7"], ["a-08.txt", "p8"], ["a-09.txt", "p9"], ["a-1.txt", "old"], ["a-10.txt", "p10"]]

@@ -5,11 +5,11 @@ use std::{
 };
 
 use jiff::Timestamp;
-use md_export_core::{Config, Directory, Error, Warning, convert};
+use md_export_core::{Config, Directory, Drawn, Error, Warning, convert, page_name, page_names};
 use tempfile::{NamedTempFile, TempPath};
 use tracing::warn;
 
-use crate::{Failure, config::Source};
+use crate::{Failure, config::Source, jobs::write_all};
 
 /// Converts one document
 #[derive(clap::Args)]
@@ -71,8 +71,37 @@ pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
     if args.strict && !converted.warnings.is_empty() {
         return Err(document(&"has warnings, which --strict does not allow"));
     }
-    write(&output, &converted.data)
-        .map_err(|error| Failure::Document(format!("{}: {error}", output.display())))
+    match converted.data {
+        Drawn::File(file) => write(&output, &file)
+            .map_err(|error| Failure::Document(format!("{}: {error}", output.display()))),
+        Drawn::Pages(_) if is_dash(&output) => Err(Failure::Usage(format!(
+            "{name}: stdout cannot take a file for each page: use --output"
+        ))),
+        Drawn::Pages(pages) => {
+            let outputs = page_names(&output, pages.len());
+            if !from_stdin && outputs.iter().any(|output| is_same(output, &args.input)) {
+                return Err(Failure::Usage(format!("{name} would overwrite itself")));
+            }
+            write_all(&outputs, &pages)?;
+            warn_of_others(&output, &outputs);
+            Ok(())
+        }
+    }
+}
+
+/// Says if there is a page that an earlier, longer version may have left, as it could be anything else too.
+pub(crate) fn warn_of_others(output: &Path, written: &[PathBuf]) {
+    let next = written.len() + 1;
+    let digits = 1..=next.to_string().len() + 1;
+    let other = digits
+        .flat_map(|digits| [1, next].map(|page| page_name(output, page, digits)))
+        .find(|name| !written.contains(name) && name.exists());
+    if let Some(other) = other {
+        warn!(
+            "{} was already there, and is not a page of this document: delete it if an earlier version left it",
+            other.display()
+        );
+    }
 }
 
 /// Why the document `name` could not be converted.

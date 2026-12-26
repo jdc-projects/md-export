@@ -51,15 +51,18 @@ pub(crate) fn check(pdf: &[u8], source: &Path) -> Result<()> {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Expect {
-    file: String,
+    files: Vec<String>,
 }
 
 impl Expect {
-    /// Compares the image with `image.png`, or replaces that as `check` does.
-    pub(crate) fn check(&self, folder: &Path, source: &Path) -> Result<Vec<u8>> {
-        let file = fs::read(folder.join(&self.file))?;
-        Image::read(&file)?.approve("image.png", source)?;
-        Ok(file)
+    /// Compares each image with the one named `approved-` and its name, or replaces that as `check` does.
+    pub(crate) fn check(&self, folder: &Path, source: &Path) -> Result<Vec<Vec<u8>>> {
+        let images = self.files.iter().map(|name| {
+            let file = fs::read(folder.join(name)).map_err(|error| format!("{name}: {error}"))?;
+            Image::read(&file)?.approve(&format!("approved-{name}"), source)?;
+            Ok(file)
+        });
+        images.collect()
     }
 }
 

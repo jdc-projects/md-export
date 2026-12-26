@@ -1,0 +1,25 @@
+# The second page cannot be written, so the first keeps its earlier version.
+args = ["convert", "in/a.md", "-o", "out/a.txt"]
+trust = ["."]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { pages: { path: pages } } }"
+"pages/md-export-plugin.yaml" = "{ contract: 1, name: pages, kind: renderer, format: txt, command: [node, plugin.mjs] }"
+"pages/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { document } = JSON.parse(readFileSync(0, "utf8"));
+const pages = document.children.map(({ children }) => btoa(children[0].value));
+console.log(JSON.stringify({ contract: 1, pages: pages.length ? pages : [btoa("none")] }));
+'''
+"in/a.md" = "p1\n\np2\n\np3"
+"out/a-1.txt" = "old"
+"out/a-2.txt/file" = "in the way"
+
+[expect]
+code = 1
+stdout = []
+stderr = ["ERROR out/a-2.txt: "]
+stderr_lines = 1
+
+[expect.made]
+out = [["a-1.txt", "old"], ["a-2.txt/file", "in the way"]]

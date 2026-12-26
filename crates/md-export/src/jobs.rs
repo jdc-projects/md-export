@@ -7,13 +7,15 @@ use std::{
 };
 
 use jiff::Timestamp;
-use md_export_core::{Config, Directory, Job, JobDocument, Mode, Warning, archive};
+use md_export_core::{
+    Config, Directory, Drawn, Job, JobDocument, Mode, Warning, archive, page_names,
+};
 use tracing::{error, info_span};
 
 use crate::{
     Failure,
     config::{Source, shown},
-    convert::{Earlier, Written, creation_date, failed, warn_of},
+    convert::{Earlier, Written, creation_date, failed, warn_of, warn_of_others},
 };
 
 pub(crate) fn run(name: &str, config: Option<&Path>) -> Result<(), Failure> {
@@ -92,18 +94,43 @@ impl<'a> Run<'a> {
         };
         self.check_outputs(&documents, &outputs)
             .map_err(|message| Failure::Usage(format!("{name}: {message}")))?;
-        let converted = match job.mode {
+        let drawn = match job.mode {
             Mode::Combined => vec![self.combine(job, &name, &documents)?],
-            Mode::Zip => {
-                let converted = self.convert(job, &name, &documents)?;
-                let names = documents.iter().map(|document| &*document.output);
-                let zip = archive(names.zip(converted.iter().map(Vec::as_slice)));
-                let output = shown(&outputs[0]);
-                vec![zip.map_err(|error| Failure::Document(format!("{output}: {error}")))?]
-            }
-            Mode::Files => self.convert(job, &name, &documents)?,
+            Mode::Zip | Mode::Files => self.convert(job, &name, &documents)?,
         };
-        write(&outputs, &converted)?;
+        let usage = |message| Failure::Usage(format!("{name}: {message}"));
+        if job.mode == Mode::Zip {
+            let names = documents
+                .iter()
+                .map(|document| document.output.clone().into());
+            let (names, files) = each_file(names, drawn).map_err(usage)?;
+            let names = names.iter().map(|name| name.to_str().unwrap_or_default());
+            let zip = archive(names.zip(files.iter().map(Vec::as_slice)));
+            let output = shown(&outputs[0]);
+            let zip = zip.map_err(|error| Failure::Document(format!("{output}: {error}")))?;
+            return self.write(&outputs, &[zip]);
+        }
+        let paged: Vec<_> = drawn
+            .iter()
+            .zip(&outputs)
+            .filter_map(|(drawn, output)| match drawn {
+                Drawn::File(_) => None,
+                Drawn::Pages(pages) => Some((output.clone(), page_names(output, pages.len()))),
+            })
+            .collect();
+        let (outputs, files) = each_file(outputs.into_iter(), drawn).map_err(usage)?;
+        if !paged.is_empty() {
+            self.check_outputs(&documents, &outputs).map_err(usage)?;
+        }
+        self.write(&outputs, &files)?;
+        for (output, pages) in paged {
+            warn_of_others(&output, &pages);
+        }
+        Ok(())
+    }
+
+    fn write(&mut self, outputs: &[PathBuf], files: &[Vec<u8>]) -> Result<(), Failure> {
+        write_all(outputs, files)?;
         let written = outputs.iter().filter_map(|path| path.canonicalize().ok());
         self.written.extend(written);
         Ok(())
@@ -139,7 +166,7 @@ impl<'a> Run<'a> {
         job: &Job,
         name: &str,
         documents: &[JobDocument],
-    ) -> Result<Vec<Vec<u8>>, Failure> {
+    ) -> Result<Vec<Drawn>, Failure> {
         each(name, documents, |index| {
             let from = Input::open(job, &documents[index], self.source)?;
             let (markdown, files) = (&from.markdown, &from.files);
@@ -150,12 +177,7 @@ impl<'a> Run<'a> {
         })
     }
 
-    fn combine(
-        &self,
-        job: &Job,
-        name: &str,
-        documents: &[JobDocument],
-    ) -> Result<Vec<u8>, Failure> {
+    fn combine(&self, job: &Job, name: &str, documents: &[JobDocument]) -> Result<Drawn, Failure> {
         let parts = each(name, documents, |index| {
             let document = &documents[index];
             let from = Input::open(job, document, self.source)?;
@@ -169,6 +191,36 @@ impl<'a> Run<'a> {
         let whole = whole.map_err(|error| failed(name, &error, self.source))?;
         warn(name, job, &whole.warnings)?;
         Ok(whole.data)
+    }
+}
+
+/// Each file of what was drawn, and its name, which two cannot share.
+fn each_file(
+    outputs: impl Iterator<Item = PathBuf>,
+    drawn: Vec<Drawn>,
+) -> Result<(Vec<PathBuf>, Vec<Vec<u8>>), String> {
+    let mut names = vec![];
+    let mut files = vec![];
+    for (output, drawn) in outputs.zip(drawn) {
+        match drawn {
+            Drawn::File(file) => {
+                names.push(output);
+                files.push(file);
+            }
+            Drawn::Pages(pages) => {
+                names.extend(page_names(&output, pages.len()));
+                files.extend(pages);
+            }
+        }
+    }
+    let mut seen = HashSet::new();
+    // Some systems take names in any case as the same.
+    let same = names
+        .iter()
+        .find(|name| !seen.insert(name.to_string_lossy().to_lowercase()));
+    match same {
+        Some(name) => Err(format!("two documents would both make {}", shown(name))),
+        None => Ok((names, files)),
     }
 }
 
@@ -239,7 +291,7 @@ impl Input {
 }
 
 /// Replaces no earlier output until all the new ones are on the disk, and puts them back if one cannot be replaced.
-fn write(outputs: &[PathBuf], data: &[Vec<u8>]) -> Result<(), Failure> {
+pub(crate) fn write_all(outputs: &[PathBuf], data: &[Vec<u8>]) -> Result<(), Failure> {
     let mut made = vec![];
     let mut earlier = vec![];
     let done = replace(outputs, data, &mut made, &mut earlier);
