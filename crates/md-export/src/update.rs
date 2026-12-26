@@ -192,12 +192,14 @@ impl Releases {
 
     fn fetch(&self, path: &str) -> Result<Vec<u8>, String> {
         let url = format!("{}/{path}", self.address);
-        let mut command = downloader(&url, self.scheme)?;
+        // Not stdout, where a user's `.curlrc` may add to it.
+        let file = self.folder.path().join("download");
+        let mut command = downloader(&url, self.scheme, &file)?;
         debug!("running {command:?}");
         let output = self.start(&mut command).output();
         let output = output.map_err(|error| cannot_start(&command, &error))?;
         if output.status.success() {
-            return Ok(output.stdout);
+            return fs::read(&file).map_err(|error| format!("{}: {error}", shown(&file)));
         }
         let log = String::from_utf8_lossy(&output.stderr);
         let mut cause = plain(log.trim());
@@ -245,8 +247,8 @@ fn cannot_start(command: &Command, error: &std::io::Error) -> String {
     format!("cannot start {program}: {error}")
 }
 
-/// What writes the file at `url` to stdout, following redirects to HTTPS only.
-fn downloader(url: &str, scheme: &str) -> Result<Command, String> {
+/// What downloads `url` to `file`, following redirects to HTTPS only.
+fn downloader(url: &str, scheme: &str, file: &Path) -> Result<Command, String> {
     let curl = if cfg!(windows) {
         Some(system32("curl.exe")?)
     } else {
@@ -258,23 +260,21 @@ fn downloader(url: &str, scheme: &str) -> Result<Command, String> {
             .args(["--fail", "--silent", "--show-error", "--location"])
             .args(["--proto", &format!("={scheme}"), "--proto-redir", "=https"])
             .args(["--connect-timeout", "30", "--max-time", "120"])
-            .args(["--globoff", "--url", url]);
+            .args(["--globoff", "--url", url, "--output"])
+            .arg(file);
         return Ok(command);
     }
-    let wget = on_path("wget").ok_or("needs curl or wget, and neither is on PATH")?;
+    let wget = on_path("wget").ok_or("needs curl or GNU wget, and neither is on PATH")?;
     let mut command = Command::new(wget);
-    command.args(["--no-verbose", "--timeout=30", "--tries=2"]);
-    // It cannot refuse redirects to HTTP, so these send them to a proxy that is not there.
-    for setting in [
-        "use_proxy=on",
-        "http_proxy=http://127.0.0.1:1",
-        "ftp_proxy=http://127.0.0.1:1",
-    ] {
-        command.args(["--execute", setting]);
-    }
     command
-        .env("no_proxy", "")
-        .args(["--output-document=-", "--", url]);
+        .args(["--no-verbose", "--timeout=30", "--tries=2", "-O"])
+        .arg(file)
+        .args(["--", url])
+        // It cannot refuse redirects to HTTP, so they go to a proxy that is not there.
+        // BusyBox's sends HTTPS there too, and so fails: it does not check certificates.
+        .env("http_proxy", "http://127.0.0.1:1")
+        .env("ftp_proxy", "http://127.0.0.1:1")
+        .env("no_proxy", "");
     Ok(command)
 }
 
@@ -283,7 +283,18 @@ fn on_path(program: &str) -> Option<PathBuf> {
     env::split_paths(&env::var_os("PATH")?)
         .filter(|folder| folder.is_absolute())
         .map(|folder| folder.join(program))
-        .find(|path| path.is_file())
+        .find(|path| is_program(path))
+}
+
+#[cfg(unix)]
+fn is_program(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    fs::metadata(path).is_ok_and(|file| file.is_file() && file.permissions().mode() & 0o111 != 0)
+}
+
+#[cfg(not(unix))]
+fn is_program(path: &Path) -> bool {
+    path.is_file()
 }
 
 fn system32(program: &str) -> Result<PathBuf, String> {

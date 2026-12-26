@@ -28,8 +28,8 @@
 - **Only the install script's own copies change:** those whose version's folder is beside its `installed-by-script` file. For Homebrew
   and winget, known by the real path of the program, the message gives their command, and otherwise the address of the releases.
 - **`--check`** only says whether there is a newer version, for any copy. The exit code is 0 either way.
-- **Downloads** use `curl`, or else `wget`; on Windows, the `curl.exe` that comes with it. They and the script never come from the
+- **Downloads** use `curl`, or else GNU `wget`; on Windows, the `curl.exe` that comes with it. They and the script never come from the
   current directory, and redirects must be to HTTPS. The script runs only if its checksum is right.
 - **If anything fails**, the old version stays as it was.
-- `MD_EXPORT_RELEASES` replaces the address of the releases, for tests. It starts with `https://` or `file://`. No document or config can
-  change it, or start an update.
+- `MD_EXPORT_RELEASES` replaces the address of the releases, for tests. It starts with `https://` or `file://`. See also the
+  [safety rules](../architecture/configuration.md#safety).

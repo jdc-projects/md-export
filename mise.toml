@@ -97,6 +97,7 @@ env = { MD_EXPORT_APPROVE = "1" }
 [tasks.test-linux]
 description = "Run every test on Linux, in a Podman container"
 depends = ["packages"]
+# The tests need `curl`, and `kill` from `procps`, which the image lacks.
 # The volume over `target` keeps this computer's own build apart, and holds the tools for Linux too.
 run = '''
 rust=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)

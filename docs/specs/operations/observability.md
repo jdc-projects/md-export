@@ -10,7 +10,7 @@
   or when the plugin fails.
 - The core only emits spans. Each front end decides where they go, so a server can export them
   through OpenTelemetry without changing the core.
-- No telemetry leaves the user's machine. Only [`md-export update`](releases.md#updates) uses the network.
+- No telemetry leaves the user's machine. The [release spec](releases.md#updates) says what uses the network.
 
 | Exit code | Meaning                                                            |
 | --------- | ------------------------------------------------------------------ |

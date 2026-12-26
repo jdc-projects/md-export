@@ -204,9 +204,12 @@ fn link(computer: &Computer) -> Result<PathBuf> {
     #[cfg(windows)]
     {
         let link = computer.root().join("current");
+        // `mklink` takes a forward slash for an option.
+        let [from, to] =
+            [&link, &computer.folder].map(|path| path.components().collect::<PathBuf>());
         let mut command = Command::new("cmd");
         command.args(["/c", "mklink", "/J"]);
-        let made = command.arg(&link).arg(&computer.folder).output()?;
+        let made = command.arg(from).arg(to).output()?;
         assert!(made.status.success(), "{}", described(&made));
         Ok(link.join(PROGRAM))
     }
@@ -398,27 +401,91 @@ fn a_folder_the_script_would_not_use_is_left_alone() -> Result {
     computer.refuses("laid out by another version of the install script")
 }
 
-#[cfg(unix)]
 #[test]
-fn wget_does_when_there_is_no_curl() -> Result {
+fn the_users_curl_settings_do_no_harm() -> Result {
     let computer = Computer::with_script_install()?;
-    let programs = computer.home.path().join("programs");
-    fs::create_dir(&programs)?;
-    let path = env::join_paths([Path::new("."), Path::new(""), &programs])?;
+    let settings = "-w \"\\n\"\nremote-name-all\n";
+    fs::write(computer.home.path().join(".curlrc"), settings)?;
     let mut command = computer.command(&["update"]);
-    command.env("PATH", &path);
-    computer.refuses_with(&mut command, "needs curl or wget, and neither is on PATH")?;
+    // It looks in these first.
+    command
+        .env_remove("CURL_HOME")
+        .env_remove("XDG_CONFIG_HOME");
+    succeeds(
+        &mut command,
+        &format!("Updated md-export from {CURRENT} to {NEWER}\n"),
+    )
+}
 
-    // The real one cannot read files.
-    let wget = programs.join("wget");
-    fs::write(
-        &wget,
-        "#!/bin/sh\nfor url; do :; done\nexec /bin/cat \"${url#file://}\"\n",
-    )?;
-    set_mode(&wget, 0o755)?;
-    let mut command = computer.command(&["update", "--check"]);
-    let is_newer = format!(
-        "md-export {NEWER} is available, and this is {CURRENT}; to update, run `md-export update`\n"
-    );
-    succeeds(command.env("PATH", &path), &is_newer)
+/// A redirect needs a server with a certificate, so these check only that each program is told to refuse one to HTTP.
+#[cfg(unix)]
+mod stand_ins {
+    use super::*;
+
+    const CURL: &str = r#"#!/bin/sh
+case " $* " in
+  *" --proto =file --proto-redir =https "*) ;;
+  *) echo "follows any redirect: $*" >&2; exit 2 ;;
+esac
+while [ $# -gt 0 ]; do
+  case $1 in
+    --url) from=${2#file://} ;;
+    --output) to=$2 ;;
+  esac
+  shift
+done
+/bin/cp "$from" "$to"
+"#;
+
+    const WGET: &str = r#"#!/bin/sh
+nowhere=http://127.0.0.1:1
+if [ "$http_proxy $ftp_proxy ${no_proxy-unset}" != "$nowhere $nowhere " ]; then
+  echo "follows any redirect" >&2
+  exit 2
+fi
+while [ $# -gt 0 ]; do
+  case $1 in
+    --no-verbose | --timeout=* | --tries=* | --) ;;
+    -O) to=$2; shift ;;
+    file://*) from=${1#file://} ;;
+    *) echo "unknown option $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+/bin/cp "$from" "$to"
+"#;
+
+    /// Runs `md-export update --check` with only what is in `programs`, and the decoys, on `PATH`.
+    fn check(computer: &Computer, programs: &Path) -> Result<Command> {
+        let mut command = computer.command(&["update", "--check"]);
+        command
+            .env(
+                "PATH",
+                env::join_paths([Path::new("."), Path::new(""), programs])?,
+            )
+            .env("no_proxy", "*");
+        Ok(command)
+    }
+
+    #[test]
+    fn redirects_must_be_to_https() -> Result {
+        let is_newer = format!(
+            "md-export {NEWER} is available, and this is {CURRENT}; to update, run `md-export update`\n"
+        );
+        for (name, script) in [("curl", CURL), ("wget", WGET)] {
+            let computer = Computer::with_script_install()?;
+            let programs = computer.home.path().join("programs");
+            fs::create_dir(&programs)?;
+            // Passed over, as nobody can run it.
+            fs::write(programs.join("curl"), "")?;
+            computer.refuses_with(
+                &mut check(&computer, &programs)?,
+                "needs curl or GNU wget, and neither is on PATH",
+            )?;
+            fs::write(programs.join(name), script)?;
+            set_mode(&programs.join(name), 0o755)?;
+            succeeds(&mut check(&computer, &programs)?, &is_newer)?;
+        }
+        Ok(())
+    }
 }
