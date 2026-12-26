@@ -16,7 +16,7 @@ flowchart LR
   pr -- changes the version --> release
   pr -- changes the packaging --> few[Build, test and install on Linux x86-64 only]
   tag([Version tag]) -- pull request tested the same code --> publish
-  tag -- otherwise --> release[Build and test every released platform] --> install[Install, update and remove on every supported system] --> publish[Publish]
+  tag -- otherwise --> release[Build, test and install on every released platform] --> install[Install the complete release on Linux] --> publish[Publish]
 ```
 
 - **Each platform builds and tests on its own runner.** Cross-compiling could build most binaries from Linux,
@@ -26,6 +26,8 @@ flowchart LR
 - **Branches must be up to date with `trunk` to merge.** What was tested is then what lands, so
   `trunk` does not repeat the tests. It only saves the caches that pull requests restore, and runs
   CodeQL to keep its alerts current.
+- **The Release workflow needs a macOS or Windows runner once** for each platform, to build an archive, test it and install it, as
+  macOS runners are scarce.
 - **Every platform is tested where it counts: in the pull request that releases**, whose archives are then
   [the ones published](../operations/releases.md#building-once). Others that change the packaging try only Linux x86-64, unless
   they have the label `all platforms`, for a change that concerns another. The label does nothing in one that leaves the packaging alone. The file `.github/release-platforms.yml` lists them.
