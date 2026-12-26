@@ -1,0 +1,15 @@
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = """
+version: 1
+plugins:
+  html:
+    options:
+      width: 48 miles
+"""
+
+[expect]
+code = 2
+stdout = []
+stderr = ['plugins.html.options.width: ', 'is neither "none" nor a width in']

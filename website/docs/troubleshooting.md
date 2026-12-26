@@ -26,7 +26,7 @@ broken diagram instead, set `on_error: warn` in the [config](config.md#settings)
 **Characters come out as boxes, or there is a warning about fonts:** no font that comes with md-export has them. Install one
 that does, such as from [Noto](https://fonts.google.com/noto), or name one with the [`font`](plugins/pdf.md) option.
 
-**`cannot write .docx`:** only PDF comes with md-export. Another format needs a [plugin](plugins/index.md).
+**`cannot write .docx`:** only PDF and HTML come with md-export. Another format needs a [plugin](plugins/index.md).
 
 ## Config and plugins
 

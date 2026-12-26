@@ -1,0 +1,17 @@
+:root {
+  color-scheme: dark;
+  --text: #e6edf3;
+  --page: #0d1117;
+  --quiet: #9198a1;
+  --line: #3d444d;
+  --code: #1b212a;
+  --link: #6cb6ff;
+  --picture: #fff;
+  --formula: invert(1) hue-rotate(180deg);
+  --mix: 14%;
+  --note: #6cb6ff;
+  --tip: #57d364;
+  --important: #c297ff;
+  --warning: #e3b341;
+  --caution: #ff8a80;
+}

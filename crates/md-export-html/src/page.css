@@ -1,0 +1,313 @@
+:root {
+  color-scheme: light;
+  --text: #1f2328;
+  --page: #fff;
+  --quiet: #59636e;
+  --line: #d1d9e0;
+  --code: #f6f6f6;
+  --link: #0550ae;
+  --picture: transparent;
+  --formula: none;
+  --mix: 7%;
+  --note: #0969da;
+  --tip: #1a7f37;
+  --important: #8250df;
+  --warning: #8a5c00;
+  --caution: #cf222e;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  padding: 2rem 1rem;
+  background: var(--page);
+  color: var(--text);
+  font:
+    1rem/1.6 var(--font),
+    system-ui,
+    sans-serif;
+  overflow-wrap: break-word;
+}
+main {
+  max-width: var(--width);
+  margin: 0 auto;
+}
+main > :first-child,
+.part > :first-child {
+  margin-top: 0;
+}
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+li,
+th,
+td {
+  unicode-bidi: plaintext;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 1.6em 0 0.6em;
+  line-height: 1.25;
+}
+h1 {
+  font-size: 2em;
+}
+h2 {
+  font-size: 1.5em;
+}
+h3 {
+  font-size: 1.25em;
+}
+h4 {
+  font-size: 1em;
+}
+h5 {
+  font-size: 0.9em;
+}
+h6 {
+  font-size: 0.85em;
+  color: var(--quiet);
+}
+.title {
+  margin: 0 0 1rem;
+  font-size: 2.2em;
+  font-weight: bold;
+  line-height: 1.2;
+}
+p,
+ul,
+ol,
+pre,
+blockquote,
+.table,
+.box {
+  margin: 0 0 1em;
+}
+li > ul,
+li > ol {
+  margin-bottom: 0;
+}
+a {
+  color: var(--link);
+  text-underline-offset: 0.15em;
+}
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+hr {
+  height: 0;
+  margin: 2em 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+blockquote {
+  padding-inline-start: 1em;
+  border-inline-start: 0.25em solid var(--line);
+  color: var(--quiet);
+}
+code {
+  padding: 0.15em 0.35em;
+  border-radius: 4px;
+  background: var(--code);
+  font:
+    0.875em/1.5 ui-monospace,
+    "SF Mono",
+    Menlo,
+    Consolas,
+    "DejaVu Sans Mono",
+    monospace;
+}
+pre {
+  padding: 1em;
+  overflow: auto;
+  border-radius: 6px;
+  background: var(--code);
+  direction: ltr;
+  text-align: left;
+  tab-size: 4;
+}
+pre code {
+  padding: 0;
+  background: none;
+}
+.table {
+  overflow: auto;
+}
+table {
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 0.4em 0.8em;
+  border: 1px solid var(--line);
+  text-align: start;
+}
+.left {
+  text-align: left;
+}
+.center {
+  text-align: center;
+}
+.right {
+  text-align: right;
+}
+img {
+  max-width: 100%;
+  height: auto;
+  background: var(--picture);
+}
+img.inline {
+  background: none;
+  filter: var(--formula);
+  object-fit: contain;
+}
+.formula {
+  text-align: center;
+}
+.task {
+  list-style: none;
+}
+input {
+  margin-inline-end: 0.4em;
+}
+.task > input,
+.task > p:first-child > input {
+  margin: 0 0.4em 0 -1.4em;
+}
+.box {
+  --colour: var(--quiet);
+  padding: 0.8em 1em;
+  border-inline-start: 0.25em solid var(--colour);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--colour) var(--mix), var(--page));
+}
+.box > :last-child {
+  margin-bottom: 0;
+}
+.box-title {
+  margin-bottom: 0.4em;
+  color: var(--colour);
+  font-weight: bold;
+}
+.note {
+  --colour: var(--note);
+}
+.tip {
+  --colour: var(--tip);
+}
+.important {
+  --colour: var(--important);
+}
+.warning {
+  --colour: var(--warning);
+}
+.caution {
+  --colour: var(--caution);
+}
+nav {
+  margin: 0 0 2em;
+}
+nav ul {
+  padding-inline-start: 1.2em;
+  list-style: none;
+}
+nav > ul {
+  padding: 0;
+}
+nav a {
+  text-decoration: none;
+}
+nav a:hover {
+  text-decoration: underline;
+}
+.part + .part {
+  margin-top: 3em;
+  padding-top: 3em;
+  border-top: 1px solid var(--line);
+}
+nav + .part {
+  padding-top: 2em;
+  border-top: 1px solid var(--line);
+}
+sup {
+  line-height: 0;
+}
+.notes {
+  margin-top: 3em;
+  padding-top: 1em;
+  border-top: 1px solid var(--line);
+  font-size: 0.9em;
+}
+:target {
+  scroll-margin-top: 1rem;
+}
+.notes li:target,
+sup:target {
+  background: color-mix(in srgb, var(--link) 15%, transparent);
+}
+.bold {
+  font-weight: bold;
+}
+.italic {
+  font-style: italic;
+}
+.underline {
+  text-decoration: underline;
+}
+@media print {
+  @page {
+    margin: 20mm;
+  }
+  body {
+    padding: 0;
+    font-size: 11pt;
+  }
+  main {
+    max-width: none;
+  }
+  pre {
+    white-space: pre-wrap;
+  }
+  pre,
+  code,
+  .box {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .box-title {
+    break-after: avoid;
+  }
+  img,
+  tr {
+    break-inside: avoid;
+  }
+  .part {
+    break-before: page;
+    border: 0;
+  }
+  .part + .part {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}

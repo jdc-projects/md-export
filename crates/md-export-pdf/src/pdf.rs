@@ -4,15 +4,16 @@ use std::{
     str::FromStr,
 };
 
-use comrak::html::Anchorizer;
 use icu_segmenter::{LineSegmenter, options::LineBreakOptions};
 use jiff::{Timestamp, tz::TimeZone};
 use md_export_contract::{Asset, ImageFormat, Inline, Kind, Node, Problem, RenderRequest};
+use md_export_render::{
+    Headings, collect_text, contents_depth, inline_images, is_dark, problem, wrong,
+};
 use md_export_text::{
     fonts::{self, Fonts},
     svg_text,
 };
-use percent_encoding::percent_decode_str;
 use serde::Deserialize;
 use serde_json::{Map, Number, Value, json};
 use typst::{
@@ -31,8 +32,6 @@ use unicode_segmentation::UnicodeSegmentation;
 type Assets = BTreeMap<String, Asset>;
 
 const TEMPLATE: &str = include_str!("pdf.typ");
-/// Typst refuses longer ones.
-const LONGEST_URL: usize = 8000;
 
 /// The same as in the template.
 const TAB_SIZE: usize = 4;
@@ -56,13 +55,6 @@ struct Options {
     page_numbers: bool,
     code_theme: String,
     contents_depth: Number,
-}
-
-fn wrong(option: &str, message: impl Into<String>) -> Problem {
-    Problem {
-        option: Some(option.into()),
-        ..problem(message)
-    }
 }
 
 impl Options {
@@ -91,14 +83,6 @@ impl Options {
         if !FONT_SIZES.contains(&size) {
             return Err(wrong("font_size", "must be from 1pt to 100pt"));
         }
-        let depth = self.contents_depth.as_u64();
-        let depth = depth.filter(|depth| (1..=6).contains(depth));
-        let depth = depth.ok_or_else(|| wrong("contents_depth", "must be from 1 to 6"))?;
-        let is_dark = match self.code_theme.as_str() {
-            "light" => false,
-            "dark" => true,
-            _ => return Err(wrong("code_theme", "must be \"light\" or \"dark\"")),
-        };
         Ok(json!({
             "paper": self.paper.to_lowercase(),
             "margin": margin.to_pt(),
@@ -107,8 +91,8 @@ impl Options {
             "font": self.font,
             "font_size": size,
             "page_numbers": self.page_numbers,
-            "dark_code": is_dark,
-            "contents_depth": depth,
+            "dark_code": is_dark("code_theme", &self.code_theme)?,
+            "contents_depth": contents_depth(&self.contents_depth)?,
         }))
     }
 }
@@ -143,15 +127,8 @@ pub(crate) fn render(
     let view = options.view()?;
     let fonts = choose_fonts(&options.font, request, warnings)?;
 
-    let inline: HashMap<_, _> = request
-        .assets
-        .iter()
-        .filter_map(|(name, asset)| Some((format!("asset:{name}"), asset.inline?)))
-        .collect();
-    let mut links = Links {
-        inline: inline.clone(),
-        ..Links::default()
-    };
+    let inline = inline_images(request);
+    let mut links = Links(Headings::new(inline.clone()));
     let mut root = links.view(&request.document);
     split(&mut root, &request.parts);
     let (mut notes, leads) = take_notes(&mut root);
@@ -227,13 +204,6 @@ fn failure(errors: &[SourceDiagnostic]) -> Problem {
     problem(messages.join("; "))
 }
 
-fn problem(message: impl Into<String>) -> Problem {
-    Problem {
-        message: message.into(),
-        ..Problem::default()
-    }
-}
-
 fn datetime(date: Timestamp) -> Option<Datetime> {
     let date = TimeZone::UTC.to_datetime(date);
     Datetime::from_ymd_hms(
@@ -246,31 +216,8 @@ fn datetime(date: Timestamp) -> Option<Datetime> {
     )
 }
 
-fn collect_text<'a>(node: &'a Node, inline: &HashMap<String, Inline>, texts: &mut Vec<&'a str>) {
-    if let Kind::Image { url, alt, .. } = &node.kind
-        && inline.contains_key(url)
-    {
-        texts.extend(alt.as_deref()); // that of a formula is its source, as GitHub has it in the names of headings
-    }
-    if let Kind::Text { value } | Kind::InlineCode { value } | Kind::Code { value, .. } = &node.kind
-    {
-        texts.push(value);
-    }
-    if let Kind::ContainerDirective { attributes, .. } = &node.kind {
-        texts.extend(attributes.title.as_deref());
-    }
-    for child in node.children() {
-        collect_text(child, inline, texts);
-    }
-}
-
 /// Turns the tree into what the template reads: the same nodes, with an `id` on each heading.
-#[derive(Default)]
-struct Links {
-    anchors: Anchorizer,
-    ids: HashSet<String>,
-    inline: HashMap<String, Inline>,
-}
+struct Links(Headings);
 
 impl Links {
     fn view(&mut self, node: &Node) -> Value {
@@ -283,10 +230,7 @@ impl Links {
             data: None,
         });
         if let Kind::Heading { .. } = node.kind {
-            let mut texts = vec![];
-            collect_text(node, &self.inline, &mut texts);
-            let id = self.anchors.anchorize(&texts.concat());
-            view["id"] = id.into();
+            view["id"] = self.0.name(node).into();
         }
         if let (Kind::Link { .. }, Some(position)) = (&node.kind, node.position) {
             view["line"] = position.start.line.into();
@@ -322,7 +266,9 @@ impl Links {
     }
 
     fn add_ids(&mut self, view: &Value) {
-        self.ids.extend(view["id"].as_str().map(Into::into));
+        if let Some(id) = view["id"].as_str() {
+            self.0.draw(id);
+        }
         for child in view["children"].as_array().into_iter().flatten() {
             self.add_ids(child);
         }
@@ -332,7 +278,7 @@ impl Links {
     fn missing(&self, view: &mut Value) -> Vec<Problem> {
         let mut missing = vec![];
         if view["type"] == "link" {
-            match self.target(view["url"].as_str().unwrap_or_default()) {
+            match self.0.target(view["url"].as_str().unwrap_or_default()) {
                 Ok(target) => view["target"] = target.into(),
                 Err(message) => {
                     view["type"] = "span".into();
@@ -350,25 +296,6 @@ impl Links {
             }
         }
         missing
-    }
-
-    /// The heading a link leads to, if it is not to somewhere else.
-    fn target(&self, url: &str) -> Result<Option<String>, String> {
-        if url.is_empty() {
-            return Err("link without an address".into());
-        }
-        if url.len() > LONGEST_URL {
-            return Err(format!("link longer than {LONGEST_URL} bytes"));
-        }
-        let Some(id) = url.strip_prefix('#') else {
-            return Ok(None);
-        };
-        let id = percent_decode_str(id).decode_utf8_lossy();
-        if self.ids.contains(&*id) {
-            Ok(Some(id.into_owned()))
-        } else {
-            Err(format!("link to a heading that does not exist: #{id}"))
-        }
     }
 }
 

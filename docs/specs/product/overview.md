@@ -1,7 +1,7 @@
 # Product overview
 
-Turns a Markdown document into a polished file someone can read without Markdown tools. PDF comes
-first; the design allows other outputs, other diagram languages and other front ends.
+Turns a Markdown document into a polished file someone can read without Markdown tools. PDF is
+the default and HTML the other; the design allows more outputs, other diagram languages and other front ends.
 
 ## Principles
 

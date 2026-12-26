@@ -5,7 +5,7 @@ const repository = "https://github.com/jdc-projects/md-export";
 /** @type {import("@docusaurus/types").Config} */
 export default {
   title: "md-export",
-  tagline: "Turns Markdown into polished PDFs",
+  tagline: "Turns Markdown into polished PDFs and web pages",
   url: "https://md-export.jdc-projects.dev",
   baseUrl: "/",
   trailingSlash: true, // GitHub Pages would otherwise redirect each page there

@@ -1,0 +1,114 @@
+//! What our renderers share: their messages, and where links lead.
+
+mod links;
+
+use std::{
+    collections::HashMap,
+    io::{self, Read, Write},
+    panic,
+    process::ExitCode,
+    thread,
+};
+
+use md_export_contract::{CONTRACT, Inline, Node, Problem, RenderRequest, RenderResponse};
+use serde_json::Number;
+
+pub use links::{Headings, collect_text};
+
+const STACK: usize = 32 << 20;
+
+/// Draws a document, or says why it cannot. Any warnings go in the list.
+pub type Render = fn(&RenderRequest, &mut Vec<Problem>) -> Result<Vec<u8>, Problem>;
+
+/// Reads a render request from stdin, and writes the answer to `out`.
+///
+/// # Errors
+///
+/// If the request cannot be read, or the answer written.
+pub fn answer(render: Render, mut out: impl Write) -> io::Result<ExitCode> {
+    let mut text = String::new();
+    io::stdin().read_to_string(&mut text)?;
+    let request: RenderRequest = serde_json::from_str(&text)?;
+    drop(text);
+    // In one line, as the core shows it.
+    panic::set_hook(Box::new(|panic| {
+        let message = panic.payload_as_str().unwrap_or("unknown cause");
+        eprintln!("crashed: {message}");
+    }));
+    let work = move || {
+        let mut warnings = vec![];
+        let (output, errors) = match render(&request, &mut warnings) {
+            Ok(output) => (output, vec![]),
+            Err(error) => (vec![], vec![error]),
+        };
+        RenderResponse {
+            contract: CONTRACT,
+            output,
+            errors,
+            warnings,
+        }
+    };
+    let Ok(response) = thread::Builder::new().stack_size(STACK).spawn(work)?.join() else {
+        return Ok(ExitCode::FAILURE);
+    };
+    out.write_all(&serde_json::to_vec(&response)?)?;
+    Ok(ExitCode::SUCCESS)
+}
+
+#[must_use]
+pub fn problem(message: impl Into<String>) -> Problem {
+    Problem {
+        message: message.into(),
+        ..Problem::default()
+    }
+}
+
+#[must_use]
+pub fn wrong(option: &str, message: impl Into<String>) -> Problem {
+    Problem {
+        option: Some(option.into()),
+        ..problem(message)
+    }
+}
+
+/// A problem with a node, where the document has it.
+#[must_use]
+pub fn problem_at(node: &Node, message: impl Into<String>) -> Problem {
+    Problem {
+        line: node.position.map(|position| position.start.line),
+        file: node.file().map(Into::into),
+        ..problem(message)
+    }
+}
+
+/// The option of how many levels of headings to list.
+///
+/// # Errors
+///
+/// If there are no such levels.
+pub fn contents_depth(depth: &Number) -> Result<u64, Problem> {
+    let depth = depth.as_u64().filter(|depth| (1..=6).contains(depth));
+    depth.ok_or_else(|| wrong("contents_depth", "must be from 1 to 6"))
+}
+
+/// The option of a light or dark look.
+///
+/// # Errors
+///
+/// If it is anything else.
+pub fn is_dark(option: &str, value: &str) -> Result<bool, Problem> {
+    match value {
+        "light" => Ok(false),
+        "dark" => Ok(true),
+        _ => Err(wrong(option, "must be \"light\" or \"dark\"")),
+    }
+}
+
+/// The images that belong in a line of text, by the address that nodes use.
+#[must_use]
+pub fn inline_images(request: &RenderRequest) -> HashMap<String, Inline> {
+    let assets = request.assets.iter();
+    assets
+        .filter_map(|(name, asset)| Some((format!("asset:{name}"), asset.inline?)))
+        .collect()
+}

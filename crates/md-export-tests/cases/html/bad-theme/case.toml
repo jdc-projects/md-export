@@ -1,0 +1,15 @@
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = """
+version: 1
+plugins:
+  html:
+    options:
+      theme: blue
+"""
+
+[expect]
+code = 2
+stdout = []
+stderr = ['plugins.html.options.theme: ', 'must be "auto", "light" or "dark"']

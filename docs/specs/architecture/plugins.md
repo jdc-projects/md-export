@@ -3,7 +3,7 @@
 | Kind          | Receives                             | Returns                      | Ours                                               |
 | ------------- | ------------------------------------ | ---------------------------- | -------------------------------------------------- |
 | **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid, callouts, charts, maths, includes, tables |
-| **Renderer**  | The finished document and its images | The output file              | PDF                                                |
+| **Renderer**  | The finished document and its images | The output file              | HTML, PDF                                          |
 
 Every plugin is a separate program, in any language, that exchanges JSON with the core. Ours have no special route:
 the [default config](configuration.md#default-config) lists them.
@@ -169,6 +169,27 @@ default is named in `required: [server]` instead, and leaving it out is a config
   which counts as a config error.
 
 ## Our plugins
+
+### HTML
+
+A Rust program that writes one file, which holds its styles and images.
+
+| Option           | Default       | Meaning                                                                                      |
+| ---------------- | ------------- | -------------------------------------------------------------------------------------------- |
+| `theme`          | `"auto"`      | `"light"`, `"dark"`, or `"auto"` for what the reader's device prefers. Paper is always light |
+| `font`           | `"system-ui"` | Body text: the name of a font that readers have, or a generic one, such as `"serif"`         |
+| `width`          | `"48rem"`     | The most that text takes, in rem, em, ch, px, mm or cm, or `"none"`                          |
+| `contents`       | `false`       | Whether to list the headings first. A combined document always does                          |
+| `contents_depth` | `3`           | How many levels of headings that lists, from 1 to 6                                          |
+
+- **It holds no script**, and its content security policy lets nothing run or load. An SVG is an image, so nothing in one
+  runs either.
+- **Links have a known kind of address**, such as `https:` or `mailto:`, or none. Any other becomes plain text, with a warning, as
+  `javascript:` would run code.
+- **Fonts are the reader's**, which keeps the file small. Text in diagrams names fonts as wide as the one it was measured in.
+- **In dark, pictures keep a white background**, as most are drawn for one, and formulas are inverted.
+- **Footnotes are at the end**, each with a link back.
+- **Code has the colours of the PDF**, from the same syntaxes. Some light ones are a little darker, for enough contrast.
 
 ### PDF
 

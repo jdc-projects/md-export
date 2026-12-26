@@ -5,6 +5,7 @@ flowchart LR
   md([Markdown]) --> parse[Parse] --> transform[Transforms, in order] --> render[Renderer] --> out([PDF or other])
   transform <--> mermaid[Mermaid]
   transform <--> ext[Other transforms]
+  render <--> html[HTML]
   render <--> pdf[PDF]
   render <--> extr[Other renderers]
 ```
@@ -24,6 +25,8 @@ A Cargo workspace, and `plugins/`:
 | `md-export-install`  | Installing plugins from Git repositories; as only this and updates do, it uses the network |
 | `md-export`          | CLI: arguments, files, finding the config, terminal output and exit codes only             |
 | `md-export-text`     | The embedded fonts, and measuring and placing text, for our plugins                        |
+| `md-export-render`   | What our renderers share: their messages, and where links lead                             |
+| `md-export-html`     | The HTML renderer                                                                          |
 | `md-export-pdf`      | The PDF renderer                                                                           |
 | `plugins/`           | The default config, each of our manifests, and the plugins in JavaScript                   |
 | `md-export-tests`    | Black-box tests of the binary; depends on none of the others                               |
@@ -48,6 +51,7 @@ runtimes/bunfig.toml
 plugins/defaults.yaml
 plugins/callouts/
 plugins/charts/
+plugins/html/
 plugins/includes/
 plugins/maths/
 plugins/mermaid/
@@ -99,19 +103,20 @@ this layout. It never holds config, trust or the user's plugins.
 
 ## Technology
 
-| Concern       | Choice                                                        |
-| ------------- | ------------------------------------------------------------- |
-| Language      | Rust, latest stable                                           |
-| Markdown      | `comrak`, converted to mdast                                  |
-| PDF           | Typst, as a library, in a program of its own                  |
-| Mermaid       | Official Mermaid in Bun, with a Rust add-on (`napi`) for text |
-| CLI           | `clap`                                                        |
-| Config        | YAML (`serde-saphyr`) or TOML (`toml`)                        |
-| Jobs          | `glob` for patterns, `zip` for archives                       |
-| JSON, schemas | `serde`, `schemars`                                           |
-| Logs          | `tracing`                                                     |
-| Git           | `gix`, so that no `git` is needed                             |
-| HTTPS         | `reqwest` with `rustls`, and the system's certificates        |
+| Concern       | Choice                                                             |
+| ------------- | ------------------------------------------------------------------ |
+| Language      | Rust, latest stable                                                |
+| Markdown      | `comrak`, converted to mdast                                       |
+| PDF           | Typst, as a library, in a program of its own                       |
+| HTML          | Our own, with the syntaxes that Typst uses (`syntect`, `two-face`) |
+| Mermaid       | Official Mermaid in Bun, with a Rust add-on (`napi`) for text      |
+| CLI           | `clap`                                                             |
+| Config        | YAML (`serde-saphyr`) or TOML (`toml`)                             |
+| Jobs          | `glob` for patterns, `zip` for archives                            |
+| JSON, schemas | `serde`, `schemars`                                                |
+| Logs          | `tracing`                                                          |
+| Git           | `gix`, so that no `git` is needed                                  |
+| HTTPS         | `reqwest` with `rustls`, and the system's certificates             |
 
 ## Document handling
 
@@ -129,4 +134,4 @@ this layout. It never holds config, trust or the user's plugins.
 | Front matter             | `title`, `author`, `date` and `lang` become document metadata                                                                                                                                                                                                                                                                       |
 | Fonts                    | Embedded for text (Libertinus Serif), code (DejaVu Sans Mono), diagrams (Arimo) and emoji (Noto Color Emoji). System fonts fill in missing characters, with a warning, or are used when the config names one. A character no font has is drawn as a box, with a warning naming it. Placeholder fonts that draw boxes are never used |
 | Creation date            | Front matter `date`, then `SOURCE_DATE_EPOCH`, then now; the front end passes the last two to the core                                                                                                                                                                                                                              |
-| Text in the document     | Always passed to Typst as data, never as Typst source                                                                                                                                                                                                                                                                               |
+| Text in the document     | Always passed to Typst as data, never as Typst source, and escaped in HTML                                                                                                                                                                                                                                                          |

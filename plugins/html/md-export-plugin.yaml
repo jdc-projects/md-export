@@ -1,0 +1,13 @@
+# The program is built from crates/md-export-html.
+contract: 1
+name: html
+kind: renderer
+sample: sample.md
+format: html
+command: [./md-export-html]
+defaults:
+  theme: auto
+  font: system-ui
+  width: 48rem
+  contents: false
+  contents_depth: 3

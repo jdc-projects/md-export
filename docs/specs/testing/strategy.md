@@ -17,6 +17,7 @@ built binary and know only its arguments, config, plugin messages and output fil
 | **Git plugins** | Installing and updating them, trust, tokens, and every failure, from a real Git server on this computer, with no `git` for md-export to find                                                                                    |
 | **Corpus**      | Pages written for the purpose, one per feature, and every example in Mermaid's documentation, convert without errors, and only expected warnings. Includes emoji, fixed-width text and non-Latin scripts                        |
 | **PDF**         | Text, bookmarks, metadata, accessibility tags, page count; the same bytes twice with a fixed date                                                                                                                               |
+| **HTML**        | Structure, links and text of pages, and that nothing in them can run or load. Every page of the corpus is also converted to HTML and checked so. How pages look is checked by hand, as browsers differ                          |
 | **Visual**      | Rendered pages against one set of approved images shared by every platform, with a small tolerance                                                                                                                              |
 
 - Most tests are data: a directory with the input, config, arguments and expected results. Adding one

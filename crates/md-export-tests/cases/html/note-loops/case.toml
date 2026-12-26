@@ -1,0 +1,27 @@
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+One[^b] two[^a] one again[^b].
+
+[^a]: A, with itself[^a] and C[^c].
+[^b]: B
+
+    > Ends with a quote[^a]
+[^c]: # C
+
+    Back to [C](#c).
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  "One<sup id=\"from:1\"><a href=\"#note:1\" role=\"doc-noteref\">1</a></sup> two<sup id=\"from:2\">",
+  "one again<sup><a href=\"#note:1\"",
+  "<li id=\"note:3\"><h1 id=\"c\">C</h1>",
+]

@@ -1,0 +1,22 @@
+args = ["run", "book"]
+
+[files]
+"a.md" = "# First[^1]\n\nTo [b](b.md).\n\n[^1]: Note a."
+"b.md" = "# Second[^1]\n\n[^1]: Note b."
+"md-export.yaml" = "{ version: 1, jobs: { book: { files: [a.md, b.md], output: book.html, mode: combined, title: The book } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "book.html"
+has = [
+  "<p class=\"title\">The book</p>\n<nav aria-label=\"Contents\">",
+  "<div class=\"part\">\n<h1 id=\"first\">First",
+  "<a href=\"#second\">b</a>",
+  "<div class=\"part\">\n<h1 id=\"second\">Second",
+  "Note a.",
+  "Note b.",
+]

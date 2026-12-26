@@ -1,0 +1,385 @@
+use std::{
+    collections::{HashMap, HashSet},
+    fmt::Write,
+    ptr,
+};
+
+use md_export_contract::{Align, Kind, Node, Problem};
+use md_export_render::{Headings, problem_at};
+
+use crate::{code::highlight, notes::Notes};
+
+/// Others could run code, or start a program.
+const SCHEMES: [&str; 8] = [
+    "http", "https", "mailto", "tel", "sms", "ftp", "irc", "xmpp",
+];
+/// Those that have a colour of their own.
+const BOXES: [&str; 5] = ["note", "tip", "important", "warning", "caution"];
+
+pub(crate) fn escape(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for character in text.chars() {
+        match character {
+            '&' => escaped.push_str("&amp;"),
+            '<' => escaped.push_str("&lt;"),
+            '>' => escaped.push_str("&gt;"),
+            '"' => escaped.push_str("&quot;"),
+            _ => escaped.push(character),
+        }
+    }
+    escaped
+}
+
+/// Draws nodes as HTML.
+pub(crate) struct Writer<'a> {
+    pub(crate) headings: &'a Headings,
+    pub(crate) names: &'a HashMap<*const Node, String>,
+    pub(crate) notes: &'a Notes<'a>,
+    /// The attributes of each image, by the address that nodes use.
+    pub(crate) pictures: &'a HashMap<String, String>,
+    pub(crate) warnings: Vec<Problem>,
+    /// The notes that some text before refers to.
+    seen: HashSet<&'a str>,
+    /// In the contents, headings have neither links nor notes, nor pictures of any size.
+    is_brief: bool,
+    /// The box of a task, until its text starts.
+    checkbox: &'static str,
+    html: String,
+}
+
+impl<'a> Writer<'a> {
+    pub(crate) fn new(
+        headings: &'a Headings,
+        names: &'a HashMap<*const Node, String>,
+        notes: &'a Notes<'a>,
+        pictures: &'a HashMap<String, String>,
+    ) -> Self {
+        Self {
+            headings,
+            names,
+            notes,
+            pictures,
+            warnings: vec![],
+            seen: HashSet::new(),
+            is_brief: false,
+            checkbox: "",
+            html: String::new(),
+        }
+    }
+
+    pub(crate) fn take(&mut self) -> String {
+        std::mem::take(&mut self.html)
+    }
+
+    pub(crate) fn brief(&mut self, heading: &'a Node) {
+        self.is_brief = true;
+        self.inside(heading);
+        self.is_brief = false;
+    }
+
+    pub(crate) fn part(&mut self, nodes: &'a [Node]) {
+        self.put("<div class=\"part\">\n");
+        for node in nodes {
+            self.draw(node);
+        }
+        self.put("</div>\n");
+    }
+
+    pub(crate) fn inside(&mut self, node: &'a Node) {
+        for child in node.children() {
+            self.draw(child);
+        }
+    }
+
+    fn put(&mut self, html: &str) {
+        self.html.push_str(html);
+    }
+
+    fn wrap(&mut self, tag: &str, node: &'a Node) {
+        let _ = write!(self.html, "<{tag}>");
+        self.inside(node);
+        let _ = write!(self.html, "</{tag}>");
+    }
+
+    fn block(&mut self, tag: &str, node: &'a Node) {
+        self.wrap(tag, node);
+        self.put("\n");
+    }
+
+    pub(crate) fn draw(&mut self, node: &'a Node) {
+        match &node.kind {
+            Kind::Root { .. } => self.inside(node),
+            Kind::Paragraph { .. } => self.paragraph(node),
+            Kind::Heading { depth, .. } => self.heading(node, *depth),
+            Kind::ThematicBreak => self.put("<hr/>\n"),
+            Kind::Blockquote { .. } => self.block("blockquote", node),
+            Kind::List { .. } => self.list(node),
+            Kind::Code { lang, value, .. } => {
+                let code = highlight(value, lang.as_deref());
+                // So that the keyboard can scroll it.
+                let _ = writeln!(self.html, "<pre tabindex=\"0\"><code>{code}</code></pre>");
+            }
+            Kind::Text { value } | Kind::Html { value } => self.put(&escape(value)),
+            Kind::Emphasis { .. } => self.wrap("em", node),
+            Kind::Strong { .. } => self.wrap("strong", node),
+            Kind::Delete { .. } => self.wrap("del", node),
+            Kind::InlineCode { value } | Kind::Math { value } | Kind::InlineMath { value } => {
+                let _ = write!(self.html, "<code>{}</code>", escape(value));
+            }
+            Kind::Break => self.put(if self.is_brief { " " } else { "<br/>\n" }),
+            Kind::Link { url, title, .. } => self.link(node, url, title.as_deref()),
+            Kind::Image { url, title, alt } => {
+                self.image(url, title.as_deref(), alt.as_deref().unwrap_or_default());
+            }
+            Kind::FootnoteReference { identifier } => self.reference(identifier),
+            Kind::Table { align, .. } => self.table(node, align),
+            Kind::ContainerDirective {
+                name, attributes, ..
+            } => self.container(node, name, attributes.title.as_deref()),
+            // Notes are at the end, and the others inside what draws them.
+            Kind::FootnoteDefinition { .. }
+            | Kind::ListItem { .. }
+            | Kind::TableRow { .. }
+            | Kind::TableCell { .. } => {}
+        }
+    }
+
+    fn paragraph(&mut self, node: &'a Node) {
+        let is_formula = matches!(node.children(), [only] if self.is_inline(only));
+        self.put(if is_formula {
+            "<p class=\"formula\">"
+        } else {
+            "<p>"
+        });
+        self.start_text();
+        self.inside(node);
+        self.put("</p>\n");
+    }
+
+    fn is_inline(&self, node: &Node) -> bool {
+        let Kind::Image { url, .. } = &node.kind else {
+            return false;
+        };
+        let picture = self.pictures.get(url);
+        picture.is_some_and(|picture| picture.contains(" class=\"inline\""))
+    }
+
+    fn heading(&mut self, node: &'a Node, depth: u8) {
+        let name = self.names.get(&ptr::from_ref(node));
+        let name = escape(name.map_or("", String::as_str));
+        let _ = write!(self.html, "<h{depth} id=\"{name}\">");
+        self.inside(node);
+        let _ = writeln!(self.html, "</h{depth}>");
+    }
+
+    fn list(&mut self, node: &'a Node) {
+        let Kind::List {
+            ordered,
+            start,
+            spread,
+            children,
+        } = &node.kind
+        else {
+            return;
+        };
+        let tag = if *ordered { "ol" } else { "ul" };
+        let _ = write!(self.html, "<{tag}");
+        if let Some(start) = start.filter(|start| *ordered && *start != 1) {
+            let _ = write!(self.html, " start=\"{start}\"");
+        }
+        self.put(">\n");
+        for item in children {
+            let is_task = !checkbox(item).is_empty();
+            self.put(if is_task && !ordered {
+                "<li class=\"task\">"
+            } else {
+                "<li>"
+            });
+            self.checkbox = checkbox(item);
+            self.item(item, *spread);
+            self.put("</li>\n");
+        }
+        let _ = writeln!(self.html, "</{tag}>");
+    }
+
+    /// The paragraphs of a list without space between its items are not paragraphs in HTML.
+    fn item(&mut self, item: &'a Node, spread: bool) {
+        for child in item.children() {
+            if spread || !matches!(child.kind, Kind::Paragraph { .. }) {
+                self.draw(child);
+            } else {
+                self.start_text();
+                self.inside(child);
+                self.put("\n");
+            }
+        }
+        self.start_text();
+    }
+
+    fn start_text(&mut self) {
+        let checkbox = std::mem::take(&mut self.checkbox);
+        self.put(checkbox);
+    }
+
+    fn link(&mut self, node: &'a Node, url: &str, title: Option<&str>) {
+        if self.is_brief {
+            return self.inside(node);
+        }
+        let target = match self.headings.target(url) {
+            Ok(Some(name)) => format!("#{name}"),
+            Ok(None) => url.into(),
+            Err(message) => return self.without_link(node, message),
+        };
+        if let Some(scheme) = scheme(url)
+            && !SCHEMES.contains(&scheme.as_str())
+        {
+            let message = format!("link that a browser may run or not know: {scheme}:");
+            return self.without_link(node, message);
+        }
+        let _ = write!(self.html, "<a href=\"{}\"", escape(&target));
+        self.title(title);
+        self.put(">");
+        self.inside(node);
+        self.put("</a>");
+    }
+
+    fn without_link(&mut self, node: &'a Node, message: String) {
+        self.warnings.push(problem_at(node, message));
+        self.inside(node);
+    }
+
+    fn title(&mut self, title: Option<&str>) {
+        if let Some(title) = title {
+            let _ = write!(self.html, " title=\"{}\"", escape(title));
+        }
+    }
+
+    fn image(&mut self, url: &str, title: Option<&str>, alt: &str) {
+        let alt = escape(alt);
+        let Some(picture) = self.pictures.get(url) else {
+            return self.put(&alt);
+        };
+        if self.is_brief && !picture.contains(" class=\"inline\"") {
+            return self.put(&alt);
+        }
+        let _ = write!(self.html, "<img {picture} alt=\"{alt}\"");
+        self.title(title);
+        self.put("/>");
+    }
+
+    fn reference(&mut self, name: &'a str) {
+        let Some(number) = self.notes.number(name).filter(|_| !self.is_brief) else {
+            return;
+        };
+        // No heading has a colon in its name.
+        let from = if self.seen.insert(name) {
+            format!(" id=\"from:{number}\"")
+        } else {
+            String::new()
+        };
+        let _ = write!(
+            self.html,
+            "<sup{from}><a href=\"#note:{number}\" role=\"doc-noteref\">{number}</a></sup>"
+        );
+    }
+
+    /// The notes, each with a way back to the text.
+    pub(crate) fn all_notes(&mut self) {
+        let notes = self.notes;
+        if notes.drawn.is_empty() {
+            return;
+        }
+        self.put("<section class=\"notes\" role=\"doc-endnotes\">\n<ol>\n");
+        for (number, (_, note)) in (1..).zip(&notes.drawn) {
+            let back = format!(
+                " <a href=\"#from:{number}\" role=\"doc-backlink\" aria-label=\"Back to {number}\">\u{21a9}\u{fe0e}</a>"
+            );
+            let _ = write!(self.html, "<li id=\"note:{number}\">");
+            self.inside(note);
+            if self.html.ends_with("</p>\n") {
+                self.html.truncate(self.html.len() - "</p>\n".len());
+                self.put(&back);
+                self.put("</p>\n");
+            } else {
+                self.put(&back);
+            }
+            self.put("</li>\n");
+        }
+        self.put("</ol>\n</section>\n");
+    }
+
+    fn table(&mut self, node: &'a Node, align: &[Option<Align>]) {
+        // So that the keyboard can scroll one that is too wide.
+        self.put("<div class=\"table\" tabindex=\"0\">\n<table>\n");
+        for (index, row) in node.children().iter().enumerate() {
+            self.put(match index {
+                0 => "<thead>\n<tr>",
+                1 => "<tbody>\n<tr>",
+                _ => "<tr>",
+            });
+            let tag = if index == 0 { "th" } else { "td" };
+            let sides = align.iter().copied().chain(std::iter::repeat(None));
+            for (cell, side) in row.children().iter().zip(sides) {
+                let class = match side {
+                    None => "",
+                    Some(Align::Left) => " class=\"left\"",
+                    Some(Align::Center) => " class=\"center\"",
+                    Some(Align::Right) => " class=\"right\"",
+                };
+                let _ = write!(self.html, "<{tag}{class}>");
+                self.inside(cell);
+                let _ = write!(self.html, "</{tag}>");
+            }
+            self.put(if index == 0 {
+                "</tr>\n</thead>\n"
+            } else {
+                "</tr>\n"
+            });
+        }
+        if node.children().len() > 1 {
+            self.put("</tbody>\n");
+        }
+        self.put("</table>\n</div>\n");
+    }
+
+    fn container(&mut self, node: &'a Node, name: &str, title: Option<&str>) {
+        let class = BOXES.iter().find(|known| **known == name);
+        let class = class.map_or(String::new(), |name| format!(" {name}"));
+        let _ = writeln!(self.html, "<div class=\"box{class}\">");
+        if let Some(title) = title {
+            let title = escape(title);
+            let _ = writeln!(self.html, "<p class=\"box-title\">{title}</p>");
+        }
+        self.inside(node);
+        self.put("</div>\n");
+    }
+}
+
+/// What comes before the colon of an address, read as a browser does.
+fn scheme(url: &str) -> Option<String> {
+    let url: String = url
+        .trim_start_matches(|character: char| character <= ' ')
+        .chars()
+        .filter(|character| !matches!(character, '\t' | '\n' | '\r'))
+        .collect();
+    let (scheme, _) = url.split_once(':')?;
+    let is_scheme = scheme.starts_with(|first: char| first.is_ascii_alphabetic())
+        && scheme
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || "+-.".contains(character));
+    is_scheme.then(|| scheme.to_ascii_lowercase())
+}
+
+fn checkbox(item: &Node) -> &'static str {
+    match item.kind {
+        Kind::ListItem {
+            checked: Some(true),
+            ..
+        } => "<input type=\"checkbox\" disabled=\"\" aria-label=\"Done\" checked=\"\"/> ",
+        Kind::ListItem {
+            checked: Some(false),
+            ..
+        } => "<input type=\"checkbox\" disabled=\"\" aria-label=\"Not done\"/> ",
+        _ => "",
+    }
+}

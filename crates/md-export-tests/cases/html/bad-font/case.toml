@@ -1,0 +1,15 @@
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = """
+version: 1
+plugins:
+  html:
+    options:
+      font: 'a; } body { color: red'
+"""
+
+[expect]
+code = 2
+stdout = []
+stderr = ['plugins.html.options.font: ', 'is not the name of a font']
