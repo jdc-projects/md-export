@@ -13,6 +13,7 @@ built binary and know only its arguments, config, plugin messages and output fil
 | **Jobs**     | Which files each finds, in what order, and where their outputs go; links between them; failures among others                                                                                                                    |
 | **Contract** | JSON Schemas; plugins in more than one language; misbehaving plugins (bad JSON, timeout, crash, missing or repeated IDs, endless `needs`); nothing left running                                                                 |
 | **Security** | Nothing in a document, its front matter or its directory, other than a trusted config, can start a plugin or change how one runs; image and requested file paths outside the root, network paths and SVG references are refused |
+| **Update**   | Each kind of install, versions, and every failure, with made-up releases on disk and a small script in place of the real one                                                                                                    |
 | **Corpus**   | Pages written for the purpose, one per feature, and every example in Mermaid's documentation, convert without errors, and only expected warnings. Includes emoji, fixed-width text and non-Latin scripts                        |
 | **PDF**      | Text, bookmarks, metadata, accessibility tags, page count; the same bytes twice with a fixed date                                                                                                                               |
 | **Visual**   | Rendered pages against one set of approved images shared by every platform, with a small tolerance                                                                                                                              |
@@ -32,7 +33,8 @@ built binary and know only its arguments, config, plugin messages and output fil
 
 `scripts/install.test.mjs` runs each script as a user would, with small made-up releases read from disk. The release
 workflow runs the same tests with the real archives: on macOS, on Windows with both PowerShells, and in containers of the
-oldest and newest supported Linux systems.
+oldest and newest supported Linux systems. They also update a real md-export with `md-export update`: the one built in
+`target/dist`, or that of the real archive.
 
 ## Code-level suites
 

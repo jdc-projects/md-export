@@ -32,9 +32,11 @@ process-wrap = { version = "11", default-features = false }
 quick-xml = "0.42"
 rustix = "1"
 schemars = "1"
+semver = "1"
 serde = { version = "1", features = ["derive"] }
 serde-saphyr = { version = "3", default-features = false, features = ["deserialize"] }
 serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10" # the version that lopdf uses
 tempfile = "3"
 thiserror = "2"
 toml = { version = "1", features = ["preserve_order"] }

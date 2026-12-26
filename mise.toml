@@ -86,7 +86,8 @@ CARGO_TARGET_DIR = "{{config_root}}/target"
 MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export{% if os() == 'windows' %}.exe{% endif %}"
 
 [tasks.test-install]
-description = "Test the install scripts, in a container if $MD_EXPORT_IMAGE names an image that has curl"
+description = "Test the install scripts and updating, in a container if $MD_EXPORT_IMAGE names an image that has curl"
+wait_for = ["test"] # which makes the target/dist that this updates
 run = "bun test scripts"
 
 [tasks.approve]
@@ -97,6 +98,7 @@ env = { MD_EXPORT_APPROVE = "1" }
 [tasks.test-linux]
 description = "Run every test on Linux, in a Podman container"
 depends = ["packages"]
+# The tests need `curl`, and `kill` from `procps`, which the image lacks.
 # The volume over `target` keeps this computer's own build apart, and holds the tools for Linux too.
 run = '''
 rust=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
@@ -109,7 +111,7 @@ podman run --rm --init \
   --env MISE_DATA_DIR=/src/target/mise --env MISE_TRUSTED_CONFIG_PATHS=/src \
   --env MISE_TASK_RUN_AUTO_INSTALL=false --env RUSTUP_TOOLCHAIN=$rust \
   docker.io/library/rust:$rust-slim-trixie \
-  sh -c "PATH=/mise/usr/local/bin:\$PATH && mise install --locked bun node python && mise run test"
+  sh -c "apt-get -qq update && apt-get -qq install --yes curl procps && PATH=/mise/usr/local/bin:\$PATH && mise install --locked bun node python && mise run test"
 '''
 
 [tasks.unit]

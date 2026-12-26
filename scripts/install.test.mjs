@@ -1,4 +1,4 @@
-// Tests the install scripts with small made-up releases:
+// Tests the install scripts, and `md-export update`, with small made-up releases:
 // - with the real one too, if MD_EXPORT_RELEASE_FILES is a folder of everything in it;
 // - in a container, if MD_EXPORT_IMAGE names an image that has curl.
 import {
@@ -51,14 +51,21 @@ const program = windows ? "md-export.exe" : "md-export";
 const system32 = `${process.env.SystemRoot}\\System32`;
 const old = "0.0.1";
 const newer = "99.0.0-rc.1";
-const version = real ? /md-export-(.+)-schemas/.exec(readdirSync(real).join("\n"))[1] : "1.0.0";
+const damaged = "98.0.0";
+const version = real ? /md-export-(.+)-schemas/.exec(readdirSync(real).join("\n"))[1] : "0.1.0";
 const targets = windows
   ? ["x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"]
   : ["x86_64", "aarch64"].flatMap((cpu) => [`${cpu}-apple-darwin`, `${cpu}-unknown-linux-gnu`]);
 
+const isHere = (target) =>
+  target.startsWith(process.arch === "arm64" ? "aarch64" : "x86_64") &&
+  (windows || target.includes(mac ? "apple" : "linux"));
+
 const temporary = realpathSync.native(mkdtempSync(join(tmpdir(), "md-export install ")));
 const releases = join(temporary, "releases");
 const releaseFolder = (name) => join(releases, "download", `v${name}`);
+// What `mise run dist` made, to be updated; with the real release, that is.
+const built = join(repository, "target/dist", program);
 let home, root, bin, installed, environment;
 
 async function run(command, { input = "", env = {}, extraPath = [] } = {}) {
@@ -104,7 +111,7 @@ async function made(command, options) {
 // Each has a program that only gives its version, or with `wait` waits.
 async function makeRelease(
   name,
-  { says = name, damaged = false, noisy = false, only = targets } = {},
+  { says = name, damaged = false, noisy = false, only = targets, copyOf } = {},
 ) {
   const to = releaseFolder(name);
   mkdirSync(to, { recursive: true });
@@ -117,7 +124,7 @@ async function makeRelease(
     writeFileSync(join(to, folder, "target"), target);
     writeFileSync(join(to, folder, "version"), says);
     if (noisy) writeFileSync(join(to, folder, "noisy"), "");
-    if (windows) cpSync(join(temporary, program), join(to, folder, program));
+    if (copyOf || windows) cpSync(copyOf ?? join(temporary, program), join(to, folder, program));
     else
       writeFileSync(
         join(to, folder, program),
@@ -138,7 +145,15 @@ async function makeRelease(
       .digest("hex");
     sums += `${damaged ? sum.replace(/./g, "0") : sum}  ${archive}\n`;
   }
+  const sum = new Bun.CryptoHasher("sha256").update(readFileSync(join(to, script))).digest("hex");
+  sums += `${sum}  ${script}\n${sum}  md-export-${name}-schemas.tar.gz\n`;
   writeFileSync(join(to, "SHA256SUMS"), sums);
+}
+
+function makeLatest(name) {
+  const to = join(releases, "latest/download");
+  mkdirSync(to, { recursive: true });
+  cpSync(join(releaseFolder(name), "SHA256SUMS"), join(to, "SHA256SUMS"));
 }
 
 const registry = (...rest) =>
@@ -195,7 +210,7 @@ beforeAll(async () => {
   }
   for (const name of real ? [old, newer] : [old, version, newer]) await makeRelease(name);
   if (real) symlinkSync(realpathSync(real), releaseFolder(version), "junction");
-  await makeRelease("2.0.0", { damaged: true });
+  await makeRelease(damaged, { damaged: true });
   await makeRelease("3.0.0", { says: "3.0.1" });
   await makeRelease("6.0.0", { noisy: true });
   await makeRelease("4.0.0", { only: [] });
@@ -322,7 +337,7 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
     });
 
     test.each([
-      ["2.0.0", "is wrong, so nothing was installed"],
+      [damaged, "is wrong, so nothing was installed"],
       ["3.0.0", "does not run here, so nothing was installed"],
       ["4.0.0", "4.0.0 has no md-export-4.0.0-"],
       ["5.0.0", "annot download"],
@@ -398,6 +413,47 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
       if (windows) return;
       writeFileSync(join(root, ".lock"), "");
       await changesNothing(`delete ${join(root, ".lock")}`, () => install(old));
+    });
+
+    // One PowerShell is enough, as md-export always uses the same.
+    test.skipIf(shell === "pwsh.exe")("is updated by md-export itself", async () => {
+      let from = version;
+      if (!real) {
+        if (image || !existsSync(built))
+          throw new Error("needs `mise run dist` first, and no image");
+        from = (await made([built, "--version"])).out.trim().replace("md-export ", "");
+        await makeRelease(from, { copyOf: built, only: targets.filter(isHere) });
+      }
+      const settings = join(home, windows ? "settings" : ".config", "md-export");
+      const own = {
+        "md-export.yaml": "version: 1\n",
+        "trust.json": '{"version":1,"directories":[]}',
+      };
+      mkdirSync(settings, { recursive: true });
+      for (const [name, text] of Object.entries(own)) writeFileSync(join(settings, name), text);
+      const update = () =>
+        run([installed, "update"], { env: windows ? { APPDATA: dirname(settings) } : {} });
+
+      await madeInstall(from);
+      makeLatest(damaged);
+      await changesNothing("is wrong, so nothing was installed", update);
+      await works(from);
+
+      const files = () => readdirSync(join(root, from), { recursive: true }).sort();
+      const before = files();
+      makeLatest(newer);
+      const { code, out, err } = await update();
+      expect({ code, err }).toEqual({ code: 0, err: "" });
+      expect(out).toStartWith(`Updating md-export from ${from} to ${newer}`);
+      expect(out).toContain(`Installed md-export ${newer} in `);
+      if (windows) {
+        expect((await made([installed, "--version"])).out.trim()).toBe(`md-export ${newer}`);
+        expect(files()).toEqual(before); // it was running, so the next run deletes it
+        await madeInstall(newer);
+      }
+      await works(newer);
+      for (const [name, text] of Object.entries(own))
+        expect(readFileSync(join(settings, name), "utf8")).toBe(text);
     });
 
     test("does not mind what a good program writes to stderr", async () => {

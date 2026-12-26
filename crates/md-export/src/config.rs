@@ -125,11 +125,15 @@ impl Source {
 
 /// What is beside the real program, never what a link to it, the current folder or `PATH` has.
 fn installed() -> Result<Installed, Failure> {
-    let program = env::current_exe().and_then(fs::canonicalize);
-    let program = program.map_err(|error| Failure::Usage(format!("installation: {error}")))?;
-    let program = without_prefix(program);
-    let folder = program.parent().unwrap_or(Path::new("/"));
-    Installed::read(folder).map_err(|error| Failure::Usage(error.to_string()))
+    let folder = program_folder();
+    let folder = folder.map_err(|error| Failure::Usage(format!("installation: {error}")))?;
+    Installed::read(&folder).map_err(|error| Failure::Usage(error.to_string()))
+}
+
+/// The one that holds the real program, following any link to it.
+pub(crate) fn program_folder() -> io::Result<PathBuf> {
+    let program = without_prefix(env::current_exe()?.canonicalize()?);
+    Ok(program.parent().unwrap_or(Path::new("/")).into())
 }
 
 /// Without the `\\?\` that `canonicalize` puts before a Windows path, as some programs cannot use it.
@@ -163,8 +167,7 @@ pub(crate) fn user_folder() -> Option<PathBuf> {
     let settings = if cfg!(windows) {
         folder_in("APPDATA")
     } else {
-        let home = || env::home_dir().filter(|home| home.is_absolute());
-        folder_in("XDG_CONFIG_HOME").or_else(|| Some(home()?.join(".config")))
+        folder_in("XDG_CONFIG_HOME").or_else(|| Some(home_folder()?.join(".config")))
     };
     Some(settings?.join("md-export"))
 }
@@ -178,8 +181,12 @@ pub(crate) fn global_folder() -> Option<PathBuf> {
     Some(settings?.join("md-export"))
 }
 
+pub(crate) fn home_folder() -> Option<PathBuf> {
+    env::home_dir().filter(|home| home.is_absolute())
+}
+
 /// A relative folder is ignored, as the XDG specification asks: it would depend on the current one.
-fn folder_in(variable: &str) -> Option<PathBuf> {
+pub(crate) fn folder_in(variable: &str) -> Option<PathBuf> {
     let folder = env::var_os(variable).map(PathBuf::from);
     folder.filter(|folder| folder.is_absolute())
 }

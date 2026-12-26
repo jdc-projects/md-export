@@ -25,7 +25,7 @@ pub(crate) fn run(command: &Command, config: Option<&Path>) -> Result<(), Failur
     }
 }
 
-fn print(text: &str) -> Result<(), Failure> {
+pub(crate) fn print(text: &str) -> Result<(), Failure> {
     let written = io::stdout().lock().write_all(text.as_bytes());
     written.map_err(|error| Failure::Document(format!("stdout: {error}")))
 }
@@ -60,8 +60,8 @@ fn list(plugins: &[Plugin]) -> String {
     rows.iter().map(line).collect()
 }
 
-/// Names come from plugins, and must not control the terminal.
-fn plain(text: &str) -> String {
+/// Text from elsewhere, such as the names of plugins, must not control the terminal.
+pub(crate) fn plain(text: &str) -> String {
     text.replace(char::is_control, "?")
 }
 
