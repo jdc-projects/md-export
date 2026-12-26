@@ -27,8 +27,8 @@ Every plugin is configured the same way, including those that ship with md-expor
 file's directory. An unknown key is an error, and `version` is required.
 
 - **Names:** the key must equal the name in the plugin's manifest.
-- **`path`** is the plugin's directory. It is needed for any plugin that the [default config](#default-config) does not
-  list, and replaces one that it does.
+- **`path`** is the plugin's directory. It, or [`git`](#plugins-from-git), is needed for any plugin that the
+  [default config](#default-config) does not list, and replaces one that it does.
 - **Options** belong to the plugin. The core merges the user's over the
   [plugin's defaults](plugins.md#defaults) without knowing what any of them mean.
 - **`priority`** is a whole number. Transforms run from the highest to the lowest, and those with the same one by
@@ -94,6 +94,32 @@ jobs:
 - **`title`, `author`, `date` and `lang`** of the whole come from the job alone, as the documents may disagree.
 - A renderer that cannot do this [says so](plugins.md#manifest), and using it is a config error.
 
+## Plugins from Git
+
+```yaml
+plugins:
+  plantuml:
+    git: https://github.com/someone/md-export-plantuml
+    ref: 4f2c9a1be07d3c58a6f1e2d490b7c8a35e6d1f02 # or a tag or branch
+    path: plugin # optional: its directory there
+```
+
+- **`plugins install` downloads what is missing**, for the config that applies. It lists each plugin with its commit and asks
+  once; `--yes` does not ask. No other command does, a conversion included: it stops, and gives this one.
+- **The lock file** beside the config, `md-export.lock` for `md-export.yaml`, holds the commit of each `ref`, so that installing
+  again gives the same. `plugins update` follows each `ref` anew. A lock file belongs in version control.
+- **`ref`** is a commit in full, a tag or a branch. We recommend a commit, as the others can move. A name that is both a tag
+  and a branch is an error, unless written as `refs/tags/…` or `refs/heads/…`.
+- **A commit must be on a branch or tag** of the repository, as GitHub also serves those of forks at its address.
+- **Only `https://` addresses**, redirects included. A private repository needs a token in `MD_EXPORT_TOKEN_github_com`, with the
+  host's own name, in which `.` and `:` become `_`, and `-` becomes `__`. Only that host is given it, and only if it asks.
+- **`MD_EXPORT_CERTIFICATES`** names a PEM file of certificates to accept besides the computer's own.
+- **Installed plugins** are in `$XDG_DATA_HOME/md-export-plugins`, by default in `~/.local/share`; on Windows,
+  `%LOCALAPPDATA%\md-export\plugins`. Every config shares them, by repository and commit.
+- **All of the repository is kept**, except links and submodules, which give a warning. Files in Git LFS stay pointers.
+- **What the repository lacks**, such as compiled programs, its manifest can [download](plugins.md#downloads). Nothing in
+  it is run or built to install it.
+
 ## Formats
 
 The extension says which it is: `.yaml` or `.yml`, or else `.toml`. Both hold the same settings, under the same rules, so
@@ -146,6 +172,8 @@ it does not notice a bad option of another.
 Trust the config, never the document.
 
 - **Any config can add plugins**, which are programs that run with the user's permissions and without a sandbox.
+- **A plugin from Git needs its owner trusted**, such as `github.com/someone`, whichever config names it: to be installed, and each
+  time it is used. Its own directory needs no trust.
 - **A local config needs trust to add or replace one**, even one that is not enabled: its directory must be on the user's list. Otherwise md-export
   stops before starting anything, and gives the command that adds it. A downloaded project therefore runs nothing until the user trusts it.
 - **Named, user and global configs need no trust**, as the user or an administrator chose them. A relative path in
@@ -158,10 +186,14 @@ Trust the config, never the document.
 
 `version` works as the plugin contract's does: a breaking change raises it.
 
-### Trusted directories
+### Trusted places
 
-`md-export trust add <directory>` trusts one, `trust list` shows them all and `trust remove <directory>` stops trusting one.
+`md-export trust add <place>` trusts a directory or an owner of Git repositories, `trust list` shows them all and
+`trust remove <place>` stops trusting one.
 
-- Only the directory itself is trusted, not those inside it. Its real path counts, without links.
+- **An owner** is a host and what follows it, such as `github.com/someone`, and covers all that is under it. A single repository
+  works too. `github.com/jdc-projects` is there from the start, and can be removed.
+- The address in the config decides the owner, never anything in the repository, even if the host redirects to another.
+- **Of a directory**, only itself is trusted, not those inside it. Its real path counts, without links.
 - It stays trusted when its config or plugins change, and so does anything put at that path later.
 - The list is `trust.json`, in the directory of the user config. No config can change it.

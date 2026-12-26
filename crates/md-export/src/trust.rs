@@ -1,4 +1,5 @@
-//! The user's list of the directories whose configs may add plugins.
+//! The user's list of the directories whose configs may add plugins, and of the owners of Git repositories whose plugins
+//! any config may use.
 
 use std::{
     collections::BTreeSet,
@@ -7,24 +8,35 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use md_export_install::source;
 use serde::{Deserialize, Serialize};
 
 use crate::{
     Failure,
-    config::{Place, global_folder, is_missing, read, shown, user_folder, without_prefix},
+    config::{self, global_folder, is_missing, read, shown, user_folder, without_prefix},
     convert::write,
 };
 
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
+/// Had only directories.
+const OLD_VERSION: u32 = 1;
+const OURS: &str = "github.com/jdc-projects";
 
 #[derive(clap::Subcommand)]
 pub(crate) enum Command {
-    /// Lets the config in a directory, but not in those inside it, add plugins
-    Add { directory: PathBuf },
-    /// Shows each trusted directory
+    /// Lets the config in a directory, but not in those inside it, add plugins; or any config, from an owner of
+    /// repositories
+    Add {
+        /// A directory, or an owner such as `github.com/someone`
+        place: PathBuf,
+    },
+    /// Shows each trusted directory and owner
     List,
-    /// Stops trusting a directory
-    Remove { directory: PathBuf },
+    /// Stops trusting a directory or owner
+    Remove {
+        /// A directory, or an owner such as `github.com/someone`
+        place: PathBuf,
+    },
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -33,6 +45,13 @@ struct Trusted {
     version: u32,
     /// Real paths, without links.
     directories: BTreeSet<String>,
+    /// Owners of Git repositories, or single ones.
+    #[serde(default = "ours")]
+    sources: BTreeSet<String>,
+}
+
+fn ours() -> BTreeSet<String> {
+    [OURS.into()].into()
 }
 
 impl Default for Trusted {
@@ -40,21 +59,23 @@ impl Default for Trusted {
         Self {
             version: VERSION,
             directories: BTreeSet::new(),
+            sources: ours(),
         }
     }
 }
 
 impl Trusted {
     fn load(path: &Path) -> io::Result<Self> {
-        let text = match read(path, Place::User) {
+        let text = match read(path, config::Place::User) {
             Err(error) if is_missing(&error) => return Ok(Self::default()),
             text => text?,
         };
-        let trusted: Self = serde_json::from_str(&text)?;
-        if trusted.version != VERSION {
+        let mut trusted: Self = serde_json::from_str(&text)?;
+        if ![OLD_VERSION, VERSION].contains(&trusted.version) {
             let message = format!("version {} is not supported", trusted.version);
             return Err(io::Error::other(message));
         }
+        trusted.version = VERSION;
         Ok(trusted)
     }
 
@@ -95,6 +116,46 @@ pub(crate) fn covers_here() -> Result<bool, Failure> {
     Ok(trusted.directories.contains(&here))
 }
 
+/// The owners of Git repositories whose plugins any config may use.
+pub(crate) fn sources() -> Result<BTreeSet<String>, Failure> {
+    let Some(list) = list_file() else {
+        return Ok(ours());
+    };
+    let trusted = Trusted::load(&list).map_err(|error| wrong(&list, &error))?;
+    Ok(trusted.sources)
+}
+
+/// What the user wants to trust, or no longer.
+enum Place<'a> {
+    Directory(&'a Path),
+    Source(String),
+}
+
+impl<'a> Place<'a> {
+    /// What starts as a web address does is one, unless there is such a directory too.
+    fn of(place: &'a Path) -> Result<Self, Failure> {
+        let text = place.to_str().unwrap_or_default();
+        if text.contains("://") {
+            let source = source(text).map_err(Failure::Usage)?;
+            return Ok(Self::Source(source));
+        }
+        let host = text.split_once('/').map_or("", |(host, _)| host);
+        let has_port = host
+            .rsplit_once(':')
+            .is_some_and(|(_, port)| port.parse::<u16>().is_ok());
+        let is_host = has_port || host.contains('.') && !host.starts_with('.');
+        let source = is_host.then(|| source(text).ok()).flatten();
+        match source {
+            Some(source) if place.exists() => Err(wrong(
+                place,
+                &format!("a directory and a web address; use ./{text} or https://{source}"),
+            )),
+            Some(source) => Ok(Self::Source(source)),
+            None => Ok(Self::Directory(place)),
+        }
+    }
+}
+
 pub(crate) fn run(command: &Command) -> Result<(), Failure> {
     let list = list_file().ok_or_else(|| {
         let message = "there is no user config directory to keep the list in; use --config instead";
@@ -103,27 +164,46 @@ pub(crate) fn run(command: &Command) -> Result<(), Failure> {
     let text = match command {
         Command::List => {
             let trusted = Trusted::load(&list).map_err(|error| wrong(&list, &error))?;
-            let lines = trusted.directories.iter();
+            let lines = trusted.directories.iter().chain(&trusted.sources);
             lines.map(|path| shown(path.as_ref()) + "\n").collect()
         }
-        Command::Add { directory } => {
-            let path = real_path(directory).map_err(|error| wrong(directory, &error))?;
-            if !Path::new(&path).is_dir() {
-                return Err(wrong(directory, &"not a directory"));
-            }
-            let text = format!("Trusted: {}\n", shown(path.as_ref()));
-            Trusted::update(&list, |trusted| trusted.directories.insert(path))
-                .map_err(|error| wrong(&list, &error))?;
-            text
+        Command::Add { place } => {
+            let (name, added) = match Place::of(place)? {
+                Place::Directory(directory) => {
+                    let path = real_path(directory).map_err(|error| wrong(directory, &error))?;
+                    if !Path::new(&path).is_dir() {
+                        return Err(wrong(directory, &"not a directory"));
+                    }
+                    let added =
+                        Trusted::update(&list, |trusted| trusted.directories.insert(path.clone()));
+                    (path, added)
+                }
+                Place::Source(source) => {
+                    let added =
+                        Trusted::update(&list, |trusted| trusted.sources.insert(source.clone()));
+                    (source, added)
+                }
+            };
+            added.map_err(|error| wrong(&list, &error))?;
+            format!("Trusted: {}\n", shown(name.as_ref()))
         }
-        Command::Remove { directory } => {
-            let path = past_path(directory).map_err(|error| wrong(directory, &error))?;
-            let is_removed = Trusted::update(&list, |trusted| trusted.directories.remove(&path))
-                .map_err(|error| wrong(&list, &error))?;
-            if !is_removed {
-                return Err(wrong(directory, &"was not trusted"));
+        Command::Remove { place } => {
+            let (name, removed) = match Place::of(place)? {
+                Place::Directory(directory) => {
+                    let path = past_path(directory).map_err(|error| wrong(directory, &error))?;
+                    let removed =
+                        Trusted::update(&list, |trusted| trusted.directories.remove(&path));
+                    (path, removed)
+                }
+                Place::Source(source) => {
+                    let removed = Trusted::update(&list, |trusted| trusted.sources.remove(&source));
+                    (source, removed)
+                }
+            };
+            if !removed.map_err(|error| wrong(&list, &error))? {
+                return Err(wrong(place, &"was not trusted"));
             }
-            format!("No longer trusted: {}\n", shown(path.as_ref()))
+            format!("No longer trusted: {}\n", shown(name.as_ref()))
         }
     };
     let written = io::stdout().lock().write_all(text.as_bytes());

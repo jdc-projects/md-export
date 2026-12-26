@@ -5,9 +5,10 @@ use std::{
     error::Error,
     fs,
     path::{Path, PathBuf},
-    process::{Command, Output},
+    process::Command,
 };
 
+use md_export_tests::described;
 use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 
@@ -164,12 +165,6 @@ fn succeeds(command: &mut Command, stdout: &str) -> Result {
         return Err(format!("not {stdout:?}: {}", described(&output)).into());
     }
     Ok(())
-}
-
-fn described(output: &Output) -> String {
-    let [stdout, stderr] =
-        [&output.stdout, &output.stderr].map(|text| String::from_utf8_lossy(text));
-    format!("{}\nstdout: {stdout}\nstderr: {stderr}", output.status)
 }
 
 /// Every path in a folder, in order.

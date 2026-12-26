@@ -5,7 +5,8 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-use md_export_core::{Allowed, Config, Error, Installed, SettingsFormat};
+use md_export_core::{Allowed, Config, Error, GitPlugin, Installed, SettingsFormat, git_plugins};
+use md_export_install::{Lock, Plugins};
 use tracing::warn;
 
 use crate::{Failure, trust};
@@ -32,6 +33,7 @@ pub(crate) enum Place {
 pub(crate) struct Source {
     name: String,
     text: Option<(String, SettingsFormat, Place)>,
+    path: PathBuf,
     folder: PathBuf,
 }
 
@@ -61,6 +63,7 @@ impl Source {
             return Ok(Self {
                 name: String::new(),
                 text: None,
+                path: PathBuf::new(),
                 folder: PathBuf::new(),
             });
         };
@@ -73,6 +76,42 @@ impl Source {
             name,
             text: Some((text, format, place)),
             folder: path.parent().map_or_else(PathBuf::new, PathBuf::from),
+            path,
+        })
+    }
+
+    /// Those that the config takes from Git repositories.
+    pub(crate) fn git_plugins(&self) -> Result<Vec<GitPlugin>, Failure> {
+        let Some((text, format, _)) = &self.text else {
+            return Ok(vec![]);
+        };
+        git_plugins(text, *format).map_err(|error| self.failure(&error))
+    }
+
+    /// Beside the config, and shared with it.
+    pub(crate) fn lock_file(&self) -> PathBuf {
+        self.path.with_extension("lock")
+    }
+
+    /// Where those plugins are, or would be.
+    pub(crate) fn installs(&self) -> Result<Plugins, Failure> {
+        let path = self.lock_file();
+        let wrong = |error: String| Failure::Usage(format!("{}: {error}", shown(&path)));
+        let lock = match read(&path, Place::Local) {
+            Err(error) if is_missing(&error) => Lock::default(),
+            text => {
+                let text = text.map_err(|error| wrong(error.to_string()))?;
+                Lock::parse(&text).map_err(wrong)?
+            }
+        };
+        let store = plugins_folder().ok_or_else(|| {
+            let message = "there is no user data directory to keep plugins in";
+            Failure::Usage(message.into())
+        })?;
+        Ok(Plugins {
+            store,
+            lock,
+            trusted: trust::sources()?,
         })
     }
 
@@ -81,7 +120,18 @@ impl Source {
         let Some((text, format, place)) = &self.text else {
             return Config::without_file(&installed).map_err(|error| self.failure(&error));
         };
-        let parse = |allowed| Config::parse(text, *format, &self.folder, allowed, &installed);
+        // Most configs have none, and so need no lock file or list of trusted owners.
+        let installs = if self.git_plugins()?.is_empty() {
+            None
+        } else {
+            Some(self.installs()?)
+        };
+        let locate = |plugin: &GitPlugin| match &installs {
+            Some(installs) => installs.locate(plugin),
+            None => Err("not installed".into()),
+        };
+        let parse =
+            |allowed| Config::parse(text, *format, &self.folder, allowed, &installed, &locate);
         // The user, or an administrator, chose any other than a local one.
         if *place != Place::Local {
             return parse(Allowed::Any).map_err(|error| self.failure(&error));
@@ -179,6 +229,15 @@ pub(crate) fn global_folder() -> Option<PathBuf> {
         Some("/etc".into())
     };
     Some(settings?.join("md-export"))
+}
+
+/// Not that of the install script, which puts nothing else there.
+fn plugins_folder() -> Option<PathBuf> {
+    if cfg!(windows) {
+        return Some(folder_in("LOCALAPPDATA")?.join("md-export").join("plugins"));
+    }
+    let data = folder_in("XDG_DATA_HOME").or_else(|| Some(home_folder()?.join(".local/share")));
+    Some(data?.join("md-export-plugins"))
 }
 
 pub(crate) fn home_folder() -> Option<PathBuf> {

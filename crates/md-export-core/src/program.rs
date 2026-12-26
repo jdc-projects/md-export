@@ -31,14 +31,18 @@ const LARGEST_MANIFEST: u64 = 1 << 20;
 const LOG_LINES: usize = 20;
 /// Characters of each, as a line may hold the whole document.
 const LOG_WIDTH: usize = 300;
-const MANIFESTS: [&str; 3] = [
+/// The names a manifest may have.
+pub const MANIFESTS: [&str; 3] = [
     "md-export-plugin.yaml",
     "md-export-plugin.yml",
     "md-export-plugin.toml",
 ];
 
 /// Reads the one manifest in a plugin's directory.
-fn read_manifest(folder: &Path) -> Result<Manifest, String> {
+///
+/// # Errors
+/// If there is not exactly one, or it has a mistake.
+pub fn read_manifest(folder: &Path) -> Result<Manifest, String> {
     let found: Vec<_> = MANIFESTS
         .into_iter()
         .filter(|name| folder.join(name).exists())

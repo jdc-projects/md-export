@@ -80,6 +80,24 @@ good morning
 ```
 ````
 
+## Share it
+
+Put the folder in a Git repository, and anyone can [install it from there](index.md#from-git).
+
+If it needs files that don't belong in the repository, such as compiled programs, publish them as archives and list
+them in the manifest:
+
+```yaml
+command: [./shout]
+downloads:
+  macos-arm64:
+    url: https://github.com/someone/md-export-shout/releases/download/v1.2.0/macos-arm64.tar.gz
+  linux-x64:
+    url: https://github.com/someone/md-export-shout/releases/download/v1.2.0/linux-x64.tar.gz
+```
+
+[The contract](contract.md#downloads) has the rules.
+
 ## Tips
 
 - **Write logs to standard error.** `-vv` shows them, and so does a failure.

@@ -7,7 +7,7 @@ mod schemas;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-pub use manifest::{Manifest, PluginKind, Runtime};
+pub use manifest::{Download, Manifest, PluginKind, Runtime, platform};
 pub use messages::{
     CONTRACT, File, Form, Match, Matched, Message, Metadata, Need, Problem, RenderRequest,
     RenderResponse, Replacement, Request, Response, Syntax,

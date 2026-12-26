@@ -14,6 +14,8 @@ What changed for those who use md-export or write plugins for it, in the format 
 - [Includes](https://md-export.jdc-projects.dev/trunk/plugins/includes/), which bring in other Markdown files, and code from its own file. Turn on the `includes` plugin for them.
 - [Tables](https://md-export.jdc-projects.dev/trunk/plugins/tables/) of CSV and JSON files. Turn on the `tables` plugin for them.
 - [Maths](https://md-export.jdc-projects.dev/trunk/plugins/maths/), such as `$E = mc^2$`, drawn by MathJax. Turn on the `maths` plugin for it. Downloads are about 4 MB larger for it.
+- [Plugins from Git repositories](https://md-export.jdc-projects.dev/trunk/plugins/#from-git). Name one in the config, then run `md-export plugins install`. No Git is needed. Downloads are about 5 MB larger for it.
+- For plugin authors: `downloads` in the manifest, for programs that are not in the repository.
 
 ### Fixed
 

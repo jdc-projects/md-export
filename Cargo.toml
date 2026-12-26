@@ -15,7 +15,9 @@ clap = { version = "4", features = ["derive"] }
 comrak = { version = "1", default-features = false }
 datatest-stable = "0.3"
 filedescriptor = "0.8"
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 fontdb = "0.23"
+gix = { version = "0.91", default-features = false, features = ["blocking-http-transport-reqwest-rust-tls", "sha1"] }
 glob = "0.3"
 harfrust = "0.16"
 hayro = "0.7"
@@ -30,6 +32,8 @@ percent-encoding = "2"
 png = "0.18"
 process-wrap = { version = "11", default-features = false }
 quick-xml = "0.42"
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls", "system-proxy"] }
 rustix = "1"
 schemars = "1"
 semver = "1"
@@ -37,6 +41,7 @@ serde = { version = "1", features = ["derive"] }
 serde-saphyr = { version = "3", default-features = false, features = ["deserialize"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.10" # the version that lopdf uses
+tar = { version = "0.4", default-features = false }
 tempfile = "3"
 thiserror = "2"
 toml = { version = "1", features = ["preserve_order"] }

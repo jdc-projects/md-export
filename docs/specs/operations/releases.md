@@ -23,7 +23,7 @@
 ## Updates
 
 `md-export update` runs the [install script](../architecture/overview.md#install-scripts) of the newest full release, so
-there is one updater. Nothing else uses the network.
+there is one updater. Only this and [installing plugins](../architecture/configuration.md#plugins-from-git) use the network.
 
 - **The version** comes from that release's `SHA256SUMS`. A copy that is as new or newer, such as a pre-release, is up to date.
 - **Only the install script's own copies change**, which it knows by their mark. For Homebrew and winget, known by the

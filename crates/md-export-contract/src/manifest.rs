@@ -1,8 +1,21 @@
+use std::collections::BTreeMap;
+
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use crate::{CONTRACT, Match, Syntax};
+
+/// What `downloads` may be for: these computers, or all of them.
+const PLATFORMS: [&str; 7] = [
+    "any",
+    "linux-arm64",
+    "linux-x64",
+    "macos-arm64",
+    "macos-x64",
+    "windows-arm64",
+    "windows-x64",
+];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
@@ -57,12 +70,37 @@ pub struct Manifest {
     /// Options without a default.
     #[serde(default)]
     pub required: Vec<String>,
+    /// Archives to unpack over the plugin's directory when it is installed from a Git repository, for each platform, such
+    /// as `macos-arm64`, or for `any` other.
+    #[serde(default)]
+    pub downloads: BTreeMap<String, Download>,
+}
+
+/// A `.zip`, `.tar.gz` or `.tgz` from the same owner as the plugin's repository.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Download {
+    pub url: String,
+    /// Of the archive, in hexadecimal. Without it, the first one downloaded is taken on trust.
+    #[schemars(regex(pattern = "^[0-9a-fA-F]{64}$"))]
+    pub sha256: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum Runtime {
     Bun,
+}
+
+/// What `downloads` calls the kind of computer this runs on, such as `macos-arm64`.
+#[must_use]
+pub fn platform() -> String {
+    let processor = match std::env::consts::ARCH {
+        "aarch64" => "arm64",
+        "x86_64" => "x64",
+        other => other,
+    };
+    format!("{}-{processor}", std::env::consts::OS)
 }
 
 fn yes() -> bool {
@@ -92,10 +130,46 @@ impl Manifest {
             }
         }
         self.matches.iter().try_for_each(Match::check)?;
+        self.check_downloads()?;
         match (self.command.is_empty(), self.runtime, &self.main) {
             (false, None, None) | (true, Some(_), Some(_)) => Ok(()),
             _ => Err("needs either `command`, or `runtime` and `main`".into()),
         }
+    }
+
+    fn check_downloads(&self) -> Result<(), String> {
+        for (platform, download) in &self.downloads {
+            if !PLATFORMS.contains(&platform.as_str()) {
+                let known = PLATFORMS.join(", ");
+                return Err(format!(
+                    "downloads.{platform}: unknown; expected one of: {known}"
+                ));
+            }
+            let is_sum =
+                |sum: &String| sum.len() == 64 && sum.chars().all(|c| c.is_ascii_hexdigit());
+            if !download.sha256.as_ref().is_none_or(is_sum) {
+                return Err(format!(
+                    "downloads.{platform}.sha256: must be 64 hexadecimal digits"
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// The archive for this computer and the name it is under, if the plugin has any.
+    ///
+    /// # Errors
+    /// If it has some, but none for this computer.
+    pub fn download(&self) -> Result<Option<(&str, &Download)>, String> {
+        let platform = platform();
+        let found = self.downloads.get_key_value(&platform);
+        let found = found.or_else(|| self.downloads.get_key_value("any"));
+        if found.is_none() && !self.downloads.is_empty() {
+            let names: Vec<_> = self.downloads.keys().map(String::as_str).collect();
+            let names = names.join(", ");
+            return Err(format!("has no download for {platform}, only: {names}"));
+        }
+        Ok(found.map(|(name, download)| (name.as_str(), download)))
     }
 
     /// What both plugins do, of the things that only one can do first.
