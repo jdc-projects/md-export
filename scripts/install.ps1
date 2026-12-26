@@ -168,8 +168,9 @@
         try {
             $null = New-Item -ItemType Directory -Force -Path $root
             # Windows deletes it when this ends, however it ends.
-            $lock = [IO.FileStream]::new(
-                "$root\.lock", 'OpenOrCreate', 'ReadWrite', 'None', 1, [IO.FileOptions]::DeleteOnClose)
+            # Text in place of these types is ambiguous in Windows PowerShell.
+            $lock = [IO.FileStream]::new("$root\.lock", [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite,
+                [IO.FileShare]::None, 1, [IO.FileOptions]::DeleteOnClose)
         }
         catch { throw "Cannot write to $root, or another install is running: $_" }
 
