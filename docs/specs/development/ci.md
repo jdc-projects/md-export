@@ -6,8 +6,8 @@ Larger runners are not.
 ```mermaid
 flowchart LR
   pr([Pull request]) --> gates[Static gates: Linux]
-  pr --> tests[Build and all tests: Linux, macOS, Windows]
-  pr --> mutation[Mutation, changed lines: Linux]
+  pr -- changes more than documentation --> tests[Build and all tests: Linux, macOS, Windows]
+  pr -- changes more than documentation --> mutation[Mutation, changed lines: Linux]
   pr --> codeql[CodeQL: Linux] --> alerts[Code scanning rule] --> trunk
   gates --> required[Required check]
   tests --> required
@@ -21,7 +21,7 @@ flowchart LR
 
 - **Each platform builds and tests on its own runner.** Cross-compiling could build most binaries from Linux,
   but fonts, paths, processes and plugins must be tested on the real system.
-- **One required check** always runs, and fails if any job failed, was cancelled or was skipped. Adding
+- **One required check** always runs, and fails if any job failed, was cancelled or was skipped, except for tests that documentation does not need. Adding
   a job needs no change to the branch rules.
 - **Branches must be up to date with `trunk` to merge.** What was tested is then what lands, so
   `trunk` does not repeat the tests. It only saves the caches that pull requests restore, and runs
@@ -29,6 +29,9 @@ flowchart LR
 - **Every platform is tested where it counts: in the pull request that releases**, whose archives are then
   [the ones published](../operations/releases.md#building-once). Others that change the packaging try only Linux x86-64, unless
   they have the label `all platforms`, for a change that concerns another. The label does nothing in one that leaves the packaging alone. The file `.github/release-platforms.yml` lists them.
+- **Documentation alone runs no tests** in a pull request to `trunk`, only the static gates, which check it, and CodeQL, whose results the branch rules
+  need. `scripts/code-changed.sh` has the list of what counts, and anything not on it is tested. The main `README.md` is not, as the
+  install tests run its commands.
 - **Few jobs in ordinary pull requests.** A new platform or kind of system goes into the release's pull request only. A job in every
   pull request needs a reason: that it often finds what nothing else there does.
 - **A pull request finishes within 15 minutes.** Going over is a bug, except when it also builds the release archives.
