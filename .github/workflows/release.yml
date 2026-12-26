@@ -22,6 +22,8 @@ on:
       - scripts/licences.mjs
       - scripts/release-notes.mjs
       - scripts/release-platforms.sh
+      - scripts/released.mjs
+      - scripts/scoop.mjs
       - scripts/test-install-in.sh
       - scripts/tested-run.sh
 
@@ -395,12 +397,59 @@ jobs:
           ssh-key: ${{ secrets.HOMEBREW_TAP_KEY }}
           path: target/tap
           persist-credentials: true # to push
+      - name: Stop if a newer version is out, as this would undo it
+        run: |
+          latest=$(gh release view --json tagName --jq .tagName)
+          [ "$latest" = "$GITHUB_REF_NAME" ] || { echo "::error::The latest release is $latest"; exit 1; }
       - run: gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS --dir target
       - run: bun scripts/homebrew.mjs "${GITHUB_REF_NAME#v}" target/SHA256SUMS > target/tap/Formula/md-export.rb
       - name: Push it, unless an earlier try has
         working-directory: target/tap
         run: |
           git add Formula
+          git diff --cached --quiet && exit
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --message "Update md-export to ${GITHUB_REF_NAME#v}"
+          git push
+
+  scoop:
+    name: Update the Scoop bucket
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.result == 'success' && !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: scoop # only for version tags, with a key that can only write to the bucket
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MISE_TASK_RUN_AUTO_INSTALL: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.16
+          install_args: bun
+          cache: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jdc-projects/scoop-bucket
+          ssh-key: ${{ secrets.SCOOP_BUCKET_KEY }}
+          path: target/bucket
+          persist-credentials: true # to push
+      - name: Stop if a newer version is out, as this would undo it
+        run: |
+          latest=$(gh release view --json tagName --jq .tagName)
+          [ "$latest" = "$GITHUB_REF_NAME" ] || { echo "::error::The latest release is $latest"; exit 1; }
+      - run: gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS --dir target
+      - run: bun scripts/scoop.mjs "${GITHUB_REF_NAME#v}" target/SHA256SUMS > target/bucket/bucket/md-export.json
+      - name: Push it, unless an earlier try has
+        working-directory: target/bucket
+        run: |
+          git add bucket
           git diff --cached --quiet && exit
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

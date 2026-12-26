@@ -1,23 +1,9 @@
 // Writes the Homebrew formula of a release: bun scripts/homebrew.mjs <version> <its SHA256SUMS> > md-export.rb
-import { readFileSync } from "node:fs";
-
-const [version, sums] = process.argv.slice(2);
-if (!sums) throw new Error("needs a version and the release's SHA256SUMS");
-const known = new Map(
-  readFileSync(sums, "utf8")
-    .trim()
-    .split("\n")
-    .map((line) => line.split("  ").reverse()),
-);
+import { archive } from "./released.mjs";
 
 function source(target, indent) {
-  const name = `md-export-${version}-${target}.tar.gz`;
-  const sum = known.get(name);
-  if (!sum) throw new Error(`the release has no ${name}`);
-  return [
-    `url "https://github.com/jdc-projects/md-export/releases/download/v${version}/${name}"`,
-    `sha256 "${sum}"`,
-  ].join(`\n${" ".repeat(indent)}`);
+  const { url, sum } = archive(target, "tar.gz");
+  return [`url "${url}"`, `sha256 "${sum}"`].join(`\n${" ".repeat(indent)}`);
 }
 
 process.stdout

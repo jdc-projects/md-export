@@ -16,6 +16,7 @@
 - **Homebrew:** a release, but not a pre-release, writes the formula in
   [`homebrew-tap`](https://github.com/jdc-projects/homebrew-tap), which has its own tests. It installs the same archives. The key
   for that can only write there, and only a version tag's run can use it.
+- **Scoop:** the same, with the manifest in [`scoop-bucket`](https://github.com/jdc-projects/scoop-bucket).
 - macOS archives need macOS 13 or later, as Bun does. 1.0.0 was the last version for Intel Macs, which the install script tells their users. Windows archives need nothing installed.
 - Linux archives need glibc 2.28 or later, as in Debian 10, Ubuntu 20.04 and Red Hat Enterprise Linux 8. x86-64 archives hold the Bun that needs no recent processor.
 - Each release includes the plugin JSON Schemas and third-party licences, including those of Mermaid, Bun and the
@@ -30,7 +31,7 @@ would, but starts no program except md-export. Only this and
 [installing plugins](../architecture/configuration.md#plugins-from-git) use the network.
 
 - **The version** comes from that release's `SHA256SUMS`. A copy that is as new or newer, such as a pre-release, is up to date.
-- **Only the install script's own copies change**, which it knows by their mark. For Homebrew and winget, known by the
+- **Only the install script's own copies change**, which it knows by their mark. For Homebrew and Scoop, known by the
   real path of the program, the message gives their command, and otherwise the address of the releases.
 - **`--check`** only says whether there is a newer version, for any copy. The exit code is 0 either way.
 - **The old copy** downloads the new version's archive over HTTPS only, checks it, unpacks it inside the root and moves it to
