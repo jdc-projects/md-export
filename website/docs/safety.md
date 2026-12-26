@@ -52,3 +52,7 @@ md-export trust remove .
 - Look at the plugins first. The folder **stays trusted when its files change**, such as after `git pull`.
 - Only that folder is trusted, not those inside it.
 - The list is yours alone, in `trust.json` in the folder of your [user config](config.md#where-it-looks).
+
+## Report a security problem
+
+[Report it privately](https://github.com/jdc-projects/md-export/security/advisories/new) on GitHub, not in a public issue.

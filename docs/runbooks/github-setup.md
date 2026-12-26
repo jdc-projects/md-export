@@ -19,6 +19,7 @@ gh api -X PUT $R/actions/permissions/workflow -f default_workflow_permissions=re
 gh api -X PUT $R/vulnerability-alerts
 gh api -X PUT $R/automated-security-fixes
 gh api -X PUT $R/immutable-releases
+gh api -X PUT $R/private-vulnerability-reporting
 
 # The website. Its domain points at jdc-projects.github.io, through Cloudflare's proxy in Full (strict) mode. Cloudflare has the
 # domain's certificate and GitHub has none for it, so GitHub cannot enforce HTTPS.
@@ -75,6 +76,7 @@ R=repos/jdc-projects/md-export
 gh api $R/rules/branches/trunk --jq '.[].type'   # every rule in .github/rulesets/trunk.json
 gh api $R/rulesets --jq '.[].name'               # one for each file in .github/rulesets
 gh api $R/immutable-releases                     # enabled is true
+gh api $R/private-vulnerability-reporting        # enabled is true
 gh api $R/environments/github-pages/deployment-branch-policies --jq '.branch_policies[].name' # only trunk
 for name in homebrew scoop; do                  # only v* tags, and one secret each
   gh api $R/environments/$name/deployment-branch-policies --jq '.branch_policies[] | [.name, .type]'
