@@ -1,0 +1,117 @@
+// Checks the pages against the program that MD_EXPORT_BIN names, or updates what is made from it if MD_EXPORT_APPROVE is set.
+import { afterAll, expect, setDefaultTimeout, test } from "bun:test";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+
+setDefaultTimeout(60_000); // some start the program many times, which is slow on Windows
+
+const program = process.env.MD_EXPORT_BIN;
+const docs = join(import.meta.dir, "../docs");
+const repository = join(import.meta.dir, "../..");
+const example = join(repository, "crates/md-export-tests/cases/pdf/website");
+
+const scratch = mkdtempSync(join(tmpdir(), "md-export-docs-"));
+afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+
+const read = (...path) => readFileSync(join(...path), "utf8").replaceAll("\r\n", "\n");
+
+const run = (args, cwd = scratch) => {
+  const { exitCode, stdout, stderr } = Bun.spawnSync([program, ...args], {
+    cwd,
+    env: {
+      ...process.env,
+      XDG_CONFIG_HOME: scratch,
+      APPDATA: scratch,
+      MD_EXPORT_CONFIG: undefined,
+    },
+  });
+  return { code: exitCode, output: stdout.toString(), log: stderr.toString() };
+};
+
+/** The file at `path` must hold `expected`. */
+const approve = (path, expected) => {
+  if (process.env.MD_EXPORT_APPROVE) writeFileSync(path, expected);
+  expect(readFileSync(path).equals(Buffer.from(expected))).toBe(true);
+};
+
+const pages = readdirSync(docs, { recursive: true })
+  .map((page) => page.replaceAll("\\", "/"))
+  .filter((page) => page.endsWith(".md"));
+
+/** The code blocks of a page that have a title, which is the name of a file. */
+const files = (page) =>
+  [...read(docs, page).matchAll(/^(`{3,})\w+ title="([^"]+)"\n([\s\S]*?)^\1$/gm)].map(
+    ([, , name, text]) => ({ name, text }),
+  );
+
+test.each(pages.filter((page) => files(page).length))(
+  "the files on %s work, in the order it gives them",
+  async (page) => {
+    const folder = mkdtempSync(join(scratch, "page-"));
+    let config = [];
+    for (const { name, text } of files(page)) {
+      mkdirSync(dirname(join(folder, name)), { recursive: true });
+      writeFileSync(join(folder, name), text);
+      if (name.includes("plugins/")) continue;
+      if (name.endsWith(".md")) {
+        const { code, log } = run([...config, "convert", "--strict", name], folder);
+        expect({ code, log }).toEqual({ code: 0, log: "" });
+      } else {
+        config = ["--config", name]; // which needs no trust
+        const { code, log } = run([...config, "plugins", "check"], folder);
+        expect({ code, log }).toEqual({ code: 0, log: "" });
+        expect(run([...config, "config", "check"], folder).code).toBe(0);
+        if (page === "quick-start.md" && text.includes("jobs:"))
+          expect(run([...config, "run", "book"], folder)).toEqual({ code: 0, output: "", log: "" });
+      }
+    }
+  },
+);
+
+test("the versions to install are of the minor version that this will be", () => {
+  const minor = /^version = "(\d+\.\d+)\./m.exec(read(repository, "Cargo.toml"))[1];
+  const named = pages.flatMap((page) => [
+    ...read(docs, page).matchAll(/releases\/download\/v(\d+\.\d+)\./g),
+  ]);
+  expect(new Set(named.map(([, version]) => version))).toEqual(new Set([minor]));
+});
+
+test("the first page shows the example that the tests convert", () => {
+  const [{ text }] = files("index.md");
+  expect(text).toBe(read(example, "report.md"));
+  approve(join(docs, "images/report.png"), readFileSync(join(example, "page-1.png")));
+});
+
+test.each(["pdf", "mermaid"])("the page on %s lists its options and their defaults", (name) => {
+  const { defaults } = Bun.YAML.parse(read(repository, `plugins/${name}/md-export-plugin.yaml`));
+  const expected = Object.entries(defaults).map(([option, value]) => [
+    option,
+    typeof value === "object" ? JSON.stringify(value) : String(value),
+  ]);
+  const rows = read(docs, `plugins/${name}.md`).matchAll(/^\| `(\w+)` +\| `([^`]+)` +\|/gm);
+  expect([...rows].map(([, option, value]) => [option, value])).toEqual(expected);
+});
+
+/** The help of a command, then that of each command inside it. */
+const help = (...command) => {
+  const { output } = run([...command, "--help"]);
+  const listed = /^Commands:\n((?: .*\n)+)/m.exec(output)?.[1] ?? "";
+  const inside = [...listed.matchAll(/^  (\w+)/gm)].map(([, name]) => name);
+  return [
+    {
+      command: ["md-export", ...command].join(" "),
+      text: output.replaceAll("md-export.exe", "md-export").replace(/ +$/gm, ""),
+    },
+    ...inside.filter((name) => name !== "help").flatMap((name) => help(...command, name)),
+  ];
+};
+
+test("the command reference is what --help says", () => {
+  const parts = help().map(
+    ({ command, text }) => `## ${command}\n\n\`\`\`text\n${text.trim()}\n\`\`\`\n`,
+  );
+  const intro =
+    "# Command reference\n\nWhat `--help` says for each command. [How to use them](../command-line.md) has examples.\n";
+  approve(join(docs, "reference/commands.md"), [intro, ...parts].join("\n"));
+});

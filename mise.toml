@@ -32,6 +32,33 @@ run = "npm ci --ignore-scripts --no-fund --no-audit"
 sources = ["package-lock.json"]
 outputs = ["node_modules/mermaid/dist/mermaid.min.js"]
 
+[tasks.website-packages]
+run = "npm ci --prefix website --ignore-scripts --no-fund --no-audit"
+sources = ["website/package-lock.json"]
+outputs = ["website/node_modules/.package-lock.json"]
+
+[tasks.website]
+description = "Build the website in website/build; a broken link in it is an error"
+depends = ["website-packages"]
+run = "npm run --prefix website build"
+env = { DOCUSAURUS_TELEMETRY = "false" }
+
+[tasks.website-start]
+description = "Show the website as you edit it"
+depends = ["website-packages"]
+run = "npm run --prefix website start"
+env = { DOCUSAURUS_TELEMETRY = "false" }
+
+[tasks.website-version]
+description = "Copy the website's docs into those of a new minor version, such as 1.2"
+depends = ["packages", "website-packages"]
+usage = 'arg "<version>"'
+run = [
+  "npm run --prefix website docusaurus docs:version {{usage.version}}",
+  "npx --no-install prettier --write website/versions.json website/versioned_sidebars",
+]
+env = { DOCUSAURUS_TELEMETRY = "false" }
+
 [tasks.check]
 description = "Run every gate"
 depends = ["gates", "test", "test-install"]
@@ -51,6 +78,7 @@ depends = [
   "workflows",
   "dependencies",
   "secrets",
+  "website",
 ]
 
 [tasks.pre-push]
@@ -79,7 +107,7 @@ run = "bun scripts/licences.mjs target/licences"
 [tasks.test]
 description = "Build md-export and its plugins, then run every test"
 depends = ["dist"]
-run = ["bun test plugins/mermaid", "cargo test --locked --workspace"]
+run = ["bun test plugins/mermaid", "cargo test --locked --workspace", "bun test website/tests"] # last, as they copy a page that `approve` may have replaced
 
 [tasks.test.env]
 CARGO_TARGET_DIR = "{{config_root}}/target"

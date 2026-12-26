@@ -1,0 +1,4 @@
+/* Pages of a PDF, whose paper would otherwise blend into the site. */
+.markdown img[src*="report"] {
+  border: 1px solid var(--ifm-color-emphasis-300);
+}

@@ -1,8 +1,14 @@
 # Changelog
 
-What changed for those who use md-export or write plugins for it, in the format of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each item is one line, as GitHub shows every line break in a release's notes.
+What changed for those who use md-export or write plugins for it, in the format of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+<!-- Each item is one line, as GitHub shows every line break in a release's notes. -->
 
 ## [Unreleased]
+
+### Added
+
+- A [website](https://md-export.jdc-projects.dev) with the documentation of each version.
 
 ## [1.1.0] - 2026-12-26
 

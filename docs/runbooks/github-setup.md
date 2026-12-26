@@ -20,6 +20,11 @@ gh api -X PUT $R/vulnerability-alerts
 gh api -X PUT $R/automated-security-fixes
 gh api -X PUT $R/immutable-releases
 
+# The website. Its domain points at jdc-projects.github.io, without Cloudflare's proxy, so that GitHub can get its certificate.
+gh api $R/pages >/dev/null 2>&1 || gh api -X POST $R/pages -f build_type=workflow
+gh api -X PUT $R/pages -f build_type=workflow -f cname=md-export.jdc-projects.dev
+gh api -X PUT $R/pages -F https_enforced=true # fails until GitHub has the certificate, so repeat it later
+
 # Create the branch and tag rules, or update them if they exist
 for rules in .github/rulesets/*.json; do
   id=$(gh api $R/rulesets | jq --arg name "$(jq -r .name "$rules")" '.[] | select(.name == $name) | .id')
@@ -45,9 +50,13 @@ R=repos/jdc-projects/md-export
 gh api $R/rules/branches/trunk --jq '.[].type'   # every rule in .github/rulesets/trunk.json
 gh api $R/rulesets --jq '.[].name'               # one for each file in .github/rulesets
 gh api $R/immutable-releases                     # enabled is true
+gh api $R/environments/github-pages/deployment-branch-policies --jq '.branch_policies[].name' # only trunk
+gh api $R/pages --jq '{cname, https_enforced, build_type}' # the domain, true and workflow
 gh api $R --jq '{delete_branch_on_merge, allow_update_branch, security_and_analysis}'
 gh api $R/actions/permissions                    # sha_pinning_required is true
 gh api $R/actions/permissions/workflow           # default_workflow_permissions is read
 ```
+
+`jdc-projects.dev` is verified in the organisation's Pages settings, so that nobody else can claim a name in it. Keep its TXT record.
 
 Secret scanning, push protection and Dependabot security updates show `enabled`.
