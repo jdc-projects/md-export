@@ -1,5 +1,5 @@
 //! Installs the plugins that a config takes from Git repositories. Only this uses the network, and only when asked to
-//! install. Never prints.
+//! install or update. Never prints.
 
 mod address;
 mod archive;
@@ -18,7 +18,9 @@ use folder::Folder;
 use lock::{Downloaded, Locked};
 
 pub use address::source;
+pub use archive::unpack_new as unpack;
 pub use lock::Lock;
+pub use network::fetch;
 
 /// How the names of folders start that an install works in.
 const TEMPORARY: &str = ".new-";
@@ -221,7 +223,7 @@ fn add_download(wanted: &Wanted, plugin: &Folder, locked: &mut Locked) -> Result
     } else {
         locked.downloads.remove(platform);
     }
-    archive::unpack(&address, &archive, plugin, &MANIFESTS)?;
+    archive::unpack(&address.to_string(), &archive, plugin, &MANIFESTS)?;
     if let Some(program) = manifest.command.first()
         && program.contains(std::path::is_separator)
     {

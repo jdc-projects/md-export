@@ -38,14 +38,15 @@ const MANIFEST: &str = "
 contract: 1
 name: busy
 kind: transform
-command: [node, plugin.js]
+command: [node, plugin.cjs]
 match: [{ type: code, lang: x }]
 ";
 
 struct Busy {
     md_export: Child,
     connections: Vec<TcpStream>,
-    _folder: TempDir,
+    #[cfg_attr(windows, expect(dead_code, reason = "only kept"))]
+    folder: TempDir,
 }
 
 impl Busy {
@@ -53,14 +54,17 @@ impl Busy {
     fn start(timeout: &str) -> std::result::Result<Self, Box<dyn Error>> {
         let binary =
             env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set: use `mise run test`")?;
-        let folder = tempfile::tempdir()?;
+        // On the disk that has the program, so that it can be linked.
+        let folder = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR"))?;
+        #[cfg(unix)]
+        let binary = own_copy(binary.as_ref(), folder.path())?;
         let config =
             format!("{{ version: 1, plugins: {{ busy: {{ path: ., timeout: {timeout} }} }} }}");
         for (name, text) in [
             ("page.md", "```x\na\n```\n"),
             ("config.yaml", &config),
             ("md-export-plugin.yaml", MANIFEST),
-            ("plugin.js", PLUGIN),
+            ("plugin.cjs", PLUGIN),
         ] {
             fs::write(folder.path().join(name), text)?;
         }
@@ -75,7 +79,7 @@ impl Busy {
         let mut busy = Self {
             md_export,
             connections: vec![],
-            _folder: folder,
+            folder,
         };
         let start = Instant::now();
         while busy.connections.len() < 2 {
@@ -121,6 +125,25 @@ impl Busy {
     }
 }
 
+/// A program that a test can replace, with what belongs beside it.
+#[cfg(unix)]
+fn own_copy(
+    binary: &std::path::Path,
+    folder: &std::path::Path,
+) -> std::io::Result<std::path::PathBuf> {
+    for entry in fs::read_dir(binary.parent().unwrap_or(folder))? {
+        let entry = entry?;
+        let to = folder.join(entry.file_name());
+        if entry.path() == binary {
+            fs::hard_link(binary, to)
+                .or_else(|_| fs::copy(binary, folder.join("md-export")).map(drop))?;
+        } else {
+            std::os::unix::fs::symlink(entry.path(), to)?;
+        }
+    }
+    Ok(folder.join("md-export"))
+}
+
 impl Drop for Busy {
     fn drop(&mut self) {
         let _ = self.md_export.kill();
@@ -164,5 +187,17 @@ fn after_ctrl_c() -> Result {
     let id = busy.md_export.id().to_string();
     let status = Command::new("kill").args(["-INT", &id]).status()?;
     assert!(status.success());
+    busy.check_all_gone()
+}
+
+/// As an update in place does, from which another version may come that would not stop anything.
+#[cfg(unix)]
+#[test]
+fn after_the_program_was_replaced() -> Result {
+    let mut busy = Busy::start("10m")?;
+    let new = busy.folder.path().join("new");
+    fs::copy("/bin/echo", &new)?;
+    fs::rename(new, busy.folder.path().join("md-export"))?;
+    busy.md_export.kill()?;
     busy.check_all_gone()
 }

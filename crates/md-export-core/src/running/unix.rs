@@ -1,7 +1,12 @@
 use std::{
-    io::{Error, Result},
+    env,
+    io::{self, Error, Result},
     os::unix::process::CommandExt,
-    process::{Child, Command, ExitStatus, Stdio},
+    process::{Child, Command, ExitStatus, Stdio, exit},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     thread,
     time::Duration,
 };
@@ -10,16 +15,11 @@ use rustix::process::{Pid, Signal, kill_process_group};
 
 use super::Pipes;
 
-/// Leads the group, and kills it once this program is gone and has closed the pipe. It ignores what the terminal, or a
-/// plugin, may send to the whole group. As on macOS a program that is just starting can escape, it tries again
-/// until none is left, from a group of its own if the shell can.
-const LEADER: &str = "
-trap '' HUP INT QUIT TERM TSTP TTIN TTOU
-read _
-set -m
-{ i=0; while [ $i -lt 1000 ] && kill -9 -$$; do i=$((i + 1)); done; } &
-wait
-";
+/// The first argument of this program when it is to lead a group, and when it is to end the one that comes next.
+const LEAD: &str = "--lead-plugins";
+const END: &str = "--end-plugins";
+/// Whether this program calls [`lead_if_asked`].
+static CAN_LEAD: AtomicBool = AtomicBool::new(false);
 /// How often to kill the group: once is enough on Linux, where it also never fails before the leader is waited for.
 const TRIES: usize = if cfg!(target_os = "linux") { 1 } else { 1000 };
 
@@ -31,7 +31,7 @@ pub(crate) struct Running {
 impl Running {
     pub(crate) fn start(mut command: Command) -> Result<Self> {
         let group = Group::start()
-            .map_err(|error| Error::new(error.kind(), format!("/bin/sh: {error}")))?;
+            .map_err(|error| Error::new(error.kind(), format!("its group: {error}")))?;
         let plugin = command.process_group(group.id()?).spawn()?;
         Ok(Self {
             plugin,
@@ -60,18 +60,78 @@ impl Drop for Running {
     }
 }
 
+/// Does what this program was started for, if that was by [`Group`].
+pub(crate) fn lead_if_asked() {
+    CAN_LEAD.store(true, Ordering::Relaxed);
+    let mut args = env::args_os().skip(1);
+    let job = args.next();
+    if job.as_deref() == Some(LEAD.as_ref()) {
+        lead();
+    } else if job.as_deref() == Some(END.as_ref()) {
+        let id = args.next().and_then(|id| id.to_str()?.parse().ok());
+        let id = id.filter(|id| *id > 1); // the others mean far more than a group
+        if let Some(id) = id.and_then(Pid::from_raw) {
+            end(id);
+        }
+        exit(0);
+    }
+}
+
+/// Kills the group once the program that started it is gone, and has so closed the pipe.
+fn lead() -> ! {
+    use signal_hook::consts::{SIGHUP, SIGINT, SIGQUIT, SIGTERM, SIGTSTP, SIGTTIN, SIGTTOU};
+    // Takes no notice of what the terminal, or a plugin, may send to the whole group.
+    for signal in [SIGHUP, SIGINT, SIGQUIT, SIGTERM, SIGTSTP, SIGTTIN, SIGTTOU] {
+        let _ = signal_hook::flag::register(signal, Arc::default());
+    }
+    let _ = io::copy(&mut io::stdin(), &mut io::sink());
+    // From a group of its own, as it may have to try again.
+    let id = std::process::id().to_string();
+    let _ =
+        this_program().and_then(|mut program| program.args([END, &id]).process_group(0).status());
+    // Only gets here if that did not work, such as when another version is now in this one's place.
+    let _ = kill_process_group(rustix::process::getpid(), Signal::KILL);
+    exit(1)
+}
+
+/// As on macOS a program that is just starting can escape, it tries again until none is left.
+fn end(id: Pid) {
+    for _ in 0..1000 {
+        if kill_process_group(id, Signal::KILL).is_err() {
+            break;
+        }
+    }
+}
+
+fn this_program() -> Result<Command> {
+    // On Linux, this is still the same program after something replaced or deleted its file.
+    let path = if cfg!(target_os = "linux") {
+        "/proc/self/exe".into()
+    } else {
+        env::current_exe()?
+    };
+    let mut program = Command::new(path);
+    program
+        .env_clear()
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    Ok(program)
+}
+
 /// A process group, which its leader keeps from being used again until that is waited for.
 struct Group(Child);
 
 impl Group {
     fn start() -> Result<Self> {
-        let leader = Command::new("/bin/sh")
-            .args(["-c", LEADER])
-            .env_clear()
+        // Or it would start itself as an ordinary run, which would do the same, without end.
+        if !CAN_LEAD.load(Ordering::Relaxed) {
+            return Err(Error::other("this program did not call lead_if_asked"));
+        }
+        let leader = this_program()?
+            .arg(LEAD)
             .process_group(0)
             .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
             .spawn()?;
         Ok(Self(leader))
     }
@@ -92,5 +152,16 @@ impl Drop for Group {
             thread::sleep(Duration::from_micros(100));
         }
         let _ = self.0.wait();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_program_that_cannot_lead_starts_nothing() {
+        let error = Running::start(Command::new("true")).err().unwrap();
+        assert!(error.to_string().contains("lead_if_asked"), "{error}");
     }
 }

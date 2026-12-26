@@ -9,6 +9,8 @@ md-export: Markdown in, other formats out (PDF first), through one CLI. Start wi
   and one in the current directory only if the user trusts it
   ([rules](docs/specs/architecture/configuration.md#safety)).
 - **The core stays independent of the CLI**, so other front ends can use it.
+- **md-export is as self-contained as possible.** It brings what it needs, and relies on no program that the user must
+  have or install. An exception needs a reason ([rule](docs/specs/architecture/overview.md#self-contained)).
 - **The [plugin contract](docs/specs/architecture/plugins.md) is versioned.** A breaking change needs a new version.
 
 ## How to work

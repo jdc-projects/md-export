@@ -1,20 +1,26 @@
-use std::io::{Cursor, Read};
+use std::{
+    io::{Cursor, Read},
+    path::PathBuf,
+};
 
 use flate2::read::GzDecoder;
 use tar::EntryType;
 use tracing::warn;
 use zip::ZipArchive;
 
-use crate::{address::Address, folder::Folder};
+use crate::folder::Folder;
+
+/// Unpacks an archive into a new directory, by the ending of its name.
+///
+/// # Errors
+/// If it is not an archive, or would write anywhere else.
+pub fn unpack_new(name: &str, data: &[u8], to: PathBuf) -> Result<(), String> {
+    unpack(name, data, &Folder::new(to), &[])
+}
 
 /// Unpacks an archive over what is in `to`, apart from the files at its top that are in `kept`.
-pub(crate) fn unpack(
-    from: &Address,
-    data: &[u8],
-    to: &Folder,
-    kept: &[&str],
-) -> Result<(), String> {
-    let name = from.to_string().to_ascii_lowercase();
+pub(crate) fn unpack(from: &str, data: &[u8], to: &Folder, kept: &[&str]) -> Result<(), String> {
+    let name = from.to_ascii_lowercase();
     let mut endings = name.rsplit('.');
     let unpacked = match (endings.next(), endings.next()) {
         (Some("zip"), _) => unzip(data, to, kept),

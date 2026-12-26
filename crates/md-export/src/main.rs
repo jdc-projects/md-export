@@ -59,6 +59,9 @@ enum Command {
         /// Only say whether there is a newer version, whatever installed this one
         #[arg(long)]
         check: bool,
+        /// For an older copy that has just put this one in place. Every version must keep it
+        #[arg(long, hide = true)]
+        finish: bool,
     },
 }
 
@@ -92,6 +95,7 @@ impl Failure {
 }
 
 fn main() -> ExitCode {
+    md_export_core::lead_if_asked();
     let cli = Cli::parse();
     start_logs(cli.verbose, cli.log_format);
     let config = cli.config.as_deref();
@@ -101,7 +105,8 @@ fn main() -> ExitCode {
         Some(Command::Config(config::Command::Check)) => config::check(config),
         Some(Command::Plugins(command)) => plugins::run(&command, config),
         Some(Command::Trust(command)) => trust::run(&command),
-        Some(Command::Update { check }) => update::run(check),
+        Some(Command::Update { finish: true, .. }) => update::finish(),
+        Some(Command::Update { check, .. }) => update::run(check),
         None => match jobs::run_all(config) {
             Ok(false) => {
                 let _ = Cli::command().write_help(&mut stderr());

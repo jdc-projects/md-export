@@ -13,6 +13,13 @@ pub(crate) use unix::Running;
 #[cfg(windows)]
 pub(crate) use windows::Running;
 
+/// A program that converts documents must call this before anything else, as on macOS and Linux it is started again for
+/// each plugin, to stop whatever that leaves behind. It then does not return.
+pub fn lead_if_asked() {
+    #[cfg(unix)]
+    unix::lead_if_asked();
+}
+
 pub(crate) struct Pipes {
     pub(crate) stdin: Option<ChildStdin>,
     pub(crate) stdout: Option<ChildStdout>,

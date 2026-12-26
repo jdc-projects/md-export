@@ -1,19 +1,24 @@
-//! Updates a copy that the install script installed, by running the script of the newest release.
+//! Updates a copy that the install script installed. The old copy gets the new one, which then switches to itself, so that
+//! a version decides how it is laid out.
+
+mod layout;
 
 use std::{
     env, fs,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Command,
 };
+
+use layout::{PROGRAM, Work};
+use md_export_install::{fetch, unpack};
 
 use semver::Version;
 use sha2::{Digest, Sha256};
-use tempfile::{NamedTempFile, TempDir};
-use tracing::debug;
+use tempfile::NamedTempFile;
 
 use crate::{
     Failure,
-    config::{folder_in, home_folder, program_folder, shown, without_prefix},
+    config::{program_folder, shown},
     plugins::{plain, print},
 };
 
@@ -22,14 +27,28 @@ const RELEASES: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "/releases");
 const MARK: &str = "installed-by-script";
 /// The version of the script's layout, which the mark holds.
 const LAYOUT: &str = "1";
-const SCRIPT: &str = if cfg!(windows) {
-    "install.ps1"
+/// How the archives of this system end.
+const ENDING: &str = if cfg!(windows) {
+    "pc-windows-msvc.zip"
+} else if cfg!(target_os = "macos") {
+    "apple-darwin.tar.gz"
 } else {
-    "install.sh"
+    "unknown-linux-gnu.tar.gz"
 };
 
 pub(crate) fn run(is_check: bool) -> Result<(), Failure> {
     update(is_check).map_err(Failure::Document)
+}
+
+/// What an older copy asks of a new one that it has put in place: a failure must have changed nothing.
+pub(crate) fn finish() -> Result<(), Failure> {
+    let folder = program_folder().map_err(|error| Failure::Document(error.to_string()))?;
+    let Install::Script(root) = Install::of(&folder) else {
+        return Err(Failure::Usage("only for `md-export update` itself".into()));
+    };
+    layout::switch(&root, &folder).map_err(Failure::Document)?;
+    layout::remove_others(&root, &folder);
+    Ok(())
 }
 
 fn say(text: &str) -> Result<(), String> {
@@ -41,7 +60,7 @@ fn update(is_check: bool) -> Result<(), String> {
     let program = program_folder().map_err(|error| format!("installation: {error}"))?;
     let install = Install::of(&program);
     let releases = Releases::find()?;
-    let sums = releases.fetch("latest/download/SHA256SUMS")?;
+    let sums = releases.get("latest/download/SHA256SUMS")?;
     let sums = String::from_utf8_lossy(&sums);
     let newest = newest(&sums)?;
     if newest.cmp_precedence(&current).is_le() {
@@ -59,11 +78,56 @@ fn update(is_check: bool) -> Result<(), String> {
         ));
     };
     check_root(&root)?;
-    let script = releases.fetch(&format!("download/v{newest}/{SCRIPT}"))?;
-    check_sum(&script, SCRIPT, &sums)?;
-    // Before, as the script then says what it did.
+    // As the install script does, so that nobody else can change the programs.
+    #[cfg(unix)]
+    rustix::process::umask(rustix::fs::Mode::from_raw_mode(0o022));
+    let work = Work::start(&root)?;
     say(&format!("Updating md-export from {current} to {newest}\n"))?;
-    releases.install(&script, &newest)
+    let name = format!("md-export-{newest}-{}-{ENDING}", env::consts::ARCH);
+    let expected = sum_of(&name, &sums)?;
+    let archive = releases.get(&format!("download/v{newest}/{name}"))?;
+    if format!("{:x}", Sha256::digest(&archive)) != expected {
+        return Err(format!(
+            "the checksum of {name} is wrong, so nothing was installed"
+        ));
+    }
+    let unpacked = work.folder().join("files");
+    work.whole(|| unpack(&name, &archive, unpacked.clone()))?;
+    let folder = name.trim_end_matches(".zip").trim_end_matches(".tar.gz");
+    let new = unpacked.join(folder);
+    work.whole(|| put_in_place(&new, &root.join(newest.to_string()), &work))?;
+    // Done, even if nobody reads this.
+    let _ = say(&format!("Updated md-export to {newest}\n"));
+    Ok(())
+}
+
+/// Puts the new version in its place, and has it do the rest. If it cannot, all is as before.
+fn put_in_place(new: &Path, folder: &Path, work: &Work) -> Result<(), String> {
+    let before = work.folder().join("before");
+    let is_there = folder.exists(); // as after a run that was cut short
+    if is_there {
+        layout::rename(folder, &before)?;
+    }
+    layout::rename(new, folder)?;
+    let program = folder.join(PROGRAM);
+    let mut command = Command::new(&program);
+    command.args(["update", "--finish"]);
+    // Ctrl-C in the terminal must not stop it half way.
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    let status = command.status();
+    let cause = match status {
+        Ok(status) if status.success() => return Ok(()),
+        Ok(status) => status.to_string(),
+        Err(error) => error.to_string(),
+    };
+    layout::rename(folder, &work.folder().join("failed"))?;
+    if is_there {
+        layout::rename(&before, folder)?;
+    }
+    Err(format!(
+        "the new md-export did not work here, so nothing was installed: {cause}"
+    ))
 }
 
 /// How this copy came to be here, by the real path of its folder.
@@ -107,7 +171,7 @@ impl Install {
     }
 }
 
-/// Whether the script would update the copy in `root`, and could.
+/// Whether this can update the copy in `root`, before downloading anything.
 fn check_root(root: &Path) -> Result<(), String> {
     let wrong = |cause: &dyn std::fmt::Display| format!("{}: {cause}", shown(root));
     let layout = fs::read_to_string(root.join(MARK)).map_err(|error| wrong(&error))?;
@@ -116,29 +180,27 @@ fn check_root(root: &Path) -> Result<(), String> {
             "laid out by another version of the install script; run that of {RELEASES}/latest"
         )));
     }
-    let used = script_root().and_then(|used| used.canonicalize().ok());
-    if used.map(without_prefix).as_deref() != Some(root) {
-        let variable = if cfg!(windows) {
-            "LOCALAPPDATA"
-        } else {
-            "XDG_DATA_HOME or HOME"
-        };
-        return Err(wrong(&format!(
-            "the install script would now use another folder, as {variable} was different when it installed this copy"
-        )));
+    let file = NamedTempFile::new_in(root)
+        .map_err(|error| wrong(&format!("cannot write there: {error}")))?;
+    if !is_same_owner(root, file.path()) {
+        return Err(wrong(
+            &"belongs to another user; run this as that user, without sudo",
+        ));
     }
-    NamedTempFile::new_in(root).map_err(|error| wrong(&format!("cannot write there: {error}")))?;
-    Ok(())
+    layout::check_way(root)
 }
 
-/// Where the script installs, by the same rules.
-fn script_root() -> Option<PathBuf> {
-    let data = if cfg!(windows) {
-        folder_in("LOCALAPPDATA")?.join("Programs")
-    } else {
-        folder_in("XDG_DATA_HOME").or_else(|| Some(home_folder()?.join(".local/share")))?
-    };
-    Some(data.join("md-export"))
+#[cfg(unix)]
+fn is_same_owner(one: &Path, other: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let owner = |path| fs::metadata(path).map(|file| file.uid()).ok();
+    owner(one) == owner(other)
+}
+
+/// Windows keeps no such trap: an administrator's files are the user's there too.
+#[cfg(not(unix))]
+fn is_same_owner(_: &Path, _: &Path) -> bool {
+    true
 }
 
 /// The version that a release's checksums are of.
@@ -159,22 +221,14 @@ fn entries(sums: &str) -> impl Iterator<Item = (&str, &str)> {
     sums.lines().filter_map(|line| line.split_once("  "))
 }
 
-fn check_sum(data: &[u8], name: &str, sums: &str) -> Result<(), String> {
-    let (expected, _) = entries(sums)
-        .find(|(_, file)| *file == name)
-        .ok_or_else(|| format!("the release's SHA256SUMS has no {name}"))?;
-    if format!("{:x}", Sha256::digest(data)) != expected {
-        return Err(format!("{name} has the wrong checksum, so it was not run"));
-    }
-    Ok(())
+fn sum_of<'a>(name: &str, sums: &'a str) -> Result<&'a str, String> {
+    let mut entries = entries(sums);
+    let entry = entries.find(|(_, file)| *file == name);
+    let (sum, _) = entry.ok_or_else(|| format!("the latest release has no {name}"))?;
+    Ok(sum)
 }
 
-/// Where the releases are, and a private folder to work in.
-struct Releases {
-    address: String,
-    scheme: &'static str,
-    folder: TempDir,
-}
+struct Releases(String);
 
 impl Releases {
     fn find() -> Result<Self, String> {
@@ -183,126 +237,16 @@ impl Releases {
             "" => RELEASES,
             address => address,
         };
-        let scheme = ["https", "file"].into_iter().find(|scheme| {
-            let rest = address.strip_prefix(scheme);
-            rest.is_some_and(|rest| rest.starts_with("://"))
-        });
-        let folder = tempfile::tempdir();
-        Ok(Self {
-            address: address.into(),
-            scheme: scheme.ok_or("MD_EXPORT_RELEASES must start with https:// or file://")?,
-            folder: folder.map_err(|error| format!("temporary folder: {error}"))?,
-        })
-    }
-
-    fn fetch(&self, path: &str) -> Result<Vec<u8>, String> {
-        let url = format!("{}/{path}", self.address);
-        // Not stdout, where a user's `.curlrc` may add to it.
-        let file = self.folder.path().join("download");
-        let mut command = downloader(&url, self.scheme, &file)?;
-        debug!("running {command:?}");
-        let output = self.start(&mut command).output();
-        let output = output.map_err(|error| cannot_start(&command, &error))?;
-        if output.status.success() {
-            return fs::read(&file).map_err(|error| format!("{}: {error}", shown(&file)));
+        if !["https://", "file://"]
+            .iter()
+            .any(|start| address.starts_with(start))
+        {
+            return Err("MD_EXPORT_RELEASES must start with https:// or file://".into());
         }
-        let log = String::from_utf8_lossy(&output.stderr);
-        let mut cause = plain(log.trim());
-        if cause.is_empty() {
-            cause = output.status.to_string();
-        }
-        Err(format!("cannot download {}: {cause}", plain(&url)))
+        Ok(Self(address.into()))
     }
 
-    fn install(&self, script: &[u8], version: &Version) -> Result<(), String> {
-        let path = self.folder.path().join(SCRIPT);
-        fs::write(&path, script).map_err(|error| format!("{}: {error}", shown(&path)))?;
-        let mut command = if cfg!(windows) {
-            let mut command = Command::new(system32(r"WindowsPowerShell\v1.0\powershell.exe")?);
-            command
-                .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
-                // That of a newer PowerShell, if md-export was run from one, has modules this one cannot load.
-                .env_remove("PSModulePath");
-            command
-        } else {
-            Command::new("/bin/sh")
-        };
-        command
-            .arg(&path)
-            .env("MD_EXPORT_VERSION", version.to_string());
-        debug!("running {command:?}");
-        let status = self.start(&mut command).status();
-        let status = status.map_err(|error| cannot_start(&command, &error))?;
-        if !status.success() {
-            return Err(format!(
-                "could not update to {version}: the install script failed ({status})"
-            ));
-        }
-        Ok(())
+    fn get(&self, path: &str) -> Result<Vec<u8>, String> {
+        fetch(&format!("{}/{path}", self.0)).map_err(|error| plain(&error))
     }
-
-    /// Not in the current directory, whose programs must not be found even if `PATH` has `.`.
-    fn start<'a>(&self, command: &'a mut Command) -> &'a mut Command {
-        command.current_dir(self.folder.path()).stdin(Stdio::null())
-    }
-}
-
-fn cannot_start(command: &Command, error: &std::io::Error) -> String {
-    let program = shown(command.get_program().as_ref());
-    format!("cannot start {program}: {error}")
-}
-
-/// What downloads `url` to `file`, following redirects to HTTPS only.
-fn downloader(url: &str, scheme: &str, file: &Path) -> Result<Command, String> {
-    let curl = if cfg!(windows) {
-        Some(system32("curl.exe")?)
-    } else {
-        on_path("curl")
-    };
-    if let Some(curl) = curl {
-        let mut command = Command::new(curl);
-        command
-            .args(["--fail", "--silent", "--show-error", "--location"])
-            .args(["--proto", &format!("={scheme}"), "--proto-redir", "=https"])
-            .args(["--connect-timeout", "30", "--max-time", "120"])
-            .args(["--globoff", "--url", url, "--output"])
-            .arg(file);
-        return Ok(command);
-    }
-    let wget = on_path("wget").ok_or("needs curl or GNU wget, and neither is on PATH")?;
-    let mut command = Command::new(wget);
-    command
-        .args(["--no-verbose", "--timeout=30", "--tries=2", "-O"])
-        .arg(file)
-        .args(["--", url])
-        // It cannot refuse redirects to HTTP, so they go to a proxy that is not there.
-        // BusyBox's sends HTTPS there too, and so fails: it does not check certificates.
-        .env("http_proxy", "http://127.0.0.1:1")
-        .env("ftp_proxy", "http://127.0.0.1:1")
-        .env("no_proxy", "");
-    Ok(command)
-}
-
-/// Relative folders are left out, as they depend on the current one.
-fn on_path(program: &str) -> Option<PathBuf> {
-    env::split_paths(&env::var_os("PATH")?)
-        .filter(|folder| folder.is_absolute())
-        .map(|folder| folder.join(program))
-        .find(|path| is_program(path))
-}
-
-#[cfg(unix)]
-fn is_program(path: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    fs::metadata(path).is_ok_and(|file| file.is_file() && file.permissions().mode() & 0o111 != 0)
-}
-
-#[cfg(not(unix))]
-fn is_program(path: &Path) -> bool {
-    path.is_file()
-}
-
-fn system32(program: &str) -> Result<PathBuf, String> {
-    let windows = folder_in("SystemRoot").ok_or("SystemRoot is not set")?;
-    Ok(windows.join("System32").join(program))
 }

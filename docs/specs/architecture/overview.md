@@ -62,6 +62,17 @@ that file alone.
 Its parts are found beside the real `md-export` program, following links to it, and never through the
 current directory or `PATH`.
 
+### Self-contained
+
+md-export brings what it needs, and starts no programs but its own and those of plugins. Prefer a library, or a program that
+ships in the archive, to one that the user must have. The exceptions, and why:
+
+| Exception                               | Why                                                                         |
+| --------------------------------------- | --------------------------------------------------------------------------- |
+| The install scripts use system programs | There is no md-export yet, and those programs come with nearly every system |
+| A plugin may need programs of its own   | Its author decides. The plugins in this repository need none                |
+| Linux archives need glibc               | md-export and its Bun are built for it, and nearly every system has it      |
+
 ### Install scripts
 
 `install.sh` (macOS and Linux) and `install.ps1` (Windows) install a release for the current user, and running one again

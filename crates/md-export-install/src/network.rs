@@ -1,7 +1,7 @@
 use std::{env, fs, io::Read, time::Duration};
 
 use reqwest::{
-    Certificate, StatusCode,
+    Certificate, StatusCode, Url,
     blocking::{Client, ClientBuilder},
 };
 
@@ -45,14 +45,31 @@ pub(crate) fn set_up(builder: ClientBuilder, certificates: Vec<Certificate>) -> 
 
 /// Downloads a file, with the token for `host` only if it is there. A redirect elsewhere does not get it.
 pub(crate) fn download(address: &Address, host: &str) -> Result<Vec<u8>, String> {
-    let url = address.to_string();
+    let token = token(host).filter(|_| address.host() == host);
+    get(&address.to_string(), token)
+}
+
+/// Reads a file at an `https://` or `file://` address that the user chose.
+///
+/// # Errors
+/// If it cannot, or is redirected to anything but HTTPS.
+pub fn fetch(url: &str) -> Result<Vec<u8>, String> {
+    let file = Url::parse(url).ok().filter(|url| url.scheme() == "file");
+    let Some(file) = file else {
+        return get(url, None);
+    };
+    let path = file
+        .to_file_path()
+        .map_err(|()| format!("{url} is not a file"))?;
+    fs::read(path).map_err(|error| format!("cannot read {url}: {error}"))
+}
+
+fn get(url: &str, token: Option<String>) -> Result<Vec<u8>, String> {
     let failed = |error: &reqwest::Error| format!("cannot download {url}: {}", causes(error));
     let client = set_up(Client::builder(), certificates()?).build();
     let client = client.map_err(|error| failed(&error))?;
-    let mut request = client.get(&url);
-    if address.host() == host
-        && let Some(token) = token(host)
-    {
+    let mut request = client.get(url);
+    if let Some(token) = token {
         request = request.basic_auth(USER, Some(token));
     }
     let answer = request.send().map_err(|error| failed(&error))?;

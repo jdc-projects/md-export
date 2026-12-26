@@ -25,6 +25,7 @@ zip.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 rustix = { workspace = true, features = ["process"] }
+signal-hook.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 process-wrap = { workspace = true, features = ["std", "job-object", "kill-on-drop"] }
