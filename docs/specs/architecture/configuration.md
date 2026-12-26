@@ -112,7 +112,7 @@ plugins:
   and a branch is an error, unless written as `refs/tags/…` or `refs/heads/…`.
 - **A commit must be on a branch or tag** of the repository, as GitHub also serves those of forks at its address.
 - **Only `https://` addresses**, redirects included. A private repository needs a token in `MD_EXPORT_TOKEN_github_com`, with the
-  host's own name, in which `.` and `:` become `_`, and `-` becomes `__`. Only that host is given it, and only if it asks.
+  host's own name, in which `.` and `:` become `_`, and `-` becomes `__`. Only that host is given it.
 - **`MD_EXPORT_CERTIFICATES`** names a PEM file of certificates to accept besides the computer's own.
 - **Installed plugins** are in `$XDG_DATA_HOME/md-export-plugins`, by default in `~/.local/share`; on Windows,
   `%LOCALAPPDATA%\md-export\plugins`. Every config shares them, by repository and commit.

@@ -55,8 +55,8 @@ This lists what it will install, and asks first. You don't need Git.
   as in version control.
 - **`md-export plugins update`** moves to where each tag or branch leads now.
 - **`path`** is the plugin's folder in the repository, if it is not at the top.
-- **For a private repository**, put an access token that can read it in `MD_EXPORT_TOKEN_github_com`. For another host, use its
-  name with `_` for each `.`, such as `MD_EXPORT_TOKEN_gitlab_com`. md-export doesn't use the logins of your Git.
+- **For a private repository**, put an access token that can read it in `MD_EXPORT_TOKEN_github_com`. For another host, use its name,
+  with `_` for each `.` or `:` and `__` for each `-`, such as `MD_EXPORT_TOKEN_gitlab_com`. md-export doesn't use the logins of your Git.
 
 Converting never downloads anything. If a plugin isn't installed yet, md-export says so and stops.
 

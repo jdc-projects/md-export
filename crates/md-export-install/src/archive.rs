@@ -32,7 +32,10 @@ fn unzip(data: &[u8], to: &Folder, kept: &[&str]) -> Result<(), String> {
         if file.is_dir() {
             continue;
         }
-        let name = file.name().map_err(|error| error.to_string())?.into_owned();
+        let name = file
+            .name()
+            .map_err(|error| error.to_string())?
+            .replace('\\', "/"); // some tools on Windows write that
         if file.is_symlink() {
             leave_out(&name);
             continue;

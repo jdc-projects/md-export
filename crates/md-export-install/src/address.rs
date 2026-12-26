@@ -26,7 +26,7 @@ impl Address {
         Self::parse(text)
     }
 
-    fn parse(text: &str) -> Result<Self, String> {
+    pub(crate) fn parse(text: &str) -> Result<Self, String> {
         let wrong = |message: &str| format!("{text:?} {message}");
         let url =
             Url::parse(text).map_err(|error| wrong(&format!("is not an address: {error}")))?;
@@ -72,8 +72,13 @@ impl Address {
     }
 
     pub(crate) fn is_from(&self, source: &str) -> bool {
-        let place = self.place();
-        let rest = place.strip_prefix(source);
+        let (mut place, mut source) = (self.place(), source.to_owned());
+        // GitHub gives the same account for both. Elsewhere they may be two.
+        if self.host == "github.com" {
+            place.make_ascii_lowercase();
+            source.make_ascii_lowercase();
+        }
+        let rest = place.strip_prefix(&source);
         rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
     }
 }
@@ -119,19 +124,24 @@ mod tests {
     #[test]
     fn an_owner_covers_only_its_own() {
         let address = Address::repository("https://github.com/someone/plugin").unwrap();
-        for source in ["github.com/someone", "github.com/someone/plugin"] {
+        for source in [
+            "github.com/someone",
+            "github.com/Someone",
+            "github.com/someone/plugin",
+        ] {
             assert!(address.is_from(source), "{source}");
         }
         for source in [
             "github.com/some",
             "github.com/someone/plug",
-            "github.com/Someone",
             "github.com:8443/someone",
             "hub.com/someone",
             "github.com/someone/plugin/more",
         ] {
             assert!(!address.is_from(source), "{source}");
         }
+        let address = Address::repository("https://git.example.com/someone/plugin").unwrap();
+        assert!(!address.is_from("git.example.com/Someone"));
     }
 
     #[test]

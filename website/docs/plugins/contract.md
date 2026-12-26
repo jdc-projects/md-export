@@ -34,7 +34,7 @@ Each has a `url`, and optionally the archive's `sha256`. The names are `linux-ar
 `windows-arm64` and `windows-x64`, or `any` for all that are not listed.
 
 - The archive is a `.zip`, `.tar.gz` or `.tgz`, and is unpacked over the plugin's folder. The manifest stays that of the repository.
-- It must have the same owner as the repository, such as `github.com/someone`.
+- It must have the same owner as the repository, such as `github.com/someone`. Somebody who trusts only the one repository can't use downloads from another.
 - A release of a private GitHub repository can't be downloaded this way. Keep the files in the repository instead.
 - Without `sha256`, md-export remembers the first archive in the user's lock file, and refuses another at the same address.
   So never replace one that you have published.

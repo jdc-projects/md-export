@@ -151,7 +151,7 @@ downloads:
 - **Platforms** are `linux`, `macos` or `windows`, then `-arm64` or `-x64`. `any` is for those not listed, and none for this computer is an error.
 - **The archive**, a `.zip`, `.tar.gz` or `.tgz`, is unpacked over the plugin's directory when it is installed. It replaces files,
   but never the manifest. `command` may run even if the archive does not say so.
-- **It must have the same owner** as the repository.
+- **It must be from the same trusted place** as the repository, such as the same owner.
 - **Without `sha256`**, the lock file keeps the checksum of the first one, and a different one later is an error. An author who
   builds from a tag cannot have it in that tag. It shows that a file has not changed, not that it is safe.
 - A plugin used by `path` ignores them.

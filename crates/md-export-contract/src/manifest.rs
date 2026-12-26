@@ -76,7 +76,7 @@ pub struct Manifest {
     pub downloads: BTreeMap<String, Download>,
 }
 
-/// A `.zip`, `.tar.gz` or `.tgz` from the same owner as the plugin's repository.
+/// A `.zip`, `.tar.gz` or `.tgz` from the same trusted place as the plugin's repository.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Download {

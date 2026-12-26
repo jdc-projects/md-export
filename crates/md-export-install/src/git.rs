@@ -28,7 +28,7 @@ use gix::{
 
 use crate::{
     Wanted,
-    address::{Address, source},
+    address::Address,
     archive::leave_out,
     folder::Folder,
     network::{USER, causes, certificates, set_up, token, token_variable},
@@ -64,15 +64,14 @@ pub(crate) fn export(folder: &Path, wanted: &Wanted, to: &Folder) -> Result<(), 
     let (address, commit) = (&wanted.address, &wanted.commit);
     let id = ObjectId::from_hex(commit.as_bytes()).map_err(|error| error.to_string())?;
     let connection = Connection::new(folder, address)?;
-    let current = if is_commit(&wanted.plugin.reference) {
-        vec![]
-    } else {
-        find(&connection, &wanted.plugin.reference)?
-    };
-    match current.into_iter().find(|(_, commit)| *commit == id) {
-        Some((name, _)) => connection.fetch(&[name], true)?,
-        // Everything on a branch or tag, as GitHub would also give a commit that is only in somebody's fork.
-        None => connection.fetch(&["refs/heads/*".into(), "refs/tags/*".into()], false)?,
+    let current = connection.look_up(&["refs/heads/*", "refs/tags/*"].map(String::from))?;
+    match current.iter().find(|(_, commit)| *commit == id) {
+        Some((name, _)) => connection.fetch(std::slice::from_ref(name), true)?,
+        // All of their history, as GitHub would also give a commit that is only in somebody's fork.
+        None => {
+            let names: Vec<_> = current.into_iter().map(|(name, _)| name).collect();
+            connection.fetch(&names, false)?;
+        }
     }
     let found = connection.repository.find_object(id);
     let found = found.map_err(|_| {
@@ -193,10 +192,11 @@ impl<'a> Connection<'a> {
             backend: Some(Arc::new(std::sync::Mutex::new(https))),
             ..http::Options::default()
         };
-        let is_asked = Arc::new(AtomicBool::new(false));
-        let asked = Arc::clone(&is_asked);
+        let is_refused = AtomicBool::new(false);
         let answer = |action| {
-            asked.store(true, Ordering::Relaxed);
+            // It says afterwards whether to keep them.
+            let is_accepted = matches!(action, credentials::helper::Action::Store(_));
+            is_refused.store(!is_accepted, Ordering::Relaxed);
             Ok(self.credentials(action))
         };
         let connection = remote
@@ -207,7 +207,7 @@ impl<'a> Connection<'a> {
             .with_transport_options(Box::new(options));
         work(connection).map_err(|error| {
             let variable = token_variable(address.host());
-            match (&self.token, is_asked.load(Ordering::Relaxed)) {
+            match (&self.token, is_refused.load(Ordering::Relaxed)) {
                 (None, true) => format!(
                     "{address} does not exist or is private; for a private one, put an access token in {variable}"
                 ),
@@ -228,7 +228,7 @@ impl<'a> Connection<'a> {
         };
         // Not for another host, which the repository's may have sent us to.
         let url = context.url.as_ref()?.to_string();
-        let is_same = source(&url).is_ok_and(|asker| asker == self.address.place());
+        let is_same = Address::parse(&url).is_ok_and(|asker| asker.host() == self.address.host());
         let token = self.token.clone().filter(|_| is_same)?;
         Some(credentials::protocol::Outcome {
             credentials: gix::sec::identity::Credentials::UsernamePassword {
@@ -241,7 +241,11 @@ impl<'a> Connection<'a> {
     }
 
     fn remote(&self, names: &[String]) -> Result<Remote<'_>, String> {
-        let specs = names.iter().map(|name| format!("+{name}:{name}"));
+        // Only a pattern needs a name here too, and is only looked up: two names may be the same file on this disk.
+        let specs = names.iter().map(|name| match name.contains('*') {
+            true => format!("{name}:{name}"),
+            false => name.clone(),
+        });
         let specs: Vec<_> = specs.collect();
         let remote = self.repository.remote_at(self.address.to_string());
         let remote = remote.and_then(|remote| {

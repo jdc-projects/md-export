@@ -6,11 +6,7 @@ use std::{
 use md_export_core::{Checked, GitPlugin, Plugin, PluginKind, Sample, check_plugins};
 use tracing::{error, warn};
 
-use crate::{
-    Failure,
-    config::{Source, shown},
-    convert::write,
-};
+use crate::{Failure, config::Source};
 
 #[derive(clap::Subcommand)]
 pub(crate) enum Command {
@@ -48,8 +44,9 @@ fn install(source: &Source, is_agreed: bool, is_update: bool) -> Result<(), Fail
         return print("The config takes no plugins from Git repositories\n");
     }
     let mut installs = source.installs()?;
-    let wanted = installs.plan(&plugins, is_update).map_err(Failure::Usage)?;
-    let before = installs.lock.clone();
+    installs.check(&plugins).map_err(Failure::Usage)?;
+    let wanted = installs.plan(&plugins, is_update);
+    let wanted = wanted.map_err(Failure::Document)?;
     if !wanted.is_empty() {
         let lines = wanted.iter().map(|wanted| {
             let GitPlugin {
@@ -69,16 +66,20 @@ fn install(source: &Source, is_agreed: bool, is_update: bool) -> Result<(), Fail
             return Err(Failure::Document("nothing was installed".into()));
         }
     }
-    for wanted in &wanted {
-        installs.install(wanted).map_err(Failure::Document)?;
-        print(&format!("Installed {}\n", plain(&wanted.plugin.name)))?;
-    }
+    let mut saved = installs.lock.clone();
     installs.lock.keep_only(&plugins);
-    if installs.lock != before {
-        let path = source.lock_file();
-        let written = write(&path, installs.lock.text().as_bytes());
-        written.map_err(|error| Failure::Document(format!("{}: {error}", shown(&path))))?;
+    if installs.lock != saved || !wanted.iter().all(|wanted| installs.lock.has(wanted)) {
+        source.check_lock_file()?;
     }
+    for wanted in &wanted {
+        let name = plain(&wanted.plugin.name);
+        print(&format!("Downloading {name}\n"))?;
+        installs.install(wanted).map_err(Failure::Document)?;
+        // Each time, as the next one may fail.
+        source.save_lock(&installs.lock, &mut saved)?;
+        print(&format!("Installed {name}\n"))?;
+    }
+    source.save_lock(&installs.lock, &mut saved)?;
     if wanted.is_empty() {
         print("Every plugin is installed\n")?;
     }

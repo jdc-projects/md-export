@@ -17,6 +17,10 @@ What changed for those who use md-export or write plugins for it, in the format 
 - [Plugins from Git repositories](https://md-export.jdc-projects.dev/trunk/plugins/#from-git). Name one in the config, then run `md-export plugins install`. No Git is needed. Downloads are about 5 MB larger for it.
 - For plugin authors: `downloads` in the manifest, for programs that are not in the repository.
 
+### Changed
+
+- `md-export trust add my.folder/inside` now needs `./` in front, as it could be a web address too.
+
 ### Fixed
 
 - Blocks inside a quote are no longer further apart than elsewhere.

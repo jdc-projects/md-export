@@ -188,18 +188,16 @@ pub(crate) fn run(command: &Command) -> Result<(), Failure> {
             format!("Trusted: {}\n", shown(name.as_ref()))
         }
         Command::Remove { place } => {
-            let (name, removed) = match Place::of(place)? {
-                Place::Directory(directory) => {
-                    let path = past_path(directory).map_err(|error| wrong(directory, &error))?;
-                    let removed =
-                        Trusted::update(&list, |trusted| trusted.directories.remove(&path));
-                    (path, removed)
+            // Whichever is on the list, as the directory may be gone.
+            let path = past_path(place).map_err(|error| wrong(place, &error))?;
+            let source = source(place.to_str().unwrap_or_default()).unwrap_or_default();
+            let mut name = source.clone();
+            let removed = Trusted::update(&list, |trusted| {
+                trusted.sources.remove(&source) || {
+                    name.clone_from(&path);
+                    trusted.directories.remove(&path)
                 }
-                Place::Source(source) => {
-                    let removed = Trusted::update(&list, |trusted| trusted.sources.remove(&source));
-                    (source, removed)
-                }
-            };
+            });
             if !removed.map_err(|error| wrong(&list, &error))? {
                 return Err(wrong(place, &"was not trusted"));
             }

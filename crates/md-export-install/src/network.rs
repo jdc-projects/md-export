@@ -43,7 +43,7 @@ pub(crate) fn set_up(builder: ClientBuilder, certificates: Vec<Certificate>) -> 
         .tls_certs_merge(certificates)
 }
 
-/// Downloads a file, with the token for `host` only if it is there.
+/// Downloads a file, with the token for `host` only if it is there. A redirect elsewhere does not get it.
 pub(crate) fn download(address: &Address, host: &str) -> Result<Vec<u8>, String> {
     let url = address.to_string();
     let failed = |error: &reqwest::Error| format!("cannot download {url}: {}", causes(error));

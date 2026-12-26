@@ -193,7 +193,7 @@
       "required": [
         "url"
       ],
-      "description": "A `.zip`, `.tar.gz` or `.tgz` from the same owner as the plugin's repository."
+      "description": "A `.zip`, `.tar.gz` or `.tgz` from the same trusted place as the plugin's repository."
     }
   }
 }

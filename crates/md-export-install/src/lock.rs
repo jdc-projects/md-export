@@ -22,18 +22,25 @@ pub(crate) struct Locked {
     #[serde(rename = "ref")]
     reference: String,
     pub(crate) commit: String,
-    /// The checksums of downloads for which the manifest has none, by platform.
+    /// Those for which the manifest has no checksum, by platform.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub(crate) downloads: BTreeMap<String, String>,
+    pub(crate) downloads: BTreeMap<String, Downloaded>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Downloaded {
+    pub(crate) url: String,
+    pub(crate) sha256: String,
 }
 
 impl Locked {
     /// That of the download for this computer.
     pub(crate) fn sum(&self) -> Option<&str> {
         let platform = md_export_contract::platform();
-        let sum = self.downloads.get(&platform);
-        sum.or_else(|| self.downloads.get("any"))
-            .map(String::as_str)
+        let found = self.downloads.get(&platform);
+        let found = found.or_else(|| self.downloads.get("any"));
+        found.map(|download| download.sha256.as_str())
     }
 }
 
@@ -83,10 +90,20 @@ impl Lock {
         self.plugins.retain(|name, _| is_used(name));
     }
 
-    /// What there is for a plugin, unless its config has changed since.
+    /// Whether installing this adds nothing here, apart from a checksum for another kind of computer.
+    #[must_use]
+    pub fn has(&self, wanted: &Wanted) -> bool {
+        let locked = self.of(&wanted.plugin);
+        locked.is_some_and(|locked| locked.commit == wanted.commit)
+    }
+
+    /// What there is for a plugin, unless its config has changed since. A commit in the config always wins.
     pub(crate) fn of(&self, plugin: &GitPlugin) -> Option<&Locked> {
         let locked = self.plugins.get(&plugin.name)?;
-        (locked.git == plugin.git && locked.reference == plugin.reference).then_some(locked)
+        let reference = &plugin.reference;
+        let is_same = locked.git == plugin.git && locked.reference == *reference;
+        let is_right = !is_commit(reference) || reference.eq_ignore_ascii_case(&locked.commit);
+        (is_same && is_right).then_some(locked)
     }
 
     /// The entry for a plugin about to be installed, with the checksums already known for that commit.
@@ -155,5 +172,13 @@ mod tests {
         assert!(lock.of(&plugin).is_some());
         plugin.reference = "other".into();
         assert!(lock.of(&plugin).is_none());
+
+        let [commit, other] = ["0123456789abcdef", "f123456789abcdef"]
+            .map(|start| format!("{start}0123456789abcdef01234567"));
+        for (locked, is_right) in [(&commit, true), (&other, false)] {
+            let text = TEXT.replace("main", locked);
+            plugin.reference.clone_from(locked);
+            assert_eq!(Lock::parse(&text).unwrap().of(&plugin).is_some(), is_right);
+        }
     }
 }

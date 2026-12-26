@@ -9,7 +9,11 @@ use md_export_core::{Allowed, Config, Error, GitPlugin, Installed, SettingsForma
 use md_export_install::{Lock, Plugins};
 use tracing::warn;
 
-use crate::{Failure, trust};
+use crate::{
+    Failure,
+    convert::{new_file, write},
+    trust,
+};
 
 const DISCOVERED: [&str; 3] = ["md-export.yaml", "md-export.yml", "md-export.toml"];
 const LARGEST: u64 = 1 << 20;
@@ -89,8 +93,37 @@ impl Source {
     }
 
     /// Beside the config, and shared with it.
-    pub(crate) fn lock_file(&self) -> PathBuf {
+    fn lock_file(&self) -> PathBuf {
         self.path.with_extension("lock")
+    }
+
+    /// Fails if the lock file cannot be written, which is better known before a download than after it.
+    pub(crate) fn check_lock_file(&self) -> Result<(), Failure> {
+        let folder = match self.folder.as_path() {
+            here if here == Path::new("") => Path::new("."),
+            folder => folder,
+        };
+        let made = new_file(folder);
+        made.map(drop).map_err(|error| self.lock_failure(&error))
+    }
+
+    pub(crate) fn save_lock(&self, lock: &Lock, saved: &mut Lock) -> Result<(), Failure> {
+        if lock == saved {
+            return Ok(());
+        }
+        let written = write(&self.lock_file(), lock.text().as_bytes());
+        written.map_err(|error| self.lock_failure(&error))?;
+        saved.clone_from(lock);
+        Ok(())
+    }
+
+    fn lock_failure(&self, error: &io::Error) -> Failure {
+        let advice = match self.text {
+            Some((_, _, Place::Global)) => "; an administrator must install its plugins once first",
+            _ => "",
+        };
+        let path = shown(&self.lock_file());
+        Failure::Document(format!("cannot write {path}: {error}{advice}"))
     }
 
     /// Where those plugins are, or would be.

@@ -79,9 +79,14 @@ pub(crate) fn inside(path: &str) -> Result<String, String> {
         .split('/')
         .filter(|part| !part.is_empty() && *part != ".")
         .collect();
-    let is_unsafe = |part: &&str| *part == ".." || part.contains(['\\', ':', '\0']);
+    // Windows leaves out dots and spaces at the end, so two names could be the same file.
+    let is_changed = |part: &str| cfg!(windows) && part.ends_with(['.', ' ']);
+    let is_unsafe =
+        |part: &&str| *part == ".." || part.contains(['\\', ':', '\0']) || is_changed(part);
     if path.starts_with('/') || parts.iter().any(is_unsafe) {
-        return Err(format!("{path:?} is not a path inside the repository"));
+        return Err(format!(
+            "{path:?} is not a path that stays inside its folder"
+        ));
     }
     Ok(parts.join("/"))
 }

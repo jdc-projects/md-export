@@ -6,7 +6,7 @@ use std::{
     fs,
     io::{BufRead, BufReader, Cursor, Write},
     path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
+    process::{Child, Command, Output, Stdio},
 };
 
 use flate2::{Compression, write::GzEncoder};
@@ -110,6 +110,14 @@ impl Computer {
         let owner = format!("{}/someone", computer.address);
         computer.succeeds(&["trust", "add", &owner])?;
         Ok(computer)
+    }
+
+    /// The plugin of the first says `one`, and that of the second `two`.
+    fn with_two_commits() -> Result<(Self, String, String)> {
+        let computer = Self::trusting()?;
+        let first = computer.git("shout", &["rev-parse", "HEAD"])?;
+        let second = computer.commit("shout", &[("plugin.js", &plugin("two"))])?;
+        Ok((computer, first, second))
     }
 
     fn project(&self) -> PathBuf {
@@ -230,6 +238,18 @@ plugins:
         fs::create_dir_all(to.parent().ok_or("a file needs a name")?)?;
         fs::write(to, data)?;
         Ok(format!("{}/{path}", self.address))
+    }
+
+    fn token_variable(&self) -> Result<String> {
+        let port = self.address.rsplit(':').next().ok_or("no port")?;
+        Ok(format!("MD_EXPORT_TOKEN_localhost_{port}"))
+    }
+
+    fn trust(&self, places: &[&str]) -> Result {
+        for place in places {
+            self.succeeds(&["trust", "add", &format!("{}/{place}", self.address)])?;
+        }
+        Ok(())
     }
 
     /// A repository whose program is only in a download.
@@ -419,8 +439,7 @@ fn a_commit_must_be_on_a_branch_or_tag() -> Result {
 #[test]
 fn a_private_repository_needs_its_token() -> Result {
     let computer = Computer::trusting()?;
-    let port = computer.address.rsplit(':').next().ok_or("no port")?;
-    let variable = format!("MD_EXPORT_TOKEN_localhost_{port}");
+    let variable = computer.token_variable()?;
     fs::write(computer.server().join("someone/shout/token"), "secret")?;
     computer.config("someone/shout", "main")?;
     computer.fails(&INSTALL, &format!("put an access token in {variable}"))?;
@@ -433,6 +452,12 @@ fn a_private_repository_needs_its_token() -> Result {
     let output = with("secret")?.output()?;
     assert!(output.status.success(), "{}", described(&output));
     assert!(!computer.lock()?.contains("secret"));
+    // Another problem is not blamed on the token.
+    computer.make_repository("empty")?;
+    fs::write(computer.server().join("someone/empty/token"), "secret")?;
+    computer.config("someone/empty", "main")?;
+    fails(&mut with("secret")?, "no tag or branch")?;
+    computer.config("someone/shout", "main")?;
     assert_eq!(computer.converts()?, "one hello");
     Ok(())
 }
@@ -451,7 +476,7 @@ fn a_plugin_may_be_in_a_folder() -> Result {
     assert_eq!(computer.converts()?, "inside hello");
     for (path, message) in [
         ("missing", "has no folder"),
-        ("../shout", "is not a path inside the repository"),
+        ("../shout", "is not a path that stays inside"),
         ("plugins", "has no md-export-plugin.yaml"),
     ] {
         computer.config_with("someone/shout", "main", &format!("    path: {path}\n"))?;
@@ -523,12 +548,15 @@ fn a_bad_download_installs_nothing() -> Result {
         "windows-x64"
     };
     for (platform, path, message) in [
-        ("any", "someone/outside.tgz", "is not a path inside"),
+        (
+            "any",
+            "someone/outside.tgz",
+            "is not a path that stays inside",
+        ),
         ("any", "someone/plain.exe", "is not a .zip"),
         ("any", "someone/broken.zip", "broken.zip: "),
         ("any", "someone/missing.zip", "404"),
         ("any", "else/good.zip", "is not from"),
-        ("any", "insecure/good.zip", "is not from"),
         (elsewhere, "someone/good.zip", "has no download for"),
         ("amiga", "someone/good.zip", "downloads.amiga: unknown"),
     ] {
@@ -546,15 +574,174 @@ fn a_bad_download_installs_nothing() -> Result {
 #[test]
 fn a_repository_may_move_but_not_to_http() -> Result {
     let computer = Computer::trusting()?;
-    for owner in ["moved", "insecure"] {
-        let owner = format!("{}/{owner}", computer.address);
-        computer.succeeds(&["trust", "add", &owner])?;
-    }
+    computer.trust(&["moved", "insecure"])?;
     computer.config("moved/shout", "main")?;
     computer.succeeds(&INSTALL)?;
     assert_eq!(computer.converts()?, "one hello");
+    // It would work there, if it were allowed.
     computer.config("insecure/shout", "main")?;
-    computer.fails(&INSTALL, "cannot fetch from")
+    computer.fails(&INSTALL, "cannot fetch from")?;
+    computer.publish(
+        "someone/built.zip",
+        &zipped(&[("plugin.js", &plugin("zip"))])?,
+    )?;
+    // Trusted as one place, as a download must be from the same as its repository.
+    let host = computer.address.trim_start_matches("https://");
+    let trust = format!("{{\"version\": 2, \"directories\": [], \"sources\": [\"{host}\"]}}");
+    fs::write(
+        computer.home.path().join("config/md-export/trust.json"),
+        trust,
+    )?;
+    let address = &computer.address;
+    computer.needs_download(&format!(
+        "  any: {{ url: '{address}/insecure/built.zip' }}\n"
+    ))?;
+    computer.fails(&INSTALL, "cannot download")
+}
+
+#[test]
+fn a_token_stays_with_its_host() -> Result {
+    let computer = Computer::trusting()?;
+    computer.trust(&["elsewhere", "moved"])?;
+    let variable = computer.token_variable()?;
+    let install = || -> Result<Output> {
+        let mut command = computer.command(&INSTALL)?;
+        Ok(command.env(&variable, "secret").output()?)
+    };
+    fs::write(computer.server().join("someone/shout/token"), "secret")?;
+    // One that has moved on the same host still gets it.
+    computer.config("moved/shout", "main")?;
+    let output = install()?;
+    assert!(output.status.success(), "{}", described(&output));
+
+    computer.config("elsewhere/shout", "main")?;
+    assert!(!install()?.status.success());
+    let archive = zipped(&[("plugin.js", &plugin("zip"))])?;
+    computer.publish("someone/built.zip", &archive)?;
+    let address = &computer.address;
+    computer.make_repository("built")?;
+    let manifest =
+        format!("{MANIFEST}downloads:\n  any: {{ url: '{address}/elsewhere/built.zip' }}\n");
+    computer.commit("built", &[("md-export-plugin.yaml", &manifest)])?;
+    computer.config("elsewhere/built", "main")?;
+    let output = install()?;
+    assert!(output.status.success(), "{}", described(&output));
+
+    let logins = fs::read_to_string(computer.server().join("logins"))?;
+    for path in ["someone/shout/info/refs", "someone/built.zip"] {
+        assert!(logins.contains(path), "{logins}");
+    }
+    assert!(
+        logins.lines().all(|line| line.ends_with(" null")),
+        "{logins}"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_commit_in_the_config_beats_the_lock_file() -> Result {
+    let (computer, first, second) = Computer::with_two_commits()?;
+    computer.config("someone/shout", &first)?;
+    computer.succeeds(&INSTALL)?;
+    computer.config("someone/shout", &second)?;
+    computer.succeeds(&INSTALL)?;
+    let changed = computer.lock()?.replace(
+        &format!("\"commit\": \"{second}"),
+        &format!("\"commit\": \"{first}"),
+    );
+    fs::write(computer.project().join("md-export.lock"), changed)?;
+    computer.fails(&["convert", "page.md"], MISSING)?;
+    computer.succeeds(&INSTALL)?;
+    assert_eq!(computer.converts()?, "two hello");
+    Ok(())
+}
+
+/// Two branches may be one file on this disk, or a file and a folder.
+#[test]
+fn names_of_branches_may_clash() -> Result {
+    let (computer, first, second) = Computer::with_two_commits()?;
+    // Not with `git branch`, which has the same trouble.
+    let names = ["Feat/x", "Fix", "feat", "fix"];
+    let packed = names.map(|name| format!("{first} refs/heads/{name}\n"));
+    let packed = format!("# pack-refs with: sorted \n{}", packed.concat());
+    fs::write(
+        computer.server().join("someone/shout/.git/packed-refs"),
+        packed,
+    )?;
+    // Not where any of them leads, so that all are fetched.
+    computer.commit("shout", &[("plugin.js", &plugin("three"))])?;
+    computer.config("someone/shout", &second)?;
+    computer.succeeds(&INSTALL)?;
+    assert_eq!(computer.converts()?, "two hello");
+    Ok(())
+}
+
+#[test]
+fn one_that_fails_does_not_undo_the_others() -> Result {
+    let computer = Computer::trusting()?;
+    let address = &computer.address;
+    let more = format!("  wrong:\n    git: {address}/someone/shout\n    ref: main\n");
+    computer.config_with("someone/shout", "main", &more)?;
+    computer.fails(&INSTALL, "plugins.wrong.git: the plugin there is \"shout\"")?;
+    let lock = computer.lock()?;
+    assert!(
+        lock.contains("\"shout\"") && !lock.contains("\"wrong\""),
+        "{lock}"
+    );
+    computer.config("someone/shout", "main")?;
+    assert_eq!(computer.converts()?, "one hello");
+    Ok(())
+}
+
+#[test]
+fn another_folder_has_a_download_of_its_own() -> Result {
+    let computer = Computer::trusting()?;
+    computer.make_repository("both")?;
+    for name in ["a", "b"] {
+        let archive = zipped(&[("plugin.js", &plugin(name))])?;
+        let url = computer.publish(&format!("someone/{name}.zip"), &archive)?;
+        let manifest = format!("{MANIFEST}downloads:\n  any: {{ url: '{url}' }}\n");
+        computer.commit(
+            "both",
+            &[(&format!("{name}/md-export-plugin.yaml"), &manifest)],
+        )?;
+    }
+    for name in ["a", "b"] {
+        computer.config_with("someone/both", "main", &format!("    path: {name}\n"))?;
+        computer.succeeds(&INSTALL)?;
+        assert_eq!(computer.converts()?, format!("{name} hello"));
+    }
+    Ok(())
+}
+
+#[test]
+fn trusting_one_repository_is_not_trusting_its_owner() -> Result {
+    let computer = Computer::new()?;
+    computer.trust(&["someone/built"])?;
+    let url = computer.publish("someone/other/built.zip", b"never asked for")?;
+    computer.needs_download(&format!("  any: {{ url: '{url}' }}\n"))?;
+    computer.fails(&INSTALL, "someone/built")?;
+    computer.config("someone/shout", "main")?;
+    computer.fails(&INSTALL, "is not trusted")
+}
+
+#[cfg(unix)]
+#[test]
+fn a_config_folder_it_cannot_write_to_is_known_first() -> Result {
+    use std::os::unix::fs::PermissionsExt;
+    let computer = Computer::trusting()?;
+    computer.config("someone/shout", "main")?;
+    let set = |mode| fs::set_permissions(computer.project(), fs::Permissions::from_mode(mode));
+    set(0o555)?;
+    // An administrator may write there all the same, as in a container.
+    let is_allowed = fs::write(computer.project().join("try"), "").is_ok();
+    let result = computer.fails(&INSTALL, "cannot write md-export.lock");
+    set(0o755)?;
+    if !is_allowed {
+        result?;
+        assert!(!computer.store().exists());
+    }
+    Ok(())
 }
 
 #[test]
