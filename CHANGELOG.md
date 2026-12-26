@@ -4,6 +4,10 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Removed
+
+- Macs with an Intel processor are no longer supported. Stay on [1.0.0](https://github.com/jdc-projects/md-export/releases/tag/v1.0.0), which still works on them.
+
 ### Added
 
 - An archive for Windows on ARM.

@@ -42,7 +42,7 @@ This installs md-export 1.0.0 for you alone, with no need of an administrator:
 
 Use md-export only through these, as an update deletes the folder of the old version.
 
-It needs macOS 13 or later, or on Linux glibc 2.28 or later, which rules out Alpine. It stops if md-export is already
+It needs macOS 13 or later on an Apple processor, or on Linux glibc 2.28 or later, which rules out Alpine. For Macs with an Intel processor, 1.0.0 is the last version. It stops if md-export is already
 installed another way.
 
 **To read the script first**, download it from the same address, then run your copy:
@@ -79,14 +79,14 @@ cmd /c "rmdir /s /q `"$env:LOCALAPPDATA\Programs\md-export`""
 
 Download the archive for your computer from the [latest release](https://github.com/jdc-projects/md-export/releases/latest):
 
-| Computer                    | Archive ends in                    |
-| --------------------------- | ---------------------------------- |
-| Mac with an Apple processor | `aarch64-apple-darwin.tar.gz`      |
-| Mac with an Intel processor | `x86_64-apple-darwin.tar.gz`       |
-| Linux, x86-64               | `x86_64-unknown-linux-gnu.tar.gz`  |
-| Linux, ARM                  | `aarch64-unknown-linux-gnu.tar.gz` |
-| Windows, x86-64             | `x86_64-pc-windows-msvc.zip`       |
-| Windows, ARM (from 1.1.0)   | `aarch64-pc-windows-msvc.zip`      |
+| Computer                                                                                 | Archive ends in                    |
+| ---------------------------------------------------------------------------------------- | ---------------------------------- |
+| Mac with an Apple processor                                                              | `aarch64-apple-darwin.tar.gz`      |
+| Mac, Intel (only [1.0.0](https://github.com/jdc-projects/md-export/releases/tag/v1.0.0)) | `x86_64-apple-darwin.tar.gz`       |
+| Linux, x86-64                                                                            | `x86_64-unknown-linux-gnu.tar.gz`  |
+| Linux, ARM                                                                               | `aarch64-unknown-linux-gnu.tar.gz` |
+| Windows, x86-64                                                                          | `x86_64-pc-windows-msvc.zip`       |
+| Windows, ARM (from 1.1.0)                                                                | `aarch64-pc-windows-msvc.zip`      |
 
 Unpack it somewhere to keep, and leave its files together: md-export needs those beside it.
 

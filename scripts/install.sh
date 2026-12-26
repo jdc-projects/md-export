@@ -110,7 +110,7 @@ find_target() {
       macos=$(sw_vers -productVersion)
       [ "${macos%%.*}" -ge 13 ] || fail "md-export needs macOS 13 or later, and this is $macos"
       # Rosetta gives the processor as x86_64.
-      if [ "$(sysctl -n hw.optional.arm64 2> /dev/null)" = 1 ]; then processor=arm64; fi
+      if [ "$(PATH=$PATH:/usr/sbin sysctl -n hw.optional.arm64 2> /dev/null)" = 1 ]; then processor=arm64; fi
       ;;
     Linux)
       system=unknown-linux-gnu
@@ -128,6 +128,9 @@ find_target() {
     x86_64 | amd64) target=x86_64-$system ;;
     *) fail "md-export does not support this processor, $processor" ;;
   esac
+  if [ "$target" = x86_64-apple-darwin ] && [ "$version" != 1.0.0 ]; then
+    fail "md-export 1.0.0 was the last version for Macs with an Intel processor. To install that, set MD_EXPORT_VERSION=1.0.0"
+  fi
 }
 
 stop_if_installed_otherwise() {

@@ -44,6 +44,6 @@ test.skipIf(process.platform === "win32" || !Bun.which("yq")).each([
   expect(builds.map(({ target }) => target)).toEqual(
     all ? expect.arrayContaining([linux]) : [linux],
   );
-  expect([builds.length, installs.length]).toEqual(all ? [6, 6] : [1, 1]);
+  expect([builds.length, installs.length]).toEqual(all ? [5, 5] : [1, 1]);
   expect(release).toBe(all ? "release" : "release-of-few");
 });

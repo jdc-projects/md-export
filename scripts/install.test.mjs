@@ -625,13 +625,26 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
         await stops("install.ps1", { uname: "echo MINGW64_NT-10.0" });
       });
 
+      test("installs only 1.0.0 on a Mac with an Intel processor", async () => {
+        const intel = tools({
+          uname: 'if [ "$1" = -m ]; then echo x86_64; else echo Darwin; fi',
+          sw_vers: "echo 26.2",
+          sysctl: "exit 1",
+        });
+        await changesNothing("1.0.0 was the last version", () => install(version, intel));
+        await makeRelease("1.0.0", { only: ["x86_64-apple-darwin"] });
+        expect((await install("1.0.0", intel)).code).toBe(0);
+        expect(readFileSync(join(root, "1.0.0/target"), "utf8")).toBe("x86_64-apple-darwin");
+      });
+
       const rosetta =
         mac &&
         !image &&
         process.arch === "arm64" &&
         Bun.spawnSync(["arch", "-x86_64", "/usr/bin/true"]).success;
       test.skipIf(!rosetta)("finds an Apple processor under Rosetta", async () => {
-        await made(["arch", "-x86_64", "/bin/sh", join(releaseFolder(old), script)]);
+        const env = { PATH: "/usr/bin:/bin" }; // without /usr/sbin, which has sysctl
+        await made(["arch", "-x86_64", "/bin/sh", join(releaseFolder(old), script)], { env });
         expect(readFileSync(join(root, old, "target"), "utf8")).toBe("aarch64-apple-darwin");
       });
 
