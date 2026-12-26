@@ -9,7 +9,7 @@ const root = join(import.meta.dirname, "..");
 const copy = (from, name) => cpSync(join(root, from), join(to, name));
 
 rmSync(to, { recursive: true, force: true });
-for (const folder of ["bun", "fonts", "mathjax", "mermaid", "rust", "yaml"])
+for (const folder of ["bun", "fonts", "mathjax", "mermaid", "rust", "vega", "yaml"])
   mkdirSync(join(to, folder), { recursive: true });
 
 const run = (command, ...args) => {
@@ -92,6 +92,26 @@ for (const name of ["LICENSE", "THIRD_PARTY_NOTICES"])
   copy(`node_modules/mermaid/${name}`, `mermaid/${name}`);
 copy("node_modules/mathjax/LICENSE", "mathjax/LICENSE"); // of its fonts too
 copy("node_modules/yaml/LICENSE", "yaml/LICENSE");
+
+// Vega's bundle holds the libraries that it needs, and those that they need.
+const inVega = new Set(["vega", "vega-lite", "vega-interpreter"]);
+for (const name of inVega) {
+  const { dependencies = {} } = JSON.parse(
+    readFileSync(join(root, "node_modules", name, "package.json"), "utf8"),
+  );
+  for (const other of Object.keys(dependencies)) inVega.add(other);
+}
+writeFileSync(
+  join(to, "vega/licences.txt"),
+  [...inVega]
+    .sort()
+    .map((name) => {
+      const folder = join(root, "node_modules", name);
+      const file = readdirSync(folder).find(isNotice);
+      return section([name], readFileSync(join(folder, file), "utf8"));
+    })
+    .join("\n"),
+);
 
 const tag = `bun-v${process.versions.bun}`;
 writeFileSync(join(to, "bun/LICENSE.md"), await download("oven-sh/bun", tag, "LICENSE.md"));

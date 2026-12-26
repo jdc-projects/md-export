@@ -1,0 +1,94 @@
+# Each stays as it was written, and those with other warnings are drawn.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+# Errors
+
+```vega-lite
+{ "data": { "url": "gone.csv" }, "mark": "bar" }
+```
+
+```vega-lite
+{ "mark": "nope" }
+```
+
+```vega-lite
+{ "layer": [{ "mark": { "type": "image", "url": "a.png" } }] }
+```
+
+```vega-lite
+{
+  "mark": "bar",
+  "x" 1
+}
+```
+
+```vega-lite
+[1]
+```
+
+```vega-lite
+{}
+```
+
+```vega-lite
+{ "data": { "values": [{ "a": 1 }] }, "mark": "point", "encoding": { "x": { "field": "a" }, "nope": { "value": 1 } } }
+```
+
+```vega-lite
+{ "data": { "url": "bad.json" }, "mark": "bar" }
+```
+
+```vega-lite
+{ "data": { "url": "a\\b.csv" }, "mark": "bar" }
+```
+
+```vega-lite
+{ "width": 99999, "data": { "values": [{ "a": 1 }] }, "mark": "bar", "encoding": { "x": { "field": "a", "type": "quantitative" } } }
+```
+
+```vega-lite
+{ "width": 0, "data": { "values": [{ "a": 1 }] }, "mark": "bar", "encoding": { "x": { "field": "a", "type": "quantitative" } } }
+```
+
+```vega-lite
+{ "data": { "sequence": { "start": 0, "stop": 1e12, "as": "a" } }, "mark": "point", "encoding": { "x": { "field": "a", "type": "quantitative" } } }
+```
+
+```vega-lite
+{ "data": { "values": [{ "b": 1 }] }, "mark": "bar", "encoding": { "x": { "field": "a", "type": "quantitative" } } }
+```
+
+```vega-lite
+{ "data": { "values": [{ "a": "\u0001\ud83d" }] }, "mark": "text", "encoding": { "text": { "field": "a" }, "href": { "value": "javascript:x" } } }
+```
+'''
+"bad.json" = "{bad"
+"md-export.yaml" = "{ version: 1, on_error: warn, plugins: { charts: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 3: charts: left as it was: gone.csv: not found",
+  "WARN page.md: line 7: charts: left as it was: unknown mark \"nope\"; expected one of: arc, ",
+  "WARN page.md: line 11: charts: left as it was: images in charts are not supported",
+  "WARN page.md: line 18: charts: left as it was: is not JSON: ",
+  "WARN page.md: line 22: charts: left as it was: must be a chart, such as ",
+  "WARN page.md: line 26: charts: left as it was: Invalid specification {}",
+  "WARN page.md: line 30: charts: nope-encoding is dropped as nope is not a valid encoding channel.",
+  "WARN page.md: line 34: charts: left as it was: bad.json cannot be read: ",
+  "WARN page.md: line 38: charts: left as it was: folders in `url` are separated by /",
+  "WARN page.md: line 42: charts: left as it was: is more than 10,000 pixels wide or high",
+  "WARN page.md: line 46: charts: left as it was: width must be more than 0",
+  "WARN page.md: line 50: charts: left as it was: `sequence` makes more than a million rows",
+  "WARN page.md: line 54: charts: there is nothing to draw for \"a\": does the data have it?",
+]
+stderr_lines = 13
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["gone.csv"]
+look = false

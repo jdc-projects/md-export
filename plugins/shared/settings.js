@@ -1,6 +1,6 @@
 // Reads the settings that a document gives a plugin in a block of code, by the same rules as the config.
 import { posix } from "node:path";
-import { isAlias, isMap, parseDocument, visit } from "yaml";
+import { isAlias, isMap, LineCounter, parseDocument, visit } from "yaml";
 
 const KINDS = {
   text: (value) => typeof value === "string",
@@ -32,6 +32,18 @@ export const readSettings = (node, known) => {
   if (file.includes("://")) throw new Error("only takes files on this computer, not the web");
   if (file.includes("\\")) throw new Error("folders in `file` are separated by /");
   return settings;
+};
+
+/** What is wrong with text that is not JSON, and on which line if that can be found. */
+export const jsonMistake = (text, error) => {
+  // JSON is YAML too, and only this says where.
+  const lines = new LineCounter();
+  const settings = { lineCounter: lines, prettyErrors: false };
+  const [problem] = text.length < 1_000_000 ? parseDocument(text, settings).errors : [];
+  return {
+    message: `is not JSON: ${error.message.replace("JSON Parse error: ", "")}`,
+    line: problem && lines.linePos(problem.pos[0]).line,
+  };
 };
 
 /** Where `file` is from the main document, if the file at `from` names it. The main document has no `from`. */

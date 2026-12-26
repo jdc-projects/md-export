@@ -18,8 +18,10 @@ const files = {
   [`md-export${exe}`]: join(built, `md-export${exe}`),
   [`runtimes/bun${exe}`]: bun,
   [`plugins/pdf/md-export-pdf${exe}`]: join(built, `md-export-pdf${exe}`),
-  "plugins/mermaid/text.node": join(built, library),
+  "plugins/shared/text.node": join(built, library),
   "plugins/mermaid/mermaid.min.js": join(root, "node_modules/mermaid/dist/mermaid.min.js"),
+  "plugins/charts/vega.min.js": join(root, "node_modules/vega/build/vega.min.js"),
+  "plugins/charts/vega-lite.min.js": join(root, "node_modules/vega-lite/build/vega-lite.min.js"),
 };
 for (const name of [
   // What the maths plugin uses of MathJax. The folders hold what it loads when a formula needs it.
@@ -38,6 +40,9 @@ for (const name of [
   ...["package.json", "svg.js"].map((name) => `@mathjax/mathjax-mhchem-font-extension/${name}`),
 ])
   files[`plugins/maths/node_modules/${name}`] = join(root, "node_modules", name);
+for (const name of ["vega-interpreter", "vega-util"])
+  for (const part of ["package.json", "build"])
+    files[`plugins/charts/node_modules/${name}/${part}`] = join(root, "node_modules", name, part);
 for (const name of ["package.json", "dist"])
   files[`plugins/shared/node_modules/yaml/${name}`] = join(root, "node_modules/yaml", name);
 for (const name of [
@@ -47,6 +52,11 @@ for (const name of [
   "plugins/callouts/md-export-plugin.yaml",
   "plugins/callouts/plugin.js",
   "plugins/callouts/sample.md",
+  "plugins/charts/clock.js",
+  "plugins/charts/md-export-plugin.yaml",
+  "plugins/charts/plugin.js",
+  "plugins/charts/sample.md",
+  "plugins/charts/vega.js",
   "plugins/includes/md-export-plugin.yaml",
   "plugins/includes/plugin.js",
   "plugins/includes/sample.md",
@@ -60,8 +70,8 @@ for (const name of [
   "plugins/mermaid/sample.md",
   "plugins/mermaid/plugin.js",
   "plugins/mermaid/host.js",
-  "plugins/mermaid/utc.js",
   "plugins/shared/settings.js",
+  "plugins/shared/utc.js",
   "plugins/tables/md-export-plugin.yaml",
   "plugins/tables/plugin.js",
   "plugins/tables/sample.csv",
@@ -72,7 +82,11 @@ for (const name of [
 rmSync(to, { recursive: true, force: true });
 for (const [name, from] of Object.entries(files)) {
   mkdirSync(dirname(join(to, name)), { recursive: true });
-  cpSync(from, join(to, name), { dereference: true, recursive: true });
+  cpSync(from, join(to, name), {
+    dereference: true,
+    recursive: true,
+    filter: (path) => !/\.(map|d\.ts)$/.test(path), // only for those who change the code
+  });
 }
 writeFileSync(join(to, "runtimes/bunfig.toml"), "");
 if (licences) cpSync(licences, join(to, "licences"), { recursive: true });
