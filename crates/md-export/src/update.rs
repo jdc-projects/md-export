@@ -152,8 +152,12 @@ impl Install {
         let parts: Vec<_> = parts.iter().map(AsRef::as_ref).collect();
         match parts[..] {
             [.., "Cellar", formula, _, "libexec"] => Self::Homebrew(plain(formula)),
-            // People choose Scoop's own folder, but it leaves this file in each app's.
-            [.., "apps", app, _] if program.join("install.json").is_file() => {
+            // People choose Scoop's own folder, but it leaves a file in each app's: the second one before Scoop 0.6.
+            [.., "apps", app, _]
+                if ["scoop-install.json", "install.json"]
+                    .iter()
+                    .any(|name| program.join(name).is_file()) =>
+            {
                 Self::Scoop(plain(app))
             }
             _ => Self::Other,
@@ -163,8 +167,8 @@ impl Install {
     fn how_to_update(&self) -> String {
         match self {
             Self::Script(_) => "run `md-export update`".into(),
-            Self::Homebrew(formula) => format!("run `brew upgrade {formula}`"),
-            Self::Scoop(app) => format!("run `scoop update {app}`"),
+            Self::Homebrew(formula) => format!("run `brew update`, then `brew upgrade {formula}`"),
+            Self::Scoop(app) => format!("run `scoop update`, then `scoop update {app}`"),
             Self::Other => format!("see {RELEASES}/latest"),
         }
     }

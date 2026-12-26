@@ -20,10 +20,10 @@ gh api -X PUT $R/vulnerability-alerts
 gh api -X PUT $R/automated-security-fixes
 gh api -X PUT $R/immutable-releases
 
-# The website. Its domain points at jdc-projects.github.io, without Cloudflare's proxy, so that GitHub can get its certificate.
+# The website. Its domain points at jdc-projects.github.io, through Cloudflare's proxy in Full (strict) mode. Cloudflare has the
+# domain's certificate and GitHub has none for it, so GitHub cannot enforce HTTPS.
 gh api $R/pages >/dev/null 2>&1 || gh api -X POST $R/pages -f build_type=workflow
 gh api -X PUT $R/pages -f build_type=workflow -f cname=md-export.jdc-projects.dev
-gh api -X PUT $R/pages -F https_enforced=true # fails until GitHub has the certificate, so repeat it later
 
 # Create the branch and tag rules, or update them if they exist
 for rules in .github/rulesets/*.json; do
@@ -34,6 +34,31 @@ for rules in .github/rulesets/*.json; do
     gh api -X POST $R/rulesets --input "$rules"
   fi
 done
+```
+
+The release workflow writes to the Homebrew tap and the Scoop bucket, each with a key of its own that only version tags can
+use. This makes both keys, or replaces them:
+
+```bash
+R=repos/jdc-projects/md-export
+TITLE="md-export's release workflow"
+while read -r environment repository secret; do
+  gh api -X PUT $R/environments/$environment --input - \
+    <<<'{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+  policies=$R/environments/$environment/deployment-branch-policies
+  gh api $policies --jq '.branch_policies[].name' | grep -qxF 'v*' || gh api -X POST $policies -f name='v*' -f type=tag
+
+  folder=$(mktemp -d)
+  ssh-keygen -q -t ed25519 -N "" -C "$TITLE" -f "$folder/key"
+  old=$(gh api repos/$repository/keys --jq ".[] | select(.title == \"$TITLE\") | .id")
+  gh repo deploy-key add "$folder/key.pub" -R $repository --allow-write --title "$TITLE"
+  gh secret set "$secret" -R jdc-projects/md-export --env $environment <"$folder/key"
+  for id in $old; do gh api -X DELETE repos/$repository/keys/$id; done
+  rm -r "${folder:?}"
+done <<'EOF'
+homebrew jdc-projects/homebrew-tap HOMEBREW_TAP_KEY
+scoop jdc-projects/scoop-bucket SCOOP_BUCKET_KEY
+EOF
 ```
 
 The branch rules let administrators merge a pull request that does not meet them, for when a check cannot run, such as
@@ -51,7 +76,11 @@ gh api $R/rules/branches/trunk --jq '.[].type'   # every rule in .github/ruleset
 gh api $R/rulesets --jq '.[].name'               # one for each file in .github/rulesets
 gh api $R/immutable-releases                     # enabled is true
 gh api $R/environments/github-pages/deployment-branch-policies --jq '.branch_policies[].name' # only trunk
-gh api $R/pages --jq '{cname, https_enforced, build_type}' # the domain, true and workflow
+for name in homebrew scoop; do                  # only v* tags, and one secret each
+  gh api $R/environments/$name/deployment-branch-policies --jq '.branch_policies[] | [.name, .type]'
+  gh api $R/environments/$name/secrets --jq '.secrets[].name'
+done
+gh api $R/pages --jq '{cname, build_type}'        # the domain and workflow
 gh api $R --jq '{delete_branch_on_merge, allow_update_branch, security_and_analysis}'
 gh api $R/actions/permissions                    # sha_pinning_required is true
 gh api $R/actions/permissions/workflow           # default_workflow_permissions is read

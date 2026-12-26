@@ -397,6 +397,10 @@ jobs:
           ssh-key: ${{ secrets.HOMEBREW_TAP_KEY }}
           path: target/tap
           persist-credentials: true # to push
+      - name: Stop if a newer version is out, as this would undo it
+        run: |
+          latest=$(gh release view --json tagName --jq .tagName)
+          [ "$latest" = "$GITHUB_REF_NAME" ] || { echo "::error::The latest release is $latest"; exit 1; }
       - run: gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS --dir target
       - run: bun scripts/homebrew.mjs "${GITHUB_REF_NAME#v}" target/SHA256SUMS > target/tap/Formula/md-export.rb
       - name: Push it, unless an earlier try has
@@ -436,6 +440,10 @@ jobs:
           ssh-key: ${{ secrets.SCOOP_BUCKET_KEY }}
           path: target/bucket
           persist-credentials: true # to push
+      - name: Stop if a newer version is out, as this would undo it
+        run: |
+          latest=$(gh release view --json tagName --jq .tagName)
+          [ "$latest" = "$GITHUB_REF_NAME" ] || { echo "::error::The latest release is $latest"; exit 1; }
       - run: gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS --dir target
       - run: bun scripts/scoop.mjs "${GITHUB_REF_NAME#v}" target/SHA256SUMS > target/bucket/bucket/md-export.json
       - name: Push it, unless an earlier try has

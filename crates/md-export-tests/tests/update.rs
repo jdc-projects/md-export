@@ -408,12 +408,14 @@ fn only_the_user_may_change_what_it_installs() -> Result {
 
 #[test]
 fn other_installs_are_left_alone() -> Result {
+    let scoop = "run `scoop update`, then `scoop update md-export`";
     for (folder, how) in [
         (
             "Cellar/md-export/1.0.0/libexec",
-            "run `brew upgrade md-export`",
+            "run `brew update`, then `brew upgrade md-export`",
         ),
-        ("Scoop/apps/md-export/1.0.0", "run `scoop update md-export`"),
+        ("scoop-install.json/apps/md-export/1.0.0", scoop),
+        ("install.json/apps/md-export/1.0.0", scoop),
         // Not Scoop's, as its own file is not there.
         (
             "apps/md-export/1.0.0",
@@ -425,8 +427,8 @@ fn other_installs_are_left_alone() -> Result {
         ),
     ] {
         let computer = Computer::with(folder)?;
-        if folder.starts_with("Scoop") {
-            fs::write(computer.folder.join("install.json"), "{}")?;
+        if let Some((mark, _)) = folder.split_once("/apps/") {
+            fs::write(computer.folder.join(mark), "{}")?;
         }
         let is_newer =
             format!("md-export {NEWER} is available, and this is {CURRENT}; to update, {how}\n");
