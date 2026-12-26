@@ -26,7 +26,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, join } from "node:path";
+import { delimiter, dirname, join, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 setDefaultTimeout(300_000);
@@ -36,10 +36,12 @@ const mac = process.platform === "darwin";
 const image = process.env.MD_EXPORT_IMAGE;
 const alpine = image?.includes("alpine") ?? false;
 const real = process.env.MD_EXPORT_RELEASE_FILES;
-if (windows && !process.env.CI)
-  throw new Error(
-    "these change your own PATH, and put it back at the end: set CI=1 to accept that",
+if (windows && !process.env.CI) {
+  console.warn(
+    "Skipped, as these change your own PATH and put it back at the end. To run them, set CI to 1.",
   );
+  process.exit(0);
+}
 
 const repository = join(import.meta.dirname, "..");
 const script = windows ? "install.ps1" : "install.sh";
@@ -53,7 +55,7 @@ const targets = windows
   ? ["x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"]
   : ["x86_64", "aarch64"].flatMap((cpu) => [`${cpu}-apple-darwin`, `${cpu}-unknown-linux-gnu`]);
 
-const temporary = realpathSync(mkdtempSync(join(tmpdir(), "md-export install ")));
+const temporary = realpathSync.native(mkdtempSync(join(tmpdir(), "md-export install ")));
 const releases = join(temporary, "releases");
 const releaseFolder = (name) => join(releases, "download", `v${name}`);
 let home, root, bin, installed, environment;
@@ -100,7 +102,10 @@ async function made(command, options) {
 }
 
 // Each has a program that only gives its version, or with `wait` waits.
-async function makeRelease(name, { says = name, damaged = false, only = targets } = {}) {
+async function makeRelease(
+  name,
+  { says = name, damaged = false, noisy = false, only = targets } = {},
+) {
   const to = releaseFolder(name);
   mkdirSync(to, { recursive: true });
   writeFileSync(join(to, script), source.replace("@VERSION@", name));
@@ -111,11 +116,16 @@ async function makeRelease(name, { says = name, damaged = false, only = targets 
     mkdirSync(join(to, folder));
     writeFileSync(join(to, folder, "target"), target);
     writeFileSync(join(to, folder, "version"), says);
+    if (noisy) writeFileSync(join(to, folder, "noisy"), "");
     if (windows) cpSync(join(temporary, program), join(to, folder, program));
     else
-      writeFileSync(join(to, folder, program), `#!/bin/sh\necho "md-export ${says}"\n`, {
-        mode: 0o755,
-      });
+      writeFileSync(
+        join(to, folder, program),
+        `#!/bin/sh\n${noisy ? "echo harmless >&2\n" : ""}echo "md-export ${says}"\n`,
+        {
+          mode: 0o755,
+        },
+      );
     const tar = windows ? [`${system32}\\tar.exe`, "-a", "-cf"] : ["tar", "--no-xattrs", "-czf"];
     const packed = Bun.spawnSync([...tar, archive, folder], {
       cwd: to,
@@ -149,7 +159,13 @@ const setUserPath = ({ kind, value }) =>
   kind ? registry("add", "/t", kind, "/d", value, "/f") : registry("delete", "/f");
 const pathBefore = windows ? userPath() : {};
 
-// What an install may change, without folders that hold nothing.
+// The command that the README gives.
+function removal() {
+  const readme = readFileSync(join(repository, "README.md"), "utf8");
+  return (windows ? /^cmd .*rmdir.*$/m : /^rm -r .*$/m).exec(readme)[0];
+}
+
+// What an install may change, without the folders above it.
 function state() {
   const found = {};
   for (const place of windows ? [root] : [join(home, ".local")]) {
@@ -158,6 +174,7 @@ function state() {
       const path = join(entry.parentPath, entry.name);
       if (entry.isSymbolicLink()) found[path] = readlinkSync(path);
       else if (entry.isFile()) found[path] = readFileSync(path).length;
+      else if (path.startsWith(root + sep)) found[path] = "a folder";
     }
   }
   return { found, path: windows ? userPath() : {} };
@@ -166,6 +183,7 @@ function state() {
 beforeAll(async () => {
   if (windows) {
     const code = `using System; using System.IO; class Program { static void Main(string[] all) {
+      if (File.Exists(AppDomain.CurrentDomain.BaseDirectory + "noisy")) Console.Error.WriteLine("harmless");
       Console.WriteLine("md-export " + File.ReadAllText(AppDomain.CurrentDomain.BaseDirectory + "version"));
       if (all[0] == "wait") Console.ReadLine(); } }`;
     const compile = `Add-Type -OutputType ConsoleApplication -OutputAssembly '${join(temporary, program)}' -TypeDefinition '${code}'`;
@@ -177,6 +195,7 @@ beforeAll(async () => {
   if (real) symlinkSync(realpathSync(real), releaseFolder(version), "junction");
   await makeRelease("2.0.0", { damaged: true });
   await makeRelease("3.0.0", { says: "3.0.1" });
+  await makeRelease("6.0.0", { noisy: true });
   await makeRelease("4.0.0", { only: [] });
   writeFileSync(join(temporary, script), source);
 });
@@ -214,12 +233,17 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
   const command = (file) =>
     windows ? [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", file] : [shell, file];
   const inShell = (line) =>
-    windows ? [shell, "-NoProfile", "-Command", line] : [shell, "-c", line];
+    windows
+      ? [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", line]
+      : [shell, "-c", line];
   const install = (name, options) => run(command(join(releaseFolder(name), script)), options);
 
   async function madeInstall(name, options) {
     return made(command(join(releaseFolder(name), script)), options);
   }
+
+  // In the container if there is one, as Podman on macOS may be slow to notice what is gone.
+  const remove = (path) => (windows ? rmSync(path, { recursive: true }) : made(["rm", "-r", path]));
 
   async function works(name) {
     expect((await made([installed, "--version"])).out.trim()).toBe(`md-export ${name}`);
@@ -258,8 +282,7 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
       expect(await install(newer)).toMatchObject({ code: 0, err: "" });
       await works(newer);
 
-      const readme = readFileSync(join(repository, "README.md"), "utf8");
-      await made(inShell((windows ? /^cmd .*rmdir.*$/m : /^rm -r .*$/m).exec(readme)[0]));
+      await made(inShell(removal()));
       expect(state().found).toEqual({});
       expect(existsSync(root)).toBe(false);
     });
@@ -375,12 +398,45 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
       await changesNothing(`delete ${join(root, ".new")}`, () => install(old));
     });
 
+    test("does not mind what a good program writes to stderr", async () => {
+      const file = join(releaseFolder("6.0.0"), script);
+      await made(windows ? inShell(`& '${file}' 2>&1 | Out-String`) : command(file));
+      await works("6.0.0");
+    });
+
+    test("deletes nothing that it did not make", async () => {
+      const notes = join(root, "2024-notes");
+      mkdirSync(notes, { recursive: true });
+      await changesNothing("holds something else", () => install(version));
+      await remove(root);
+      await madeInstall(old);
+      const kept = ["2024-notes", "2024.01.02 notes"].map((name) => join(root, name));
+      for (const folder of kept) mkdirSync(folder);
+      await madeInstall(version);
+      for (const folder of kept) {
+        expect(existsSync(folder)).toBe(true);
+        rmSync(folder, { recursive: true });
+      }
+      await works(version);
+    });
+
+    test("recovers from a first run that was cut short", async () => {
+      mkdirSync(join(root, windows ? ".new-cut short" : ".new"), { recursive: true });
+      writeFileSync(join(root, "installed-by-script"), "1\n");
+      if (!windows) {
+        await changesNothing("one was cut short", () => install(version));
+        await remove(join(root, ".new"));
+      }
+      await madeInstall(version);
+      await works(version);
+    });
+
     test("repairs what is broken", async () => {
       await madeInstall(version);
-      rmSync(join(root, version, program));
+      await remove(join(root, version, program));
       expect((await madeInstall(version)).out).toContain("Installed");
       await works(version);
-      rmSync(windows ? bin : installed, { recursive: windows });
+      await remove(windows ? bin : installed);
       await madeInstall(version);
       await works(version);
     });
@@ -398,6 +454,38 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
         setUserPath({});
         await madeInstall(version);
         expect(userPath()).toEqual({ kind: "REG_EXPAND_SZ", value: bin });
+      });
+
+      test("knows its own folder by a short name, or in other letters", async () => {
+        const short = Bun.spawnSync(
+          ["cmd.exe", "/d", "/c", 'for %I in ("%LOCALAPPDATA%") do @echo %~sI'],
+          {
+            env: environment,
+            windowsVerbatimArguments: true,
+          },
+        );
+        expect(short.success).toBe(true);
+        const names = [short.stdout.toString().trim(), home.toUpperCase()];
+        const { value } = userPath();
+        await madeInstall(old);
+        for (const LOCALAPPDATA of names) {
+          expect(existsSync(LOCALAPPDATA)).toBe(true);
+          const extraPath = [join(LOCALAPPDATA, "Programs", "md-export", "current")];
+          await madeInstall(version, { env: { LOCALAPPDATA }, extraPath });
+          expect(userPath().value).toBe(`${value};${bin}`);
+          await works(version);
+        }
+      });
+
+      test("is removed from a path that cmd could take for two commands", async () => {
+        const LOCALAPPDATA = mkdtempSync(join(realpathSync.native(tmpdir()), "A&B-"));
+        try {
+          mkdirSync(join(LOCALAPPDATA, "Programs", "md-export"), { recursive: true });
+          await made(inShell(removal()), { env: { LOCALAPPDATA } });
+          expect(readdirSync(join(LOCALAPPDATA, "Programs"))).toEqual([]);
+        } finally {
+          rmSync(LOCALAPPDATA, { recursive: true, force: true });
+        }
       });
 
       test("updates while the old one runs", async () => {
@@ -431,6 +519,26 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
           extraPath: [bin],
         });
         expect(again.out).not.toContain(line);
+      });
+
+      test("cleans up when it is stopped", async () => {
+        const stopped = tools({ curl: "kill -TERM $PPID; sleep 1" });
+        const before = state();
+        expect((await install(version, stopped)).code).not.toBe(0);
+        expect(state()).toEqual(before);
+        const file = join(releaseFolder(version), script);
+        await run(inShell(`sh '${file}' | true`));
+        await works(version);
+        // Whatever comes while it takes the lock must not leave that behind.
+        const mkdir = tools({
+          mkdir: '/bin/mkdir "$@" && case $1 in */.new) kill -TERM $PPID ;; esac',
+        });
+        await install(old, mkdir);
+        expect(existsSync(join(root, ".new"))).toBe(false);
+      });
+
+      test("refuses the HOME of another user", async () => {
+        await changesNothing("another user's", () => install(version, tools({ id: "echo 12345" })));
       });
 
       test.each(["relative", "/absolute"])(
@@ -475,7 +583,7 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
         beforeEach(async () => {
           const folder = mkdtempSync(join(home, "tools "));
           const names =
-            "getconf gzip ln mkdir mktemp mv readlink rm rmdir sh sha256sum shasum sw_vers sysctl tar uname";
+            "getconf gzip id ln ls mkdir mv readlink rm rmdir sh sha256sum shasum sw_vers sysctl tar uname";
           for (const name of [...names.split(" "), downloader]) {
             const path = Bun.which(name);
             if (path) symlinkSync(path, join(folder, name));

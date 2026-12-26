@@ -5,16 +5,23 @@
 # MD_EXPORT_VERSION chooses another version, and MD_EXPORT_RELEASES another address to download from.
 
 # In a block, so that half a download does nothing and `iex` leaves nothing behind in the user's terminal.
-# For the same reason it throws, as `exit` would close that terminal. With -File, throwing gives exit code 1.
 & {
     Set-StrictMode -Version 3
     $ErrorActionPreference = 'Stop'
+    trap {
+        # With `iex`, `exit` would close the terminal, so there the error goes on to PowerShell.
+        if (-not $PSCommandPath) { break }
+        [Console]::Error.WriteLine("install.ps1: $_")
+        exit 1
+    }
 
     $version = '@VERSION@' # each release has its own version here
     if ($env:MD_EXPORT_VERSION) { $version = $env:MD_EXPORT_VERSION }
     $releases = 'https://github.com/jdc-projects/md-export/releases'
     if ($env:MD_EXPORT_RELEASES) { $releases = $env:MD_EXPORT_RELEASES }
-    $root = "$env:LOCALAPPDATA\Programs\md-export"
+    if (-not $env:LOCALAPPDATA) { throw 'LOCALAPPDATA is not set' }
+    # In full, as it may have short names such as RUNNER~1, and is compared with other paths.
+    $root = [IO.Path]::GetFullPath("$env:LOCALAPPDATA\Programs\md-export")
     $folder = "$root\$version"
     $current = "$root\current"
     $temporary = "$root\.new-$([guid]::NewGuid())"
@@ -37,20 +44,30 @@
         $ours = "^$([regex]::Escape($root))\\(current|[0-9][^\\]*)$"
         foreach ($place in ($paths -join ';') -split ';') {
             $place = $place.Trim().Trim('"').TrimEnd('\')
-            if ($place -and $place -notmatch $ours -and [IO.File]::Exists("$place\md-export.exe")) {
-                return "$place\md-export.exe"
-            }
+            if (-not $place -or -not [IO.File]::Exists("$place\md-export.exe")) { continue }
+            if ([IO.Path]::GetFullPath($place) -notmatch $ours) { return "$place\md-export.exe" }
         }
     }
 
     function Test-Program($Path) {
+        # Under Stop, Windows PowerShell throws at anything on stderr if the caller redirects that.
+        $ErrorActionPreference = 'Continue'
         $program = "$Path\md-export.exe"
         if (-not [IO.File]::Exists($program)) { return $false }
         try { "$(& $program --version)" -eq "md-export $version" }
         catch { Write-Warning "$_"; $false }
     }
 
+    function Test-Running($Path) {
+        # Windows lets nobody write to a program while it runs.
+        foreach ($program in [IO.Directory]::GetFiles($Path, '*.exe', 'AllDirectories')) {
+            try { [IO.File]::Open($program, 'Open', 'ReadWrite', 'None').Dispose() } catch { return $true }
+        }
+        $false
+    }
+
     function Receive-File($Name) {
+        $ErrorActionPreference = 'Continue' # as above
         $url = "$releases/download/v$version/$Name"
         & "$system\curl.exe" --fail --location --silent --show-error `
             --proto '=https,file' --proto-redir '=https' --connect-timeout 30 --speed-limit 1 --speed-time 60 `
@@ -134,7 +151,6 @@
     if ($version -like '@*') { throw "This copy belongs to no release. Set MD_EXPORT_VERSION to a version from $releases" }
     if ($version -notmatch '^[0-9][0-9A-Za-z.+-]*$') { throw "'$version' is not a version, such as 1.2.0" }
     if ($releases -notmatch '^(https|file)://') { throw 'MD_EXPORT_RELEASES must start with https:// or file://' }
-    if (-not $env:LOCALAPPDATA) { throw 'LOCALAPPDATA is not set' }
     $target = Get-Target
     foreach ($tool in 'curl.exe', 'tar.exe') {
         if (-not [IO.File]::Exists("$system\$tool")) { throw "This needs $tool, which Windows 10 version 1803 and later have" }
@@ -146,29 +162,41 @@
 
     $environment = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
     $lock = $null
+    $mark = "$root\installed-by-script"
+    $newMark = $false
     try {
         try {
             $null = New-Item -ItemType Directory -Force -Path $root
             # Windows deletes it when this ends, however it ends.
-            $lock = New-Object IO.FileStream "$root\.lock", 'OpenOrCreate', 'ReadWrite', 'None', 1, 'DeleteOnClose'
-            $null = New-Item -ItemType Directory -Path $temporary
+            $lock = [IO.FileStream]::new(
+                "$root\.lock", 'OpenOrCreate', 'ReadWrite', 'None', 1, [IO.FileOptions]::DeleteOnClose)
         }
         catch { throw "Cannot write to $root, or another install is running: $_" }
+
+        # Everything beside the mark is ours to delete, so it never goes into a folder that somebody else uses.
+        if (-not [IO.File]::Exists($mark)) {
+            $others = @([IO.Directory]::GetFileSystemEntries($root) | Where-Object { (Split-Path $_ -Leaf) -notlike '.*' })
+            if ($others) { throw "$root holds something else, $($others[0]). Move it elsewhere first" }
+            $newMark = $true
+            # For `md-export update`; the number is the version of this layout.
+            [IO.File]::WriteAllText($mark, "1`n")
+        }
+        $null = New-Item -ItemType Directory -Path $temporary
 
         if (Test-Program $folder) { Write-Output "md-export $version is already installed" }
         else {
             Get-Release
             Write-Output "Installed md-export $version in $folder"
         }
-        # For `md-export update`; the number is the version of this layout.
-        [IO.File]::WriteAllText("$root\installed-by-script", "1`n")
+        $newMark = $false
         Switch-Current
         Add-ToPath $environment
 
-        # Windows moves no folder with a running program in it, so that one stays whole until the next time.
+        # One that is running needs all its files, so it stays until the next time.
         foreach ($old in [IO.Directory]::GetDirectories($root)) {
             $name = Split-Path $old -Leaf
-            if ($name -match '^([0-9]|\.new-)' -and $old -ne $folder -and $old -ne $temporary) {
+            $ours = $name -like '.new-*' -or ($name -match '^\d+\.\d+\.\d+' -and [IO.File]::Exists("$old\md-export.exe"))
+            if ($ours -and $old -ne $folder -and $old -ne $temporary -and -not (Test-Running $old)) {
                 try { [IO.Directory]::Move($old, "$temporary\old-$name") } catch { Write-Verbose "$_" }
             }
         }
@@ -176,6 +204,7 @@
     finally {
         $environment.Dispose()
         Remove-Item -LiteralPath $temporary -Recurse -Force -ErrorAction SilentlyContinue
+        if ($newMark) { [IO.File]::Delete($mark) }
         if ($lock) { $lock.Dispose() }
         if ((Test-Path -LiteralPath $root) -and -not [IO.Directory]::GetFileSystemEntries($root)) {
             [IO.Directory]::Delete($root)

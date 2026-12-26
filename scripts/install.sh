@@ -20,6 +20,10 @@ main() {
     *) fail "MD_EXPORT_RELEASES must start with https:// or file://" ;;
   esac
   [ -d "${HOME-}" ] || fail "HOME is not set to a folder"
+  # shellcheck disable=SC2012 # Fedora's container has no find
+  owner=$(ls -ldn "$HOME/." | while read -r _ _ id _; do echo "$id"; done)
+  [ "$owner" = "$(id -u)" ] ||
+    fail "HOME is $HOME, which is another user's. Run this as the user who is to have md-export, without sudo"
 
   case ${XDG_DATA_HOME-} in
     /*) root=$XDG_DATA_HOME/md-export ;;
@@ -30,46 +34,65 @@ main() {
   folder=$root/$version
   temporary=
   new_link=
+  new_mark=
 
   find_target
   stop_if_installed_otherwise
 
   trap clean_up EXIT
-  trap 'exit 1' HUP INT TERM
+  trap '' PIPE # nobody reading what it says is no reason to stop half way
   mkdir -p "$root" "$bin" || fail "cannot write to $root and $bin"
-  # Only one run at a time can make this, so it is the lock too.
+  # Only one run at a time can make this, so it is the lock too. A signal must not come before clean_up knows of it.
+  trap '' HUP INT TERM
   if ! mkdir "$root/.new" 2> /dev/null; then
     [ -d "$root/.new" ] || fail "cannot write to $root"
     fail "another install is running. If not, one was cut short: delete $root/.new and try again"
   fi
   temporary=$root/.new
+  trap 'exit 1' HUP INT TERM
+
+  # Everything beside the mark is ours to delete, so it never goes into a folder that somebody else uses.
+  mark=$root/installed-by-script
+  if [ ! -e "$mark" ]; then
+    for other in "$root"/*; do
+      [ ! -e "$other" ] || fail "$root holds something else, $other. Move it elsewhere first"
+    done
+    new_mark=$mark
+    echo 1 > "$mark" # for `md-export update`; the number is the version of this layout
+  fi
   new_link=$bin/.md-export-new
   ln -sf "$folder/md-export" "$new_link" || fail "cannot write to $bin"
 
   if works "$folder"; then
-    echo "md-export $version is already installed."
+    done="md-export $version is already installed."
   else
     fetch
     if [ -e "$folder" ]; then mv "$folder" "$temporary/broken"; fi
     mv "$temporary/$name" "$folder"
-    echo "Installed md-export $version in $folder"
+    done="Installed md-export $version in $folder"
   fi
-  echo 1 > "$root/installed-by-script" # for `md-export update`; the number is the version of this layout
+  new_mark=
   mv -f "$new_link" "$link"
-  for old in "$root"/[0-9]*; do
-    [ "$old" = "$folder" ] || rm -rf "$old" || true
+  for old in "$root"/[0-9]*.[0-9]*.[0-9]*/md-export; do
+    [ ! -e "$old" ] || [ "$old" = "$folder/md-export" ] || rm -rf "${old%/md-export}" || true
   done
+  say "$done"
   explain_path
 }
 
+say() {
+  printf '%s\n' "$*" 2> /dev/null || true
+}
+
 fail() {
-  printf 'install.sh: %s\n' "$*" >&2
+  say "install.sh: $*" >&2
   exit 1
 }
 
 clean_up() {
   if [ -n "$temporary" ]; then rm -rf "$temporary"; fi
   if [ -n "$new_link" ]; then rm -f "$new_link"; fi
+  if [ -n "$new_mark" ]; then rm -f "$new_mark"; fi
   rmdir "$root" 2> /dev/null || true # only if it is empty
 }
 
@@ -132,7 +155,7 @@ already_at() {
 }
 
 works() {
-  [ -x "$1/md-export" ] && found=$("$1/md-export" --version 2>&1) && [ "$found" = "md-export $version" ]
+  [ -x "$1/md-export" ] && found=$("$1/md-export" --version) && [ "$found" = "md-export $version" ]
 }
 
 fetch() {
@@ -144,7 +167,7 @@ fetch() {
   done < "$temporary/SHA256SUMS"
   [ -n "$expected" ] || fail "release $version has no $name.tar.gz"
 
-  echo "Downloading $name.tar.gz"
+  say "Downloading $name.tar.gz"
   download "$name.tar.gz"
   if command -v sha256sum > /dev/null; then
     actual=$(sha256sum < "$temporary/$name.tar.gz")
@@ -155,8 +178,7 @@ fetch() {
     fail "the checksum of $name.tar.gz is wrong, so nothing was installed. Try again"
 
   tar -xzof "$temporary/$name.tar.gz" -C "$temporary" || fail "cannot unpack $name.tar.gz"
-  found=
-  works "$temporary/$name" || fail "the new md-export does not run here, so nothing was installed. $found"
+  works "$temporary/$name" || fail "the new md-export does not run here, so nothing was installed"
 }
 
 download() {
@@ -186,7 +208,10 @@ explain_path() {
     */fish) file=$HOME/.config/fish/config.fish line='fish_add_path ~/.local/bin' ;;
     *) file="your shell's profile" ;;
   esac
-  printf '%s is not on your PATH. Add this line to %s, then open a new terminal:\n\n  %s\n\n' "$bin" "$file" "$line"
+  say "$bin is not on your PATH. Add this line to $file, then open a new terminal:"
+  say "
+  $line
+"
 }
 
 main

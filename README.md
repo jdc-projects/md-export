@@ -28,8 +28,10 @@ curl -fsSL https://raw.githubusercontent.com/jdc-projects/md-export/trunk/script
 On Windows, in PowerShell:
 
 ```powershell
-$env:MD_EXPORT_VERSION = '1.0.0'; irm https://raw.githubusercontent.com/jdc-projects/md-export/trunk/scripts/install.ps1 | iex
+try { $env:MD_EXPORT_VERSION = '1.0.0'; irm https://raw.githubusercontent.com/jdc-projects/md-export/trunk/scripts/install.ps1 | iex } finally { $env:MD_EXPORT_VERSION = $null }
 ```
+
+Not yet on Windows for ARM, which md-export supports from 1.1.0.
 
 This installs md-export 1.0.0 for you alone, with no need of an administrator:
 
@@ -54,7 +56,7 @@ MD_EXPORT_VERSION=1.0.0 sh install.sh
 ```powershell
 irm https://raw.githubusercontent.com/jdc-projects/md-export/trunk/scripts/install.ps1 -OutFile install.ps1
 notepad install.ps1
-$env:MD_EXPORT_VERSION = '1.0.0'; powershell -ExecutionPolicy Bypass -File install.ps1
+$env:MD_EXPORT_VERSION = '1.0.0'; powershell -ExecutionPolicy Bypass -File install.ps1; $env:MD_EXPORT_VERSION = $null
 ```
 
 **To update**, run the command again with the number of a [newer release](https://github.com/jdc-projects/md-export/releases).
@@ -69,7 +71,7 @@ rm -r ~/.local/bin/md-export ~/.local/share/md-export
 On Windows, then also remove its entry from `Path`, [as below](#by-hand):
 
 ```powershell
-cmd /c rmdir /s /q "$env:LOCALAPPDATA\Programs\md-export"
+cmd /c "rmdir /s /q `"$env:LOCALAPPDATA\Programs\md-export`""
 ```
 
 ### By hand

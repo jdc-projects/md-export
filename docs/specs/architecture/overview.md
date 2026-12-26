@@ -74,6 +74,7 @@ this layout. It never holds config, trust or the user's plugins.
 - Old versions are deleted afterwards. Windows keeps one that is running, whole, until the next time.
 - They stop, changing nothing, on an unsupported system, or if md-export is installed any other way, so there are never
   two.
+- They use the root only if it is empty or has the mark, and delete from it only what they made.
 - They never edit a shell's profile, but say which line to add.
 - They download over HTTPS only, redirects included. `MD_EXPORT_VERSION` chooses the version, and `MD_EXPORT_RELEASES`
   another address, `https://` or `file://`.
