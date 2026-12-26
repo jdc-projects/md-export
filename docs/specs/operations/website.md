@@ -6,8 +6,27 @@ who work on it.
 - **Docusaurus** builds it, and GitHub Pages serves it. It loads nothing from other sites, and its search runs in the browser.
 - **Each minor release has its own docs**, and so does `trunk`. Visitors see the latest release unless they choose another,
   which then says that it is not the latest.
-- **Every merge to `trunk` that changes it publishes it**, so a correction to a released version needs no release.
+- **Every merge to `trunk` that changes it publishes it**, so a [change to a released version's docs](#released-versions) needs no release.
 - **What it says is [tested](../testing/strategy.md#website)**, for `trunk` only: a release's docs are a copy of what was
   tested with it.
 - **The [changelog](releases.md#changelog)** is a page of it.
 - **Old versions go in time.** GitHub Pages allows 1 GB for a site and 10 minutes to publish it.
+
+## Released versions
+
+A released version's docs describe the latest release of that version. They change after it only if what they then say is
+true of that release, for somebody who installs it today.
+
+| Change                                                                                      | Released docs                      |
+| ------------------------------------------------------------------------------------------- | ---------------------------------- |
+| A mistake, or something unclear                                                             | Yes                                |
+| Something outside the program that works with that release, such as a new way to install it | Yes                                |
+| A warning or advice that applies to it, such as a known fault or how to report one          | Yes                                |
+| The order of the menu, without a change to what the pages say                               | Yes, for the latest version        |
+| A feature, option, default or message that is not in that release                           | No: it comes with the next release |
+| What a patch release changes                                                                | With that release, not before      |
+
+- **If in doubt, leave it out.** It then comes with the next release.
+- **Every change goes in `docs/` too**, if it still applies.
+- **The pull request says** which released versions it changes, and why.
+- **What all versions share**, such as the tagline, must be true of the latest release.
