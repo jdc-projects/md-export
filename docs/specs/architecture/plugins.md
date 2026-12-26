@@ -1,9 +1,9 @@
 # Plugins
 
-| Kind          | Receives                             | Returns                      | Ours              |
-| ------------- | ------------------------------------ | ---------------------------- | ----------------- |
-| **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid, callouts |
-| **Renderer**  | The finished document and its images | The output file              | PDF               |
+| Kind          | Receives                             | Returns                      | Ours                     |
+| ------------- | ------------------------------------ | ---------------------------- | ------------------------ |
+| **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid, callouts, maths |
+| **Renderer**  | The finished document and its images | The output file              | PDF                      |
 
 Every plugin is a separate program, in any language, that exchanges JSON with the core. Ours have no special route:
 the [default config](configuration.md#default-config) lists them.
@@ -85,7 +85,8 @@ writing it again.
   `asset:<name>`, in SVG, PNG or JPEG. Every renderer supports all three.
 - An asset sized to the text around it, such as a formula, carries
   `"inline": { "height": 1.21, "depth": 0.345 }`: its full height, and how much of that is below the
-  baseline, in ems of that text. Its width follows. This works for an image alone in a paragraph too.
+  baseline, in ems of that text. Its width follows. An image alone in a paragraph is then in the middle, as a formula of its own is.
+  One that is too wide or tall for the page shrinks, and its alternative text counts in the link name of a heading.
   Without it the image sits on the baseline at its own size.
 - An image URL starting `asset:` in the source Markdown is an error.
 
@@ -198,6 +199,19 @@ heading of each, and an empty one draws none.
 
 - **Without anything after that line** it stays a quote, as on GitHub.
 - **An unknown type** stays a quote too, with a warning.
+
+### Maths
+
+MathJax in Bun, disabled by default. It asks for the [syntax](#nodes) `math`, and draws each formula as SVG that is
+[sized to its text](#images). `macros` holds the user's own commands.
+
+- **A formula cannot load files:** MathJax may load only the add-ons that the plugin lists, and `\mmlToken`, which can make
+  links, is refused. The core checks the SVG, as it does any.
+- **Nothing is cut off:** a picture includes what a formula draws outside its own box, such as with `\smash`.
+- **One formula cannot stop the others:** what is too long, wide, tall or deep to draw is an error of its own.
+- **Formulas are drawn in order**, so macros and labels work for those after them. A reference to any other label is an error.
+- **Letters are shapes, not text**, in MathJax's font. For a character that it lacks, the PDF renderer finds one.
+- **The alternative text** is the formula's source.
 
 ## Messages
 

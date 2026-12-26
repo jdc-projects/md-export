@@ -90,7 +90,7 @@ const flat = (options, before = "") =>
     return Object.keys(value).length ? flat(value, `${before}${name}.`) : [[before + name, "{}"]];
   });
 
-test.each(["pdf", "mermaid", "callouts"])(
+test.each(["pdf", "mermaid", "callouts", "maths"])(
   "the page on %s lists its options and their defaults",
   (name) => {
     const { defaults } = Bun.YAML.parse(read(repository, `plugins/${name}/md-export-plugin.yaml`));

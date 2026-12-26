@@ -1,0 +1,46 @@
+# Each stays as it was written, and the rest is drawn.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = """
+# Errors
+
+In a line, $\\frac{a$ and $x$.
+
+$$
+\\nope
+$$
+
+$\\eqref{later}$ and $$ $$ and $\\text{שלום}$
+
+$a \\\\ b$ and $x \\tag{1}$ and $\\unicode{x0}$
+
+$$
+\\rule{1pt}{1000000pt}
+$$
+
+$\\begin{array}{*{1000000000}{c}}a\\end{array}$
+"""
+"md-export.yaml" = "{ version: 1, on_error: warn, plugins: { maths: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 3: maths: left as it was: Missing close brace",
+  "WARN page.md: line 5: maths: left as it was: Undefined control sequence \\nope",
+  "WARN page.md: line 9: maths: left as it was: refers to a label that is not above it, or that has no \\tag",
+  "WARN page.md: line 9: maths: left as it was: is empty",
+  "WARN page.md: line 9: maths: right-to-left text in a formula is drawn from left to right",
+  "WARN page.md: line 11: maths: left as it was: \\\\ needs a formula of its own, between lines of $$",
+  "WARN page.md: line 11: maths: left as it was: \\tag needs a formula of its own, between lines of $$",
+  "WARN page.md: line 11: maths: left as it was: has a character that no font can have",
+  "WARN page.md: line 13: maths: left as it was: is too large to draw",
+  "WARN page.md: line 17: maths: left as it was: has too many columns",
+]
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["\\frac{a", "\\nope", "\\eqref{later}"]
+look = false

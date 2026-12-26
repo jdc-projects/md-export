@@ -143,18 +143,21 @@ pub(crate) fn render(
     let view = options.view()?;
     let fonts = choose_fonts(&options.font, request, warnings)?;
 
-    let mut links = Links::default();
+    let inline: HashMap<_, _> = request
+        .assets
+        .iter()
+        .filter_map(|(name, asset)| Some((format!("asset:{name}"), asset.inline?)))
+        .collect();
+    let mut links = Links {
+        inline: inline.clone(),
+        ..Links::default()
+    };
     let mut root = links.view(&request.document);
     split(&mut root, &request.parts);
     let (mut notes, leads) = take_notes(&mut root);
     links.follow(&mut root, &mut notes, warnings);
     place_text(&mut root);
     notes.values_mut().for_each(place_text);
-    let inline: HashMap<_, _> = request
-        .assets
-        .iter()
-        .filter_map(|(name, asset)| Some((format!("asset:{name}"), asset.inline?)))
-        .collect();
     let mut contents = Map::new();
     if !request.parts.is_empty() {
         add_contents(&root, &inline, &mut contents);
@@ -184,7 +187,7 @@ fn choose_fonts(
     warnings: &mut Vec<Problem>,
 ) -> Result<&'static Fonts, Problem> {
     let mut texts = vec![];
-    collect_text(&request.document, &mut texts);
+    collect_text(&request.document, &HashMap::new(), &mut texts);
     let drawings: Vec<_> = request
         .assets
         .values()
@@ -243,7 +246,12 @@ fn datetime(date: Timestamp) -> Option<Datetime> {
     )
 }
 
-fn collect_text<'a>(node: &'a Node, texts: &mut Vec<&'a str>) {
+fn collect_text<'a>(node: &'a Node, inline: &HashMap<String, Inline>, texts: &mut Vec<&'a str>) {
+    if let Kind::Image { url, alt, .. } = &node.kind
+        && inline.contains_key(url)
+    {
+        texts.extend(alt.as_deref()); // that of a formula is its source, as GitHub has it in the names of headings
+    }
     if let Kind::Text { value } | Kind::InlineCode { value } | Kind::Code { value, .. } = &node.kind
     {
         texts.push(value);
@@ -252,7 +260,7 @@ fn collect_text<'a>(node: &'a Node, texts: &mut Vec<&'a str>) {
         texts.extend(attributes.title.as_deref());
     }
     for child in node.children() {
-        collect_text(child, texts);
+        collect_text(child, inline, texts);
     }
 }
 
@@ -261,6 +269,7 @@ fn collect_text<'a>(node: &'a Node, texts: &mut Vec<&'a str>) {
 struct Links {
     anchors: Anchorizer,
     ids: HashSet<String>,
+    inline: HashMap<String, Inline>,
 }
 
 impl Links {
@@ -275,7 +284,7 @@ impl Links {
         });
         if let Kind::Heading { .. } = node.kind {
             let mut texts = vec![];
-            collect_text(node, &mut texts);
+            collect_text(node, &self.inline, &mut texts);
             let id = self.anchors.anchorize(&texts.concat());
             view["id"] = id.into();
         }

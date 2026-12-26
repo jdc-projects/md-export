@@ -1,2 +1,5 @@
 [files]
 extend-exclude = ["crates/md-export-tests/cases/corpus/mermaid-examples-*/"] # from Mermaid's documentation
+
+[default.extend-words]
+braket = "braket" # a package of LaTeX
