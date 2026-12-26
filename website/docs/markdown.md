@@ -48,7 +48,7 @@ with a warning.
 
 ## Not supported
 
-- **Maths** (`$x^2$`) is ordinary text. It is [planned](https://github.com/jdc-projects/md-export/issues) as a plugin.
-- **Callouts** (`> [!NOTE]`) are ordinary quotes until you [turn them on](plugins/callouts.md).
+- **Callouts** (`> [!NOTE]`) are ordinary quotes, and **maths** (`$x^2$`) is ordinary text, until you turn on their plugins:
+  [callouts](plugins/callouts.md) and [maths](plugins/maths.md).
 - **Style sheets and page breaks.** The [PDF options](plugins/pdf.md) cover paper, margins and fonts.
 - **Tables** with more than 100 columns, lists nested more than 13 deep and quotes more than 26 deep are errors.

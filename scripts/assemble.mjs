@@ -22,12 +22,33 @@ const files = {
   "plugins/mermaid/mermaid.min.js": join(root, "node_modules/mermaid/dist/mermaid.min.js"),
 };
 for (const name of [
+  // What the maths plugin uses of MathJax. The folders hold what it loads when a formula needs it.
+  ...[
+    "package.json",
+    "node-main.mjs",
+    "node-main.js",
+    "node-main-setup.cjs",
+    "require.mjs",
+    "core.js",
+  ].map((name) => `mathjax/${name}`),
+  ...["adaptors/liteDOM.js", "input/tex.js", "input/tex", "output/svg.js"].map(
+    (name) => `mathjax/${name}`,
+  ),
+  ...["package.json", "svg.js", "svg"].map((name) => `@mathjax/mathjax-newcm-font/${name}`),
+  ...["package.json", "svg.js"].map((name) => `@mathjax/mathjax-mhchem-font-extension/${name}`),
+])
+  files[`plugins/maths/node_modules/${name}`] = join(root, "node_modules", name);
+for (const name of [
   "LICENSE-APACHE",
   "LICENSE-MIT",
   "plugins/defaults.yaml",
   "plugins/callouts/md-export-plugin.yaml",
   "plugins/callouts/plugin.js",
   "plugins/callouts/sample.md",
+  "plugins/maths/md-export-plugin.yaml",
+  "plugins/maths/plugin.js",
+  "plugins/maths/sample.md",
+  "plugins/maths/svg.js",
   "plugins/pdf/md-export-plugin.yaml",
   "plugins/pdf/sample.md",
   "plugins/mermaid/md-export-plugin.yaml",
@@ -41,7 +62,7 @@ for (const name of [
 rmSync(to, { recursive: true, force: true });
 for (const [name, from] of Object.entries(files)) {
   mkdirSync(dirname(join(to, name)), { recursive: true });
-  cpSync(from, join(to, name), { dereference: true });
+  cpSync(from, join(to, name), { dereference: true, recursive: true });
 }
 writeFileSync(join(to, "runtimes/bunfig.toml"), "");
 if (licences) cpSync(licences, join(to, "licences"), { recursive: true });
