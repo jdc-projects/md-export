@@ -13,7 +13,7 @@ flowchart LR
   tests --> required
   mutation --> required
   required[Required check] --> trunk([trunk]) --> cache[Warm the caches, run CodeQL]
-  tag([Version tag]) --> release[Build and test every released platform] --> publish[Publish]
+  tag([Version tag]) --> release[Build and test every released platform] --> install[Install, update and remove on every supported system] --> publish[Publish]
 ```
 
 - **Each platform builds and tests on its own runner.** Cross-compiling could build most binaries from Linux,

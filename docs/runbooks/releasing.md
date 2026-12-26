@@ -8,7 +8,9 @@ only administrators add or delete version tags, and nobody change a published re
 ## Execution
 
 1. In a pull request, set `version` in `Cargo.toml` to the new version, such as `1.2.0` or `1.2.0-rc.1`, and run
-   `cargo update --workspace`.
+   `cargo update --workspace`. If the README's install commands still name a version, and this is not a pre-release,
+   change their addresses to `https://github.com/jdc-projects/md-export/releases/latest/download/install.sh` and
+   `install.ps1`, without the version. They fail until the release is published, so do not leave long between.
 2. Once it is merged, tag it:
 
    ```bash
@@ -27,5 +29,5 @@ git tag --delete "v$version"
 
 ## Validation
 
-- The release has six archives, the JSON Schemas and `SHA256SUMS`.
+- The release has six archives, the JSON Schemas, `install.sh`, `install.ps1` and `SHA256SUMS`.
 - An archive downloaded in a browser converts a document after following the README.
