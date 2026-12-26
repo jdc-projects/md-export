@@ -1,5 +1,7 @@
 version: 1
 plugins:
+  callouts:
+    path: ./callouts
   mermaid:
     path: ./mermaid
   pdf:

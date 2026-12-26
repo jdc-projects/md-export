@@ -1,9 +1,9 @@
 # Plugins
 
-| Kind          | Receives                             | Returns                      | Ours    |
-| ------------- | ------------------------------------ | ---------------------------- | ------- |
-| **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid |
-| **Renderer**  | The finished document and its images | The output file              | PDF     |
+| Kind          | Receives                             | Returns                      | Ours              |
+| ------------- | ------------------------------------ | ---------------------------- | ----------------- |
+| **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid, callouts |
+| **Renderer**  | The finished document and its images | The output file              | PDF               |
 
 Every plugin is a separate program, in any language, that exchanges JSON with the core. Ours have no special route:
 the [default config](configuration.md#default-config) lists them.
@@ -189,6 +189,15 @@ Runs Mermaid's own published bundle in Bun.
   that Mermaid publishes separately: they are not included, and it falls back to simpler ones.
 - **Dates** always work in UTC, whatever the computer's time zone.
 - **The bundle** is pinned in an npm lockfile, for updates. A `mise` task fetches it before the build.
+
+### Callouts
+
+A script in Bun, disabled by default. It turns a quote whose first line is only `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`,
+`[!WARNING]` or `[!CAUTION]`, in any case, into a [box](#nodes), including those inside other quotes. `titles` holds the
+heading of each, and an empty one draws none.
+
+- **Without anything after that line** it stays a quote, as on GitHub.
+- **An unknown type** stays a quote too, with a warning.
 
 ## Messages
 

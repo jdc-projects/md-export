@@ -25,7 +25,8 @@
 #show heading: set block(above: 1.4em, below: 0.8em, sticky: true)
 #show quote.where(block: true): it => block(
   spacing: 1.2em,
-  inset: ((side): 10pt, y: 2pt), stroke: ((side): 2pt + luma(200)), it.body,
+  inset: ((side): 10pt, y: 2pt), stroke: ((side): 2pt + luma(200)),
+  { set block(spacing: 1.2em); it.body }, // Typst spaces what is in a quote further apart
 )
 #show table.cell.where(y: 0): strong
 // Typst loses a line of a block that crosses a page if notes make the next page too short to keep two lines together.
@@ -211,7 +212,7 @@
     let title = node.at("title", default: none)
     block(
       width: 100%, inset: 10pt, radius: 2pt, fill: colour.lighten(93%), stroke: ((side): 3pt + colour),
-      { if title != none { block(text(fill: colour, strong(fit-text(width - 20pt, title)))) }; inner(narrower: 20pt) },
+      { if title != none { block(sticky: true, text(fill: colour, strong(fit-text(width - 20pt, title)))) }; inner(narrower: 20pt) },
     )
   }
   else if kind == "link" {

@@ -9,6 +9,12 @@ What changed for those who use md-export or write plugins for it, in the format 
 ### Added
 
 - A [website](https://md-export.jdc-projects.dev) with the documentation of each version.
+- [Callouts](https://md-export.jdc-projects.dev/trunk/plugins/callouts/), such as `> [!NOTE]`, as boxes. Turn on the `callouts` plugin for them.
+
+### Fixed
+
+- Blocks inside a quote are no longer further apart than elsewhere.
+- The heading of a box that a plugin makes is no longer left alone at the end of a page.
 
 ## [1.1.0] - 2026-12-26
 
