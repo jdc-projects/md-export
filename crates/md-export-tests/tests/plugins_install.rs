@@ -416,7 +416,11 @@ fn a_commit_must_be_on_a_branch_or_tag() -> Result {
     computer.fails(&INSTALL, "on a branch or tag")?;
     for (reference, message) in [
         ("refs/pull/1/head", "no tag or branch"),
-        (&loose[..12], "a commit needs all 40 digits"),
+        // In quotes, as it may look like a number.
+        (
+            &format!("'{}'", &loose[..12]),
+            "a commit needs all 40 digits",
+        ),
         ("missing", "no tag or branch"),
         ("'*'", "cannot be a tag or branch"),
         ("'a:b'", "cannot be a tag or branch"),
