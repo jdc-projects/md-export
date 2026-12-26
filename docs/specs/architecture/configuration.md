@@ -182,7 +182,7 @@ Trust the config, never the document.
 - **`config check` and `plugins check` start the enabled plugins too.** `plugins list` only reads their manifests. All
   three need a config without mistakes, and `list` needs no program to exist.
 - **A document never runs code.** Neither its text nor its front matter can add, configure or change a plugin.
-- **Nor can a document or config start or change an [update](../operations/releases.md#updates)**, which runs a downloaded script.
+- **Nor can a document or config start or change an [update](../operations/releases.md#updates)**, which runs a downloaded program.
 
 `version` works as the plugin contract's does: a breaking change raises it.
 

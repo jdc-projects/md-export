@@ -296,7 +296,12 @@ fn it_updates_when_started_by_the_way_to_it() -> Result {
 #[test]
 fn a_new_version_that_does_not_work_is_not_kept() -> Result {
     let computer = Computer::with_script_install()?;
-    computer.refuses("the new md-export did not work here, so nothing was installed: ")
+    let message = "the new md-export did not work here, so nothing was installed: ";
+    computer.refuses(message)?;
+    // Nor is one of the same version lost.
+    fs::create_dir(computer.root().join(NEWER))?;
+    fs::write(computer.root().join(NEWER).join(PROGRAM), "")?;
+    computer.refuses(message)
 }
 
 #[test]
@@ -341,11 +346,27 @@ fn only_one_runs_at_a_time_and_leaves_nothing_when_stopped() -> Result {
     let archive = computer.home.path().join(archive);
     fs::remove_file(&archive)?;
     assert!(Command::new("mkfifo").arg(&archive).status()?.success());
+    stop(&computer, ".new")?;
+
+    // While it unpacks, and while the new version makes the switch.
+    fs::remove_file(&archive)?;
+    computer.good_release(NEWER)?;
+    stop(&computer, ".new/files")?;
+    computer.release(NEWER, b"#!/bin/sh\nkill -TERM $PPID; sleep 1; exit 7\n")?;
+    let before = files(&computer.root())?;
+    assert!(!computer.command(&["update"]).status()?.success());
+    assert_eq!(files(&computer.root())?, before);
+    Ok(())
+}
+
+/// Stops an update once this is there, which must change nothing.
+#[cfg(unix)]
+fn stop(computer: &Computer, once: &str) -> Result {
     let before = files(&computer.root())?;
     let mut running = computer.command(&["update"]).spawn()?;
-    while !computer.root().join(".new").exists() {
+    while !computer.root().join(once).exists() {
         assert!(running.try_wait()?.is_none(), "it ended");
-        std::thread::sleep(std::time::Duration::from_millis(10));
+        std::thread::sleep(std::time::Duration::from_millis(1));
     }
     let id = running.id().to_string();
     assert!(
@@ -356,6 +377,27 @@ fn only_one_runs_at_a_time_and_leaves_nothing_when_stopped() -> Result {
     );
     assert!(!running.wait()?.success());
     assert_eq!(files(&computer.root())?, before);
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn only_the_user_may_change_what_it_installs() -> Result {
+    use std::os::unix::fs::PermissionsExt;
+    let computer = Computer::with_script_install()?;
+    computer.good_release(NEWER)?;
+    let mut command = Command::new("/bin/sh");
+    command.args(["-c", "umask 000; exec \"$0\" update"]);
+    command.arg(computer.folder.join(PROGRAM));
+    for (name, value) in computer.command(&[]).get_envs() {
+        command.env(name, value.unwrap_or_default());
+    }
+    let output = command.output()?;
+    assert!(output.status.success(), "{}", described(&output));
+    let folder = computer.root().join(NEWER);
+    for path in [folder.join(PROGRAM), folder] {
+        assert_eq!(fs::metadata(&path)?.permissions().mode() & 0o777, 0o755);
+    }
     Ok(())
 }
 

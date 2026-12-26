@@ -27,7 +27,7 @@ fn wrong(path: &Path, error: &dyn std::fmt::Display) -> String {
 /// A folder to work in, inside the root. While it exists, no other run or install script changes anything there.
 pub(super) struct Work {
     folder: PathBuf,
-    _lock: system::Lock,
+    lock: system::Lock,
 }
 
 impl Work {
@@ -36,14 +36,16 @@ impl Work {
         let lock = system::Lock::take(root, &folder)?;
         let _ = fs::remove_dir_all(&folder); // from a run that was cut short
         fs::create_dir(&folder).map_err(|error| wrong(&folder, &error))?;
-        Ok(Self {
-            folder,
-            _lock: lock,
-        })
+        Ok(Self { folder, lock })
     }
 
     pub(super) fn folder(&self) -> &Path {
         &self.folder
+    }
+
+    /// Does all of `task`, even if a signal comes. That then stops this program afterwards.
+    pub(super) fn whole<T>(&self, task: impl FnOnce() -> T) -> T {
+        self.lock.whole(task)
     }
 }
 
@@ -100,7 +102,16 @@ pub(super) fn remove_others(root: &Path, used: &Path) {
 
 #[cfg(unix)]
 mod unix {
-    use std::{fs::File, os::unix::fs::symlink, process::exit, thread};
+    use std::{
+        fs::File,
+        os::unix::fs::symlink,
+        process::exit,
+        sync::{
+            Arc, Mutex,
+            atomic::{AtomicBool, Ordering},
+        },
+        thread,
+    };
 
     use signal_hook::{
         consts::{SIGHUP, SIGINT, SIGTERM},
@@ -110,7 +121,11 @@ mod unix {
     use super::{Path, PathBuf, fs, io, wrong};
     use crate::config::home_folder;
 
-    pub(super) struct Lock(PathBuf);
+    pub(super) struct Lock {
+        path: PathBuf,
+        busy: Arc<Mutex<()>>,
+        is_stopped: Arc<AtomicBool>,
+    }
 
     impl Lock {
         pub(super) fn take(root: &Path, work: &Path) -> Result<Self, String> {
@@ -125,20 +140,44 @@ mod unix {
                 ),
                 _ => wrong(&path, &error),
             })?;
-            let (lock, work) = (path.clone(), work.to_owned());
+            let lock = Self {
+                path: path.clone(),
+                busy: Arc::default(),
+                is_stopped: Arc::default(),
+            };
+            let (busy, is_stopped) = (Arc::clone(&lock.busy), Arc::clone(&lock.is_stopped));
+            let work = work.to_owned();
             thread::spawn(move || {
                 let signal = signals.forever().next().unwrap_or_default();
+                is_stopped.store(true, Ordering::SeqCst);
+                let _busy = busy.lock();
                 let _ = fs::remove_dir_all(work);
-                let _ = fs::remove_file(lock);
+                let _ = fs::remove_file(path);
                 exit(128 + signal);
             });
-            Ok(Self(path))
+            Ok(lock)
+        }
+
+        pub(super) fn whole<T>(&self, task: impl FnOnce() -> T) -> T {
+            let busy = self.busy.lock();
+            if self.is_stopped.load(Ordering::SeqCst) {
+                drop(busy);
+                wait_for_the_end();
+            }
+            task()
+        }
+    }
+
+    /// The other thread ends this program.
+    fn wait_for_the_end() -> ! {
+        loop {
+            thread::park();
         }
     }
 
     impl Drop for Lock {
         fn drop(&mut self) {
-            let _ = fs::remove_file(&self.0);
+            let _ = fs::remove_file(&self.path);
         }
     }
 
@@ -202,6 +241,11 @@ mod windows {
                     wrong(&path, &error)
                 }
             })
+        }
+
+        #[expect(clippy::unused_self, reason = "as on Unix")]
+        pub(super) fn whole<T>(&self, task: impl FnOnce() -> T) -> T {
+            task()
         }
     }
 

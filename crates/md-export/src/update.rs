@@ -78,6 +78,9 @@ fn update(is_check: bool) -> Result<(), String> {
         ));
     };
     check_root(&root)?;
+    // As the install script does, so that nobody else can change the programs.
+    #[cfg(unix)]
+    rustix::process::umask(rustix::fs::Mode::from_raw_mode(0o022));
     let work = Work::start(&root)?;
     say(&format!("Updating md-export from {current} to {newest}\n"))?;
     let name = format!("md-export-{newest}-{}-{ENDING}", env::consts::ARCH);
@@ -89,30 +92,39 @@ fn update(is_check: bool) -> Result<(), String> {
         ));
     }
     let unpacked = work.folder().join("files");
-    unpack(&name, &archive, unpacked.clone())?;
+    work.whole(|| unpack(&name, &archive, unpacked.clone()))?;
     let folder = name.trim_end_matches(".zip").trim_end_matches(".tar.gz");
-    put_in_place(
-        &unpacked.join(folder),
-        &root.join(newest.to_string()),
-        &work,
-    )?;
-    say(&format!("Updated md-export to {newest}\n"))
+    let new = unpacked.join(folder);
+    work.whole(|| put_in_place(&new, &root.join(newest.to_string()), &work))?;
+    // Done, even if nobody reads this.
+    let _ = say(&format!("Updated md-export to {newest}\n"));
+    Ok(())
 }
 
 /// Puts the new version in its place, and has it do the rest. If it cannot, all is as before.
 fn put_in_place(new: &Path, folder: &Path, work: &Work) -> Result<(), String> {
-    if folder.exists() {
-        layout::rename(folder, &work.folder().join("broken"))?; // from a run that was cut short
+    let before = work.folder().join("before");
+    let is_there = folder.exists(); // as after a run that was cut short
+    if is_there {
+        layout::rename(folder, &before)?;
     }
     layout::rename(new, folder)?;
     let program = folder.join(PROGRAM);
-    let status = Command::new(&program).args(["update", "--finish"]).status();
+    let mut command = Command::new(&program);
+    command.args(["update", "--finish"]);
+    // Ctrl-C in the terminal must not stop it half way.
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    let status = command.status();
     let cause = match status {
         Ok(status) if status.success() => return Ok(()),
         Ok(status) => status.to_string(),
         Err(error) => error.to_string(),
     };
     layout::rename(folder, &work.folder().join("failed"))?;
+    if is_there {
+        layout::rename(&before, folder)?;
+    }
     Err(format!(
         "the new md-export did not work here, so nothing was installed: {cause}"
     ))

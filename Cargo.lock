@@ -3399,6 +3399,7 @@ dependencies = [
  "junction",
  "md-export-core",
  "md-export-install",
+ "rustix",
  "semver",
  "serde",
  "serde_json",

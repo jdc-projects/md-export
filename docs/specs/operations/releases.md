@@ -33,7 +33,7 @@ would, but starts no program except md-export. Only this and
 - **The old copy** downloads the new version's archive over HTTPS only, checks it, unpacks it inside the root and moves it to
   its place. **The new one** then switches to itself and deletes the others, as `md-export update --finish`. So each version
   decides its own layout, and every later one must keep that hidden option.
-- **If anything fails**, the old version stays in use, and the new one is removed. It shares the scripts' lock, so only one runs.
+- **If anything fails**, the old version stays in use, and the new one is removed. It shares the scripts' lock, so only one runs. Ctrl-C waits while files are put in place.
 - **1.1.0** instead runs the newest release's install script, which must therefore go on updating.
 - **What cannot change or start an update** is in the [safety rules](../architecture/configuration.md#safety).
 
