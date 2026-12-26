@@ -16,10 +16,12 @@ on:
       - rust-toolchain.toml
       - scripts/assemble.mjs
       - scripts/baseline-bun.mjs
+      - scripts/gather-release.sh
       - scripts/install.*
       - scripts/licences.mjs
       - scripts/release-notes.mjs
       - scripts/release-platforms.sh
+      - scripts/test-install-in.sh
       - scripts/tested-run.sh
 
 permissions: {}
@@ -47,7 +49,6 @@ jobs:
       pull-requests: read # find which became the tagged commit
     outputs:
       build: ${{ steps.platforms.outputs.build }}
-      install: ${{ steps.platforms.outputs.install }}
       release: ${{ steps.platforms.outputs.release }}
       tested: ${{ steps.tested.outputs.run }}
       version: ${{ steps.version.outputs.version }}
@@ -138,6 +139,7 @@ jobs:
         shell: bash
     env:
       NAME: md-export-${{ needs.prepare.outputs.version }}-${{ matrix.target }}
+      MD_EXPORT_RELEASE_FILES: target/release-files
       MISE_TASK_RUN_AUTO_INSTALL: "false"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -162,6 +164,10 @@ jobs:
         with:
           name: licences
           path: target/licences
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archive-schemas
+          path: target/release-files
       - run: mise run packages
       - name: Build
         if: "!matrix.image"
@@ -202,12 +208,39 @@ jobs:
           echo "MD_EXPORT_BIN=$bin" >> "$GITHUB_ENV"
       - run: bun test plugins/mermaid
       - run: cargo test --locked --release --workspace
+      - name: Make a release of this archive alone
+        env:
+          TARGET: ${{ matrix.target }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          cp target/packed/"$NAME".* target/release-files
+          scripts/gather-release.sh target/release-files "$VERSION" "$TARGET"
+          mkdir target/sums && cp target/release-files/SHA256SUMS "target/sums/$TARGET"
+          # Nobody who installs it has these, and it must not need them.
+          rm -rf target/release target/unpacked target/bun node_modules
+      - name: Test installing it
+        if: runner.os != 'Linux'
+        # From Git Bash, which is emulated on ARM, Windows PowerShell would be too, and takes 20 seconds to find a command.
+        shell: pwsh
+        run: mise run test-install
+      - name: Test installing it in containers
+        if: matrix.install_in
+        env:
+          IMAGES: ${{ matrix.install_in }}
+        run: |
+          read -ra images <<< "$IMAGES"
+          scripts/test-install-in.sh "${images[@]}"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: archive-${{ matrix.target }}
           path: target/packed/${{ env.NAME }}.*
           if-no-files-found: error
           compression-level: 0
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sums-${{ matrix.target }}
+          path: target/sums
+          if-no-files-found: error
 
   gather:
     name: Gather the release
@@ -226,13 +259,25 @@ jobs:
           pattern: archive-*
           path: release
           merge-multiple: true
-      - name: Add the install scripts, which install this version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: sums-*
+          path: sums
+          merge-multiple: true
+      - name: Add the install scripts and checksums
         env:
+          BUILDS: ${{ needs.prepare.outputs.build }}
           VERSION: ${{ needs.prepare.outputs.version }}
-        run: for file in install.sh install.ps1; do sed "s/@VERSION@/$VERSION/" "scripts/$file" > "release/$file"; done
-      - name: Add checksums
-        working-directory: release
-        run: sha256sum -- * > SHA256SUMS && cat SHA256SUMS
+        run: |
+          mapfile -t targets < <(jq -r '.[].target' <<< "$BUILDS")
+          scripts/gather-release.sh release "$VERSION" "${targets[@]}"
+          for target in "${targets[@]}"; do
+            [ -s "sums/$target" ] # it must be there
+            if grep -vxFf release/SHA256SUMS "sums/$target"; then
+              echo "::error::$target was tested with these other files"
+              exit 1
+            fi
+          done
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: ${{ needs.prepare.outputs.release }}
@@ -241,16 +286,12 @@ jobs:
           compression-level: 0
 
   install:
-    name: Install (${{ matrix.os }})
+    name: Install the release
     needs: [prepare, gather]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.prepare.outputs.install) }}
     env:
       MD_EXPORT_RELEASE_FILES: target/release-files
       MISE_TASK_RUN_AUTO_INSTALL: "false"
@@ -268,21 +309,8 @@ jobs:
         with:
           name: ${{ needs.prepare.outputs.release }}
           path: target/release-files
-      - name: Test on this system
-        if: "!matrix.images"
-        run: mise run test-install
-      - name: Test in containers
-        if: matrix.images
-        env:
-          IMAGES: ${{ matrix.images }}
-        run: |
-          failed=
-          for image in $IMAGES; do
-            echo "::group::$image"
-            MD_EXPORT_IMAGE="docker.io/library/$image" mise run test-install || failed="$failed $image"
-            echo "::endgroup::"
-          done
-          if [ -n "$failed" ]; then echo "::error::Failed:$failed"; exit 1; fi
+      # The oldest and newest supported of each, with curl; Debian 10 has the oldest glibc. Alpine is to be refused.
+      - run: scripts/test-install-in.sh buildpack-deps:buster-curl buildpack-deps:resolute-curl fedora:45 alpine:3.24
 
   publish:
     name: Publish

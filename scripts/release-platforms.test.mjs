@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -36,14 +36,20 @@ test.skipIf(process.platform === "win32" || !Bun.which("yq")).each([
   const script = join(import.meta.dirname, "release-platforms.sh");
   const ran = Bun.spawnSync(["sh", script], { cwd: folder, env: { ...process.env, ...env } });
   const lines = ran.stdout.toString().trim().split("\n");
-  const { build, install, release } = Object.fromEntries(
+  const { build, release } = Object.fromEntries(
     lines.map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]),
   );
-  const [builds, installs] = [build, install].map((list) => JSON.parse(list));
+  const builds = JSON.parse(build);
   const linux = "x86_64-unknown-linux-gnu";
   expect(builds.map(({ target }) => target)).toEqual(
     all ? expect.arrayContaining([linux]) : [linux],
   );
-  expect([builds.length, installs.length]).toEqual(all ? [5, 5] : [1, 1]);
+  expect(builds).toHaveLength(all ? 5 : 1);
   expect(release).toBe(all ? "release" : "release-of-few");
+});
+
+test("every platform is installed on", () => {
+  const file = readFileSync(join(repository, ".github/release-platforms.yml"), "utf8");
+  for (const { target, install_in: images } of Bun.YAML.parse(file))
+    if (target.includes("linux") && !target.startsWith("x86_64")) expect(images).toBeTruthy();
 });

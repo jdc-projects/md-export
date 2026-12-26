@@ -13,9 +13,7 @@ if [ -n "${BASE-}" ] && [ "${LABELLED-}" != true ]; then
 fi
 
 platforms=$(yq --output-format json .github/release-platforms.yml)
-for job in build install; do
-  chosen=$(echo "$platforms" | jq --compact-output --argjson all "$all" --arg job "$job" '[.[$job][] | select($all or .always)]')
-  echo "$job=$chosen"
-done
+chosen=$(echo "$platforms" | jq --compact-output --argjson all "$all" '[.[] | select($all or .always)]')
+echo "build=$chosen"
 # Only this name is ever published, so that a tag cannot take a few platforms for all.
 if [ "$all" = true ]; then echo release=release; else echo release=release-of-few; fi
