@@ -1,0 +1,14 @@
+# One job makes the whole image, and the next its pages, which have other names.
+args = []
+
+[files]
+"a.md" = "Text"
+"md-export.yaml" = "{ version: 1, plugins: { png: { options: { paper: a7, scale: 0.5 } } }, jobs: { whole: { files: [a.md], output: book.png, mode: combined }, pages: { files: [a.md], output: book.png, mode: combined, options: { png: { pages: separate } } } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[png]
+files = ["book.png", "book-1.png", "book-2.png"]

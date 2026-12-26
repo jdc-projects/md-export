@@ -1,4 +1,5 @@
 use std::{
+    collections::HashSet,
     env, fs,
     io::{self, Read, Write},
     path::{Path, PathBuf},
@@ -9,7 +10,14 @@ use md_export_core::{Config, Directory, Drawn, Error, Warning, convert, page_nam
 use tempfile::{NamedTempFile, TempPath};
 use tracing::warn;
 
-use crate::{Failure, config::Source, jobs::write_all};
+use crate::{
+    Failure,
+    config::Source,
+    jobs::{check_outputs, write_all},
+};
+
+/// Of a page's number, so up to a million pages.
+const MOST_DIGITS: usize = 6;
 
 /// Converts one document
 #[derive(clap::Args)]
@@ -78,24 +86,38 @@ pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
             "{name}: stdout cannot take a file for each page: use --output"
         ))),
         Drawn::Pages(pages) => {
-            let outputs = page_names(&output, pages.len());
-            if !from_stdin && outputs.iter().any(|output| is_same(output, &args.input)) {
-                return Err(Failure::Usage(format!("{name} would overwrite itself")));
-            }
-            write_all(&outputs, &pages)?;
-            warn_of_others(&output, &outputs);
-            Ok(())
+            let input = args.input.canonicalize().ok().filter(|_| !from_stdin);
+            write_pages(&output, &pages, &input.into_iter().collect())
         }
     }
 }
 
+fn write_pages(output: &Path, pages: &[Vec<u8>], inputs: &HashSet<PathBuf>) -> Result<(), Failure> {
+    let folder = output.parent().filter(|folder| *folder != Path::new(""));
+    let problem = if output.is_dir() {
+        Some((output, io::ErrorKind::IsADirectory))
+    } else {
+        let missing = folder.filter(|folder| !folder.is_dir());
+        missing.map(|folder| (folder, io::ErrorKind::NotFound))
+    };
+    if let Some((path, kind)) = problem {
+        let error = io::Error::from(kind);
+        return Err(Failure::Document(format!("{}: {error}", path.display())));
+    }
+    let outputs = page_names(output, pages.len());
+    check_outputs(inputs, &HashSet::new(), &outputs).map_err(Failure::Usage)?;
+    write_all(&outputs, pages)?;
+    warn_of_others(output, pages.len(), |other| {
+        outputs.iter().any(|name| name == other)
+    });
+    Ok(())
+}
+
 /// Says if there is a page that an earlier, longer version may have left, as it could be anything else too.
-pub(crate) fn warn_of_others(output: &Path, written: &[PathBuf]) {
-    let next = written.len() + 1;
-    let digits = 1..=next.to_string().len() + 1;
-    let other = digits
-        .flat_map(|digits| [1, next].map(|page| page_name(output, page, digits)))
-        .find(|name| !written.contains(name) && name.exists());
+pub(crate) fn warn_of_others(output: &Path, count: usize, is_ours: impl Fn(&Path) -> bool) {
+    let other = (1..=MOST_DIGITS)
+        .flat_map(|digits| [1, count + 1].map(|page| page_name(output, page, digits)))
+        .find(|name| name.exists() && !is_ours(name));
     if let Some(other) = other {
         warn!(
             "{} was already there, and is not a page of this document: delete it if an earlier version left it",
@@ -215,13 +237,15 @@ impl<'a> Written<'a> {
         let folder = new.parent().unwrap_or(Path::new("."));
         let keep = |path: &Path| {
             // Not every file system has links. A copy must not be locked as the file may be, as `fs::copy` makes it.
-            fs::hard_link(output, path).or_else(|_| {
-                io::copy(
-                    &mut fs::File::open(output)?,
-                    &mut fs::File::create_new(path)?,
-                )?;
-                fs::set_permissions(path, fs::metadata(output)?.permissions())
-            })
+            fs::hard_link(output, path)
+                .or_else(|_| {
+                    io::copy(
+                        &mut fs::File::open(output)?,
+                        &mut fs::File::create_new(path)?,
+                    )?;
+                    fs::set_permissions(path, fs::metadata(output)?.permissions())
+                })
+                .inspect_err(|_| drop(fs::remove_file(path)))
         };
         let kept = output.exists().then(|| {
             let kept = tempfile::Builder::new().make_in(folder, keep);

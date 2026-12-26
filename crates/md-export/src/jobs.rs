@@ -92,14 +92,17 @@ impl<'a> Run<'a> {
                 .map(|document| output.join(&document.output))
                 .collect(),
         };
-        self.check_outputs(&documents, &outputs)
-            .map_err(|message| Failure::Usage(format!("{name}: {message}")))?;
+        let usage = |message| Failure::Usage(format!("{name}: {message}"));
+        let inputs = documents.iter();
+        let inputs = inputs
+            .filter_map(|document| document.path.canonicalize().ok())
+            .collect();
         let drawn = match job.mode {
             Mode::Combined => vec![self.combine(job, &name, &documents)?],
             Mode::Zip | Mode::Files => self.convert(job, &name, &documents)?,
         };
-        let usage = |message| Failure::Usage(format!("{name}: {message}"));
         if job.mode == Mode::Zip {
+            check_outputs(&inputs, &self.written, &outputs).map_err(usage)?;
             let names = documents
                 .iter()
                 .map(|document| document.output.clone().into());
@@ -115,16 +118,18 @@ impl<'a> Run<'a> {
             .zip(&outputs)
             .filter_map(|(drawn, output)| match drawn {
                 Drawn::File(_) => None,
-                Drawn::Pages(pages) => Some((output.clone(), page_names(output, pages.len()))),
+                Drawn::Pages(pages) => Some((output.clone(), pages.len())),
             })
             .collect();
         let (outputs, files) = each_file(outputs.into_iter(), drawn).map_err(usage)?;
-        if !paged.is_empty() {
-            self.check_outputs(&documents, &outputs).map_err(usage)?;
-        }
+        check_outputs(&inputs, &self.written, &outputs).map_err(usage)?;
         self.write(&outputs, &files)?;
-        for (output, pages) in paged {
-            warn_of_others(&output, &pages);
+        for (output, count) in paged {
+            warn_of_others(&output, count, |other| {
+                other
+                    .canonicalize()
+                    .is_ok_and(|other| self.written.contains(&other))
+            });
         }
         Ok(())
     }
@@ -133,31 +138,6 @@ impl<'a> Run<'a> {
         write_all(outputs, files)?;
         let written = outputs.iter().filter_map(|path| path.canonicalize().ok());
         self.written.extend(written);
-        Ok(())
-    }
-
-    /// Refuses to replace an input, or an output that is as new.
-    fn check_outputs(&self, documents: &[JobDocument], outputs: &[PathBuf]) -> Result<(), String> {
-        let inputs = documents.iter();
-        let inputs: HashSet<_> = inputs
-            .filter_map(|document| document.path.canonicalize().ok())
-            .collect();
-        let mut seen = HashSet::new();
-        for output in outputs {
-            let Ok(real) = output.canonicalize() else {
-                continue; // not there yet
-            };
-            let output = shown(output);
-            if inputs.contains(&real) {
-                return Err(format!("{output} would overwrite itself"));
-            }
-            if self.written.contains(&real) {
-                return Err(format!("{output} is the output of an earlier job"));
-            }
-            if !seen.insert(real) {
-                return Err(format!("{output} is a link to another output"));
-            }
-        }
         Ok(())
     }
 
@@ -194,6 +174,31 @@ impl<'a> Run<'a> {
     }
 }
 
+/// Refuses to replace an input, or an output that is as new. `earlier` holds what earlier jobs wrote.
+pub(crate) fn check_outputs(
+    inputs: &HashSet<PathBuf>,
+    earlier: &HashSet<PathBuf>,
+    outputs: &[PathBuf],
+) -> Result<(), String> {
+    let mut seen = HashSet::new();
+    for output in outputs {
+        let Ok(real) = output.canonicalize() else {
+            continue; // not there yet
+        };
+        let output = shown(output);
+        if inputs.contains(&real) {
+            return Err(format!("{output} would overwrite itself"));
+        }
+        if earlier.contains(&real) {
+            return Err(format!("{output} is the output of an earlier job"));
+        }
+        if !seen.insert(real) {
+            return Err(format!("{output} is a link to another output"));
+        }
+    }
+    Ok(())
+}
+
 /// Each file of what was drawn, and its name, which two cannot share.
 fn each_file(
     outputs: impl Iterator<Item = PathBuf>,
@@ -213,13 +218,21 @@ fn each_file(
             }
         }
     }
-    let mut seen = HashSet::new();
     // Some systems take names in any case as the same.
-    let same = names
-        .iter()
-        .find(|name| !seen.insert(name.to_string_lossy().to_lowercase()));
-    match same {
-        Some(name) => Err(format!("two documents would both make {}", shown(name))),
+    let key = |name: &Path| name.to_string_lossy().to_lowercase();
+    let mut seen = HashSet::new();
+    if let Some(name) = names.iter().find(|name| !seen.insert(key(name))) {
+        return Err(format!("two documents would both make {}", shown(name)));
+    }
+    let folders = names.iter().flat_map(|name| name.ancestors().skip(1));
+    match folders
+        .into_iter()
+        .find(|folder| seen.contains(&key(folder)))
+    {
+        Some(folder) => Err(format!(
+            "{} would be both a file and a directory",
+            shown(folder)
+        )),
         None => Ok((names, files)),
     }
 }

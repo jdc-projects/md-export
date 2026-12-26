@@ -52,6 +52,7 @@ that its jobs work for any project.
 - A link from one document to another in the job leads to its result.
 - If any document fails, the others are still tried, to show every mistake, but the job writes nothing.
 - Results of earlier runs are not deleted.
+- With [an image for each page](plugins/png.md), each result has its page number in its name, in a zip file too.
 
 ## Combined documents
 

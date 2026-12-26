@@ -31,7 +31,7 @@ plugins:
 
 - **Separate pages** are those of the PDF. `report.png` becomes `report-1.png`, `report-2.png` and so on, or `report-01.png` if there
   are ten or more. They cannot go to standard output. If the document gets shorter, md-export leaves the images of its last
-  pages, and warns you of one.
+  pages, and warns you of one. `--strict` does not count that warning.
 - **There is a limit:** 32,767 pixels on a side, and 100 million in all, as many programs open nothing larger. That is about 14 pages
   of A4. For more, set `pages` to `separate`, lower `scale` or write a PDF.
 - **Links do not work**, as it is a picture. Nor can a screen reader read it, so describe it where you use it.

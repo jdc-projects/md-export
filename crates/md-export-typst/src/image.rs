@@ -41,21 +41,22 @@ pub(crate) fn draw(
 ) -> Result<Drawn, Problem> {
     let pages = document.pages();
     if is_separate {
-        let images: Result<_, _> = pages.iter().map(|page| png(page, scale)).collect();
+        let images: Result<_, _> = pages.iter().map(|page| png(page, scale, "")).collect();
         return images.map(Drawn::Pages);
     }
     let [page] = pages else {
         return Err(problem("the document does not fit in one image"));
     };
-    png(page, scale).map(Drawn::File)
+    png(page, scale, " set `pages` to `separate`,").map(Drawn::File)
 }
 
-fn png(page: &Page, scale: f64) -> Result<Vec<u8>, Problem> {
+/// `advice` is another way to a smaller image.
+fn png(page: &Page, scale: f64, advice: &str) -> Result<Vec<u8>, Problem> {
     let size = page.frame.size();
     let (width, height) = (size.x.to_pt() * scale, size.y.to_pt() * scale);
     if width.max(height) > LARGEST || width * height > MOST {
         let message = format!(
-            "the image would be too large, at {width:.0} by {height:.0} pixels: lower the `scale`, set `pages` to `separate`, or write a PDF"
+            "the image would be too large, at {width:.0} by {height:.0} pixels: lower the `scale`,{advice} or write a PDF"
         );
         return Err(problem(message));
     }
