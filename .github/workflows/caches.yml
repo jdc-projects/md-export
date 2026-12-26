@@ -3,6 +3,7 @@ name: Caches
 on:
   push:
     branches: [trunk]
+    paths-ignore: ["docs/**"]
 
 permissions: {}
 

@@ -13,6 +13,22 @@ env: # part of the cache key, so keep it the same as in caches.yml
   CARGO_INCREMENTAL: 0
 
 jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # GitHub's merge of the pull request, and what it is merged into
+          persist-credentials: false
+      - id: changes
+        run: scripts/code-changed.sh HEAD^1 >> "$GITHUB_OUTPUT"
+
   gates:
     name: Static gates
     runs-on: ubuntu-latest
@@ -32,6 +48,8 @@ jobs:
 
   tests:
     name: Tests (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.code != 'false'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     permissions:
@@ -62,6 +80,8 @@ jobs:
 
   mutation:
     name: Mutation
+    needs: changes
+    if: needs.changes.outputs.code != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -84,14 +104,20 @@ jobs:
   required:
     name: Required
     if: always()
-    needs: [gates, tests, mutation]
+    needs: [changes, gates, tests, mutation]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Fail unless every job passed
+      - name: Fail unless every job passed, or had only documentation to test
         if: always() # a skipped step would count as a pass
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           jq 'map_values(.result)' <<< "$NEEDS"
-          jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$NEEDS"
+          jq -e '
+            (.changes.result == "success" and .changes.outputs.code == "false") as $only_docs
+            | length > 0 and (to_entries | all(
+                .value.result == "success"
+                or ($only_docs and .value.result == "skipped" and (.key == "tests" or .key == "mutation"))
+              ))
+          ' <<< "$NEEDS"
