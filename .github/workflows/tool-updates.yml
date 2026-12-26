@@ -35,7 +35,7 @@ jobs:
           outdated=$(mise outdated --bump --json)
           [ "$(jq length <<< "$outdated")" -eq 0 ] && exit 0
           {
-            echo "Behind for more than a week. Change \`mise.toml\`, then run \`mise lock\`."
+            echo "Behind for more than a week. Change \`mise.toml\`, or \`.bun-version\` for Bun, then run \`mise lock\`."
             echo
             echo "| Tool | Pinned | Latest |"
             echo "| --- | --- | --- |"
