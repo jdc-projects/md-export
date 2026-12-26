@@ -25,7 +25,8 @@
 #show heading: set block(above: 1.4em, below: 0.8em, sticky: true)
 #show quote.where(block: true): it => block(
   spacing: 1.2em,
-  inset: ((side): 10pt, y: 2pt), stroke: ((side): 2pt + luma(200)), it.body,
+  inset: ((side): 10pt, y: 2pt), stroke: ((side): 2pt + luma(200)),
+  { set block(spacing: 1.2em); it.body }, // Typst spaces what is in a quote further apart
 )
 #show table.cell.where(y: 0): strong
 // Typst loses a line of a block that crosses a page if notes make the next page too short to keep two lines together.
@@ -129,10 +130,17 @@
 )
 
 // A pixel is 0.75pt, as in a browser. Never wider than the page, nor so tall that a heading cannot fit above.
-#let picture(node) = {
-  let show-at = image.with(node.url.trim("asset:", at: start), alt: node.alt)
+#let picture(node, width: 0pt) = {
+  let show-at = image.with(node.url.trim("asset:", at: start), alt: node.alt, width: auto)
   let inline = doc.inline.at(node.url, default: none)
-  if inline != none { box(baseline: inline.depth * 1em, show-at(height: inline.height * 1em)) }
+  if inline != none {
+    context {
+      let width = if image.width == auto { width } else { calc.min(width, image.width) } // a cell of a table sets it
+      let own = measure(show-at(height: inline.height * 1em))
+      let scale = calc.min(1, width / own.width, 0.85 * options.height * 1pt / own.height)
+      box(baseline: scale * inline.depth * 1em, show-at(height: scale * inline.height * 1em))
+    }
+  }
   else {
     layout(area => {
       let own = measure(show-at())
@@ -181,7 +189,10 @@
   let inner(narrower: 0pt) = for child in node.at("children", default: ()) { draw(child, width: width - narrower) }
   if kind == "text" { starts(node.at("from", default: 0), node.value) }
   else if kind == "paragraph" {
-    if node.children.len() == 1 and node.children.first().type == "image" { block(picture(node.children.first())) }
+    if node.children.len() == 1 and node.children.first().type == "image" {
+      let picture = picture(node.children.first(), width: width)
+      if node.children.first().url in doc.inline { align(center, block(picture)) } else { block(picture) } // a formula of its own
+    }
     else { par(fit(width, node.text, inner())) }
   }
   else if kind == "heading" {
@@ -211,13 +222,13 @@
     let title = node.at("title", default: none)
     block(
       width: 100%, inset: 10pt, radius: 2pt, fill: colour.lighten(93%), stroke: ((side): 3pt + colour),
-      { if title != none { block(text(fill: colour, strong(fit-text(width - 20pt, title)))) }; inner(narrower: 20pt) },
+      { if title != none { block(sticky: true, text(fill: colour, strong(fit-text(width - 20pt, title)))) }; inner(narrower: 20pt) },
     )
   }
   else if kind == "link" {
     if node.target != none { link(label(node.target), inner()) } else { link(node.url, inner()) }
   }
-  else if kind == "image" { box(picture(node)) }
+  else if kind == "image" { box(picture(node, width: width)) }
   else if kind == "list" {
     let tasks = node.children.all(item => item.checked != none)
     // A little more than what the markers take.
@@ -238,7 +249,10 @@
     // Drawn outside `layout`, whose function would otherwise hold `draw`, and so `doc`.
     let cell(node) = {
       let body = for child in node.at("children", default: ()) { draw(child) }
-      layout(area => fit(area.width, node.text, body))
+      layout(area => {
+        set image(width: area.width)
+        fit(area.width, node.text, body)
+      })
     }
     let cells = row => row.children.map(cell)
     let (head, ..rows) = node.children
@@ -272,7 +286,7 @@
     // Those in notes are not listed.
     let heading = doc.contents.at(str(it.element.label), default: none)
     if heading != none {
-      let line = { fit(0.8 * line-width, heading.text, heading.children.map(draw).join()); [ ]; box(width: 1fr, it.fill); [ ]; it.page() }
+      let line = { fit(0.8 * line-width, heading.text, heading.children.map(draw.with(width: 0.8 * line-width)).join()); [ ]; box(width: 1fr, it.fill); [ ]; it.page() }
       link(it.element.location(), text(fill: black, it.indented(none, line)))
     }
   }

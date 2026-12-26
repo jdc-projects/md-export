@@ -1,0 +1,74 @@
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+# Tables of data
+
+```table
+file: data/prices.csv
+```
+
+```table
+file: data/prices.csv
+columns:
+  - Price: Each
+  - 007
+```
+
+> In a quote, from an included file:
+>
+> ```include
+> file: data/part.md
+> ```
+
+```table
+file: data/semicolons.csv
+separator: ;
+```
+
+```table
+file: data/excel.csv
+```
+
+```table
+file: data/one.csv
+```
+
+```table
+file: data/years.json
+```
+
+```table
+file: data/long.TSV
+```
+'''
+"data/prices.csv" = '''
+Name,Price,007,Note
+Tea,£2.50,40,"Hot, ""very"" hot"
+
+"Cake
+in two lines",-£13.00,2.5%,*Plain* text | <b>
+Free,,"",
+'''
+"data/part.md" = '''
+```table
+file: records.json
+```
+'''
+"data/records.json" = '[{ "n": 1, "ok": true }, { "n": 2.50, "more": { "a": [1] }, "ok": null }, { "ok": "Yes" }]'
+"data/semicolons.csv" = "\uFEFFa;b\n1,5;2,5"
+"data/excel.csv" = "sep=;\r\nName;Price\r\nTea;USD 2,50\r\n"
+"data/one.csv" = "\"One, with a gap\"\ryes\r\"\"\r\rno\r"
+"data/years.json" = '[{ "Product": "Tea", "2025": 10, "2024": 9 }, { "Product": "Half \ud83d", "2025": 1 }]'
+"data/long.TSV" = "No\tName\r\n1\tItem 1\r\n2\tItem 2\r\n3\tItem 3\r\n4\tItem 4\r\n5\tItem 5\r\n6\tItem 6\r\n7\tItem 7\r\n8\tItem 8\r\n9\tItem 9\r\n10\tItem 10\r\n11\tItem 11\r\n12\tItem 12\r\n13\tItem 13\r\n14\tItem 14\r\n15\tItem 15\r\n16\tItem 16\r\n17\tItem 17\r\n18\tItem 18\r\n19\tItem 19\r\n20\tItem 20\r\n21\tItem 21\r\n22\tItem 22\r\n23\tItem 23\r\n24\tItem 24\r\n25\tItem 25\r\n26\tItem 26\r\n27\tItem 27\r\n28\tItem 28\r\n29\tItem 29\r\n30\tItem 30\r\n31\tItem 31\r\n32\tItem 32\r\n33\tItem 33\r\n34\tItem 34\r\n35\tItem 35\r\n36\tItem 36\r\n37\tItem 37\r\n38\tItem 38\r\n39\tItem 39\r\n40\tItem 40\r\n41\tItem 41\r\n42\tItem 42\r\n43\tItem 43\r\n44\tItem 44\r\n45\tItem 45\r\n"
+"md-export.yaml" = "{ version: 1, plugins: { includes: { enabled: true }, tables: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 3
+text = ["Hot, \"very\" hot", "*Plain* text | <b>", "Item 45", "2.50", "Product 2025 2024"]

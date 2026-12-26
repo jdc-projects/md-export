@@ -1,0 +1,27 @@
+# A formula cannot load a file, make a link or use HTML.
+args = ["convert", "page.md"]
+
+[files]
+"evil.js" = "require('fs').writeFileSync('started', '')"
+"page.md" = """
+$\\require{./evil.js}$ $\\require{html}$ $\\href{https://example.com}{x}$ $\\class{a}{x}$
+
+$\\mmlToken{mglyph}[src=\"file:///etc/passwd\"]{}$
+
+$\\color{url(https://example.com/a)}{x}$ $\\text{</text><script>x</script>}$
+"""
+"md-export.yaml" = "{ version: 1, on_error: warn, plugins: { maths: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "line 1: maths: left as it was: Argument for \\require is not a valid package name",
+  "line 1: maths: left as it was: Extension \"[tex]/html\" is not allowed to be loaded",
+  "line 1: maths: left as it was: Undefined control sequence \\href",
+  "line 1: maths: left as it was: Undefined control sequence \\class",
+  "line 3: maths: left as it was: \\mmlToken is not allowed",
+  "line 5: maths: an image's references to other files are left out",
+]
+stderr_lines = 6
+absent = ["started"]

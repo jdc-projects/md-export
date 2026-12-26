@@ -57,7 +57,7 @@ test.each(pages.filter((page) => files(page).length))(
       if (name.endsWith(".md")) {
         const { code, log } = run([...config, "convert", "--strict", name], folder);
         expect({ code, log }).toEqual({ code: 0, log: "" });
-      } else {
+      } else if (/\.(ya?ml|toml)$/.test(name)) {
         config = ["--config", name]; // which needs no trust
         const { code, log } = run([...config, "plugins", "check"], folder);
         expect({ code, log }).toEqual({ code: 0, log: "" });
@@ -83,15 +83,21 @@ test("the first page shows the example that the tests convert", () => {
   approve(join(docs, "images/report.png"), readFileSync(join(example, "page-1.png")));
 });
 
-test.each(["pdf", "mermaid"])("the page on %s lists its options and their defaults", (name) => {
-  const { defaults } = Bun.YAML.parse(read(repository, `plugins/${name}/md-export-plugin.yaml`));
-  const expected = Object.entries(defaults).map(([option, value]) => [
-    option,
-    typeof value === "object" ? JSON.stringify(value) : String(value),
-  ]);
-  const rows = read(docs, `plugins/${name}.md`).matchAll(/^\| `(\w+)` +\| `([^`]+)` +\|/gm);
-  expect([...rows].map(([, option, value]) => [option, value])).toEqual(expected);
-});
+/** Each option and its default, such as `titles.note` for one in a table. */
+const flat = (options, before = "") =>
+  Object.entries(options).flatMap(([name, value]) => {
+    if (typeof value !== "object") return [[before + name, String(value)]];
+    return Object.keys(value).length ? flat(value, `${before}${name}.`) : [[before + name, "{}"]];
+  });
+
+test.each(["pdf", "mermaid", "callouts", "maths"])(
+  "the page on %s lists its options and their defaults",
+  (name) => {
+    const { defaults } = Bun.YAML.parse(read(repository, `plugins/${name}/md-export-plugin.yaml`));
+    const rows = read(docs, `plugins/${name}.md`).matchAll(/^\| `([\w.]+)` +\| `([^`]+)` +\|/gm);
+    expect([...rows].map(([, option, value]) => [option, value])).toEqual(flat(defaults));
+  },
+);
 
 /** The help of a command, then that of each command inside it. */
 const help = (...command) => {

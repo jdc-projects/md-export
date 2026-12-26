@@ -9,7 +9,7 @@ const root = join(import.meta.dirname, "..");
 const copy = (from, name) => cpSync(join(root, from), join(to, name));
 
 rmSync(to, { recursive: true, force: true });
-for (const folder of ["bun", "fonts", "mermaid", "rust"])
+for (const folder of ["bun", "fonts", "mathjax", "mermaid", "rust", "yaml"])
   mkdirSync(join(to, folder), { recursive: true });
 
 const run = (command, ...args) => {
@@ -90,6 +90,8 @@ for (const name of readdirSync(join(root, fonts))) {
 }
 for (const name of ["LICENSE", "THIRD_PARTY_NOTICES"])
   copy(`node_modules/mermaid/${name}`, `mermaid/${name}`);
+copy("node_modules/mathjax/LICENSE", "mathjax/LICENSE"); // of its fonts too
+copy("node_modules/yaml/LICENSE", "yaml/LICENSE");
 
 const tag = `bun-v${process.versions.bun}`;
 writeFileSync(join(to, "bun/LICENSE.md"), await download("oven-sh/bun", tag, "LICENSE.md"));

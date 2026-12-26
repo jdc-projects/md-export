@@ -1,0 +1,23 @@
+args = ["convert", "page.md"]
+
+[files]
+"md-export.yaml" = '''
+version: 1
+plugins:
+  maths:
+    enabled: true
+    options:
+      macros:
+        RR: \mathbb{R}
+        pow: ["{#1}", 1]
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["It costs $5, or $5"]

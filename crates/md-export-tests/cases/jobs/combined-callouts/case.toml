@@ -1,0 +1,19 @@
+# A plugin's warning names the document and line that it is about.
+args = ["run", "all"]
+
+[files]
+"a.md" = "# A\n"
+"b.md" = "# B\r\n\r\n> [!NOTE]\r\n> Text\r\n>\r\n> > [!DANGER]\r\n> > More\r\n"
+"md-export.yaml" = "{ version: 1, plugins: { callouts: { enabled: true } }, jobs: { all: { files: [a.md, b.md], output: all.pdf, mode: combined } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = ["b.md: line 6: callouts: unknown type of callout [!DANGER] is left as a quote"]
+stderr_lines = 1
+
+[pdf]
+file = "all.pdf"
+pages = 3
+text = ["Note"]
+look = false

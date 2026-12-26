@@ -1,0 +1,15 @@
+# The heading of a box moves to the next page with the text below it. An empty title draws no heading.
+args = ["convert", "page.md"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { callouts: { enabled: true, options: { titles: { tip: '' } } } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 2
+text = ["Note", "Without a heading"]

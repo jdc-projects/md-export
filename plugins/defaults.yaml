@@ -1,6 +1,14 @@
 version: 1
 plugins:
+  callouts:
+    path: ./callouts
+  includes:
+    path: ./includes
+  maths:
+    path: ./maths
   mermaid:
     path: ./mermaid
   pdf:
     path: ./pdf
+  tables:
+    path: ./tables

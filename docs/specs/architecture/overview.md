@@ -24,7 +24,7 @@ A Cargo workspace, and `plugins/`:
 | `md-export`          | CLI: arguments, files, finding the config, terminal output and exit codes only  |
 | `md-export-text`     | The embedded fonts, and measuring and placing text, for our plugins             |
 | `md-export-pdf`      | The PDF renderer                                                                |
-| `plugins/`           | The default config, each of our manifests, and the Mermaid plugin               |
+| `plugins/`           | The default config, each of our manifests, and the plugins in JavaScript        |
 | `md-export-tests`    | Black-box tests of the binary; depends on none of the others                    |
 
 The core takes a document, a config, a date and a way to load files, and returns bytes and warnings.
@@ -45,8 +45,13 @@ runtimes/bun
 runtimes/bunfig.toml
 
 plugins/defaults.yaml
+plugins/callouts/
+plugins/includes/
+plugins/maths/
 plugins/mermaid/
 plugins/pdf/
+plugins/shared/
+plugins/tables/
 ```
 
 On Windows this may be the folder of the [global config](configuration.md#precedence) too, so an upgrade or removal leaves

@@ -79,20 +79,22 @@ pub(crate) fn combine(
 /// Names the part's headings as a renderer will, which takes the whole as one document. One that does not start with a
 /// title gets it, for the list of contents.
 fn place(part: &mut Part, anchors: &mut Anchorizer) -> Place {
-    let document = &mut part.prepared.document;
+    let Prepared {
+        document, assets, ..
+    } = &mut part.prepared;
     let mut texts = vec![];
-    headings(&document.root, &mut texts);
+    headings(&document.root, assets, &mut texts);
     let mut children = document.root.children().iter();
     let mut before = vec![];
     let first = children.find(|node| {
-        let is_first = !is_aside(node);
+        let is_first = !is_aside(node, assets);
         if !is_first {
-            headings(node, &mut before);
+            headings(node, assets, &mut before);
         }
         is_first
     });
     let is_titled = first.is_some_and(|node| {
-        matches!(node.kind, Kind::Heading { depth: 1, .. }) && !text(node).trim().is_empty()
+        matches!(node.kind, Kind::Heading { depth: 1, .. }) && !text(node, assets).trim().is_empty()
     });
     let start = (!is_titled).then(|| {
         let title = document.metadata.title.clone();
@@ -119,10 +121,10 @@ fn place(part: &mut Part, anchors: &mut Anchorizer) -> Place {
 }
 
 /// Whether a title may come after it: notes, and pictures such as a logo.
-fn is_aside(node: &Node) -> bool {
+fn is_aside(node: &Node, assets: &Assets) -> bool {
     match node.kind {
         Kind::FootnoteDefinition { .. } => true,
-        Kind::Paragraph { .. } => text(node).trim().is_empty(),
+        Kind::Paragraph { .. } => text(node, assets).trim().is_empty(),
         _ => false,
     }
 }
@@ -139,19 +141,29 @@ fn heading(title: String) -> Node {
     })
 }
 
-fn headings(node: &Node, texts: &mut Vec<String>) {
+fn headings(node: &Node, assets: &Assets, texts: &mut Vec<String>) {
     if let Kind::Heading { .. } = node.kind {
-        texts.push(text(node));
+        texts.push(text(node, assets));
     }
     for child in node.children() {
-        headings(child, texts);
+        headings(child, assets, texts);
     }
 }
 
-fn text(node: &Node) -> String {
+/// With the alternative text of images that belong in a line, such as formulas, as renderers have it in link names.
+fn text(node: &Node, assets: &Assets) -> String {
+    let is_inline = |url: &str| {
+        let asset = url.strip_prefix("asset:").and_then(|name| assets.get(name));
+        asset.is_some_and(|asset| asset.inline.is_some())
+    };
     match &node.kind {
+        Kind::Image { url, alt, .. } if is_inline(url) => alt.clone().unwrap_or_default(),
         Kind::Text { value } | Kind::InlineCode { value } => value.clone(),
-        _ => node.children().iter().map(text).collect(),
+        _ => node
+            .children()
+            .iter()
+            .map(|child| text(child, assets))
+            .collect(),
     }
 }
 

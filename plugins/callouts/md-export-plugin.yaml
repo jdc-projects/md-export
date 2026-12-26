@@ -1,0 +1,16 @@
+contract: 1
+name: callouts
+kind: transform
+enabled: false
+sample: sample.md
+runtime: bun
+main: plugin.js
+match:
+  - type: blockquote
+defaults:
+  titles:
+    note: Note
+    tip: Tip
+    important: Important
+    warning: Warning
+    caution: Caution
