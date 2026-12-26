@@ -23,7 +23,12 @@ const run = (command, ...args) => {
   return stdout;
 };
 const download = async (repo, commit, path) => {
-  const answer = await fetch(`https://raw.githubusercontent.com/${repo}/${commit}/${path}`);
+  const get = () => fetch(`https://raw.githubusercontent.com/${repo}/${commit}/${path}`);
+  let answer = await get();
+  for (let tries = 1; answer.status >= 500 && tries < 4; tries++) {
+    await Bun.sleep(tries * 5000);
+    answer = await get();
+  }
   if (!answer.ok) throw new Error(`no ${path} in ${repo} at ${commit}: ${answer.status}`);
   return answer.text();
 };

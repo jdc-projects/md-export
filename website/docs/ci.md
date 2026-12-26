@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Install md-export
         run: |
-          curl -fsSL https://github.com/jdc-projects/md-export/releases/download/v1.1.0/install.sh | sh
+          curl -fsSL https://github.com/jdc-projects/md-export/releases/download/v1.2.0/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Make the documents
         run: |

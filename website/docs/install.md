@@ -30,7 +30,7 @@ This installs the latest version for you alone, and needs no administrator:
 Use md-export only through these, as an update deletes the folder of the old version. The script stops if md-export is
 already installed another way.
 
-**For a certain version**, put it in the address: `releases/download/v1.1.0/install.sh` instead of
+**For a certain version**, put it in the address: `releases/download/v1.2.0/install.sh` instead of
 `releases/latest/download/install.sh`.
 
 ### Read the script first

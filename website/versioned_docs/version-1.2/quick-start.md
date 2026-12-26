@@ -1,0 +1,65 @@
+# Quick start
+
+Once md-export is [installed](install.md), save this as `hello.md`:
+
+````md title="hello.md"
+# Hello
+
+A paragraph with **bold** text and a [link](https://commonmark.org).
+
+```mermaid
+flowchart LR
+  Markdown --> PDF
+```
+````
+
+Then convert it:
+
+```bash
+md-export convert hello.md
+```
+
+This writes `hello.pdf` beside it.
+
+## Change how it looks
+
+Save this as `md-export.yaml` in the same folder:
+
+```yaml title="md-export.yaml"
+version: 1
+plugins:
+  pdf:
+    options:
+      paper: us-letter
+      font_size: 12pt
+  mermaid:
+    options:
+      theme: forest
+```
+
+Convert it again, and the PDF has the new paper, text size and colours. The [PDF](plugins/pdf.md) and
+[Mermaid](plugins/mermaid.md) pages list every option.
+
+## Convert many files
+
+Add a job to the end of `md-export.yaml`, which is now:
+
+```yaml title="md-export.yaml"
+version: 1
+plugins:
+  pdf:
+    options:
+      paper: us-letter
+      font_size: 12pt
+  mermaid:
+    options:
+      theme: forest
+jobs:
+  book:
+    files: ["*.md"]
+    output: book.pdf
+    mode: combined
+```
+
+Then `md-export run book` makes one PDF of every Markdown file in the folder, with a list of contents. See
+[jobs](jobs.md) for the rest.

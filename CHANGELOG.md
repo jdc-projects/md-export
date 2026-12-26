@@ -6,15 +6,17 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-26
+
 ### Added
 
 - A [website](https://md-export.jdc-projects.dev) with the documentation of each version.
-- [Callouts](https://md-export.jdc-projects.dev/trunk/plugins/callouts/), such as `> [!NOTE]`, as boxes. Turn on the `callouts` plugin for them.
-- [Charts](https://md-export.jdc-projects.dev/trunk/plugins/charts/) in Vega-Lite's notation, with data in the document or in files. Turn on the `charts` plugin for them.
-- [Includes](https://md-export.jdc-projects.dev/trunk/plugins/includes/), which bring in other Markdown files, and code from its own file. Turn on the `includes` plugin for them.
-- [Tables](https://md-export.jdc-projects.dev/trunk/plugins/tables/) of CSV and JSON files. Turn on the `tables` plugin for them.
-- [Maths](https://md-export.jdc-projects.dev/trunk/plugins/maths/), such as `$E = mc^2$`, drawn by MathJax. Turn on the `maths` plugin for it. Downloads are about 4 MB larger for it.
-- [Plugins from Git repositories](https://md-export.jdc-projects.dev/trunk/plugins/#from-git). Name one in the config, then run `md-export plugins install`. No Git is needed. Downloads are about 5 MB larger for it.
+- [Callouts](https://md-export.jdc-projects.dev/plugins/callouts/), such as `> [!NOTE]`, as boxes. Turn on the `callouts` plugin for them.
+- [Charts](https://md-export.jdc-projects.dev/plugins/charts/) in Vega-Lite's notation, with data in the document or in files. Turn on the `charts` plugin for them.
+- [Includes](https://md-export.jdc-projects.dev/plugins/includes/), which bring in other Markdown files, and code from its own file. Turn on the `includes` plugin for them.
+- [Tables](https://md-export.jdc-projects.dev/plugins/tables/) of CSV and JSON files. Turn on the `tables` plugin for them.
+- [Maths](https://md-export.jdc-projects.dev/plugins/maths/), such as `$E = mc^2$`, drawn by MathJax. Turn on the `maths` plugin for it. Downloads are about 4 MB larger for it.
+- [Plugins from Git repositories](https://md-export.jdc-projects.dev/plugins/#from-git). Name one in the config, then run `md-export plugins install`. No Git is needed. Downloads are about 5 MB larger for it.
 - For plugin authors: `downloads` in the manifest, for programs that are not in the repository.
 
 ### Changed
@@ -55,6 +57,7 @@ The first release. md-export turns a Markdown document into a PDF, with nothing 
 - **Jobs**, which convert a set of files, or combine them into one document with its own contents.
 - **Plugins in any language**, to change a document or write another format. A downloaded project can add them only once you trust it.
 
-[Unreleased]: https://github.com/jdc-projects/md-export/compare/v1.1.0...trunk
+[Unreleased]: https://github.com/jdc-projects/md-export/compare/v1.2.0...trunk
+[1.2.0]: https://github.com/jdc-projects/md-export/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/jdc-projects/md-export/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/jdc-projects/md-export/releases/tag/v1.0.0
