@@ -35,6 +35,7 @@ pub use jobs::{Job, JobDocument, Mode, archive};
 pub use md_export_contract::PluginKind;
 pub use parse::{Document, Metadata, parse};
 pub use program::{MANIFESTS, read_manifest};
+pub use running::lead_if_asked;
 pub use transform::{Context, OnError, Transform, apply as apply_transform};
 
 /// Enough for the deepest document allowed. The main thread on Windows has only 1 MB.

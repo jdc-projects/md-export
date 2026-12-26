@@ -20,6 +20,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 ### Changed
 
 - `md-export trust add my.folder/inside` now needs `./` in front, as it could be a web address too.
+- `md-export update` no longer needs `curl`, `wget`, a shell or PowerShell.
 
 ### Fixed
 

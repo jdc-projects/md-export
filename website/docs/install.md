@@ -56,8 +56,8 @@ md-export update
 It leaves your config, trusted folders and plugins alone. Versions before 1.1.0 cannot do this: run the install command
 again.
 
-`md-export update --check` only says whether there is a newer version, however you installed md-export. These are the
-only commands that use the network.
+`md-export update --check` only says whether there is a newer version, however you installed md-export. Neither needs any
+other program.
 
 ## Remove
 

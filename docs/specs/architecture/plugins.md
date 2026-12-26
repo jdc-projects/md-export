@@ -128,7 +128,7 @@ A plugin has either of these:
 
 - **What it started is stopped with it**: when it ends or passes its time limit, and when md-export ends, even by
   Ctrl-C or being killed. They are killed, with no chance to tidy up. Windows does this with a job object. macOS and Linux use a
-  process group, led by a small `/bin/sh` script, so a program started as "detached" gets away and the plugin must stop it.
+  process group, led by another copy of md-export, so a program started as "detached" gets away and the plugin must stop it.
 - It cannot ask anything in the terminal. On macOS and Linux, trying to makes it wait until its time limit.
 - It runs in the plugin's directory, without a shell, and with `TZ` set to UTC.
 - Bun would otherwise load settings and scripts from the directory it starts in, and install missing packages. It is given an

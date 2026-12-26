@@ -415,7 +415,7 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
       await changesNothing(`delete ${join(root, ".lock")}`, () => install(old));
     });
 
-    // One PowerShell is enough, as md-export always uses the same.
+    // One PowerShell is enough, as md-export uses none.
     test.skipIf(shell === "pwsh.exe")("is updated by md-export itself", async () => {
       let from = version;
       if (!real) {
@@ -439,18 +439,25 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
       await changesNothing("is wrong, so nothing was installed", update);
       await works(from);
 
+      // It says that it has the version of the old one, so only its folder tells.
+      const next = "97.0.0";
+      await makeRelease(next, {
+        copyOf: join(root, from, program),
+        only: targets.filter(isHere),
+      });
       const files = () => readdirSync(join(root, from), { recursive: true }).sort();
       const before = files();
-      makeLatest(newer);
+      makeLatest(next);
       const { code, out, err } = await update();
       expect({ code, err }).toEqual({ code: 0, err: "" });
-      expect(out).toStartWith(`Updating md-export from ${from} to ${newer}`);
-      expect(out).toContain(`Installed md-export ${newer} in `);
-      if (windows) {
-        expect((await made([installed, "--version"])).out.trim()).toBe(`md-export ${newer}`);
-        expect(files()).toEqual(before); // it was running, so the next run deletes it
-        await madeInstall(newer);
-      }
+      expect(out).toBe(
+        `Updating md-export from ${from} to ${next}\nUpdated md-export to ${next}\n`,
+      );
+      expect(realpathSync(installed)).toBe(realpathSync(join(root, next, program)));
+      // Windows was running it, so the next run deletes it.
+      if (windows) expect(files()).toEqual(before);
+      else expect(existsSync(join(root, from))).toBe(false);
+      await madeInstall(newer);
       await works(newer);
       for (const [name, text] of Object.entries(own))
         expect(readFileSync(join(settings, name), "utf8")).toBe(text);

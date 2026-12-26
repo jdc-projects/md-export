@@ -22,15 +22,19 @@
 
 ## Updates
 
-`md-export update` runs the [install script](../architecture/overview.md#install-scripts) of the newest full release, so
-there is one updater. Only this and [installing plugins](../architecture/configuration.md#plugins-from-git) use the network.
+`md-export update` installs the newest full release as the [install script](../architecture/overview.md#install-scripts)
+would, but starts no program except md-export. Only this and
+[installing plugins](../architecture/configuration.md#plugins-from-git) use the network.
 
 - **The version** comes from that release's `SHA256SUMS`. A copy that is as new or newer, such as a pre-release, is up to date.
 - **Only the install script's own copies change**, which it knows by their mark. For Homebrew and winget, known by the
   real path of the program, the message gives their command, and otherwise the address of the releases.
 - **`--check`** only says whether there is a newer version, for any copy. The exit code is 0 either way.
-- **Downloads** use `curl`, or else GNU `wget`, under the scripts' own rules. On Windows, `curl.exe` and PowerShell are those
-  that come with it. No program is taken from the current directory, and the script runs only if its checksum is right.
+- **The old copy** downloads the new version's archive over HTTPS only, checks it, unpacks it inside the root and moves it to
+  its place. **The new one** then switches to itself and deletes the others, as `md-export update --finish`. So each version
+  decides its own layout, and every later one must keep that hidden option.
+- **If anything fails**, the old version stays in use, and the new one is removed. It shares the scripts' lock, so only one runs.
+- **1.1.0** instead runs the newest release's install script, which must therefore go on updating.
 - **What cannot change or start an update** is in the [safety rules](../architecture/configuration.md#safety).
 
 ## Building once
