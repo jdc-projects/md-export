@@ -32,6 +32,7 @@ main() {
   bin=$HOME/.local/bin
   link=$bin/md-export
   folder=$root/$version
+  lock=
   temporary=
   new_link=
   new_mark=
@@ -42,14 +43,18 @@ main() {
   trap clean_up EXIT
   trap '' PIPE # nobody reading what it says is no reason to stop half way
   mkdir -p "$root" "$bin" || fail "cannot write to $root and $bin"
-  # Only one run at a time can make this, so it is the lock too. A signal must not come before clean_up knows of it.
+  # Only one run at a time can make this file. With mkdir two could, in the uutils of Ubuntu 26.04.
+  # A signal must not come before clean_up knows of it.
   trap '' HUP INT TERM
-  if ! mkdir "$root/.new" 2> /dev/null; then
-    [ -d "$root/.new" ] || fail "cannot write to $root"
-    fail "another install is running. If not, one was cut short: delete $root/.new and try again"
+  if ! (set -C && : > "$root/.lock") 2> /dev/null; then
+    [ -w "$root" ] || fail "cannot write to $root"
+    fail "another install is running. If not, one was cut short: delete $root/.lock and try again"
   fi
+  lock=$root/.lock
   temporary=$root/.new
   trap 'exit 1' HUP INT TERM
+  rm -rf "$temporary" # from a run that was cut short
+  mkdir "$temporary" || fail "cannot write to $root"
 
   # Everything beside the mark is ours to delete, so it never goes into a folder that somebody else uses.
   mark=$root/installed-by-script
@@ -93,6 +98,7 @@ clean_up() {
   if [ -n "$temporary" ]; then rm -rf "$temporary"; fi
   if [ -n "$new_link" ]; then rm -f "$new_link"; fi
   if [ -n "$new_mark" ]; then rm -f "$new_mark"; fi
+  if [ -n "$lock" ]; then rm -f "$lock"; fi # last, as another run may start now
   rmdir "$root" 2> /dev/null || true # only if it is empty
 }
 

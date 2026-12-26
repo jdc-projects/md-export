@@ -396,8 +396,8 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
         await works(now);
       }
       if (windows) return;
-      mkdirSync(join(root, ".new"));
-      await changesNothing(`delete ${join(root, ".new")}`, () => install(old));
+      writeFileSync(join(root, ".lock"), "");
+      await changesNothing(`delete ${join(root, ".lock")}`, () => install(old));
     });
 
     test("does not mind what a good program writes to stderr", async () => {
@@ -426,8 +426,9 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
       mkdirSync(join(root, windows ? ".new-cut short" : ".new"), { recursive: true });
       writeFileSync(join(root, "installed-by-script"), "1\n");
       if (!windows) {
+        writeFileSync(join(root, ".lock"), "");
         await changesNothing("one was cut short", () => install(version));
-        await remove(join(root, ".new"));
+        await remove(join(root, ".lock"));
       }
       await madeInstall(version);
       await works(version);
@@ -536,7 +537,7 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
           mkdir: '/bin/mkdir "$@" && case $1 in */.new) kill -TERM $PPID ;; esac',
         });
         await install(old, mkdir);
-        expect(existsSync(join(root, ".new"))).toBe(false);
+        for (const name of [".new", ".lock"]) expect(existsSync(join(root, name))).toBe(false);
       });
 
       test("refuses the HOME of another user", async () => {
