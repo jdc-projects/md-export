@@ -27,7 +27,8 @@ Download the archive for your computer from the [latest release](https://github.
 | Mac with an Intel processor | `x86_64-apple-darwin.tar.gz`       |
 | Linux, x86-64               | `x86_64-unknown-linux-gnu.tar.gz`  |
 | Linux, ARM                  | `aarch64-unknown-linux-gnu.tar.gz` |
-| Windows                     | `x86_64-pc-windows-msvc.zip`       |
+| Windows, x86-64             | `x86_64-pc-windows-msvc.zip`       |
+| Windows, ARM (from 1.1.0)   | `aarch64-pc-windows-msvc.zip`      |
 
 It needs macOS 13 or later, or on Linux glibc 2.28 or later, which rules out Alpine.
 

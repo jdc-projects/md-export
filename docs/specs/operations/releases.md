@@ -4,7 +4,7 @@
 | -------- | ------------- |
 | macOS    | arm64, x86-64 |
 | Linux    | arm64, x86-64 |
-| Windows  | x86-64        |
+| Windows  | arm64, x86-64 |
 
 - Semantic versioning. The plugin contract and config carry versions of their own.
 - A version tag builds, tests and publishes an archive for each platform to GitHub Releases, with checksums and
