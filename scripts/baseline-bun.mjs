@@ -6,7 +6,7 @@ import { join } from "node:path";
 
 const [to] = process.argv.slice(2);
 if (!to) throw new Error("needs a new folder");
-const system = { win32: "windows", darwin: "macos", linux: "linux" }[process.platform];
+const system = { win32: "windows", linux: "linux" }[process.platform];
 const [bun] = Bun.TOML.parse(readFileSync(join(import.meta.dirname, "../mise.lock"), "utf8")).tools
   .bun;
 const { url, checksum } = bun[`platforms.${system}-x64-baseline`];

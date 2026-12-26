@@ -2,7 +2,6 @@
 # change the packaging test only those with `always`, unless they have the label "all platforms".
 build:
   - { target: aarch64-apple-darwin, os: macos-latest }
-  - { target: x86_64-apple-darwin, os: macos-15-intel }
   - target: aarch64-unknown-linux-gnu
     os: ubuntu-24.04-arm
     image: quay.io/pypa/manylinux_2_28_aarch64@sha256:daedec8eee37001857cff8e048a301ccb6b70ac8e3c7200b6c431a8748028e96 # 2026.12.11-1
@@ -14,7 +13,6 @@ build:
   - { target: aarch64-pc-windows-msvc, os: windows-11-arm }
 install:
   - { os: macos-latest }
-  - { os: macos-15-intel }
   - { os: windows-latest }
   - { os: windows-11-arm }
   # The oldest and newest supported of each, with curl; Debian 10 has the oldest glibc. Alpine is to be refused.

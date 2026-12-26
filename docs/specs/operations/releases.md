@@ -2,7 +2,7 @@
 
 | Platform | Architectures |
 | -------- | ------------- |
-| macOS    | arm64, x86-64 |
+| macOS    | arm64         |
 | Linux    | arm64, x86-64 |
 | Windows  | arm64, x86-64 |
 
@@ -13,8 +13,8 @@
 - It also has the two [install scripts](../architecture/overview.md#install-scripts), covered by the same checksums and
   provenance. Each installs the release it came with, so the address of the latest release gives the latest version.
   Publishing needs them to have installed, updated and removed the archives on every system they support.
-- macOS archives need macOS 13 or later, as Bun does. Windows archives need nothing installed.
-- Linux archives need glibc 2.28 or later, as in Debian 10, Ubuntu 20.04 and Red Hat Enterprise Linux 8. x86-64 archives of every platform hold the Bun that needs no recent processor.
+- macOS archives need macOS 13 or later, as Bun does. 1.0.0 was the last version for Intel Macs, which the install script tells their users. Windows archives need nothing installed.
+- Linux archives need glibc 2.28 or later, as in Debian 10, Ubuntu 20.04 and Red Hat Enterprise Linux 8. x86-64 archives hold the Bun that needs no recent processor.
 - Each release includes the plugin JSON Schemas and third-party licences, including those of Mermaid, Bun and the
   embedded fonts.
 - Download size is recorded per release. One over the limit in the release workflow blocks it, until a pull request

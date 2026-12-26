@@ -33,5 +33,5 @@ git tag --delete "v$version"
 
 ## Validation
 
-- The release has six archives, the JSON Schemas, `install.sh`, `install.ps1` and `SHA256SUMS`.
+- The release has five archives, the JSON Schemas, `install.sh`, `install.ps1` and `SHA256SUMS`.
 - An archive downloaded in a browser converts a document after following the README.
