@@ -1,0 +1,14 @@
+# The tails of the last line and the accents of the first are there.
+args = ["convert", "page.md", "--format", "png"]
+
+[files]
+"page.md" = "ÅÉ\n\nbig joy, gypsy"
+"md-export.yaml" = "{ version: 1, plugins: { png: { options: { paper: a7, margin: 0mm, scale: 1 } } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[png]
+file = "page.png"

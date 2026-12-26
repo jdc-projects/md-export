@@ -70,6 +70,10 @@ pub(crate) fn check_drawn(png: &[u8]) -> Result<()> {
     if pixels.first() != Some(&[255; 4]) {
         return Err("the image is not on white".into());
     }
+    let last_row = pixels.rchunks(image.width as usize).next();
+    if last_row.is_some_and(|row| row.iter().any(|pixel| *pixel != [255; 4])) {
+        return Err("the image is cut off".into());
+    }
     if pixels.iter().all(|pixel| *pixel == [255; 4]) {
         return Err("the image is empty".into());
     }

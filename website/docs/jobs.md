@@ -58,5 +58,5 @@ that its jobs work for any project.
 `mode: combined` makes one document of them all, after a list of contents, each starting on a new page.
 
 - One that does not start with a level 1 heading gets one: its `title`, or else its file name.
-- The `contents_depth` option of [PDF](plugins/pdf.md) or [HTML](plugins/html.md) says how many levels of headings the contents list.
+- The `contents_depth` option of [PDF](plugins/pdf.md), [HTML](plugins/html.md) or [PNG](plugins/png.md) says how many levels of headings the contents list.
 - The title, author, date and language come from the job alone, as the documents may disagree.

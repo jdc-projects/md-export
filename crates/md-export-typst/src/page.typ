@@ -6,7 +6,8 @@
 #set document(title: doc.title, author: doc.authors)
 #set page(
   ..if options.is_image { (width: options.width * 1pt, height: auto) } else { (paper: options.paper) },
-  margin: options.margin * 1pt,
+  // A page that ends with its last line ends at the foot of its letters, which leaves out the tails of some.
+  margin: if options.is_image { (x: options.margin * 1pt, y: calc.max(options.margin * 1pt, 0.6 * size)) } else { options.margin * 1pt },
   numbering: if options.page_numbers { "1 / 1" },
   footer: if options.page_numbers {
     // Small enough for the margin.
