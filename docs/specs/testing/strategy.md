@@ -36,6 +36,12 @@ workflow runs the same tests with the real archives: on macOS, on Windows with b
 oldest and newest supported Linux systems. They also update a real md-export with `md-export update`: the one built in
 `target/dist`, or that of the real archive.
 
+## Website
+
+`website/tests` checks the [website](../operations/website.md)'s docs of `trunk` against the program: the files they show
+convert, the command reference is what `--help` says, and each of our plugins' options and defaults are those in its
+manifest. The picture of the example is an approved page of the suites above.
+
 ## Code-level suites
 
 Rust unit and integration tests are for what is awkward to cover through the binary: logic with many

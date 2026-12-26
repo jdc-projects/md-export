@@ -13,6 +13,7 @@ flowchart LR
   tests --> required
   mutation --> required
   required[Required check] --> trunk([trunk]) --> cache[Warm the caches, run CodeQL]
+  trunk -- changes the website --> site[Publish the website]
   pr -- changes the version --> release
   pr -- changes the packaging --> few[Build, test and install on Linux x86-64 only]
   tag([Version tag]) -- pull request tested the same code --> publish
@@ -32,8 +33,8 @@ flowchart LR
   [the ones published](../operations/releases.md#building-once). Others that change the packaging try only Linux x86-64, unless
   they have the label `all platforms`, for a change that concerns another. The label does nothing in one that leaves the packaging alone. The file `.github/release-platforms.yml` lists them.
 - **Documentation alone runs no tests** in a pull request to `trunk`, only the static gates, which check it, and CodeQL, whose results the branch rules
-  need. `scripts/code-changed.sh` has the list of what counts, and anything not on it is tested. The main `README.md` is not, as the
-  install tests run its commands.
+  need. `scripts/code-changed.sh` has the list of what counts, and anything not on it is tested. The
+  [website](../operations/website.md)'s docs of `trunk` are not, as the tests try what they say, but the rest of the website is.
 - **Few jobs in ordinary pull requests.** A new platform or kind of system goes into the release's pull request only. A job in every
   pull request needs a reason: that it often finds what nothing else there does.
 - **A pull request finishes within 15 minutes.** Going over is a bug, except when it also builds the release archives.
@@ -45,7 +46,7 @@ flowchart LR
 - Pull requests need no secrets. `pull_request_target` is not used.
 - CodeQL alerts block merging through a code scanning rule in the branch rules, since its job passes
   even when it finds something.
-- Only the release job can publish, and only from a version tag on a commit already in `trunk`.
+- Only the release job can publish a release, and only from a version tag on a commit already in `trunk`. Only `trunk` can publish the website.
 
 ## Dependency updates
 

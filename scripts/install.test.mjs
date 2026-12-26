@@ -174,10 +174,10 @@ const setUserPath = ({ kind, value }) =>
   kind ? registry("add", "/t", kind, "/d", value, "/f") : registry("delete", "/f");
 const pathBefore = windows ? userPath() : {};
 
-// The command that the README gives.
+// The command that the website gives.
 function removal() {
-  const readme = readFileSync(join(repository, "README.md"), "utf8");
-  return (windows ? /^cmd .*rmdir.*$/m : /^rm -r .*$/m).exec(readme)[0];
+  const page = readFileSync(join(repository, "website/docs/install.md"), "utf8");
+  return (windows ? /^cmd .*rmdir.*$/m : /^rm -r .*$/m).exec(page)[0];
 }
 
 // What an install may change, without the folders above it.
@@ -283,7 +283,7 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
   });
 
   describe.skipIf(alpine)("on a supported system", () => {
-    test("installs, updates and is removed as the README says", async () => {
+    test("installs, updates and is removed as the website says", async () => {
       for (const name of [old, version]) {
         expect(await install(name)).toMatchObject({ code: 0, err: "" });
         await works(name);

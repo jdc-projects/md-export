@@ -34,7 +34,17 @@ onUnix.each([
   ["documentation", () => ["docs/a.md", "docs/specs/é b.md", "CHANGELOG.md"].forEach(write), false],
   ["deleted documentation", () => rmSync(join(folder, "docs/a.md")), false],
   ["documentation and code", () => ["docs/a.md", "crates/a.rs"].forEach(write), true],
-  ["the main README", () => write("README.md"), true],
+  [
+    "the look of the website, and its docs of a release",
+    () =>
+      ["website/src/a.css", "website/package-lock.json", "website/versioned_docs/a.md"].forEach(
+        write,
+      ),
+    false,
+  ],
+  ["the website's docs", () => write("website/docs/a.md"), true],
+  ["the website's tests", () => write("website/tests/a.js"), true],
+  ["the main README", () => write("README.md"), false],
   ["an unknown file", () => write("docs/a.svg"), true],
   ["documentation elsewhere", () => write("crates/docs/a.md"), true],
   [

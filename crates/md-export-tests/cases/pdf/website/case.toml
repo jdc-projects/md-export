@@ -1,0 +1,12 @@
+# The example on the first page of the website, which shows this page-1.png.
+args = ["convert", "report.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "report.pdf"
+pages = 1
+text = ["Tea round", "Boil the kettle", "Buy biscuits"]

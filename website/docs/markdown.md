@@ -1,0 +1,54 @@
+# Supported Markdown
+
+md-export reads [CommonMark](https://commonmark.org) and
+[GitHub Flavored Markdown](https://github.github.com/gfm/): tables, task lists, footnotes, ~~strikethrough~~, bare web
+addresses and highlighted code. Mermaid code blocks become [diagrams](plugins/mermaid.md).
+
+## Front matter
+
+Settings at the top of a document, in YAML, describe it. All are optional:
+
+```md title="front-matter.md"
+---
+title: Annual report
+author: [Ada, Grace]
+date: 2026-01-31
+lang: en-GB
+---
+
+# Annual report
+```
+
+They become the PDF's title, authors, creation date and language. They cannot change how md-export works, so a document
+can't turn on a plugin.
+
+## Images
+
+- **SVG, PNG and JPEG files** work, from the document's folder or those inside it. `--image-root` allows another folder.
+- **Images on the web are never fetched.** A link takes their place, with a warning. The same goes for other types of file, such
+  as WebP.
+- An image is as large as in a browser, unless it has to shrink to fit the page.
+- What an SVG would load from elsewhere is removed, with a warning.
+
+## Links
+
+A link to a heading works as on GitHub: `[Images](#images)`. One that leads nowhere becomes plain text, with a warning.
+
+## HTML
+
+`<br>` is a line break, and comments are dropped. Other tags are left out, with a warning. Text between tags within a line
+stays, but a block of HTML, such as a `<div>` on a line of its own, goes with everything up to the next
+blank line.
+
+## Fonts and languages
+
+Fonts for text, code, diagrams and emoji are built in, so the result looks the same everywhere. For characters they lack,
+such as Chinese, md-export uses your computer's fonts, with a warning. A character that no font has is drawn as a box, also
+with a warning.
+
+## Not supported
+
+- **Callouts** (`> [!NOTE]`) are ordinary quotes, and **maths** (`$x^2$`) is ordinary text. Both are
+  [planned](https://github.com/jdc-projects/md-export/issues) as plugins.
+- **Style sheets and page breaks.** The [PDF options](plugins/pdf.md) cover paper, margins and fonts.
+- **Tables** with more than 100 columns, lists nested more than 13 deep and quotes more than 26 deep are errors.

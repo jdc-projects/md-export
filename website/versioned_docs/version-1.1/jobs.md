@@ -1,0 +1,62 @@
+# Jobs
+
+A job in the [config](config.md) converts a set of files:
+
+```yaml title="md-export.yaml"
+version: 1
+jobs:
+  handbook:
+    files: [intro.md, "guide/**/*.md"]
+    exclude: [guide/drafts]
+    output: dist/handbook.zip
+  book:
+    files: [intro.md, "guide/**/*.md"]
+    exclude: [guide/drafts]
+    output: dist/book.pdf
+    mode: combined
+    title: The handbook
+    options:
+      pdf:
+        paper: a5
+```
+
+`md-export run handbook` runs one of them, and `md-export` alone runs them all, in order. Jobs that add no plugins need no
+[trust](safety.md).
+
+## Settings
+
+| Setting               | Meaning                                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------- |
+| `files`               | What to convert, in this order. The matches of each pattern are in order of path                        |
+| `exclude`             | What to leave out. A folder stands for everything in it                                                 |
+| `output`              | The archive, folder or file to write                                                                    |
+| `mode`                | `zip`, the default, puts the results in one archive; `files` in a folder; `combined` makes one document |
+| `format`              | As `--format`                                                                                           |
+| `title`, `author`     | Those of a combined document                                                                            |
+| `date`, `lang`        | For documents that have none in their [front matter](markdown.md#front-matter)                          |
+| `image_root`          | As `--image-root`                                                                                       |
+| `strict`              | As `--strict`                                                                                           |
+| `on_error`, `options` | Instead of the config's own. `options` are those of each plugin, by its name                            |
+
+## Patterns
+
+`*` matches anything within a name, `?` one character, `[a-z]` one of those, and `**` any folders. Names that start with a
+dot need one in the pattern. A pattern that matches nothing is an error.
+
+Paths start from the config file's folder. In a user's or the computer's config they start from the current one, so
+that its jobs work for any project.
+
+## Results
+
+- The results keep the folders that their documents are in.
+- A link from one document to another in the job leads to its result.
+- If any document fails, the others are still tried, to show every mistake, but the job writes nothing.
+- Results of earlier runs are not deleted.
+
+## Combined documents
+
+`mode: combined` makes one document of them all, after a list of contents, each starting on a new page.
+
+- One that does not start with a level 1 heading gets one: its `title`, or else its file name.
+- The [`contents_depth`](plugins/pdf.md) option says how many levels of headings the contents list.
+- The title, author, date and language come from the job alone, as the documents may disagree.
