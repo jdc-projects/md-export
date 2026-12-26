@@ -11,9 +11,6 @@ only administrators add or delete version tags, and nobody change a published re
    `cargo update --workspace`. Unless it is a pre-release, also:
    - In `CHANGELOG.md`, turn "Unreleased" into that version with the date, put an empty "Unreleased" above it, and update
      the addresses at the end.
-   - If the README's install commands still name a version, change their addresses to
-     `https://github.com/jdc-projects/md-export/releases/latest/download/install.sh` and `install.ps1`, without the
-     version. They fail until the release is published, so do not leave long between.
 2. Merge it once its Release run has passed too, which is not a required check. Then tag it:
 
    ```bash

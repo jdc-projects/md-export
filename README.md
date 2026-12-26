@@ -22,18 +22,16 @@ plugins:
 On macOS and Linux:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/jdc-projects/md-export/trunk/scripts/install.sh | MD_EXPORT_VERSION=1.0.0 sh
+curl -fsSL https://github.com/jdc-projects/md-export/releases/latest/download/install.sh | sh
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-try { $env:MD_EXPORT_VERSION = '1.0.0'; irm https://raw.githubusercontent.com/jdc-projects/md-export/trunk/scripts/install.ps1 | iex } finally { $env:MD_EXPORT_VERSION = $null }
+irm https://github.com/jdc-projects/md-export/releases/latest/download/install.ps1 | iex
 ```
 
-Not yet on Windows for ARM, which md-export supports from 1.1.0.
-
-This installs md-export 1.0.0 for you alone, with no need of an administrator:
+This installs the latest md-export for you alone, with no need of an administrator:
 
 | System          | Folder                              | On your `PATH`                                           |
 | --------------- | ----------------------------------- | -------------------------------------------------------- |
@@ -48,19 +46,19 @@ installed another way.
 **To read the script first**, download it from the same address, then run your copy:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/jdc-projects/md-export/trunk/scripts/install.sh
+curl -fsSLO https://github.com/jdc-projects/md-export/releases/latest/download/install.sh
 less install.sh
-MD_EXPORT_VERSION=1.0.0 sh install.sh
+sh install.sh
 ```
 
 ```powershell
-irm https://raw.githubusercontent.com/jdc-projects/md-export/trunk/scripts/install.ps1 -OutFile install.ps1
+irm https://github.com/jdc-projects/md-export/releases/latest/download/install.ps1 -OutFile install.ps1
 notepad install.ps1
-$env:MD_EXPORT_VERSION = '1.0.0'; powershell -ExecutionPolicy Bypass -File install.ps1; $env:MD_EXPORT_VERSION = $null
+powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
 **To update**, run `md-export update`. It leaves your config, trusted folders and plugins alone. Versions before 1.1.0 cannot
-do this: run the command above again with the number of a [newer release](https://github.com/jdc-projects/md-export/releases).
+do this: run the command above again.
 
 **To remove it**, delete what it made. This leaves your config and the list of folders you trust. On macOS and Linux (if
 you set `XDG_DATA_HOME`, the second folder is in there instead):
@@ -86,7 +84,7 @@ Download the archive for your computer from the [latest release](https://github.
 | Linux, x86-64                                                                            | `x86_64-unknown-linux-gnu.tar.gz`  |
 | Linux, ARM                                                                               | `aarch64-unknown-linux-gnu.tar.gz` |
 | Windows, x86-64                                                                          | `x86_64-pc-windows-msvc.zip`       |
-| Windows, ARM (from 1.1.0)                                                                | `aarch64-pc-windows-msvc.zip`      |
+| Windows, ARM                                                                             | `aarch64-pc-windows-msvc.zip`      |
 
 Unpack it somewhere to keep, and leave its files together: md-export needs those beside it.
 
