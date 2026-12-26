@@ -47,6 +47,17 @@ notepad install.ps1
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
+## With Homebrew
+
+On macOS and Linux, if you have [Homebrew](https://brew.sh):
+
+```bash
+brew install jdc-projects/tap/md-export
+```
+
+Use this full name, as it also tells Homebrew to trust this formula. `brew upgrade md-export` updates it, and
+`brew uninstall md-export` removes it. Use Homebrew or the script, not both.
+
 ## Update
 
 ```bash

@@ -17,6 +17,12 @@ On macOS and Linux:
 curl -fsSL https://github.com/jdc-projects/md-export/releases/latest/download/install.sh | sh
 ```
 
+Or with [Homebrew](https://brew.sh), on either:
+
+```bash
+brew install jdc-projects/tap/md-export
+```
+
 On Windows, in PowerShell:
 
 ```powershell
