@@ -172,7 +172,7 @@ default is named in `required: [server]` instead, and leaving it out is a config
 
 ### HTML
 
-A Rust program that writes one file, which holds its styles and images.
+A Rust program that writes one file, which holds its styles and images. It adds about 2 MB to a download. Its `timeout` is 10 minutes, as the PDF's is.
 
 | Option           | Default       | Meaning                                                                                      |
 | ---------------- | ------------- | -------------------------------------------------------------------------------------------- |

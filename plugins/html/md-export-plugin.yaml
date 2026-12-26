@@ -5,6 +5,7 @@ kind: renderer
 sample: sample.md
 format: html
 command: [./md-export-html]
+timeout: 10m # for very long documents
 defaults:
   theme: auto
   font: system-ui

@@ -159,7 +159,13 @@ fn check_as_html(mut case: Case, source: &Path, home: &Path) -> Result<()> {
     let (folder, output) = start(&case, source, home)?;
     let page = fs::read_to_string(folder.path().join("as.html"))
         .map_err(|error| format!("{error}: {}", String::from_utf8_lossy(&output.stderr)))?;
-    html::check(&page)
+    html::check(&page)?;
+    // Notes that only notes refer to come last, as on GitHub.
+    if source.ends_with("footnote-loops") {
+        return Ok(());
+    }
+    let expected = case.pdf.as_ref().map(|pdf| pdf.text.as_slice());
+    html::check_text(&page, expected.unwrap_or_default())
 }
 
 /// Makes the user config directory, with what the case has for it.

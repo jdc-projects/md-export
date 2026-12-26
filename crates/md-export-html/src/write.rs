@@ -42,6 +42,8 @@ pub(crate) struct Writer<'a> {
     seen: HashSet<&'a str>,
     /// In the contents, headings have neither links nor notes, nor pictures of any size.
     is_brief: bool,
+    /// A link cannot hold another.
+    is_in_link: bool,
     /// The box of a task, until its text starts.
     checkbox: &'static str,
     html: String,
@@ -62,6 +64,7 @@ impl<'a> Writer<'a> {
             warnings: vec![],
             seen: HashSet::new(),
             is_brief: false,
+            is_in_link: false,
             checkbox: "",
             html: String::new(),
         }
@@ -204,16 +207,22 @@ impl<'a> Writer<'a> {
 
     /// The paragraphs of a list without space between its items are not paragraphs in HTML.
     fn item(&mut self, item: &'a Node, spread: bool) {
+        let is_paragraph = |node: &Node| matches!(node.kind, Kind::Paragraph { .. });
+        if !item.children().first().is_some_and(is_paragraph) {
+            self.start_text();
+        }
+        let mut after_text = false;
         for child in item.children() {
-            if spread || !matches!(child.kind, Kind::Paragraph { .. }) {
+            let is_text = is_paragraph(child);
+            if spread || !is_text || after_text {
                 self.draw(child);
             } else {
                 self.start_text();
                 self.inside(child);
                 self.put("\n");
             }
+            after_text = is_text;
         }
-        self.start_text();
     }
 
     fn start_text(&mut self) {
@@ -222,7 +231,7 @@ impl<'a> Writer<'a> {
     }
 
     fn link(&mut self, node: &'a Node, url: &str, title: Option<&str>) {
-        if self.is_brief {
+        if self.is_brief || self.is_in_link {
             return self.inside(node);
         }
         let target = match self.headings.target(url) {
@@ -239,7 +248,9 @@ impl<'a> Writer<'a> {
         let _ = write!(self.html, "<a href=\"{}\"", escape(&target));
         self.title(title);
         self.put(">");
+        self.is_in_link = true;
         self.inside(node);
+        self.is_in_link = false;
         self.put("</a>");
     }
 
@@ -277,6 +288,10 @@ impl<'a> Writer<'a> {
         } else {
             String::new()
         };
+        if self.is_in_link {
+            let _ = write!(self.html, "<sup{from}>{number}</sup>");
+            return;
+        }
         let _ = write!(
             self.html,
             "<sup{from}><a href=\"#note:{number}\" role=\"doc-noteref\">{number}</a></sup>"

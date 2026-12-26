@@ -100,6 +100,10 @@ li > ul,
 li > ol {
   margin-bottom: 0;
 }
+li > p ~ ul,
+li > p ~ ol {
+  margin-bottom: 1em;
+}
 a {
   color: var(--link);
   text-underline-offset: 0.15em;
@@ -281,6 +285,14 @@ sup:target {
   }
   pre {
     white-space: pre-wrap;
+  }
+  .table {
+    overflow: visible;
+  }
+  th,
+  td {
+    padding: 0.3em 0.4em;
+    overflow-wrap: anywhere;
   }
   pre,
   code,

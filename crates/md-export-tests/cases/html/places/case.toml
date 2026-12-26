@@ -1,0 +1,45 @@
+# What HTML does not allow, or shows elsewhere, if drawn as it is written.
+args = ["convert", "page.md", "--format", "html"]
+
+[files]
+"page.md" = """
+---
+title: ""
+---
+
+- [x]
+  - Inside
+- [ ]
+
+  ```
+  code
+  ```
+
+[A link[^1] with a note](https://example.com)
+
+![wide](wide.svg)
+![shape](shape.svg)
+![small](small.svg)
+
+[^1]: The note.
+"""
+"wide.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='200' viewBox='0 0 100 50'><path d='M0 0h9v9z'/></svg>"
+"shape.svg" = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 50'><path d='M0 0h9v9z'/></svg>"
+"small.svg" = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 .5 .5'><path d='M0 0h9v9z'/></svg>"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  "<title>Document</title>",
+  "aria-label=\"Done\" checked=\"\"/> <ul>\n<li>",
+  "aria-label=\"Not done\"/> <pre",
+  "<a href=\"https://example.com\">A link<sup id=\"from:1\">1</sup> with a note</a>",
+  "base64,…\" alt=\"wide\"",
+  "base64,…\" width=\"100\" height=\"50\" alt=\"shape\"",
+  "base64,…\" width=\"1\" height=\"1\" alt=\"small\"",
+]

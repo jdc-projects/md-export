@@ -15,9 +15,7 @@ const STYLE: &str = include_str!("page.css");
 const DARK: &str = include_str!("dark.css");
 /// Nothing runs, and nothing loads, even if the rest of the file could be made to try.
 const POLICY: &str = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
-const RIGHT_TO_LEFT: [&str; 11] = [
-    "ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi",
-];
+const RIGHT_TO_LEFT: [&str; 10] = ["ar", "dv", "fa", "he", "ks", "ps", "sd", "ug", "ur", "yi"];
 
 /// Draws the document as one HTML file, which holds all that it needs.
 pub(crate) fn render(
@@ -45,6 +43,8 @@ pub(crate) fn render(
 
     let mut writer = Writer::new(&headings, &names, &notes, &pictures);
     let title = request.metadata.title.as_deref();
+    let title = title.filter(|title| !title.trim().is_empty());
+    let page_title = title_of(title, &listed, &inline);
     let is_combined = !request.parts.is_empty();
     let contents = if is_combined || options.contents {
         listed.retain(|(depth, _)| u64::from(*depth) <= options.contents_depth);
@@ -58,7 +58,7 @@ pub(crate) fn render(
     warnings.append(&mut writer.warnings);
     warnings.sort_by_key(|problem| problem.line);
 
-    let mut html = head(request, &options, &title_of(title, &listed, &inline));
+    let mut html = head(request, &options, &page_title);
     html.push_str("<body>\n<main>\n");
     if let Some(title) = title.filter(|_| is_combined) {
         let _ = writeln!(html, "<p class=\"title\">{}</p>", escape(title));
@@ -136,6 +136,8 @@ fn head(request: &RenderRequest, options: &Options, title: &str) -> String {
     );
     html.push_str("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/>\n");
     html.push_str("<meta name=\"generator\" content=\"md-export\"/>\n");
+    let date = escape(&request.date);
+    let _ = writeln!(html, "<meta name=\"dcterms.created\" content=\"{date}\"/>");
     for author in &request.metadata.authors {
         let author = escape(author);
         let _ = writeln!(html, "<meta name=\"author\" content=\"{author}\"/>");

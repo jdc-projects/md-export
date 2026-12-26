@@ -46,7 +46,12 @@ fn prepared(svg: &str) -> (String, Option<(u64, u64)>) {
         Some(value.value.into_owned())
     };
     let has_size = |name| read(name).is_some_and(|size| !size.trim_end().ends_with('%'));
-    let size = if has_size("width") && has_size("height") {
+    let has_style = read("style").is_some_and(|style| {
+        let mut names = style.split(';').filter_map(|rule| rule.split(':').next());
+        names.any(|name| matches!(name.trim(), "width" | "height"))
+    });
+    // From one of them, a browser works out the other.
+    let size = if has_size("width") || has_size("height") || has_style {
         None
     } else {
         read("viewBox").and_then(|view| shape(&view))
@@ -68,7 +73,7 @@ fn shape(view: &str) -> Option<(u64, u64)> {
             clippy::cast_sign_loss,
             reason = "in range"
         )]
-        (1.0..1e6).contains(&size).then(|| size.round() as u64)
+        (size > 0.0 && size < 1e9).then(|| size.round().max(1.0) as u64)
     };
     Some((whole(width)?, whole(height)?))
 }

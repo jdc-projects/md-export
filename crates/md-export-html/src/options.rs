@@ -5,6 +5,21 @@ use serde_json::{Number, Value};
 
 const UNITS: [&str; 6] = ["rem", "em", "ch", "px", "mm", "cm"];
 
+/// Those that a browser chooses, which work only without quotes.
+const GENERIC: [&str; 11] = [
+    "system-ui",
+    "sans-serif",
+    "serif",
+    "monospace",
+    "cursive",
+    "fantasy",
+    "math",
+    "ui-sans-serif",
+    "ui-serif",
+    "ui-monospace",
+    "ui-rounded",
+];
+
 #[derive(Deserialize)]
 struct Given {
     theme: String,
@@ -50,10 +65,7 @@ fn font(name: &str) -> Result<String, Problem> {
         let message = format!("{name:?} is not the name of a font");
         return Err(wrong("font", message));
     }
-    let is_generic = matches!(
-        name,
-        "system-ui" | "sans-serif" | "serif" | "monospace" | "ui-sans-serif" | "ui-serif"
-    );
+    let is_generic = GENERIC.contains(&name.to_lowercase().as_str());
     Ok(if is_generic {
         name.into()
     } else {

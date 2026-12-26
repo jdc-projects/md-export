@@ -3521,6 +3521,7 @@ dependencies = [
 name = "md-export-tests"
 version = "1.2.0"
 dependencies = [
+ "base64 0.23.1",
  "datatest-stable",
  "flate2",
  "hayro",

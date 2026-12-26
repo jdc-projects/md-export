@@ -6,17 +6,22 @@ use std::{
     path::Path,
 };
 
+use base64::{Engine, prelude::BASE64_STANDARD};
 use quick_xml::{
     Reader,
     events::{BytesStart, Event},
 };
 use serde::Deserialize;
 
-use crate::Result;
+use crate::{Result, pdf::squeeze};
 
 /// Elements that could run or load something, or change where links lead.
 const UNSAFE: [&str; 10] = [
     "script", "iframe", "frame", "object", "embed", "link", "base", "form", "video", "audio",
+];
+/// What a paragraph may hold.
+const PHRASING: [&str; 10] = [
+    "a", "strong", "em", "del", "code", "span", "img", "br", "sup", "input",
 ];
 const SAFE_LINKS: [&str; 5] = ["http:", "https:", "mailto:", "tel:", "ftp:"];
 const POLICY: &str = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
@@ -62,9 +67,20 @@ fn without_data(html: &str) -> String {
 pub(crate) fn check(html: &str) -> Result<()> {
     let mut reader = Reader::from_str(html);
     let mut found = Found::default();
+    let mut open = vec![];
     loop {
         match reader.read_event()? {
-            Event::Start(tag) | Event::Empty(tag) => found.add(&tag)?,
+            Event::Start(tag) => {
+                found.add(&tag)?;
+                let name = tag.name().as_ref().to_owned();
+                check_place(&name, &open)?;
+                open.push(name);
+            }
+            Event::Empty(tag) => {
+                found.add(&tag)?;
+                check_place(tag.name().as_ref(), &open)?;
+            }
+            Event::End(_) => drop(open.pop()),
             Event::Eof => break,
             _ => {}
         }
@@ -77,6 +93,56 @@ pub(crate) fn check(html: &str) -> Result<()> {
     }
     if html.contains("<title></title>") || html.matches("<title>").count() != 1 {
         return Err("there must be one title".into());
+    }
+    Ok(())
+}
+
+/// Fails unless each text is there, in the page or an SVG in it.
+pub(crate) fn check_text(html: &str, expected: &[String]) -> Result<()> {
+    let mut all = text_of(html)?;
+    for part in html.split("data:image/svg+xml;base64,").skip(1) {
+        let data = part.split('"').next().unwrap_or_default();
+        all.push_str(&text_of(&String::from_utf8(
+            BASE64_STANDARD.decode(data)?,
+        )?)?);
+    }
+    match expected.iter().find(|text| !all.contains(&words(text))) {
+        Some(missing) => Err(format!("the page lacks the text {missing:?}:\n{all}").into()),
+        None => Ok(()),
+    }
+}
+
+/// Without whitespace, or the numbers of lists, notes and pages, which a browser draws or has not.
+fn words(text: &str) -> String {
+    let is_number =
+        |character: char| character.is_ascii_digit() || "./\u{21a9}\u{fe0e}".contains(character);
+    squeeze(text).replace(is_number, "")
+}
+
+fn text_of(xml: &str) -> Result<String> {
+    let mut reader = Reader::from_str(xml);
+    let mut all = String::new();
+    loop {
+        match reader.read_event()? {
+            Event::Text(text) => all.push_str(&text),
+            Event::GeneralRef(name) => {
+                let name = format!("&{};", &*name);
+                all.push_str(&quick_xml::escape::unescape(&name)?);
+            }
+            Event::Eof => return Ok(words(&all)),
+            _ => {}
+        }
+    }
+}
+
+/// Fails for what is well formed, but a browser would move elsewhere.
+fn check_place(name: &str, open: &[String]) -> Result<()> {
+    let is_in = |outer: &str| open.iter().any(|name| name == outer);
+    if name == "a" && is_in("a") {
+        return Err("a link is in another".into());
+    }
+    if is_in("p") && !PHRASING.contains(&name) {
+        return Err(format!("<{name}> is in a paragraph").into());
     }
     Ok(())
 }

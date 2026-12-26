@@ -28,4 +28,5 @@ plugins:
 - **Nothing in it runs or loads.** The page has no scripts, and tells browsers to allow none.
 - **Some links become plain text**, with a warning: those that could run code, such as `javascript:`, or that start a program.
 - **Fonts are not in the file.** If a reader does not have yours, they see their system's.
+- **An image that is used many times is in the file each time**, so a large one makes a large file.
 - **In dark, diagrams and pictures stay on white**, as most are drawn for it.
