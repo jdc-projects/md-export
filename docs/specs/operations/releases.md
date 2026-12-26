@@ -32,3 +32,12 @@ there is one updater. Nothing else uses the network.
 - **Downloads** use `curl`, or else GNU `wget`, under the scripts' own rules. On Windows, `curl.exe` and PowerShell are those
   that come with it. No program is taken from the current directory, and the script runs only if its checksum is right.
 - **What cannot change or start an update** is in the [safety rules](../architecture/configuration.md#safety).
+
+## Changelog
+
+`CHANGELOG.md` says what changed for users and plugin authors, in the format of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+- Each release has a part of its own, which is at the top of its notes, above GitHub's list of pull requests since the
+  last full release. A pre-release has the "Unreleased" part, and GitHub's list since the release before it.
+- A release with no such part, or an empty one, stops before anything is built.
+- Anything that breaks or needs action, such as in the config or plugin contract, says so first and what to do.

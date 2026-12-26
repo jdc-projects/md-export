@@ -24,6 +24,8 @@ Sections, in order:
   related ones with `gh stack` where it helps.
 - The author reviews each pull request adversarially, with sub-agents where useful: try to break it,
   not to confirm it. Fix the relevant findings, then merge once the review approves it.
+- A change that users or plugin authors would notice adds a line to "Unreleased" in the
+  [changelog](../operations/releases.md#changelog).
 - Documentation is checked and updated in the same change. A spec change the code does not meet gets
   a ticket.
 
