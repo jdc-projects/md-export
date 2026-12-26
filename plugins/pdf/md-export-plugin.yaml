@@ -1,10 +1,10 @@
-# The program is built from crates/md-export-pdf.
+# The program is built from crates/md-export-typst.
 contract: 1
 name: pdf
 kind: renderer
 sample: sample.md
 format: pdf
-command: [./md-export-pdf]
+command: [../shared/md-export-typst]
 timeout: 10m # for very long documents
 defaults:
   paper: a4

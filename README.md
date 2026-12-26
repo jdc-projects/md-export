@@ -1,6 +1,6 @@
 # md-export
 
-Converts Markdown, including Mermaid diagrams, to PDF or HTML.
+Converts Markdown, including Mermaid diagrams, to PDF, HTML or PNG.
 
 ```bash
 md-export convert document.md

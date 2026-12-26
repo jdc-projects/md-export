@@ -1,0 +1,28 @@
+args = ["convert", "page.md", "--format", "png"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { png: { options: { paper: a5, scale: 1 } } } }"
+"page.md" = """
+# One image[^1]
+
+As *long* as what is in it, with [a link](https://example.com), and no page breaks.
+
+```mermaid
+flowchart LR
+  Markdown --> PNG
+```
+
+```rust
+let x = 1; // code
+```
+
+[^1]: Notes come last.
+"""
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[png]
+file = "page.png"

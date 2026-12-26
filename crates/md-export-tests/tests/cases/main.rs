@@ -42,6 +42,7 @@ struct Case {
     expect: Expect,
     pdf: Option<pdf::Expect>,
     html: Option<html::Expect>,
+    png: Option<look::Expect>,
 }
 
 #[derive(Deserialize)]
@@ -105,29 +106,36 @@ fn run(path: &Path) -> datatest_stable::Result<()> {
             return Err("a second run made something else".into());
         }
     }
-    check_documents(case, source, home.path(), (folder.path(), &output))
+    check_documents(&case, source, home.path(), (folder.path(), &output))
 }
 
 fn check_documents(
-    case: Case,
+    case: &Case,
     source: &Path,
     home: &Path,
     (folder, output): (&Path, &Output),
 ) -> datatest_stable::Result<()> {
     if let Some(expected) = &case.html {
-        let (again, _) = start(&case, source, home)?;
+        let (again, _) = start(case, source, home)?;
         if expected.check(folder)? != expected.check(again.path())? {
             return Err("a second run gave a different page".into());
         }
     }
+    if let Some(expected) = &case.png {
+        let (again, _) = start(case, source, home)?;
+        if expected.check(folder, source)? != expected.check(again.path(), source)? {
+            return Err("a second run gave a different image".into());
+        }
+    }
     if let Some(expected) = &case.pdf {
-        check_pdf(&case, expected, source, home, (folder, output))?;
+        check_pdf(case, expected, source, home, (folder, output))?;
     }
     if source
         .parent()
         .is_some_and(|suite| suite.ends_with("corpus"))
     {
         check_as_html(case, source, home)?;
+        check_as_png(case, source, home)?;
     }
     Ok(())
 }
@@ -152,13 +160,8 @@ fn check_pdf(
 }
 
 /// Every page of the corpus must also work as HTML, whatever that looks like.
-fn check_as_html(mut case: Case, source: &Path, home: &Path) -> Result<()> {
-    let end = case.args.iter().position(|arg| arg == "-o");
-    case.args.truncate(end.unwrap_or(case.args.len()));
-    case.args.extend(["-o", "as.html"].map(Into::into));
-    let (folder, output) = start(&case, source, home)?;
-    let page = fs::read_to_string(folder.path().join("as.html"))
-        .map_err(|error| format!("{error}: {}", String::from_utf8_lossy(&output.stderr)))?;
+fn check_as_html(case: &Case, source: &Path, home: &Path) -> Result<()> {
+    let page = String::from_utf8(convert_to("as.html", case, source, home)?)?;
     html::check(&page)?;
     // Notes that only notes refer to come last, as on GitHub.
     if source.ends_with("footnote-loops") {
@@ -166,6 +169,32 @@ fn check_as_html(mut case: Case, source: &Path, home: &Path) -> Result<()> {
     }
     let expected = case.pdf.as_ref().map(|pdf| pdf.text.as_slice());
     html::check_text(&page, expected.unwrap_or_default())
+}
+
+/// And as an image, unless it is too long for one.
+fn check_as_png(case: &Case, source: &Path, home: &Path) -> Result<()> {
+    match convert_to("as.png", case, source, home) {
+        Ok(_) if source.ends_with("empty") => Ok(()),
+        Ok(image) => look::check_drawn(&image),
+        Err(error) if error.to_string().contains("the image would be too large") => Ok(()),
+        Err(error) => Err(error),
+    }
+}
+
+/// Runs a case again for another output.
+fn convert_to(name: &str, case: &Case, source: &Path, home: &Path) -> Result<Vec<u8>> {
+    let mut args = case.args.clone();
+    args.truncate(
+        args.iter()
+            .position(|arg| arg == "-o")
+            .unwrap_or(args.len()),
+    );
+    args.extend(["-o", name].map(Into::into));
+    let (folder, output) = start_with(&args, case, source, home)?;
+    fs::read(folder.path().join(name)).map_err(|error| {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        format!("{name}: {error}: {stderr}").into()
+    })
 }
 
 /// Makes the user config directory, with what the case has for it.
@@ -202,6 +231,15 @@ fn shown(output: &[u8], user: &Path, here: &Path) -> String {
 
 /// Runs the binary in a copy of the case's directory.
 fn start(case: &Case, source: &Path, home: &Path) -> Result<(TempDir, Output)> {
+    start_with(&case.args, case, source, home)
+}
+
+fn start_with(
+    args: &[String],
+    case: &Case,
+    source: &Path,
+    home: &Path,
+) -> Result<(TempDir, Output)> {
     let binary =
         env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set: use `mise run test`")?;
     let folder = tempfile::tempdir()?;
@@ -224,7 +262,7 @@ fn start(case: &Case, source: &Path, home: &Path) -> Result<(TempDir, Output)> {
         }
     }
     let mut child = command(&binary, home, folder.path())
-        .args(&case.args)
+        .args(args)
         .env("SOURCE_DATE_EPOCH", "1769850000") // 2026-01-31T09:00:00Z
         .envs(&case.env)
         .stdin(Stdio::piped())

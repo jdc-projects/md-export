@@ -5,7 +5,7 @@
 
 #set document(title: doc.title, author: doc.authors)
 #set page(
-  paper: options.paper,
+  ..if options.is_image { (width: options.width * 1pt, height: auto) } else { (paper: options.paper) },
   margin: options.margin * 1pt,
   numbering: if options.page_numbers { "1 / 1" },
   footer: if options.page_numbers {
@@ -278,7 +278,10 @@
   }
   else if kind == "notes" { for name in node.names { draw-unseen(doc.leads.at(name), draw) } }
   else if kind == "root" { inner() }
-  else if kind == "part" { pagebreak(weak: true); inner() }
+  else if kind == "part" {
+    if options.is_image { line(length: 100%, stroke: 0.5pt + luma(180)) } else { pagebreak(weak: true) }
+    inner()
+  }
 }
 #let front = {
   if doc.title != none { block(below: 1.5em, text(size: 1.8em, weight: "bold", fit-text(line-width, doc.drawn_title))) }
@@ -286,7 +289,8 @@
     // Those in notes are not listed.
     let heading = doc.contents.at(str(it.element.label), default: none)
     if heading != none {
-      let line = { fit(0.8 * line-width, heading.text, heading.children.map(draw.with(width: 0.8 * line-width)).join()); [ ]; box(width: 1fr, it.fill); [ ]; it.page() }
+      let entry = fit(0.8 * line-width, heading.text, heading.children.map(draw.with(width: 0.8 * line-width)).join())
+      let line = if options.is_image { entry } else { entry; [ ]; box(width: 1fr, it.fill); [ ]; it.page() }
       link(it.element.location(), text(fill: black, it.indented(none, line)))
     }
   }

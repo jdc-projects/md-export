@@ -26,11 +26,11 @@ match: [{ type: root }]
 
 [expect]
 code = 3
-stdout = ["mine: ok, and converted try.md\nmermaid: ok, and converted sample.md\nhtml: ok, and converted sample.md\npdf: ok, and converted sample.md\n"]
+stdout = ["mine: ok, and converted try.md\nmermaid: ok, and converted sample.md\nhtml: ok, and converted sample.md\npdf: ok, and converted sample.md\npng: ok, and converted sample.md\n"]
 stderr = [
   "WARN mine: mine: old option",
   "WARN toc: toc: a hint",
   "ERROR md-export.yaml: toc: try.md: failed",
-  "ERROR 1 of 5 enabled plugins failed",
+  "ERROR 1 of 6 enabled plugins failed",
 ]
 stderr_lines = 4

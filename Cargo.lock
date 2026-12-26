@@ -3488,26 +3488,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "md-export-pdf"
-version = "1.2.0"
-dependencies = [
- "base64 0.23.1",
- "filedescriptor",
- "icu_segmenter",
- "jiff",
- "md-export-contract",
- "md-export-render",
- "md-export-text",
- "pdf-extract",
- "serde",
- "serde_json",
- "typst",
- "typst-layout",
- "typst-pdf",
- "unicode-segmentation",
-]
-
-[[package]]
 name = "md-export-render"
 version = "1.2.0"
 dependencies = [
@@ -3546,6 +3526,28 @@ dependencies = [
  "quick-xml 0.42.0",
  "typst",
  "unicode-bidi",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "md-export-typst"
+version = "1.2.0"
+dependencies = [
+ "base64 0.23.1",
+ "filedescriptor",
+ "icu_segmenter",
+ "jiff",
+ "md-export-contract",
+ "md-export-render",
+ "md-export-text",
+ "pdf-extract",
+ "png",
+ "serde",
+ "serde_json",
+ "typst",
+ "typst-layout",
+ "typst-pdf",
+ "typst-render",
  "unicode-segmentation",
 ]
 
@@ -4070,6 +4072,15 @@ name = "pin-project-lite"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
+
+[[package]]
+name = "pixglyph"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "47945e80a49d08350e4a007ac4294c6498d23956c18ea5e6ff480dc93d31643c"
+dependencies = [
+ "ttf-parser",
+]
 
 [[package]]
 name = "pkg-config"
@@ -5970,6 +5981,29 @@ dependencies = [
  "typst-library",
  "typst-macros",
  "typst-syntax",
+ "typst-timing",
+ "typst-utils",
+]
+
+[[package]]
+name = "typst-render"
+version = "0.15.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "de8a657a5fa5b9b7d3d458f482978674de910b54889d46f3bb55ca89f570f83e"
+dependencies = [
+ "bytemuck",
+ "comemo",
+ "hayro",
+ "image",
+ "libm",
+ "pixglyph",
+ "resvg",
+ "tiny-skia",
+ "ttf-parser",
+ "typst-assets",
+ "typst-layout",
+ "typst-library",
+ "typst-macros",
  "typst-timing",
  "typst-utils",
 ]

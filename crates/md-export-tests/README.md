@@ -36,7 +36,9 @@ for the path of that directory, and `HERE` for the current one. The tests fail o
 
 The other `[pdf]` checks are in [`pdf.rs`](tests/cases/pdf.rs).
 
-Every page in `corpus/` is also converted to HTML, and must be safe and well formed.
+`[png]` with a `file` compares it with `image.png`.
+
+Every page in `corpus/` is also converted to HTML, which must be safe and well formed, and to PNG.
 
 The `mermaid-examples` cases hold every example in the documentation of Mermaid 13.0.0, which is under the MIT
 licence. Those that give warnings, such as for layouts it publishes separately, are in a case of their own.

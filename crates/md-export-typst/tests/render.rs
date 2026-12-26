@@ -9,7 +9,7 @@ use base64::{Engine, prelude::BASE64_STANDARD};
 use serde_json::{Value, json};
 
 fn run(request: &Value) -> Output {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_md-export-pdf"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_md-export-typst"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

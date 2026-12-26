@@ -1,0 +1,15 @@
+# The contents have no page numbers, as there are no pages.
+args = ["run", "book"]
+
+[files]
+"a.md" = "# First\n\nTo [b](b.md)."
+"b.md" = "# Second\n\n## Inside\n\nText"
+"md-export.yaml" = "{ version: 1, plugins: { png: { options: { paper: a6, scale: 1 } } }, jobs: { book: { files: [a.md, b.md], output: book.png, mode: combined, title: The book } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[png]
+file = "book.png"

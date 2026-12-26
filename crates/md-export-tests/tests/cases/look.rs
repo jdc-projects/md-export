@@ -1,7 +1,7 @@
 use std::{
     env,
     fs::{self, File},
-    io::{BufReader, BufWriter},
+    io::{BufWriter, Cursor},
     path::{Path, PathBuf},
 };
 
@@ -9,6 +9,8 @@ use hayro::{
     RenderCache, RenderSettings, hayro_interpret::InterpreterSettings, hayro_syntax::Pdf, render,
     vello_cpu::color::palette::css::WHITE,
 };
+
+use serde::Deserialize;
 
 use crate::Result;
 
@@ -36,23 +38,42 @@ pub(crate) fn check(pdf: &[u8], source: &Path) -> Result<()> {
             data: drawn.data_as_u8_slice().to_vec(),
         };
         let name = format!("page-{}.png", index + 1);
-        let approved = source.join(&name);
-        let Err(problem) = page.compare(&approved) else {
-            continue;
-        };
-        if env::var_os("MD_EXPORT_APPROVE").is_some() {
-            page.write(&approved)?;
-            continue;
+        if let Err(problem) = page.approve(&name, source) {
+            wrong.push(problem.to_string());
         }
-        let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(source);
-        fs::create_dir_all(&folder)?;
-        page.write(&folder.join(&name))?;
-        wrong.push(format!("{name} {problem}: see {}", folder.display()));
     }
     if wrong.is_empty() {
         return Ok(());
     }
     Err(wrong.join("\n").into())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Expect {
+    file: String,
+}
+
+impl Expect {
+    /// Compares the image with `image.png`, or replaces that as `check` does.
+    pub(crate) fn check(&self, folder: &Path, source: &Path) -> Result<Vec<u8>> {
+        let file = fs::read(folder.join(&self.file))?;
+        Image::read(&file)?.approve("image.png", source)?;
+        Ok(file)
+    }
+}
+
+/// Fails unless the image has something on a white page.
+pub(crate) fn check_drawn(png: &[u8]) -> Result<()> {
+    let image = Image::read(png)?;
+    let (pixels, _) = image.data.as_chunks::<4>();
+    if pixels.first() != Some(&[255; 4]) {
+        return Err("the image is not on white".into());
+    }
+    if pixels.iter().all(|pixel| *pixel == [255; 4]) {
+        return Err("the image is empty".into());
+    }
+    Ok(())
 }
 
 struct Image {
@@ -62,8 +83,22 @@ struct Image {
 }
 
 impl Image {
+    fn approve(&self, name: &str, source: &Path) -> Result<()> {
+        let approved = source.join(name);
+        let Err(problem) = self.compare(&approved) else {
+            return Ok(());
+        };
+        if env::var_os("MD_EXPORT_APPROVE").is_some() {
+            return self.write(&approved);
+        }
+        let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(source);
+        fs::create_dir_all(&folder)?;
+        self.write(&folder.join(name))?;
+        Err(format!("{name} {problem}: see {}", folder.display()).into())
+    }
+
     fn compare(&self, approved: &Path) -> Result<()> {
-        let approved = Self::read(approved)?;
+        let approved = Self::read(&fs::read(approved).map_err(|_| "has not been approved")?)?;
         if (self.width, self.height) != (approved.width, approved.height) {
             return Err("is a different size".into());
         }
@@ -76,9 +111,10 @@ impl Image {
         }
     }
 
-    fn read(path: &Path) -> Result<Self> {
-        let file = File::open(path).map_err(|_| "has not been approved")?;
-        let mut reader = png::Decoder::new(BufReader::new(file)).read_info()?;
+    fn read(file: &[u8]) -> Result<Self> {
+        let mut decoder = png::Decoder::new(Cursor::new(file));
+        decoder.set_transformations(png::Transformations::ALPHA);
+        let mut reader = decoder.read_info()?;
         let mut data = vec![0; reader.output_buffer_size().ok_or("is too large")?];
         let info = reader.next_frame(&mut data)?;
         Ok(Self {

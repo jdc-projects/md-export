@@ -1,6 +1,6 @@
 [package]
-name = "md-export-pdf"
-description = "The PDF renderer, a plugin of md-export"
+name = "md-export-typst"
+description = "The program of the PDF and PNG renderers, plugins of md-export"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -14,11 +14,13 @@ jiff.workspace = true
 md-export-contract = { path = "../md-export-contract" }
 md-export-render = { path = "../md-export-render" }
 md-export-text = { path = "../md-export-text" }
+png.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 typst.workspace = true
 typst-layout.workspace = true
 typst-pdf.workspace = true
+typst-render.workspace = true
 unicode-segmentation.workspace = true
 
 [dev-dependencies]

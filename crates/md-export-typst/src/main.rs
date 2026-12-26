@@ -1,6 +1,7 @@
 //! Reads a render request from stdin, and writes the answer to stdout.
 
-mod pdf;
+mod image;
+mod page;
 
 use std::{fs::OpenOptions, io, process::ExitCode};
 
@@ -13,5 +14,5 @@ fn main() -> io::Result<ExitCode> {
     let stdout = FileDescriptor::redirect_stdio(&nowhere, StdioDescriptor::Stdout)
         .map_err(io::Error::other)?;
     let stdout = stdout.as_file().map_err(io::Error::other)?;
-    md_export_render::answer(pdf::render, stdout)
+    md_export_render::answer(page::render, stdout)
 }
