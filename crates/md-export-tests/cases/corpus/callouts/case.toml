@@ -1,0 +1,18 @@
+args = ["convert", "page.md"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { callouts: { enabled: true, options: { titles: { tip: Astuce } } } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 59: callouts: unknown type of callout [!INFO] is left as a quote",
+  "WARN page.md: line 64: callouts: unknown type of callout [!DANGER] is left as a quote",
+]
+stderr_lines = 2
+
+[pdf]
+file = "page.pdf"
+pages = 2
+text = ["Note", "Astuce", "Important", "Warning", "Caution", "[!NOTE] with a title", "[!INFO]"]
