@@ -158,7 +158,7 @@ test.concurrent("dates never use the time zone", async () => {
 
 test.concurrent("dates without a time zone are in UTC", async () => {
   const script = `
-    import "./utc.js";
+    import "../shared/utc.js";
     console.log(JSON.stringify([
       +new Date(2026, 2, 29, 2, 30),
       ...["2026-07-01T00:00", "1 July 2026", "2026-07-01T02:00+02:00", "1-Jul-2026", "07-01-2026", "Jul-01-2026"]

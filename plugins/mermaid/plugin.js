@@ -1,6 +1,6 @@
 // Reads a transform request from stdin, and writes the answer to stdout.
 import { draw, setUp } from "./host.js";
-const { label } = require("./text.node");
+const { label } = require("../shared/text.node");
 
 const LONGEST_MESSAGE = 300; // longer ones may quote much of the diagram
 

@@ -1,6 +1,6 @@
 // Makes tables of CSV and JSON files, for code blocks marked `table`.
 import { posix } from "node:path";
-import { pathFrom, readSettings } from "../shared/settings.js";
+import { jsonMistake, pathFrom, readSettings } from "../shared/settings.js";
 
 const { nodes, files = {} } = await Bun.stdin.json();
 const MOST_COLUMNS = 100; // md-export's own limit
@@ -115,7 +115,8 @@ const fromJson = (text, path) => {
       typeof value === "number" ? JSON.rawJSON(source) : value,
     );
   } catch (error) {
-    throw new Error(`${path}: is not JSON: ${error.message.replace("JSON Parse error: ", "")}`);
+    const { message, line } = jsonMistake(text, error);
+    throw line ? new AtLine(line, message) : new Error(`${path}: ${message}`);
   }
   const isRecord = (value) =>
     value && typeof value === "object" && !Array.isArray(value) && !JSON.isRawJSON(value);

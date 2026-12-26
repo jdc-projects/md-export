@@ -1,0 +1,28 @@
+# With data from files, random numbers and the time, which are the same each time.
+args = ["convert", "page.md"]
+env = { SOURCE_DATE_EPOCH = "1767225600", TZ = "America/New_York" }
+
+[files]
+"data/cars.csv" = "hp,mpg\n100,30\n150,20\n200,12\n"
+"data/part.md" = '''
+```vega-lite
+{ "data": { "url": "part.json" }, "width": 200, "height": 40, "mark": "bar", "encoding": { "x": { "field": "long label", "type": "quantitative" } } }
+```
+'''
+"data/part.json" = '[{ "long label": 7 }]'
+"md-export.yaml" = '''
+version: 1
+plugins:
+  charts: { enabled: true, options: { config: { background: "#fff8ee" } } }
+  includes: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 2
+text = ["Amount (£)", "Coffee, long", "long label", "Jan 01, 2026 00:00"]

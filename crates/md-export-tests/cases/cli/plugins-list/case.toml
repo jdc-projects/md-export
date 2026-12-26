@@ -19,6 +19,7 @@ stdout = ["""
 NAME      KIND       ENABLED  PRIORITY  PURPOSE
 includes  transform  no       100       replaces include code
 callouts  transform  no       0         replaces blockquote
+charts    transform  no       0         replaces vega-lite code
 maths     transform  no       0         replaces math, inlineMath
 mermaid   transform  yes      0         replaces mermaid code
 tables    transform  no       0         replaces table code
