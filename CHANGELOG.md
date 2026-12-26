@@ -11,6 +11,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 - A [website](https://md-export.jdc-projects.dev) with the documentation of each version.
 - [Callouts](https://md-export.jdc-projects.dev/trunk/plugins/callouts/), such as `> [!NOTE]`, as boxes. Turn on the `callouts` plugin for them.
 - [Includes](https://md-export.jdc-projects.dev/trunk/plugins/includes/), which bring in other Markdown files, and code from its own file. Turn on the `includes` plugin for them.
+- [Tables](https://md-export.jdc-projects.dev/trunk/plugins/tables/) of CSV and JSON files. Turn on the `tables` plugin for them.
 - [Maths](https://md-export.jdc-projects.dev/trunk/plugins/maths/), such as `$E = mc^2$`, drawn by MathJax. Turn on the `maths` plugin for it. Downloads are about 4 MB larger for it.
 
 ### Fixed

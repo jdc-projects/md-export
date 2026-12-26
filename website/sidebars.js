@@ -20,6 +20,7 @@ export default {
         "plugins/callouts",
         "plugins/includes",
         "plugins/maths",
+        "plugins/tables",
         "plugins/writing",
         "plugins/contract",
       ],

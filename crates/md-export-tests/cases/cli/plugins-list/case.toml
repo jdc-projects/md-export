@@ -21,6 +21,7 @@ includes  transform  no       100       replaces include code
 callouts  transform  no       0         replaces blockquote
 maths     transform  no       0         replaces math, inlineMath
 mermaid   transform  yes      0         replaces mermaid code
+tables    transform  no       0         replaces table code
 shapes    transform  no       -1        replaces shape code, root
 pdf       renderer   yes      0         writes pdf
 words     renderer   yes      0         writes txt
