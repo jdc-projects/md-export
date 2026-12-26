@@ -57,7 +57,7 @@ test.each(pages.filter((page) => files(page).length))(
       if (name.endsWith(".md")) {
         const { code, log } = run([...config, "convert", "--strict", name], folder);
         expect({ code, log }).toEqual({ code: 0, log: "" });
-      } else {
+      } else if (/\.(ya?ml|toml)$/.test(name)) {
         config = ["--config", name]; // which needs no trust
         const { code, log } = run([...config, "plugins", "check"], folder);
         expect({ code, log }).toEqual({ code: 0, log: "" });

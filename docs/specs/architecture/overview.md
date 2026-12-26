@@ -46,8 +46,11 @@ runtimes/bunfig.toml
 
 plugins/defaults.yaml
 plugins/callouts/
+plugins/includes/
+plugins/maths/
 plugins/mermaid/
 plugins/pdf/
+plugins/shared/
 ```
 
 On Windows this may be the folder of the [global config](configuration.md#precedence) too, so an upgrade or removal leaves

@@ -1,0 +1,162 @@
+# Each stays as it was written.
+args = ["--config", "docs/md-export.yaml", "convert", "docs/page.md"]
+
+[files]
+"secret.md" = "Secret"
+"docs/page.md" = '''
+```include
+only words
+```
+
+```include
+lang: md
+```
+
+```include
+file: [a]
+```
+
+```include
+fil: a.md
+```
+
+```include
+file:
+```
+
+```include
+file: a.md
+file: b.md
+```
+
+```include
+a: &x b
+file: *x
+```
+
+```include
+file: a\b.md
+```
+
+```include
+file: ../secret.md
+```
+
+```include
+file: gone.md
+```
+
+```include
+file: https://example.com/a.md
+```
+
+```include
+file: code.js
+lines: 1
+section: a
+```
+
+```include
+file: code.js
+lines: 2-1
+```
+
+```include
+file: code.js
+lines: 7-
+```
+
+```include
+file: code.js
+section: b
+```
+
+```include
+file: code.js
+section: 007
+```
+
+```include
+file: loop.md
+lines: 1
+```
+
+```include lines=1
+file: code.js
+```
+
+```include
+file: loop.md
+```
+
+```include
+file: outer.md
+```
+
+```include
+file: deep/1.md
+```
+'''
+"docs/code.js" = "// ANCHOR_END: 007\n// ANCHOR: 007\none\ntwo\n"
+"docs/loop.md" = '''
+Loop
+
+```include
+file: ./other.md
+```
+'''
+"docs/other.md" = "```include\nfile: loop.md\n```\n"
+"docs/outer.md" = '''
+Outer
+
+
+```include
+file: gone.txt
+```
+'''
+"docs/deep/1.md" = "```include\nfile: 2.md\n```\n"
+"docs/deep/2.md" = "```include\nfile: 3.md\n```\n"
+"docs/deep/3.md" = "```include\nfile: 4.md\n```\n"
+"docs/deep/4.md" = "```include\nfile: 5.md\n```\n"
+"docs/deep/5.md" = "```include\nfile: 6.md\n```\n"
+"docs/deep/6.md" = "```include\nfile: 7.md\n```\n"
+"docs/deep/7.md" = "```include\nfile: 8.md\n```\n"
+"docs/deep/8.md" = "```include\nfile: 9.md\n```\n"
+"docs/deep/9.md" = "```include\nfile: 10.md\n```\n"
+"docs/deep/10.md" = "```include\nfile: 11.md\n```\n"
+"docs/md-export.yaml" = "{ version: 1, on_error: warn, plugins: { includes: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN docs/page.md: line 1: includes: left as it was: needs a line such as `file: name`",
+  "WARN docs/page.md: line 5: includes: left as it was: needs `file`",
+  "WARN docs/page.md: line 9: includes: left as it was: file must be text",
+  "WARN docs/page.md: line 13: includes: left as it was: unknown setting fil; expected one of: file, lang, lines, section",
+  "WARN docs/page.md: line 17: includes: left as it was: file is empty",
+  "WARN docs/page.md: line 21: includes: left as it was: is not YAML: ",
+  "WARN docs/page.md: line 26: includes: left as it was: aliases are not allowed",
+  "WARN docs/page.md: line 31: includes: left as it was: folders in `file` are separated by /",
+  "WARN docs/page.md: line 35: includes: left as it was: ../secret.md: outside the image root",
+  "WARN docs/page.md: line 39: includes: left as it was: gone.md: not found",
+  "WARN docs/page.md: line 43: includes: left as it was: only takes files on this computer, not the web",
+  "WARN docs/page.md: line 47: includes: left as it was: takes `lines` or `section`, not both",
+  "WARN docs/page.md: line 53: includes: left as it was: lines must be such as 5, 5-10 or 5-",
+  "WARN docs/page.md: line 58: includes: left as it was: code.js ends at line 4",
+  "WARN docs/page.md: line 63: includes: left as it was: code.js has no line with `ANCHOR: b`",
+  "WARN docs/page.md: line 68: includes: left as it was: code.js has no `ANCHOR_END: 007` after its start",
+  "WARN docs/page.md: line 73: includes: left as it was: a part of a Markdown file is shown as code, so it needs `lang: md`",
+  "WARN docs/page.md: line 78: includes: left as it was: settings go on the lines below, not after `include`",
+  "WARN docs/page.md: other.md line 1: includes: left as it was: loop.md includes itself",
+  "WARN docs/page.md: outer.md line 4: includes: left as it was: gone.txt: not found",
+  "WARN docs/page.md: deep/9.md line 1: includes: left as it was: is more than 9 files deep",
+]
+stderr_lines = 21
+
+[pdf]
+file = "docs/page.pdf"
+pages = 2
+text = ["file: gone.md"]
+absent = ["Secret", "Loop"]
+look = false

@@ -18,6 +18,7 @@ export default {
         "plugins/pdf",
         "plugins/mermaid",
         "plugins/callouts",
+        "plugins/includes",
         "plugins/maths",
         "plugins/writing",
         "plugins/contract",

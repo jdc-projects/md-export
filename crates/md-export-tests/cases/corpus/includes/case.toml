@@ -1,0 +1,98 @@
+# What comes in is drawn as the rest is, and names in it do not clash.
+args = ["convert", "--image-root", ".", "docs/page.md"]
+
+[files]
+"docs/page.md" = '''
+# Main[^1]
+
+```include
+file: parts/one.md
+```
+
+- In a list:
+
+  ```include
+  file: ../src/code.rs
+  section: add
+  ```
+
+```include
+file: ../src/code.rs
+lines: 9-
+```
+
+```include
+file: parts/one.md
+lang: md
+lines: 5-6
+```
+
+```include
+file: parts/deep/data.unknown
+```
+
+[^1]: Main note
+'''
+"docs/parts/one.md" = '''
+---
+title: Not used
+---
+# Main[^1]
+
+> [!NOTE]
+> A callout, with an include:
+>
+> ```include
+> file: deep/two.markdown
+> ```
+
+To [this heading](#main-1), and [the first](#main).
+
+[^1]: Its note
+'''
+"docs/parts/deep/two.markdown" = '''
+![Dot](../dot.svg) and $x^2$
+
+```mermaid
+pie
+  "Included": 1
+```
+
+```include
+file: ../../../src/code.rs
+section: inner
+```
+'''
+"docs/parts/deep/data.unknown" = "a\tb\r\nc\td\r\n"
+"docs/parts/dot.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><rect width='9' height='9'/></svg>"
+"src/code.rs" = '''
+mod sums {
+    // ANCHOR: add
+    pub fn add(a: u32) -> u32 {
+        // ANCHOR: inner
+        a + 1
+        // ANCHOR_END: inner
+    }
+    // ANCHOR_END: add
+    // The rest
+}
+'''
+"md-export.yaml" = '''
+version: 1
+plugins:
+  callouts: { enabled: true }
+  includes: { enabled: true }
+  maths: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "docs/page.pdf"
+pages = 1
+text = ["Its note", "Main note", "Included", "The rest"]
+absent = ["ANCHOR", "Not used"]
+headings = ["main", "main-1"]
