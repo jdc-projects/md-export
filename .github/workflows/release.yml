@@ -14,6 +14,7 @@ on:
       - rust-toolchain.toml
       - scripts/assemble.mjs
       - scripts/baseline-bun.mjs
+      - scripts/install.*
       - scripts/licences.mjs
 
 permissions: {}
@@ -171,10 +172,96 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+  gather:
+    name: Gather the release
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: archive-*
+          path: release
+          merge-multiple: true
+      - name: Add the install scripts, which install this version
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: for file in install.sh install.ps1; do sed "s/@VERSION@/$VERSION/" "scripts/$file" > "release/$file"; done
+      - name: Add checksums
+        working-directory: release
+        run: sha256sum -- * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: release
+          path: release
+          if-no-files-found: error
+          compression-level: 0
+
+  install:
+    name: Install (${{ matrix.os }})
+    needs: gather
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest }
+          - { os: macos-15-intel }
+          - { os: windows-latest }
+          - { os: windows-11-arm }
+          # The oldest and newest supported of each, with curl; Debian 10 has the oldest glibc. Alpine is to be refused.
+          - {
+              os: ubuntu-latest,
+              images: "buildpack-deps:buster-curl buildpack-deps:resolute-curl fedora:45 alpine:3.24",
+            }
+          - { os: ubuntu-24.04-arm, images: "buildpack-deps:buster-curl" }
+    env:
+      MD_EXPORT_RELEASE_FILES: target/release-files
+      MISE_TASK_RUN_AUTO_INSTALL: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.16
+          install_args: bun
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: target/release-files
+      - name: Lint the PowerShell script
+        if: runner.os == 'Windows'
+        run: Invoke-ScriptAnalyzer scripts/install.ps1 -EnableExit
+      - name: Test on this system
+        if: "!matrix.images"
+        run: mise run test-install
+      - name: Test in containers
+        if: matrix.images
+        env:
+          IMAGES: ${{ matrix.images }}
+        run: |
+          failed=
+          for image in $IMAGES; do
+            echo "::group::$image"
+            MD_EXPORT_IMAGE="docker.io/library/$image" mise run test-install || failed="$failed $image"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then echo "::error::Failed:$failed"; exit 1; fi
+
   publish:
     name: Publish
     if: github.event_name == 'push'
-    needs: [prepare, build]
+    needs: install
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -184,17 +271,13 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: archive-*
-          path: archives
-          merge-multiple: true
-      - name: Add checksums
-        working-directory: archives
-        run: sha256sum -- * > SHA256SUMS && cat SHA256SUMS
+          name: release
+          path: release
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: archives/*
+          subject-path: release/*
       - name: Publish
-        working-directory: archives
+        working-directory: release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

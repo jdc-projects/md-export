@@ -17,6 +17,7 @@ gitleaks = "8.30.1"
 jscpd = "5.4.4"
 lefthook = "2.3.3"
 lychee = "0.24.2"
+shellcheck = "0.12.0"
 typos = "1.53.0"
 zizmor = "1.33.1"
 
@@ -33,7 +34,7 @@ outputs = ["node_modules/mermaid/dist/mermaid.min.js"]
 
 [tasks.check]
 description = "Run every gate"
-depends = ["gates", "test"]
+depends = ["gates", "test", "test-install"]
 
 [tasks.gates]
 description = "Run every gate except the tests"
@@ -45,6 +46,7 @@ depends = [
   "duplicates",
   "typos",
   "links",
+  "scripts",
   "diagrams",
   "workflows",
   "dependencies",
@@ -82,6 +84,10 @@ run = ["bun test plugins/mermaid", "cargo test --locked --workspace"]
 [tasks.test.env]
 CARGO_TARGET_DIR = "{{config_root}}/target"
 MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export{% if os() == 'windows' %}.exe{% endif %}"
+
+[tasks.test-install]
+description = "Test the install scripts, in a container if $MD_EXPORT_IMAGE names an image that has curl"
+run = "bun test scripts"
 
 [tasks.approve]
 description = "Replace the approved pages and JSON Schemas with what the code makes now"
@@ -140,6 +146,9 @@ run = 'lychee --hidden --offline --include-fragments --no-progress --exclude-pat
 [tasks.diagrams]
 depends = ["packages"]
 run = "node scripts/check-diagrams.mjs"
+
+[tasks.scripts]
+run = "shellcheck scripts/install.sh"
 
 [tasks.workflows]
 run = ["actionlint", "zizmor --offline --persona pedantic ."]

@@ -23,19 +23,23 @@ the pinned Rust the first time `cargo` runs.
 To try a change, run `mise run dist`, then `target/dist/md-export`. `cargo run` does not work, as md-export needs its
 [plugins and Bun beside it](../specs/architecture/overview.md#installation).
 
-| Command               | Does                                                                                                |
-| --------------------- | --------------------------------------------------------------------------------------------------- |
-| `mise run check`      | Runs every gate; do this before opening a pull request                                              |
-| `mise run dist`       | Builds md-export and its plugins in `target/dist`, laid out as a release                            |
-| `mise run test`       | Does the same, then runs every test                                                                 |
-| `mise run test-linux` | Runs every test on Linux, in a container                                                            |
-| `mise run approve`    | Accepts new JSON Schemas and [changed pages](../../crates/md-export-tests/README.md#approved-pages) |
-| `mise run fix`        | Formats everything                                                                                  |
-| `mise tasks`          | Lists the rest                                                                                      |
+| Command                 | Does                                                                                                |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `mise run check`        | Runs every gate; do this before opening a pull request                                              |
+| `mise run dist`         | Builds md-export and its plugins in `target/dist`, laid out as a release                            |
+| `mise run test`         | Does the same, then runs every test                                                                 |
+| `mise run test-linux`   | Runs every test on Linux, in a container                                                            |
+| `mise run test-install` | Tests the install scripts, in the container image that `MD_EXPORT_IMAGE` names if it is set         |
+| `mise run approve`      | Accepts new JSON Schemas and [changed pages](../../crates/md-export-tests/README.md#approved-pages) |
+| `mise run fix`          | Formats everything                                                                                  |
+| `mise tasks`            | Lists the rest                                                                                      |
 
 `test-linux` is optional and needs [Podman](https://podman.io) with its machine running. It tests this computer's
 processor type, so on an Apple silicon Mac that is ARM Linux, which CI does not cover. Its build cache and tools
 are in two volumes; to free the space, run `podman volume rm md-export-target md-export-cargo`.
+
+On Windows, `test-install` changes your own `PATH` in the registry and puts it back at the end, so it runs only if you
+set `CI` to `1`. Remove md-export first if you installed it.
 
 To update a tool, change `mise.toml`, then run `mise lock`.
 

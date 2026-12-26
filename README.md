@@ -19,6 +19,63 @@ plugins:
 
 ## Install
 
+On macOS and Linux:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jdc-projects/md-export/trunk/scripts/install.sh | MD_EXPORT_VERSION=1.0.0 sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+try { $env:MD_EXPORT_VERSION = '1.0.0'; irm https://raw.githubusercontent.com/jdc-projects/md-export/trunk/scripts/install.ps1 | iex } finally { $env:MD_EXPORT_VERSION = $null }
+```
+
+Not yet on Windows for ARM, which md-export supports from 1.1.0.
+
+This installs md-export 1.0.0 for you alone, with no need of an administrator:
+
+| System          | Folder                              | On your `PATH`                                           |
+| --------------- | ----------------------------------- | -------------------------------------------------------- |
+| macOS and Linux | `~/.local/share/md-export`          | A link in `~/.local/bin`; if that is not, it says so     |
+| Windows         | `%LOCALAPPDATA%\Programs\md-export` | The folder `current` in it, which the script adds itself |
+
+Use md-export only through these, as an update deletes the folder of the old version.
+
+It needs macOS 13 or later, or on Linux glibc 2.28 or later, which rules out Alpine. It stops if md-export is already
+installed another way.
+
+**To read the script first**, download it from the same address, then run your copy:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/jdc-projects/md-export/trunk/scripts/install.sh
+less install.sh
+MD_EXPORT_VERSION=1.0.0 sh install.sh
+```
+
+```powershell
+irm https://raw.githubusercontent.com/jdc-projects/md-export/trunk/scripts/install.ps1 -OutFile install.ps1
+notepad install.ps1
+$env:MD_EXPORT_VERSION = '1.0.0'; powershell -ExecutionPolicy Bypass -File install.ps1; $env:MD_EXPORT_VERSION = $null
+```
+
+**To update**, run the command again with the number of a [newer release](https://github.com/jdc-projects/md-export/releases).
+
+**To remove it**, delete what it made. This leaves your config and the list of folders you trust. On macOS and Linux (if
+you set `XDG_DATA_HOME`, the second folder is in there instead):
+
+```bash
+rm -r ~/.local/bin/md-export ~/.local/share/md-export
+```
+
+On Windows, then also remove its entry from `Path`, [as below](#by-hand):
+
+```powershell
+cmd /c "rmdir /s /q `"$env:LOCALAPPDATA\Programs\md-export`""
+```
+
+### By hand
+
 Download the archive for your computer from the [latest release](https://github.com/jdc-projects/md-export/releases/latest):
 
 | Computer                    | Archive ends in                    |
@@ -29,8 +86,6 @@ Download the archive for your computer from the [latest release](https://github.
 | Linux, ARM                  | `aarch64-unknown-linux-gnu.tar.gz` |
 | Windows, x86-64             | `x86_64-pc-windows-msvc.zip`       |
 | Windows, ARM (from 1.1.0)   | `aarch64-pc-windows-msvc.zip`      |
-
-It needs macOS 13 or later, or on Linux glibc 2.28 or later, which rules out Alpine.
 
 Unpack it somewhere to keep, and leave its files together: md-export needs those beside it.
 

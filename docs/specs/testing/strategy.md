@@ -28,6 +28,12 @@ built binary and know only its arguments, config, plugin messages and output fil
 - Changed approved images appear in the pull request. Its reviewer looks at each one and says why it
   changed.
 
+## Install scripts
+
+`scripts/install.test.mjs` runs each script as a user would, with small made-up releases read from disk. The release
+workflow runs the same tests with the real archives: on macOS, on Windows with both PowerShells, and in containers of the
+oldest and newest supported Linux systems.
+
 ## Code-level suites
 
 Rust unit and integration tests are for what is awkward to cover through the binary: logic with many

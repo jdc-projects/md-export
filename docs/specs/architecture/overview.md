@@ -55,6 +55,30 @@ that file alone.
 Its parts are found beside the real `md-export` program, following links to it, and never through the
 current directory or `PATH`.
 
+### Install scripts
+
+`install.sh` (macOS and Linux) and `install.ps1` (Windows) install a release for the current user, and running one again
+updates it. They need no administrator and ask nothing.
+
+| System          | Root                                                                         | On `PATH`                                        |
+| --------------- | ---------------------------------------------------------------------------- | ------------------------------------------------ |
+| macOS and Linux | `$XDG_DATA_HOME/md-export` if absolute, otherwise `~/.local/share/md-export` | The link `~/.local/bin/md-export`                |
+| Windows         | `%LOCALAPPDATA%\Programs\md-export`                                          | Its junction `current`, in the user's own `PATH` |
+
+The root holds each release folder under its version, and the file `installed-by-script`, whose content is the version of
+this layout. It never holds config, trust or the user's plugins.
+
+- The new version is downloaded inside the root, checked against its checksum and run once before anything switches to
+  it. Any failure before that leaves the old one working.
+- Only one runs at a time; a second stops, changing nothing.
+- Old versions are deleted afterwards. Windows keeps one that is running, whole, until the next time.
+- They stop, changing nothing, on an unsupported system, or if md-export is installed any other way, so there are never
+  two.
+- They use the root only if it is empty or has the mark, and delete from it only what they made.
+- They never edit a shell's profile, but say which line to add.
+- They download over HTTPS only, redirects included. `MD_EXPORT_VERSION` chooses the version, and `MD_EXPORT_RELEASES`
+  another address, `https://` or `file://`.
+
 ## Technology
 
 | Concern       | Choice                                                        |
