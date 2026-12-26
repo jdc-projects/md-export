@@ -122,7 +122,7 @@ stderr = [
   "WARN docs/page.md: line 17: tables: left as it was: empty.csv: is empty",
   "WARN docs/page.md: line 21: tables: left as it was: none.json: is empty",
   "WARN docs/page.md: line 25: tables: left as it was: record.json: must be a list of records",
-  "WARN docs/page.md: line 29: tables: left as it was: broken.json: is not JSON: ",
+  "WARN docs/page.md: broken.json line 1: tables: left as it was: is not JSON: ",
   "WARN docs/page.md: line 33: tables: left as it was: separator must be one character, such as ",
   "WARN docs/page.md: line 38: tables: left as it was: separator must be one character, such as ",
   "WARN docs/page.md: line 43: tables: left as it was: there is no column c; expected one of: a, b",

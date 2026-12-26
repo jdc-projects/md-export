@@ -46,6 +46,7 @@ runtimes/bunfig.toml
 
 plugins/defaults.yaml
 plugins/callouts/
+plugins/charts/
 plugins/includes/
 plugins/maths/
 plugins/mermaid/

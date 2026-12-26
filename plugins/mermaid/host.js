@@ -1,6 +1,6 @@
 // Sets Mermaid up with the options, and draws diagrams with it.
-import "./utc.js"; // first, as Mermaid must not see the usual dates
-const { width } = require("./text.node");
+import "../shared/utc.js"; // first, as Mermaid must not see the usual dates
+const { width } = require("../shared/text.node");
 
 // Not imported, as it is a script that Bun would first have to translate.
 (0, eval)(await Bun.file(`${import.meta.dir}/mermaid.min.js`).text());

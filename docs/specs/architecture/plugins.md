@@ -1,9 +1,9 @@
 # Plugins
 
-| Kind          | Receives                             | Returns                      | Ours                                       |
-| ------------- | ------------------------------------ | ---------------------------- | ------------------------------------------ |
-| **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid, callouts, maths, includes, tables |
-| **Renderer**  | The finished document and its images | The output file              | PDF                                        |
+| Kind          | Receives                             | Returns                      | Ours                                               |
+| ------------- | ------------------------------------ | ---------------------------- | -------------------------------------------------- |
+| **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid, callouts, charts, maths, includes, tables |
+| **Renderer**  | The finished document and its images | The output file              | PDF                                                |
 
 Every plugin is a separate program, in any language, that exchanges JSON with the core. Ours have no special route:
 the [default config](configuration.md#default-config) lists them.
@@ -199,6 +199,19 @@ heading of each, and an empty one draws none.
 
 - **Without anything after that line** it stays a quote, as on GitHub.
 - **An unknown type** stays a quote too, with a warning.
+
+### Charts
+
+Vega-Lite in Bun, disabled by default, for code blocks with the language `vega-lite`. `config` is Vega-Lite's own, for all charts.
+
+- **A chart cannot run code:** Vega's interpreter works out its expressions. The usual way makes JavaScript of them.
+- **Data files are asked for** as text, relative to the file that names them. Web addresses and images are errors, and so is
+  data that Vega cannot read, which it only warns about. Links are left out.
+- **A chart too large to draw is an error of its own:** more than 100,000 marks, a million made-up rows or 10,000 pixels.
+- **Text is measured** with the built-in fonts, as Mermaid's is, by the add-on in `plugins/shared/`.
+- **The same each time:** the clock is the document's date in UTC, and random numbers start from the same seed.
+- **The alternative text** is the chart's `description`, or else its title, or else its labels.
+- **Size:** it makes downloads about 0.4 MB larger.
 
 ### Includes
 

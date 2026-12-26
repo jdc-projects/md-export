@@ -1,0 +1,40 @@
+# A chart cannot run code, reach the network or read files elsewhere.
+args = ["--config", "md-export.yaml", "convert", "docs/page.md"]
+
+[files]
+"secret.csv" = "a\n1\n"
+"docs/page.md" = '''
+```vega-lite
+{ "data": { "values": [{ "a": 1 }] }, "mark": "bar", "transform": [{ "calculate": "datum.constructor.constructor(\"require('fs').writeFileSync('started', '')\")()", "as": "b" }] }
+```
+
+```vega-lite
+{ "data": { "url": "https://example.com/a.csv" }, "mark": "bar" }
+```
+
+```vega-lite
+{ "data": { "url": "//example.com/a.csv" }, "mark": "bar" }
+```
+
+```vega-lite
+{ "data": { "url": "file:///etc/passwd" }, "mark": "bar" }
+```
+
+```vega-lite
+{ "data": { "url": "../secret.csv" }, "mark": "bar" }
+```
+'''
+"md-export.yaml" = "{ version: 1, on_error: warn, plugins: { charts: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "line 1: charts: left as it was: Illegal callee type",
+  "line 5: charts: left as it was: https://example.com/a.csv is not a file on this computer",
+  "line 9: charts: left as it was: //example.com/a.csv is not a file on this computer",
+  "line 13: charts: left as it was: file:///etc/passwd is not a file on this computer",
+  "line 17: charts: left as it was: ../secret.csv: outside the image root",
+]
+stderr_lines = 5
+absent = ["started", "docs/started"]
