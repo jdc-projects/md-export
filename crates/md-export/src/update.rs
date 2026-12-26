@@ -136,8 +136,8 @@ enum Install {
     Script(PathBuf),
     /// By Homebrew, as this formula.
     Homebrew(String),
-    /// By winget, as the package with this ID.
-    Winget(String),
+    /// By Scoop, as this app.
+    Scoop(String),
     Other,
 }
 
@@ -152,10 +152,9 @@ impl Install {
         let parts: Vec<_> = parts.iter().map(AsRef::as_ref).collect();
         match parts[..] {
             [.., "Cellar", formula, _, "libexec"] => Self::Homebrew(plain(formula)),
-            // Below it is the archive's own folder. The name is the ID, `_` and the source it came from.
-            [.., "WinGet", "Packages", package] | [.., "WinGet", "Packages", package, _] => {
-                let id = package.split_once('_').map_or(package, |(id, _)| id);
-                Self::Winget(plain(id))
+            // People choose Scoop's own folder, but it leaves this file in each app's.
+            [.., "apps", app, _] if program.join("install.json").is_file() => {
+                Self::Scoop(plain(app))
             }
             _ => Self::Other,
         }
@@ -165,7 +164,7 @@ impl Install {
         match self {
             Self::Script(_) => "run `md-export update`".into(),
             Self::Homebrew(formula) => format!("run `brew upgrade {formula}`"),
-            Self::Winget(id) => format!("run `winget upgrade --id {id} --exact`"),
+            Self::Scoop(app) => format!("run `scoop update {app}`"),
             Self::Other => format!("see {RELEASES}/latest"),
         }
     }

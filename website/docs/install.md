@@ -58,6 +58,17 @@ brew install jdc-projects/tap/md-export
 Use this full name, as it also tells Homebrew to trust this formula. `brew upgrade md-export` updates it, and
 `brew uninstall md-export` removes it. Use Homebrew or the script, not both.
 
+## With Scoop
+
+On Windows, if you have [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add jdc-projects https://github.com/jdc-projects/scoop-bucket
+scoop install jdc-projects/md-export
+```
+
+`scoop update md-export` updates it, and `scoop uninstall md-export` removes it. Use Scoop or the script, not both.
+
 ## Update
 
 ```bash

@@ -408,18 +408,16 @@ fn only_the_user_may_change_what_it_installs() -> Result {
 
 #[test]
 fn other_installs_are_left_alone() -> Result {
-    let winget = "winget upgrade --id jdc-projects.md-export --exact";
-    let package =
-        "Microsoft/WinGet/Packages/jdc-projects.md-export_Microsoft.Winget.Source_8wekyb3d8bbwe";
     for (folder, how) in [
         (
             "Cellar/md-export/1.0.0/libexec",
             "run `brew upgrade md-export`",
         ),
-        (package, &format!("run `{winget}`")),
+        ("Scoop/apps/md-export/1.0.0", "run `scoop update md-export`"),
+        // Not Scoop's, as its own file is not there.
         (
-            &format!("{package}/md-export-1.0.0"),
-            &format!("run `{winget}`"),
+            "apps/md-export/1.0.0",
+            "see https://github.com/jdc-projects/md-export/releases/latest",
         ),
         (
             "unpacked/md-export-1.0.0",
@@ -427,6 +425,9 @@ fn other_installs_are_left_alone() -> Result {
         ),
     ] {
         let computer = Computer::with(folder)?;
+        if folder.starts_with("Scoop") {
+            fs::write(computer.folder.join("install.json"), "{}")?;
+        }
         let is_newer =
             format!("md-export {NEWER} is available, and this is {CURRENT}; to update, {how}\n");
         computer.succeeds(&["update", "--check"], &is_newer)?;

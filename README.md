@@ -29,6 +29,13 @@ On Windows, in PowerShell:
 irm https://github.com/jdc-projects/md-export/releases/latest/download/install.ps1 | iex
 ```
 
+Or with [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add jdc-projects https://github.com/jdc-projects/scoop-bucket
+scoop install jdc-projects/md-export
+```
+
 [More about installing](https://md-export.jdc-projects.dev/install/) says what it needs and changes, and how to update it,
 remove it or install it by hand.
 
