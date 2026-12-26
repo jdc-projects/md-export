@@ -18,15 +18,41 @@
         "id": "plugins/index"
       },
       "items": [
-        "plugins/pdf",
-        "plugins/mermaid",
-        "plugins/callouts",
-        "plugins/charts",
-        "plugins/includes",
-        "plugins/maths",
-        "plugins/tables",
-        "plugins/writing",
-        "plugins/contract"
+        {
+          "type": "category",
+          "label": "Renderers",
+          "collapsed": false,
+          "link": {
+            "type": "generated-index",
+            "slug": "/plugins/renderers",
+            "description": "A renderer writes the finished document in a format. The one that runs is the one for the format you ask for."
+          },
+          "items": ["plugins/pdf"]
+        },
+        {
+          "type": "category",
+          "label": "Transforms",
+          "collapsed": false,
+          "link": {
+            "type": "generated-index",
+            "slug": "/plugins/transforms",
+            "description": "A transform changes parts of a document before it is written. Mermaid is on from the start, and you turn on the others in your config."
+          },
+          "items": [
+            "plugins/mermaid",
+            "plugins/callouts",
+            "plugins/charts",
+            "plugins/includes",
+            "plugins/maths",
+            "plugins/tables"
+          ]
+        },
+        {
+          "type": "category",
+          "label": "Make your own",
+          "collapsed": false,
+          "items": ["plugins/writing", "plugins/contract"]
+        }
       ]
     },
     "reference/commands"
