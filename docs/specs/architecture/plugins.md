@@ -1,9 +1,9 @@
 # Plugins
 
-| Kind          | Receives                             | Returns                      | Ours                               |
-| ------------- | ------------------------------------ | ---------------------------- | ---------------------------------- |
-| **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid, callouts, maths, includes |
-| **Renderer**  | The finished document and its images | The output file              | PDF                                |
+| Kind          | Receives                             | Returns                      | Ours                                       |
+| ------------- | ------------------------------------ | ---------------------------- | ------------------------------------------ |
+| **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid, callouts, maths, includes, tables |
+| **Renderer**  | The finished document and its images | The output file              | PDF                                        |
 
 Every plugin is a separate program, in any language, that exchanges JSON with the core. Ours have no special route:
 the [default config](configuration.md#default-config) lists them.
@@ -212,6 +212,18 @@ repeated names, aliases and tags are errors. `plugins/shared/` reads it.
 - **Errors in code name its own file.** The code block is placed on the line above its first, which is line 0 for a whole file.
 - **Paths are relative to the file that names them.** Files that include each other, or are more than nine deep, are errors. So is an include that brings in
   more than 20 million characters.
+
+### Tables
+
+A script in Bun, disabled by default. A code block with the language `table` holds settings as for [includes](#includes): `file`,
+`columns` and `separator`. It becomes an ordinary table, so any renderer can draw it.
+
+- **CSV** is as in RFC 4180, with names in the first row, and Excel's `sep=;` line. An uneven row is an error, as a cell in the
+  wrong column misleads, and so is a single column that looks like several.
+- **JSON** must be a list of records. A record may lack a name, which leaves its cell empty. Columns
+  keep the order of the text, and numbers the way they are written.
+- **Cells are plain text**, never Markdown. A column of nothing but numbers is aligned to the right.
+- **Errors in the data** name its line, for CSV.
 
 ### Maths
 

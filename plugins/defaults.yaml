@@ -10,3 +10,5 @@ plugins:
     path: ./mermaid
   pdf:
     path: ./pdf
+  tables:
+    path: ./tables

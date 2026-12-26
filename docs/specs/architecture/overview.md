@@ -51,6 +51,7 @@ plugins/maths/
 plugins/mermaid/
 plugins/pdf/
 plugins/shared/
+plugins/tables/
 ```
 
 On Windows this may be the folder of the [global config](configuration.md#precedence) too, so an upgrade or removal leaves

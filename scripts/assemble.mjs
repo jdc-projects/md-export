@@ -62,6 +62,10 @@ for (const name of [
   "plugins/mermaid/host.js",
   "plugins/mermaid/utc.js",
   "plugins/shared/settings.js",
+  "plugins/tables/md-export-plugin.yaml",
+  "plugins/tables/plugin.js",
+  "plugins/tables/sample.csv",
+  "plugins/tables/sample.md",
 ])
   files[name] = join(root, name);
 
