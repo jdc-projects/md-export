@@ -6,6 +6,10 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Added
+
+- Install with [Homebrew](https://md-export.jdc-projects.dev/install/#with-homebrew): `brew install jdc-projects/tap/md-export`.
+
 ## [1.2.0] - 2026-12-26
 
 ### Added
