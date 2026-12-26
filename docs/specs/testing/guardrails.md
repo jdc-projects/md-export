@@ -8,7 +8,7 @@ An exception names the single finding it covers and says why.
 | Tests                   | Every suite in the [strategy](strategy.md)                                                  |
 | Formatting              | `rustfmt`; Prettier (Markdown, YAML, JSON)                                                  |
 | Lint, complexity        | Clippy, with `pedantic`, `too_many_lines` and `excessive_nesting` (limits in `clippy.toml`) |
-| Install scripts         | `shellcheck`; `PSScriptAnalyzer`, in the release workflow only                              |
+| Install scripts         | `shellcheck`; `PSScriptAnalyzer`, in CI only                                                |
 | Unsafe code             | Forbidden in every crate but the Mermaid plugin's add-on, whose bindings generate it        |
 | Dead code               | Compiler lints, including `unreachable_pub`                                                 |
 | Unused dependencies     | `cargo-machete`                                                                             |

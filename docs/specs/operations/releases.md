@@ -7,8 +7,8 @@
 | Windows  | arm64, x86-64 |
 
 - Semantic versioning. The plugin contract and config carry versions of their own.
-- A version tag builds, tests and publishes an archive for each platform to GitHub Releases, with checksums and
-  build provenance. Each holds the [whole folder](../architecture/overview.md#installation), and every test runs against
+- A version tag publishes an archive for each platform to GitHub Releases, with checksums and
+  build provenance, once each is [built and tested](#building-once). Each holds the [whole folder](../architecture/overview.md#installation), and every test runs against
   that folder once unpacked. A version such as `1.2.0-rc.1` is a pre-release.
 - It also has the two [install scripts](../architecture/overview.md#install-scripts), covered by the same checksums and
   provenance. Each installs the release it came with, so the address of the latest release gives the latest version.
@@ -32,6 +32,20 @@ there is one updater. Nothing else uses the network.
 - **Downloads** use `curl`, or else GNU `wget`, under the scripts' own rules. On Windows, `curl.exe` and PowerShell are those
   that come with it. No program is taken from the current directory, and the script runs only if its checksum is right.
 - **What cannot change or start an update** is in the [safety rules](../architecture/configuration.md#safety).
+
+## Building once
+
+A version tag publishes the archives that its pull request built and tested, rather than building the same code again.
+
+- **The same code:** the tagged commit must be the merge of that pull request, whose last commit must have the same Git
+  tree. The run must have passed, and started before the merge. All of this comes from GitHub's records. Only that it
+  tested every platform comes from the run itself.
+- **Never from a fork or an unmerged pull request.** But GitHub takes a run's workflow from the branch that the pull
+  request is to be merged into, and does not record which that was. So anybody who can push to this repository could
+  prepare a false run before the merge, with nothing of it to see in `trunk`: give that right only to those trusted to release.
+- **Otherwise the tag builds and tests everything itself**, such as when the archives have expired, after 90 days.
+- **The provenance** still proves that this repository's Release workflow published an archive, and from which tag. The run
+  it names published it, but may not have built it. The release's notes link to the one that did, for the 90 days that GitHub keeps it.
 
 ## Changelog
 

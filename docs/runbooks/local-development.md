@@ -41,7 +41,7 @@ are in two volumes; to free the space, run `podman volume rm md-export-target md
 On Windows, `test-install` changes your own `PATH` in the registry and puts it back at the end, so it runs only if you
 set `CI` to `1`. Remove md-export first if you installed it.
 
-To update a tool, change `mise.toml`, then run `mise lock`.
+To update a tool, change `mise.toml`, or `.bun-version` for Bun, then run `mise lock`.
 
 ## Validation
 

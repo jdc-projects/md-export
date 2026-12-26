@@ -13,7 +13,10 @@ flowchart LR
   tests --> required
   mutation --> required
   required[Required check] --> trunk([trunk]) --> cache[Warm the caches, run CodeQL]
-  tag([Version tag]) --> release[Build and test every released platform] --> install[Install, update and remove on every supported system] --> publish[Publish]
+  pr -- changes the version --> release
+  pr -- changes the packaging --> few[Build, test and install on Linux x86-64 only]
+  tag([Version tag]) -- pull request tested the same code --> publish
+  tag -- otherwise --> release[Build and test every released platform] --> install[Install, update and remove on every supported system] --> publish[Publish]
 ```
 
 - **Each platform builds and tests on its own runner.** Cross-compiling could build most binaries from Linux,
@@ -23,6 +26,11 @@ flowchart LR
 - **Branches must be up to date with `trunk` to merge.** What was tested is then what lands, so
   `trunk` does not repeat the tests. It only saves the caches that pull requests restore, and runs
   CodeQL to keep its alerts current.
+- **Every platform is tested where it counts: in the pull request that releases**, whose archives are then
+  [the ones published](../operations/releases.md#building-once). Others that change the packaging try only Linux x86-64, unless
+  they have the label `all platforms`, for a change that concerns another. The label does nothing in one that leaves the packaging alone. The file `.github/release-platforms.yml` lists them.
+- **Few jobs in ordinary pull requests.** A new platform or kind of system goes into the release's pull request only. A job in every
+  pull request needs a reason: that it often finds what nothing else there does.
 - **A pull request finishes within 15 minutes.** Going over is a bug, except when it also builds the release archives.
 - **Failures leave evidence:** the PDFs, page images and visual differences are kept as artefacts.
 
