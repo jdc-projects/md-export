@@ -109,7 +109,7 @@ podman run --rm --init \
   --env MISE_DATA_DIR=/src/target/mise --env MISE_TRUSTED_CONFIG_PATHS=/src \
   --env MISE_TASK_RUN_AUTO_INSTALL=false --env RUSTUP_TOOLCHAIN=$rust \
   docker.io/library/rust:$rust-slim-trixie \
-  sh -c "PATH=/mise/usr/local/bin:\$PATH && mise install --locked bun node python && mise run test"
+  sh -c "apt-get -qq update && apt-get -qq install --yes curl procps && PATH=/mise/usr/local/bin:\$PATH && mise install --locked bun node python && mise run test"
 '''
 
 [tasks.unit]

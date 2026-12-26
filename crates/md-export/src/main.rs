@@ -5,6 +5,7 @@ mod convert;
 mod jobs;
 mod plugins;
 mod trust;
+mod update;
 
 use std::{io::stderr, path::PathBuf, process::ExitCode};
 
@@ -53,6 +54,12 @@ enum Command {
     /// Says which projects may bring plugins, which are programs, in their own config
     #[command(subcommand)]
     Trust(trust::Command),
+    /// Updates a copy that the install script installed, over the network
+    Update {
+        /// Only say whether there is a newer version, whatever installed this one
+        #[arg(long)]
+        check: bool,
+    },
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -94,6 +101,7 @@ fn main() -> ExitCode {
         Some(Command::Config(config::Command::Check)) => config::check(config),
         Some(Command::Plugins(command)) => plugins::run(&command, config),
         Some(Command::Trust(command)) => trust::run(&command),
+        Some(Command::Update { check }) => update::run(check),
         None => match jobs::run_all(config) {
             Ok(false) => {
                 let _ = Cli::command().write_help(&mut stderr());

@@ -19,3 +19,17 @@
   embedded fonts.
 - Download size is recorded per release. One over the limit in the release workflow blocks it, until a pull request
   raises the limit and says why.
+
+## Updates
+
+`md-export update` runs the install script of the newest full release, so there is one updater. Nothing else uses the network.
+
+- **The version** comes from that release's `SHA256SUMS`. A copy that is as new or newer, such as a pre-release, is up to date.
+- **Only the install script's own copies change:** those whose version's folder is beside its `installed-by-script` file. For Homebrew
+  and winget, known by the real path of the program, the message gives their command, and otherwise the address of the releases.
+- **`--check`** only says whether there is a newer version, for any copy. The exit code is 0 either way.
+- **Downloads** use `curl`, or else `wget`; on Windows, the `curl.exe` that comes with it. They and the script never come from the
+  current directory, and redirects must be to HTTPS. The script runs only if its checksum is right.
+- **If anything fails**, the old version stays as it was.
+- `MD_EXPORT_RELEASES` replaces the address of the releases, for tests. It starts with `https://` or `file://`. No document or config can
+  change it, or start an update.

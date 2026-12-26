@@ -110,6 +110,12 @@ and add the folder that holds `md-export.exe` to `Path`. Then open a new termina
 To check that GitHub built an archive from this repository, run
 `gh attestation verify <archive> --repo jdc-projects/md-export`.
 
+## Update
+
+`md-export update --check` says whether there is a newer version, and how to get it. If the install script installed your
+copy, `md-export update` updates it, leaving your config, trusted folders and plugins alone. It changes no other copy, but
+says what to run instead, such as `brew upgrade md-export`. md-export uses the network only when you run this command.
+
 ## Projects from others
 
 A document never runs code, but plugins are programs, with the same access to your files as you. A `md-export.yaml` in a
