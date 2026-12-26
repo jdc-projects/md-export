@@ -1,0 +1,184 @@
+use std::collections::BTreeMap;
+
+use md_export_core::GitPlugin;
+use serde::{Deserialize, Serialize};
+
+use crate::{Wanted, git::is_commit};
+
+const VERSION: u32 = 1;
+
+/// What each plugin's `ref` led to when it was installed, so that installing again gives the same.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Lock {
+    version: u32,
+    plugins: BTreeMap<String, Locked>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Locked {
+    git: String,
+    #[serde(rename = "ref")]
+    reference: String,
+    pub(crate) commit: String,
+    /// Those for which the manifest has no checksum, by platform.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) downloads: BTreeMap<String, Downloaded>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Downloaded {
+    pub(crate) url: String,
+    pub(crate) sha256: String,
+}
+
+impl Locked {
+    /// That of the download for this computer.
+    pub(crate) fn sum(&self) -> Option<&str> {
+        let platform = md_export_contract::platform();
+        let found = self.downloads.get(&platform);
+        let found = found.or_else(|| self.downloads.get("any"));
+        found.map(|download| download.sha256.as_str())
+    }
+}
+
+impl Default for Lock {
+    fn default() -> Self {
+        Self {
+            version: VERSION,
+            plugins: BTreeMap::new(),
+        }
+    }
+}
+
+impl Lock {
+    /// # Errors
+    /// If it is not a lock file, or one of a later version.
+    pub fn parse(text: &str) -> Result<Self, String> {
+        #[derive(Deserialize)]
+        struct Version {
+            version: u32,
+        }
+        let Version { version } = serde_json::from_str(text).map_err(|error| error.to_string())?;
+        if version != VERSION {
+            return Err(format!(
+                "version {version} is not supported, only {VERSION}"
+            ));
+        }
+        let lock: Self = serde_json::from_str(text).map_err(|error| error.to_string())?;
+        for (name, locked) in &lock.plugins {
+            if !is_commit(&locked.commit) {
+                return Err(format!("the commit of {name} is not 40 hexadecimal digits"));
+            }
+        }
+        Ok(lock)
+    }
+
+    /// # Panics
+    /// Never, as every name is text.
+    #[must_use]
+    pub fn text(&self) -> String {
+        let text = serde_json::to_string_pretty(self).expect("every name is text");
+        text + "\n"
+    }
+
+    /// Forgets the plugins that a config no longer has.
+    pub fn keep_only(&mut self, plugins: &[GitPlugin]) {
+        let is_used = |name: &String| plugins.iter().any(|plugin| plugin.name == *name);
+        self.plugins.retain(|name, _| is_used(name));
+    }
+
+    /// Whether installing this adds nothing here, apart from a checksum for another kind of computer.
+    #[must_use]
+    pub fn has(&self, wanted: &Wanted) -> bool {
+        let locked = self.of(&wanted.plugin);
+        locked.is_some_and(|locked| locked.commit == wanted.commit)
+    }
+
+    /// What there is for a plugin, unless its config has changed since. A commit in the config always wins.
+    pub(crate) fn of(&self, plugin: &GitPlugin) -> Option<&Locked> {
+        let locked = self.plugins.get(&plugin.name)?;
+        let reference = &plugin.reference;
+        let is_same = locked.git == plugin.git && locked.reference == *reference;
+        let is_right = !is_commit(reference) || reference.eq_ignore_ascii_case(&locked.commit);
+        (is_same && is_right).then_some(locked)
+    }
+
+    /// The entry for a plugin about to be installed, with the checksums already known for that commit.
+    pub(crate) fn start(&self, wanted: &Wanted) -> Locked {
+        let plugin = &wanted.plugin;
+        let known = self.of(plugin);
+        let known = known.filter(|locked| locked.commit == wanted.commit);
+        Locked {
+            git: plugin.git.clone(),
+            reference: plugin.reference.clone(),
+            commit: wanted.commit.clone(),
+            downloads: known.map_or_else(BTreeMap::new, |locked| locked.downloads.clone()),
+        }
+    }
+
+    pub(crate) fn put(&mut self, name: &str, locked: Locked) {
+        self.plugins.insert(name.into(), locked);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TEXT: &str = r#"{
+  "version": 1,
+  "plugins": {
+    "a": {
+      "git": "https://github.com/someone/a",
+      "ref": "main",
+      "commit": "0123456789abcdef0123456789abcdef01234567"
+    }
+  }
+}
+"#;
+
+    #[test]
+    fn it_reads_what_it_writes() {
+        assert_eq!(Lock::parse(TEXT).unwrap().text(), TEXT);
+    }
+
+    #[test]
+    fn one_it_cannot_use_is_an_error() {
+        for (from, to) in [
+            ("\"version\": 1", "\"version\": 2"),
+            (
+                "0123456789abcdef0123456789abcdef01234567",
+                "../../elsewhere",
+            ),
+            ("\"ref\"", "\"branch\""),
+            ("{", ""),
+        ] {
+            assert!(Lock::parse(&TEXT.replacen(from, to, 1)).is_err(), "{to}");
+        }
+    }
+
+    #[test]
+    fn a_change_to_the_config_asks_again() {
+        let lock = Lock::parse(TEXT).unwrap();
+        let mut plugin = GitPlugin {
+            name: "a".into(),
+            git: "https://github.com/someone/a".into(),
+            reference: "main".into(),
+            path: None,
+        };
+        assert!(lock.of(&plugin).is_some());
+        plugin.reference = "other".into();
+        assert!(lock.of(&plugin).is_none());
+
+        let [commit, other] = ["0123456789abcdef", "f123456789abcdef"]
+            .map(|start| format!("{start}0123456789abcdef01234567"));
+        for (locked, is_right) in [(&commit, true), (&other, false)] {
+            let text = TEXT.replace("main", locked);
+            plugin.reference.clone_from(locked);
+            assert_eq!(Lock::parse(&text).unwrap().of(&plugin).is_some(), is_right);
+        }
+    }
+}

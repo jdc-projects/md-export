@@ -21,13 +21,12 @@ allow = [
   "Apache-2.0 WITH LLVM-exception",
   "BSD-2-Clause",
   "BSD-3-Clause",
+  "ISC",
   "MIT",
+  "MIT-0",
   "Unicode-3.0",
   "Unicode-DFS-2016",
   "Zlib",
-]
-exceptions = [
-  { crate = "libloading", allow = ["ISC"] }, # used by napi-sys, and as permissive as MIT
 ]
 
 [bans]
@@ -38,8 +37,13 @@ skip = [
   { crate = "base64@0.22.1", reason = "Used by Typst" },
   { crate = "fearless_simd@0.4.1", reason = "Used by Typst, through hayro" },
   { crate = "font-types@0.11.3", reason = "Used by Typst, through krilla" },
+  { crate = "hashbrown@0.14.5", reason = "Used by gix, through dashmap" },
+  { crate = "hashbrown@0.16.1", reason = "Used by gix, through clru" },
   { crate = "hayro-ccitt@0.3.0", reason = "Used by Typst, through hayro" },
+  { crate = "lock_api@0.4.14", reason = "Used by Typst, through parking_lot" },
   { crate = "miniz_oxide@0.8.9", reason = "Used by png" },
+  { crate = "parking_lot@0.12.5", reason = "Used by Typst, through comemo" },
+  { crate = "parking_lot_core@0.9.12", reason = "Used by Typst, through parking_lot" },
   { crate = "phf@0.13.1", reason = "Used by Typst" },
   { crate = "phf_generator@0.13.1", reason = "Used by Typst" },
   { crate = "phf_shared@0.13.1", reason = "Used by Typst" },

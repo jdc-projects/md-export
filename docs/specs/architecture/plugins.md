@@ -136,6 +136,26 @@ A plugin has either of these:
   affect a plugin that is elsewhere.
 - A plugin in JavaScript or TypeScript comes with its dependencies, ideally bundled into one file.
 
+### Downloads
+
+For a plugin [from Git](configuration.md#plugins-from-git) whose repository lacks what it runs, such as compiled programs or a bundle:
+
+```yaml
+command: [./plantuml]
+downloads:
+  macos-arm64:
+    url: https://github.com/someone/md-export-plantuml/releases/download/v1.2.0/macos-arm64.tar.gz
+    sha256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08 # optional
+```
+
+- **Platforms** are `linux`, `macos` or `windows`, then `-arm64` or `-x64`. `any` is for those not listed, and none for this computer is an error.
+- **The archive**, a `.zip`, `.tar.gz` or `.tgz`, is unpacked over the plugin's directory when it is installed. It replaces files,
+  but never the manifest. `command` may run even if the archive does not say so.
+- **It must be from the same trusted place** as the repository, such as the same owner.
+- **Without `sha256`**, the lock file keeps the checksum of the first one, and a different one later is an error. An author who
+  builds from a tag cannot have it in that tag. It shows that a file has not changed, not that it is safe.
+- A plugin used by `path` ignores them.
+
 ### Defaults
 
 `defaults` lists the options the plugin accepts, with their defaults. An option with no sensible

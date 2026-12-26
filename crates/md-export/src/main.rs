@@ -48,10 +48,10 @@ enum Command {
     /// Works with the config file
     #[command(subcommand)]
     Config(config::Command),
-    /// Shows the plugins, and tries them out
+    /// Shows, tries out and installs plugins
     #[command(subcommand)]
     Plugins(plugins::Command),
-    /// Says which projects may bring plugins, which are programs, in their own config
+    /// Says which projects and owners of Git repositories may bring plugins, which are programs
     #[command(subcommand)]
     Trust(trust::Command),
     /// Updates a copy that the install script installed, over the network
@@ -124,7 +124,7 @@ fn start_logs(verbose: u8, format: LogFormat) {
     let level = ["warn", "info", "debug"][usize::from(verbose.min(2))];
     let logs = tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::new(format!(
-            "off,md_export={level},md_export_core={level}"
+            "off,md_export={level},md_export_core={level},md_export_install={level}"
         )))
         .with_span_events(FmtSpan::CLOSE)
         .with_writer(stderr);

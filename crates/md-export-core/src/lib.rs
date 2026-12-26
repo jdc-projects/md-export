@@ -27,13 +27,14 @@ use config::Steps;
 
 pub use check::{Checked, Sample, check, check_plugins};
 pub use combine::Part;
-pub use config::{Allowed, Config, Installed, Plugin};
+pub use config::{Allowed, Config, GitPlugin, Installed, Locate, Plugin, git_plugins};
 pub use files::{Directory, FileError, Files};
 pub use format::SettingsFormat;
 pub use images::{Assets, load as load_images};
 pub use jobs::{Job, JobDocument, Mode, archive};
 pub use md_export_contract::PluginKind;
 pub use parse::{Document, Metadata, parse};
+pub use program::{MANIFESTS, read_manifest};
 pub use transform::{Context, OnError, Transform, apply as apply_transform};
 
 /// Enough for the deepest document allowed. The main thread on Windows has only 1 MB.

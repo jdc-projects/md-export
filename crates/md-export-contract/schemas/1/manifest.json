@@ -92,6 +92,13 @@
       },
       "description": "Options without a default.",
       "default": []
+    },
+    "downloads": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Download"
+      },
+      "description": "Archives to unpack over the plugin's directory when it is installed from a Git repository, for each platform, such\nas `macos-arm64`, or for `any` other."
     }
   },
   "required": [
@@ -169,6 +176,24 @@
       "enum": [
         "bun"
       ]
+    },
+    "Download": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "description": "Of the archive, in hexadecimal. Without it, the first one downloaded is taken on trust.",
+          "pattern": "^[0-9a-fA-F]{64}$"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "description": "A `.zip`, `.tar.gz` or `.tgz` from the same trusted place as the plugin's repository."
     }
   }
 }

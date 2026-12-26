@@ -57,7 +57,7 @@ impl Installed {
     }
 }
 
-/// Which plugins a config may use.
+/// Which plugins in directories a config may use. Those from Git repositories are up to [`Locate`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Allowed {
     /// Only those that came with md-export, for a config nobody said to trust.
@@ -65,6 +65,77 @@ pub enum Allowed {
     /// Also others, whose programs can do anything.
     Any,
 }
+
+/// A plugin that a config takes from a Git repository.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GitPlugin {
+    pub name: String,
+    /// The address of the repository.
+    pub git: String,
+    /// The tag, branch or commit.
+    pub reference: String,
+    /// The plugin's directory in the repository, if not its root.
+    pub path: Option<String>,
+}
+
+impl GitPlugin {
+    fn read(name: &str, plugin: &Value) -> Result<Option<Self>, Error> {
+        let at = join("plugins", name);
+        let text = |setting: &str| match plugin.get(setting) {
+            None => Ok(None),
+            Some(Value::String(text)) => Ok(Some(text.clone())),
+            Some(other) => {
+                let message = format!("expected a string, not {}", kind(other));
+                Err(wrong(&join(&at, setting), message))
+            }
+        };
+        let (git, reference) = (text("git")?, text("ref")?);
+        match (git, reference) {
+            (None, None) => Ok(None),
+            (None, Some(_)) => Err(wrong(&join(&at, "ref"), "only for a plugin with `git`")),
+            (Some(_), None) => {
+                let message = "needs a `ref` too: a commit, tag or branch";
+                Err(wrong(&join(&at, "git"), message))
+            }
+            (Some(git), Some(reference)) => Ok(Some(Self {
+                name: name.into(),
+                git,
+                reference,
+                path: text("path")?,
+            })),
+        }
+    }
+}
+
+/// The plugins that the text of a config file takes from Git repositories.
+///
+/// # Errors
+/// If it is not in `format`, or does not say where such a plugin is.
+pub fn git_plugins(text: &str, format: SettingsFormat) -> Result<Vec<GitPlugin>, Error> {
+    let given = read(text, format)?;
+    let found = plugins(&given).map(|(name, plugin)| GitPlugin::read(name, plugin));
+    found.filter_map(Result::transpose).collect()
+}
+
+/// Whether a config says where a plugin is, and so adds or replaces it.
+fn is_added(plugin: &Value) -> bool {
+    plugin.get("path").is_some() || plugin.get("git").is_some()
+}
+
+/// Leaves out of a plugin's settings where it could be but is not, and the `path` of one that comes with md-export, as an
+/// upgrade may move that.
+fn forget_unused_places(plugin: &mut Value, added: Option<&Value>) {
+    let is_given = |setting: &str| added.is_some_and(|added| added.get(setting).is_some());
+    let unused = ["path", "git", "ref"].into_iter();
+    for setting in unused.filter(|setting| !is_given(setting)) {
+        if let Some(plugin) = plugin.as_object_mut() {
+            plugin.shift_remove(setting);
+        }
+    }
+}
+
+/// Gives the directory of a plugin from a Git repository, or why there is none.
+pub type Locate<'a> = &'a dyn Fn(&GitPlugin) -> Result<PathBuf, String>;
 
 /// How to convert a document: the user's config over the default one, over what each plugin suggests.
 #[derive(Clone, Debug)]
@@ -114,7 +185,8 @@ impl Step {
 }
 
 impl Config {
-    /// Reads the text of a config file, whose relative paths start in `folder`.
+    /// Reads the text of a config file, whose relative paths start in `folder`. `locate` finds its plugins from Git
+    /// repositories.
     ///
     /// # Errors
     /// If it is not in `format`, has a mistake or adds a plugin that is not `allowed`, or a plugin's manifest has a
@@ -125,17 +197,18 @@ impl Config {
         folder: &Path,
         allowed: Allowed,
         installed: &Installed,
+        locate: Locate,
     ) -> Result<Self, Error> {
         let given = read(text, format)?;
         // Before anything of the plugin is read.
         if allowed == Allowed::Installed
             && let Some((name, _)) =
-                plugins(&given).find(|(_, plugin)| plugin.get("path").is_some())
+                plugins(&given).find(|(_, plugin)| is_added(plugin) && plugin.get("git").is_none())
         {
             let key = join("plugins", name);
             return Err(Error::Untrusted { key: key + ".path" });
         }
-        Self::build(given, format, folder, installed)
+        Self::build(given, format, folder, installed, locate)
     }
 
     /// What applies without a config file.
@@ -144,7 +217,9 @@ impl Config {
     /// If a plugin that came with md-export is broken.
     pub fn without_file(installed: &Installed) -> Result<Self, Error> {
         let format = SettingsFormat::default();
-        Self::build(Table::new(), format, Path::new(""), installed)
+        let nothing = Table::new();
+        let locate = |_: &GitPlugin| Err("no config names it".into());
+        Self::build(nothing, format, Path::new(""), installed, &locate)
     }
 
     fn build(
@@ -152,16 +227,21 @@ impl Config {
         format: SettingsFormat,
         folder: &Path,
         installed: &Installed,
+        locate: Locate,
     ) -> Result<Self, Error> {
         let mut base = installed.settings.clone();
         for (name, plugin) in plugins(&given) {
-            if plugin.get("path").is_some()
+            if is_added(plugin)
                 && let Some(plugins) = base.get_mut("plugins").and_then(Value::as_object_mut)
             {
                 plugins.shift_remove(name);
             }
         }
-        let programs = find_programs(&[(&base, &installed.folder), (&given, folder)], installed)?;
+        let programs = find_programs(
+            &[(&base, &installed.folder), (&given, folder)],
+            installed,
+            locate,
+        )?;
         let mut settings = merge(&defaults(&programs), put_over(base, given.clone()), "")?;
 
         let on_error = read_on_error(&settings["on_error"], "on_error")?;
@@ -169,13 +249,9 @@ impl Config {
         let mut steps = vec![];
         let mut listed = vec![];
         for (name, program) in programs {
-            let is_replaced =
-                plugins(&given).any(|(key, plugin)| *key == name && plugin.get("path").is_some());
+            let added = plugins(&given).find(|(key, plugin)| **key == name && is_added(plugin));
             let plugin = &mut settings["plugins"][&name];
-            // An upgrade may move those that come with md-export.
-            if !is_replaced && let Some(plugin) = plugin.as_object_mut() {
-                plugin.shift_remove("path");
-            }
+            forget_unused_places(plugin, added.map(|(_, added)| added));
             let manifest = &program.manifest;
             let (kind, purpose) = (manifest.kind, manifest.purpose());
             let step = prepare(&name, program, plugin)?;
@@ -341,6 +417,8 @@ fn defaults(programs: &BTreeMap<String, Program>) -> Table {
         let timeout = manifest.timeout.as_deref().unwrap_or(TIMEOUT);
         let plugin = Table::from_iter([
             ("path".into(), "".into()),
+            ("git".into(), "".into()),
+            ("ref".into(), "".into()),
             ("enabled".into(), manifest.enabled.into()),
             ("options".into(), default_options(manifest).into()),
             ("priority".into(), manifest.priority.into()),
@@ -369,6 +447,7 @@ pub(crate) fn default_options(manifest: &Manifest) -> Table {
 fn find_programs(
     configs: &[(&Table, &Path)],
     installed: &Installed,
+    locate: Locate,
 ) -> Result<BTreeMap<String, Program>, Error> {
     let mut programs = BTreeMap::new();
     let all = configs
@@ -376,13 +455,18 @@ fn find_programs(
         .flat_map(|(config, folder)| plugins(config).map(move |plugin| (folder, plugin)));
     for (folder, (name, plugin)) in all {
         let key = join("plugins", name);
+        if let Some(plugin) = GitPlugin::read(name, plugin)? {
+            let folder = locate(&plugin).map_err(|message| wrong(&join(&key, "git"), message))?;
+            programs.insert(name.clone(), find_program(name, &folder, installed)?);
+            continue;
+        }
         let Some(path) = plugin.get("path") else {
             if programs.contains_key(name) {
                 continue;
             }
             let names: Vec<_> = programs.keys().map(String::as_str).collect();
             let names = names.join(", ");
-            let message = format!("needs a `path`, as md-export comes only with: {names}");
+            let message = format!("needs a `path` or `git`, as md-export comes only with: {names}");
             return Err(wrong(&key, message));
         };
         let key = format!("{key}.path");
@@ -390,16 +474,18 @@ fn find_programs(
             let message = format!("expected a string, not {}", kind(path));
             wrong(&key, message)
         })?;
-        let program =
-            Program::find(name, &folder.join(path), &installed.runtimes).map_err(|message| {
-                Error::Plugin {
-                    name: name.clone(),
-                    message,
-                }
-            })?;
+        let program = find_program(name, &folder.join(path), installed)?;
         programs.insert(name.clone(), program);
     }
     Ok(programs)
+}
+
+fn find_program(name: &str, folder: &Path, installed: &Installed) -> Result<Program, Error> {
+    let found = Program::find(name, folder, &installed.runtimes);
+    found.map_err(|message| Error::Plugin {
+        name: name.into(),
+        message,
+    })
 }
 
 /// Checks a plugin's settings, and gives how to run it if it is enabled.

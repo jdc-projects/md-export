@@ -1,6 +1,8 @@
 use std::{fs, path::Path};
 
-use md_export_core::{Allowed, Config, Error, Installed, SettingsFormat, check};
+use md_export_core::{
+    Allowed, Config, Error, GitPlugin, Installed, SettingsFormat, check, git_plugins,
+};
 use tempfile::TempDir;
 
 fn read(text: &str, format: SettingsFormat, folder: &Path) -> Result<Config, Error> {
@@ -11,6 +13,7 @@ fn read(text: &str, format: SettingsFormat, folder: &Path) -> Result<Config, Err
         folder,
         Allowed::Any,
         &Installed::read(&installed)?,
+        &|_| Err("not installed".into()),
     )
 }
 
@@ -294,10 +297,13 @@ fn mistakes_name_the_key() {
         ("plugins = 1", "plugins: expected a table, not a number"),
         (
             "plugins.shapez = {}",
-            "plugins.shapez: needs a `path`, as md-export comes only with: print, shapes",
+            "plugins.shapez: needs a `path` or `git`, as md-export comes only with: print, shapes",
         ),
-        ("plugins.'a b' = {}", "plugins.\"a b\": needs a `path`"),
-        ("plugins.a = 1", "plugins.a: needs a `path`"),
+        (
+            "plugins.'a b' = {}",
+            "plugins.\"a b\": needs a `path` or `git`",
+        ),
+        ("plugins.a = 1", "plugins.a: needs a `path` or `git`"),
         ("plugins.shapes = 1", "plugins.shapes: expected a table"),
         ("plugins.a.path = 1", "plugins.a.path: expected a string"),
         ("plugins.a.path = 'none'", "a: "),
@@ -672,6 +678,7 @@ fn an_untrusted_config_only_uses_what_is_installed() {
             folder,
             Allowed::Installed,
             &installed,
+            &|_| Err("not installed".into()),
         )
     };
     parse("shapes.priority = 1").unwrap();
@@ -682,5 +689,61 @@ fn an_untrusted_config_only_uses_what_is_installed() {
     ] {
         let error = parse(text).unwrap_err();
         assert!(matches!(error, Error::Untrusted { .. }), "{text}: {error}");
+    }
+    // Who may add that one depends on where it is from, not on the config.
+    let error = parse("other = { git = 'x', ref = 'y', path = 'z' }").unwrap_err();
+    assert_eq!(error.to_string(), "plugins.other.git: not installed");
+}
+
+#[test]
+fn a_plugin_from_git_is_where_the_caller_says() {
+    let installed = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/installed");
+    let text = "version = 1\nplugins.shapes = { git = 'x', ref = 'main', path = 'inside' }";
+    let expected = GitPlugin {
+        name: "shapes".into(),
+        git: "x".into(),
+        reference: "main".into(),
+        path: Some("inside".into()),
+    };
+    let format = SettingsFormat::Toml;
+    assert_eq!(
+        git_plugins(text, format).unwrap(),
+        std::slice::from_ref(&expected)
+    );
+    let config = Config::parse(
+        text,
+        format,
+        Path::new("elsewhere"),
+        Allowed::Installed,
+        &Installed::read(&installed).unwrap(),
+        &|plugin| {
+            assert_eq!(*plugin, expected);
+            Ok(installed.join("plugins/shapes"))
+        },
+    )
+    .unwrap();
+    let shown = config.describe("file");
+    for line in ["path = \"inside\"", "git = \"x\"", "ref = \"main\""] {
+        assert_eq!(shown.matches(line).count(), 1, "{line} in {shown}");
+    }
+}
+
+#[test]
+fn a_plugin_from_git_needs_an_address_and_a_ref() {
+    for (plugin, expected) in [
+        ("{ git = 'x' }", "git: needs a `ref` too"),
+        ("{ ref = 'x' }", "ref: only for a plugin with `git`"),
+        (
+            "{ git = 1, ref = 'x' }",
+            "git: expected a string, not a number",
+        ),
+        (
+            "{ git = 'x', ref = 1.2 }",
+            "ref: expected a string, not a number",
+        ),
+    ] {
+        let error = parse(&format!("plugins.shapes = {plugin}")).unwrap_err();
+        let expected = format!("plugins.shapes.{expected}");
+        assert!(error.to_string().starts_with(&expected), "{error}");
     }
 }

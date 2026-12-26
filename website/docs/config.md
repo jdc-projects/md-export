@@ -34,13 +34,14 @@ An unknown setting is an error, so a misspelt one never goes unnoticed. Relative
 
 Each plugin, whether it comes with md-export or not, has these:
 
-| Setting    | Meaning                                                                                                                                                                                                                  |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `options`  | The plugin's own options, such as those of [PDF](plugins/pdf.md) and [Mermaid](plugins/mermaid.md)                                                                                                                       |
-| `enabled`  | `false` turns it off                                                                                                                                                                                                     |
-| `path`     | Its folder, for a plugin that does not come with md-export                                                                                                                                                               |
-| `priority` | A whole number, `0` by default. Plugins that change the document run from the highest to the lowest. If two write the same format, the higher one does. Two that want the same code blocks or format need different ones |
-| `timeout`  | How long it may take, such as `90s` or `5m`, up to 24 hours. The default is `60s`, or `10m` for PDF                                                                                                                      |
+| Setting      | Meaning                                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `options`    | The plugin's own options, such as those of [PDF](plugins/pdf.md) and [Mermaid](plugins/mermaid.md)                                                                                                                       |
+| `enabled`    | `false` turns it off                                                                                                                                                                                                     |
+| `git`, `ref` | Or its [Git repository](plugins/index.md#from-git), and the commit, tag or branch. `path` is then its folder in there                                                                                                    |
+| `path`       | Its folder, for a plugin that does not come with md-export                                                                                                                                                               |
+| `priority`   | A whole number, `0` by default. Plugins that change the document run from the highest to the lowest. If two write the same format, the higher one does. Two that want the same code blocks or format need different ones |
+| `timeout`    | How long it may take, such as `90s` or `5m`, up to 24 hours. The default is `60s`, or `10m` for PDF                                                                                                                      |
 
 ## Where it looks
 

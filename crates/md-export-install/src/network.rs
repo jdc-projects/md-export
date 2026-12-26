@@ -1,0 +1,104 @@
+use std::{env, fs, io::Read, time::Duration};
+
+use reqwest::{
+    Certificate, StatusCode,
+    blocking::{Client, ClientBuilder},
+};
+
+use crate::address::Address;
+
+/// Names a file of certificates to accept besides the computer's own.
+const CERTIFICATES: &str = "MD_EXPORT_CERTIFICATES";
+/// Any user name will do with a token on GitHub and GitLab. This is the one that GitHub suggests.
+pub(crate) const USER: &str = "x-access-token";
+const LARGEST_DOWNLOAD: u64 = 1 << 30;
+
+/// The variable with the token for a host's private repositories, named as Terraform names its own.
+pub(crate) fn token_variable(host: &str) -> String {
+    let host = host.replace('-', "__").replace(['.', ':'], "_");
+    format!("MD_EXPORT_TOKEN_{host}")
+}
+
+pub(crate) fn token(host: &str) -> Option<String> {
+    let token = env::var(token_variable(host)).ok()?;
+    Some(token.trim().into()).filter(|token: &String| !token.is_empty())
+}
+
+pub(crate) fn certificates() -> Result<Vec<Certificate>, String> {
+    let Some(path) = env::var_os(CERTIFICATES).filter(|path| !path.is_empty()) else {
+        return Ok(vec![]);
+    };
+    let text = fs::read(path).map_err(|error| format!("{CERTIFICATES}: {error}"))?;
+    let found = Certificate::from_pem_bundle(&text);
+    found.map_err(|error| format!("{CERTIFICATES}: {}", causes(&error)))
+}
+
+/// The same rules for everything: HTTPS only, redirects included, and nothing that stalls.
+pub(crate) fn set_up(builder: ClientBuilder, certificates: Vec<Certificate>) -> ClientBuilder {
+    builder
+        .https_only(true)
+        .connect_timeout(Duration::from_secs(30))
+        .timeout(Duration::from_secs(60)) // for each read, not all of them
+        .user_agent(concat!("md-export/", env!("CARGO_PKG_VERSION")))
+        .tls_certs_merge(certificates)
+}
+
+/// Downloads a file, with the token for `host` only if it is there. A redirect elsewhere does not get it.
+pub(crate) fn download(address: &Address, host: &str) -> Result<Vec<u8>, String> {
+    let url = address.to_string();
+    let failed = |error: &reqwest::Error| format!("cannot download {url}: {}", causes(error));
+    let client = set_up(Client::builder(), certificates()?).build();
+    let client = client.map_err(|error| failed(&error))?;
+    let mut request = client.get(&url);
+    if address.host() == host
+        && let Some(token) = token(host)
+    {
+        request = request.basic_auth(USER, Some(token));
+    }
+    let answer = request.send().map_err(|error| failed(&error))?;
+    if answer.status() != StatusCode::OK {
+        return Err(format!("cannot download {url}: {}", answer.status()));
+    }
+    let mut data = vec![];
+    let read = answer.take(LARGEST_DOWNLOAD + 1).read_to_end(&mut data);
+    read.map_err(|error| format!("cannot download {url}: {}", causes(&error)))?;
+    if data.len() as u64 > LARGEST_DOWNLOAD {
+        return Err(format!("{url} is larger than 1 GB"));
+    }
+    Ok(data)
+}
+
+/// An error and what led to it, on one line.
+pub(crate) fn causes(error: &(dyn std::error::Error + 'static)) -> String {
+    let all = std::iter::successors(Some(error), |error| error.source());
+    let mut texts: Vec<String> = vec![];
+    for text in all.map(ToString::to_string) {
+        // Many repeat their cause.
+        if !texts.iter().any(|known| known.contains(&text)) {
+            texts.push(text);
+        }
+    }
+    texts
+        .join(": ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_host_has_its_own_variable() {
+        for (host, expected) in [
+            ("github.com", "MD_EXPORT_TOKEN_github_com"),
+            (
+                "git.my-company.com:8443",
+                "MD_EXPORT_TOKEN_git_my__company_com_8443",
+            ),
+        ] {
+            assert_eq!(token_variable(host), expected);
+        }
+    }
+}

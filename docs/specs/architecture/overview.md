@@ -17,15 +17,16 @@ images it refers to. Transforms and renderers are separate programs that follow 
 
 A Cargo workspace, and `plugins/`:
 
-| Part                 | Responsibility                                                                  |
-| -------------------- | ------------------------------------------------------------------------------- |
-| `md-export-contract` | Document tree, manifest, plugin messages and their JSON Schemas; no other logic |
-| `md-export-core`     | Pipeline, parsing, config, jobs and running plugins                             |
-| `md-export`          | CLI: arguments, files, finding the config, terminal output and exit codes only  |
-| `md-export-text`     | The embedded fonts, and measuring and placing text, for our plugins             |
-| `md-export-pdf`      | The PDF renderer                                                                |
-| `plugins/`           | The default config, each of our manifests, and the plugins in JavaScript        |
-| `md-export-tests`    | Black-box tests of the binary; depends on none of the others                    |
+| Part                 | Responsibility                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------ |
+| `md-export-contract` | Document tree, manifest, plugin messages and their JSON Schemas; no other logic            |
+| `md-export-core`     | Pipeline, parsing, config, jobs and running plugins                                        |
+| `md-export-install`  | Installing plugins from Git repositories; as only this and updates do, it uses the network |
+| `md-export`          | CLI: arguments, files, finding the config, terminal output and exit codes only             |
+| `md-export-text`     | The embedded fonts, and measuring and placing text, for our plugins                        |
+| `md-export-pdf`      | The PDF renderer                                                                           |
+| `plugins/`           | The default config, each of our manifests, and the plugins in JavaScript                   |
+| `md-export-tests`    | Black-box tests of the binary; depends on none of the others                               |
 
 The core takes a document, a config, a date and a way to load files, and returns bytes and warnings.
 It never prints, exits or reads arguments. It uses the environment only to pass it on to plugins, and the clock only
@@ -98,6 +99,8 @@ this layout. It never holds config, trust or the user's plugins.
 | Jobs          | `glob` for patterns, `zip` for archives                       |
 | JSON, schemas | `serde`, `schemars`                                           |
 | Logs          | `tracing`                                                     |
+| Git           | `gix`, so that no `git` is needed                             |
+| HTTPS         | `reqwest` with `rustls`, and the system's certificates        |
 
 ## Document handling
 

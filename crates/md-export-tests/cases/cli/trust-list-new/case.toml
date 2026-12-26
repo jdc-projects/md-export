@@ -2,5 +2,5 @@ args = ["trust", "list"]
 
 [expect]
 code = 0
-stdout = []
+stdout = ["github.com/jdc-projects\n"]
 stderr = []

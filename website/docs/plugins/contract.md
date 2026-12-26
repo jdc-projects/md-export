@@ -23,9 +23,22 @@ One file in the plugin's folder: `md-export-plugin.yaml`, `md-export-plugin.yml`
 | `defaults`                       | The options it accepts, with their defaults. An empty table accepts anything                             |
 | `required`                       | Names of options that have no default                                                                    |
 | `sample`                         | Markdown that `md-export plugins check` converts                                                         |
+| `downloads`                      | [Archives](#downloads) to add when it is installed from Git                                              |
 | `enabled`, `priority`, `timeout` | Its defaults for [those settings](../config.md#settings)                                                 |
 
 The program runs in the plugin's folder, without a shell, and with the time zone UTC. It is stopped when its time is up.
+
+### Downloads
+
+Each has a `url`, and optionally the archive's `sha256`. The names are `linux-arm64`, `linux-x64`, `macos-arm64`, `macos-x64`,
+`windows-arm64` and `windows-x64`, or `any` for all that are not listed.
+
+- The archive is a `.zip`, `.tar.gz` or `.tgz`, and is unpacked over the plugin's folder. The manifest stays that of the repository.
+- It must have the same owner as the repository, such as `github.com/someone`. Somebody who trusts only the one repository can't use downloads from another.
+- A release of a private GitHub repository can't be downloaded this way. Keep the files in the repository instead.
+- Without `sha256`, md-export remembers the first archive in the user's lock file, and refuses another at the same address.
+  So never replace one that you have published.
+- No scripts are run to install or build a plugin.
 
 ## Transforms
 
