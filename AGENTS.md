@@ -19,7 +19,8 @@ md-export: Markdown in, other formats out (PDF first), through one CLI. Start wi
   [documentation rules](docs/README.md).
 - Specs describe the end state, not the current one. Read the relevant spec before changing behaviour.
 - Check current versions and APIs; do not rely on memory.
-- A change that users see also changes the [website](website/README.md)'s docs.
+- A change that users see also changes the [website](website/README.md)'s docs: those of `trunk`, and a released
+  version's only [by these rules](docs/specs/operations/website.md#released-versions).
 - Do not edit decision records; supersede them.
 - Test through the CLI and plugin contract, not Rust internals ([strategy](docs/specs/testing/strategy.md)).
 - Keep hooks quick: [10 seconds to commit, 1 minute to push](docs/specs/testing/guardrails.md#git-hooks).
