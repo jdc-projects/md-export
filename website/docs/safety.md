@@ -5,6 +5,8 @@ It is safe to convert a document from somebody else, but look at a project's plu
 - **A document never runs code.** Nothing in its text or front matter can add, configure or change a plugin.
 - **Nothing is fetched.** md-export only uses the network when you run `md-export update`.
 - **A document can only show images from its own folder**, or those inside it, unless you allow another with `--image-root`.
+  If you turn on [includes](plugins/includes.md) or [tables](plugins/tables.md), it can also show other files there, so leave them off for documents that you do
+  not trust.
 
 ## Plugins are programs
 

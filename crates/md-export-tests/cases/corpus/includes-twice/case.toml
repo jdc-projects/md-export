@@ -1,0 +1,57 @@
+# What a file holds is the same each time, one that is not good Markdown can still be shown, and later errors know their place.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+```include
+file: parts/how.md
+```
+
+```include
+file: parts/how.md
+```
+
+```include
+file: parts/bad.md
+lang: md
+```
+
+```include
+file: parts/bad.md
+```
+'''
+"parts/how.md" = '''
+- Write this:
+
+  ```include
+  file: example.txt
+  lang: include
+  ```
+
+Drawn:
+
+```include
+file: wrong.txt
+lang: mermaid
+```
+'''
+"parts/example.txt" = "file: not-followed.md"
+"parts/wrong.txt" = "not a diagram"
+"parts/bad.md" = "---\na: [\n---\nShown anyway\n"
+"md-export.yaml" = "{ version: 1, on_error: warn, plugins: { includes: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 14: includes: left as it was: parts/bad.md: ",
+  "WARN page.md: parts/wrong.txt line 1: mermaid: left as it was: ",
+  "WARN page.md: parts/wrong.txt line 1: mermaid: left as it was: ",
+]
+stderr_lines = 3
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["file: not-followed.md", "Shown anyway"]
+look = false

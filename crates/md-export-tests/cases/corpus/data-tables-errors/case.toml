@@ -1,0 +1,147 @@
+# Each stays as it was written.
+args = ["--config", "md-export.yaml", "convert", "docs/page.md"]
+
+[files]
+"secret.csv" = "Secret"
+"docs/page.md" = '''
+```table
+file: uneven.csv
+```
+
+```table
+file: open.csv
+```
+
+```table
+file: after.csv
+```
+
+```table
+file: twice.csv
+```
+
+```table
+file: empty.csv
+```
+
+```table
+file: none.json
+```
+
+```table
+file: record.json
+```
+
+```table
+file: broken.json
+```
+
+```table
+file: twice.csv
+separator: ab
+```
+
+```table
+file: record.json
+separator: ;
+```
+
+```table
+file: good.csv
+columns: [c]
+```
+
+```table
+file: good.csv
+columns: [[a]]
+```
+
+```table
+file: good.csv
+columns: a
+```
+
+```table
+file: good.txt
+```
+
+```table
+file: gone.csv
+```
+
+```table
+file: ../secret.csv
+```
+
+```table
+file: semi.csv
+```
+
+```table
+file: unnamed.csv
+```
+
+```table
+file: wide.csv
+```
+
+```table
+file: nameless.json
+```
+
+```include
+file: part/part.md
+```
+'''
+"docs/part/part.md" = "```table\nfile: uneven.csv\n```\n"
+"docs/part/uneven.csv" = "a,b\n1\n"
+"docs/semi.csv" = "a;b\n1;2\n"
+"docs/unnamed.csv" = "a,,\n1,2,3\n"
+"docs/wide.csv" = "c0,c1,c2,c3,c4,c5,c6,c7,c8,c9,c10,c11,c12,c13,c14,c15,c16,c17,c18,c19,c20,c21,c22,c23,c24,c25,c26,c27,c28,c29,c30,c31,c32,c33,c34,c35,c36,c37,c38,c39,c40,c41,c42,c43,c44,c45,c46,c47,c48,c49,c50,c51,c52,c53,c54,c55,c56,c57,c58,c59,c60,c61,c62,c63,c64,c65,c66,c67,c68,c69,c70,c71,c72,c73,c74,c75,c76,c77,c78,c79,c80,c81,c82,c83,c84,c85,c86,c87,c88,c89,c90,c91,c92,c93,c94,c95,c96,c97,c98,c99,c100"
+"docs/nameless.json" = "[{}]"
+"docs/uneven.csv" = "a,b\n\"1\n2\",3\n4\n"
+"docs/open.csv" = "a,b\n1,2\n3,\"4\n"
+"docs/after.csv" = "a,b\n1,\"2\"3\n"
+"docs/twice.csv" = "a,a\n1,2\n"
+"docs/empty.csv" = ""
+"docs/none.json" = "[]"
+"docs/record.json" = '{ "a": 1 }'
+"docs/broken.json" = "[{"
+"docs/good.csv" = "a,b\n1,2\n"
+"docs/good.txt" = "a,b\n1,2\n"
+"md-export.yaml" = "{ version: 1, on_error: warn, plugins: { includes: { enabled: true }, tables: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN docs/page.md: uneven.csv line 4: tables: left as it was: the number of cells is 1, but 2 in the first row",
+  "WARN docs/page.md: open.csv line 3: tables: left as it was: a quote is not closed",
+  "WARN docs/page.md: after.csv line 2: tables: left as it was: there is text after a closing quote",
+  "WARN docs/page.md: twice.csv line 1: tables: left as it was: two columns are called \"a\"",
+  "WARN docs/page.md: line 17: tables: left as it was: empty.csv: is empty",
+  "WARN docs/page.md: line 21: tables: left as it was: none.json: is empty",
+  "WARN docs/page.md: line 25: tables: left as it was: record.json: must be a list of records",
+  "WARN docs/page.md: line 29: tables: left as it was: broken.json: is not JSON: ",
+  "WARN docs/page.md: line 33: tables: left as it was: separator must be one character, such as ",
+  "WARN docs/page.md: line 38: tables: left as it was: separator must be one character, such as ",
+  "WARN docs/page.md: line 43: tables: left as it was: there is no column c; expected one of: a, b",
+  "WARN docs/page.md: line 48: tables: left as it was: each of `columns` must be a name, or `name: Heading`",
+  "WARN docs/page.md: line 53: tables: left as it was: columns must be a list",
+  "WARN docs/page.md: line 58: tables: left as it was: takes files that end in .csv, .tsv or .json",
+  "WARN docs/page.md: line 62: tables: left as it was: gone.csv: not found",
+  "WARN docs/page.md: line 66: tables: left as it was: ../secret.csv: outside the image root",
+  "WARN docs/page.md: semi.csv line 1: tables: left as it was: has one column, \"a;b\"; if it should have more, set `separator`",
+  "WARN docs/page.md: unnamed.csv line 1: tables: left as it was: columns 2, 3 have no name",
+  "WARN docs/page.md: line 78: tables: left as it was: has 101 columns, and 100 are the most; choose some with `columns`",
+  "WARN docs/page.md: line 82: tables: left as it was: nameless.json: is empty",
+  "WARN docs/page.md: part/uneven.csv line 2: tables: left as it was: the number of cells is 1, but 2 in the first row",
+]
+stderr_lines = 21
+
+[pdf]
+file = "docs/page.pdf"
+pages = 2
+text = ["file: good.txt"]
+absent = ["Secret"]
+look = false

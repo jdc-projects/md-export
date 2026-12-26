@@ -1,0 +1,11 @@
+contract: 1
+name: includes
+kind: transform
+enabled: false
+sample: sample.md
+priority: 100 # so that the others see what it brings in
+runtime: bun
+main: plugin.js
+match:
+  - type: code
+    lang: include

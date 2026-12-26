@@ -38,6 +38,8 @@ for (const name of [
   ...["package.json", "svg.js"].map((name) => `@mathjax/mathjax-mhchem-font-extension/${name}`),
 ])
   files[`plugins/maths/node_modules/${name}`] = join(root, "node_modules", name);
+for (const name of ["package.json", "dist"])
+  files[`plugins/shared/node_modules/yaml/${name}`] = join(root, "node_modules/yaml", name);
 for (const name of [
   "LICENSE-APACHE",
   "LICENSE-MIT",
@@ -45,6 +47,9 @@ for (const name of [
   "plugins/callouts/md-export-plugin.yaml",
   "plugins/callouts/plugin.js",
   "plugins/callouts/sample.md",
+  "plugins/includes/md-export-plugin.yaml",
+  "plugins/includes/plugin.js",
+  "plugins/includes/sample.md",
   "plugins/maths/md-export-plugin.yaml",
   "plugins/maths/plugin.js",
   "plugins/maths/sample.md",
@@ -56,6 +61,11 @@ for (const name of [
   "plugins/mermaid/plugin.js",
   "plugins/mermaid/host.js",
   "plugins/mermaid/utc.js",
+  "plugins/shared/settings.js",
+  "plugins/tables/md-export-plugin.yaml",
+  "plugins/tables/plugin.js",
+  "plugins/tables/sample.csv",
+  "plugins/tables/sample.md",
 ])
   files[name] = join(root, name);
 
