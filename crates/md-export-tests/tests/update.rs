@@ -148,7 +148,6 @@ impl Computer {
         if output.status.code() != Some(1) || !stderr.contains(message) {
             return Err(format!("not {message:?}: {}", described(&output)).into());
         }
-        assert!(output.stdout.is_empty(), "{}", described(&output));
         assert_eq!(files(around)?, before);
         self.succeeds(&["--version"], &format!("md-export {CURRENT}\n"))
     }
@@ -234,7 +233,7 @@ fn a_script_install_updates() -> Result {
         .current_dir(computer.home.path().join("here"));
     succeeds(
         &mut command,
-        &format!("Updated md-export from {CURRENT} to {NEWER}\n"),
+        &format!("Updating md-export from {CURRENT} to {NEWER}\n"),
     )?;
     let ran = fs::read_to_string(computer.root().join(NEWER).join("ran"))?;
     let (releases, folder) = ran.split_once('\n').ok_or("the script wrote too little")?;
@@ -288,7 +287,7 @@ fn versions_are_compared_as_semantic_versions() -> Result {
     computer.release("999.0.0-rc.1", INSTALLS)?;
     computer.succeeds(
         &["update"],
-        &format!("Updated md-export from {CURRENT} to 999.0.0-rc.1\n"),
+        &format!("Updating md-export from {CURRENT} to 999.0.0-rc.1\n"),
     )
 }
 
@@ -413,7 +412,7 @@ fn the_users_curl_settings_do_no_harm() -> Result {
         .env_remove("XDG_CONFIG_HOME");
     succeeds(
         &mut command,
-        &format!("Updated md-export from {CURRENT} to {NEWER}\n"),
+        &format!("Updating md-export from {CURRENT} to {NEWER}\n"),
     )
 }
 

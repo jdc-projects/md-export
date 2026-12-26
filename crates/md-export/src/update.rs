@@ -29,10 +29,14 @@ const SCRIPT: &str = if cfg!(windows) {
 };
 
 pub(crate) fn run(is_check: bool) -> Result<(), Failure> {
-    print(&update(is_check).map_err(Failure::Document)?)
+    update(is_check).map_err(Failure::Document)
 }
 
-fn update(is_check: bool) -> Result<String, String> {
+fn say(text: &str) -> Result<(), String> {
+    print(text).map_err(|failure| failure.message().into())
+}
+
+fn update(is_check: bool) -> Result<(), String> {
     let current = Version::parse(env!("CARGO_PKG_VERSION")).map_err(|error| error.to_string())?;
     let program = program_folder().map_err(|error| format!("installation: {error}"))?;
     let install = Install::of(&program);
@@ -41,11 +45,11 @@ fn update(is_check: bool) -> Result<String, String> {
     let sums = String::from_utf8_lossy(&sums);
     let newest = newest(&sums)?;
     if newest.cmp_precedence(&current).is_le() {
-        return Ok(format!("md-export {current} is up to date\n"));
+        return say(&format!("md-export {current} is up to date\n"));
     }
     let how = install.how_to_update();
     if is_check {
-        return Ok(format!(
+        return say(&format!(
             "md-export {newest} is available, and this is {current}; to update, {how}\n"
         ));
     }
@@ -57,8 +61,9 @@ fn update(is_check: bool) -> Result<String, String> {
     check_root(&root)?;
     let script = releases.fetch(&format!("download/v{newest}/{SCRIPT}"))?;
     check_sum(&script, SCRIPT, &sums)?;
-    releases.install(&script, &newest)?;
-    Ok(format!("Updated md-export from {current} to {newest}\n"))
+    // Before, as the script then says what it did.
+    say(&format!("Updating md-export from {current} to {newest}\n"))?;
+    releases.install(&script, &newest)
 }
 
 /// How this copy came to be here, by the real path of its folder.
