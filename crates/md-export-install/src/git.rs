@@ -65,13 +65,12 @@ pub(crate) fn export(folder: &Path, wanted: &Wanted, to: &Folder) -> Result<(), 
     let id = ObjectId::from_hex(commit.as_bytes()).map_err(|error| error.to_string())?;
     let connection = Connection::new(folder, address)?;
     let current = connection.look_up(&["refs/heads/*", "refs/tags/*"].map(String::from))?;
-    match current.iter().find(|(_, commit)| *commit == id) {
-        Some((name, _)) => connection.fetch(std::slice::from_ref(name), true)?,
+    if let Some((name, _)) = current.iter().find(|(_, commit)| *commit == id) {
+        connection.fetch(std::slice::from_ref(name), true)?;
+    } else {
         // All of their history, as GitHub would also give a commit that is only in somebody's fork.
-        None => {
-            let names: Vec<_> = current.into_iter().map(|(name, _)| name).collect();
-            connection.fetch(&names, false)?;
-        }
+        let names: Vec<_> = current.into_iter().map(|(name, _)| name).collect();
+        connection.fetch(&names, false)?;
     }
     let found = connection.repository.find_object(id);
     let found = found.map_err(|_| {
@@ -242,9 +241,12 @@ impl<'a> Connection<'a> {
 
     fn remote(&self, names: &[String]) -> Result<Remote<'_>, String> {
         // Only a pattern needs a name here too, and is only looked up: two names may be the same file on this disk.
-        let specs = names.iter().map(|name| match name.contains('*') {
-            true => format!("{name}:{name}"),
-            false => name.clone(),
+        let specs = names.iter().map(|name| {
+            if name.contains('*') {
+                format!("{name}:{name}")
+            } else {
+                name.clone()
+            }
         });
         let specs: Vec<_> = specs.collect();
         let remote = self.repository.remote_at(self.address.to_string());
