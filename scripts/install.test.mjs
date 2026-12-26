@@ -34,6 +34,7 @@ setDefaultTimeout(300_000);
 const windows = process.platform === "win32";
 const mac = process.platform === "darwin";
 const image = process.env.MD_EXPORT_IMAGE;
+const engine = Bun.which("docker") ?? "podman";
 const alpine = image?.includes("alpine") ?? false;
 const real = process.env.MD_EXPORT_RELEASE_FILES;
 if (windows && !process.env.CI) {
@@ -65,7 +66,6 @@ async function run(command, { input = "", env = {}, extraPath = [] } = {}) {
   variables.PATH = [...extraPath, variables.PATH].join(delimiter);
   let everything = command;
   if (image) {
-    const engine = Bun.which("docker") ?? "podman";
     const mounts = [temporary, ...(real ? [realpathSync(real)] : [])];
     everything = [
       engine,
@@ -181,6 +181,8 @@ function state() {
 }
 
 beforeAll(async () => {
+  // Now, or what it says of that would be among what the first test runs says.
+  if (image) expect(Bun.spawnSync([engine, "pull", "--quiet", image]).success).toBe(true);
   if (windows) {
     const code = `using System; using System.IO; class Program { static void Main(string[] all) {
       if (File.Exists(AppDomain.CurrentDomain.BaseDirectory + "noisy")) Console.Error.WriteLine("harmless");

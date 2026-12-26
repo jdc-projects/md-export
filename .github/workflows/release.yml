@@ -203,7 +203,7 @@ jobs:
           compression-level: 0
 
   install:
-    name: Install (${{ matrix.image || matrix.os }})
+    name: Install (${{ matrix.os }})
     needs: gather
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -218,11 +218,14 @@ jobs:
           - { os: windows-latest }
           - { os: windows-11-arm }
           # The oldest and newest supported of each, with curl; Debian 10 has the oldest glibc. Alpine is to be refused.
-          - { os: ubuntu-latest, image: "buildpack-deps:buster-curl" }
-          - { os: ubuntu-24.04-arm, image: "buildpack-deps:buster-curl" }
-          - { os: ubuntu-latest, image: "buildpack-deps:resolute-curl" }
-          - { os: ubuntu-latest, image: "fedora:45" }
-          - { os: ubuntu-latest, image: "alpine:3.24" }
+          - {
+              os: ubuntu-latest,
+              images: "buildpack-deps:buster-curl buildpack-deps:resolute-curl fedora:45 alpine:3.24",
+            }
+          - { os: ubuntu-24.04-arm, images: "buildpack-deps:buster-curl" }
+    env:
+      MD_EXPORT_RELEASE_FILES: target/release-files
+      MISE_TASK_RUN_AUTO_INSTALL: "false"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -239,11 +242,21 @@ jobs:
       - name: Lint the PowerShell script
         if: runner.os == 'Windows'
         run: Invoke-ScriptAnalyzer scripts/install.ps1 -EnableExit
-      - run: mise run test-install
+      - name: Test on this system
+        if: "!matrix.images"
+        run: mise run test-install
+      - name: Test in containers
+        if: matrix.images
         env:
-          MD_EXPORT_RELEASE_FILES: target/release-files
-          MD_EXPORT_IMAGE: ${{ matrix.image && format('docker.io/library/{0}', matrix.image) }}
-          MISE_TASK_RUN_AUTO_INSTALL: "false"
+          IMAGES: ${{ matrix.images }}
+        run: |
+          failed=
+          for image in $IMAGES; do
+            echo "::group::$image"
+            MD_EXPORT_IMAGE="docker.io/library/$image" mise run test-install || failed="$failed $image"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then echo "::error::Failed:$failed"; exit 1; fi
 
   publish:
     name: Publish
