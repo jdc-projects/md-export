@@ -1,0 +1,47 @@
+# Troubleshooting
+
+The [exit code](command-line.md#warnings-and-errors) says what kind of problem it was. `-vv` shows more about it.
+
+## Installing
+
+**`md-export: command not found`**, or "not recognized" on Windows: open a new terminal. If it stays, the folder is not on
+your `PATH`. The install script prints the line to add.
+
+**macOS says that it cannot check the program for malware.** The programs are not signed by Apple. The
+[install command](install.md#with-one-command) avoids this. For an archive from a browser, see
+[installing by hand](install.md#by-hand).
+
+**`GLIBC_2.28' not found`** on Linux: the system is too old, or is Alpine. See [what it needs](install.md).
+
+## Converting
+
+**`image …: not found`, or outside the folder:** images must be in the document's folder or those inside it. Allow another
+with `--image-root`.
+
+**`remote image is not fetched`:** md-export never uses the network for a document. Download the image and link to the file.
+
+**A diagram stops the conversion.** The message gives the line in your document. To carry on, and show the source of a
+broken diagram instead, set `on_error: warn` in the [config](config.md#settings).
+
+**Characters come out as boxes, or there is a warning about fonts:** no font that comes with md-export has them. Install one
+that does, such as from [Noto](https://fonts.google.com/noto), or name one with the [`font`](plugins/pdf.md) option.
+
+**`cannot write .docx`:** only PDF comes with md-export. Another format needs a [plugin](plugins/index.md).
+
+## Config and plugins
+
+**`unknown; expected one of`:** a misspelt setting. `md-export config check` checks the rest too.
+
+**`this directory is not trusted`:** the project's config adds a plugin. See [safety](safety.md#trust-a-folder).
+
+**`… is not trusted; if you trust its programs`:** the config takes a plugin from Git. See [safety](safety.md#trust-an-owner).
+
+**`not installed; run md-export plugins install`:** the plugin was never downloaded on this computer, or its `git` or `ref` has
+changed. See [plugins from Git](plugins/index.md#from-git).
+
+**A plugin ran out of time:** give it a longer `timeout` in the [config](config.md#settings).
+
+## Still stuck?
+
+[Open an issue](https://github.com/jdc-projects/md-export/issues) with what you ran, what it said and
+`md-export --version`.
