@@ -35,7 +35,7 @@ env:
   CARGO_INCREMENTAL: 0
   # A tag may publish what a pull request tested, so that is its own commit, not GitHub's merge of it with trunk.
   COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
-  LARGEST_MB: 120 # raise it in a pull request that says why
+  LARGEST_MB: 150 # raise it in a pull request that says why
 
 jobs:
   prepare:

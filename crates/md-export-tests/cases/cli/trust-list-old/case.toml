@@ -1,0 +1,6 @@
+args = ["trust", "list"]
+
+[expect]
+code = 0
+stdout = ["/some/project\ngithub.com/jdc-projects\n"]
+stderr = []

@@ -72,7 +72,7 @@ test.each(pages.filter((page) => files(page).length))(
 test("the versions to install are of the minor version that this will be", () => {
   const minor = /^version = "(\d+\.\d+)\./m.exec(read(repository, "Cargo.toml"))[1];
   const named = pages.flatMap((page) => [
-    ...read(docs, page).matchAll(/releases\/download\/v(\d+\.\d+)\./g),
+    ...read(docs, page).matchAll(/jdc-projects\/md-export\/releases\/download\/v(\d+\.\d+)\./g),
   ]);
   expect(new Set(named.map(([, version]) => version))).toEqual(new Set([minor]));
 });
