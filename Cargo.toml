@@ -41,7 +41,7 @@ semver = "1"
 serde = { version = "1", features = ["derive"] }
 serde-saphyr = { version = "3", default-features = false, features = ["deserialize"] }
 serde_json = { version = "1", features = ["preserve_order"] }
-sha2 = "0.10" # the version that lopdf uses
+sha2 = "0.11" # the version that lopdf uses
 signal-hook = { version = "0.4", default-features = false }
 tar = { version = "0.4", default-features = false }
 tempfile = "3"
