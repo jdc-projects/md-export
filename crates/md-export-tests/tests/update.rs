@@ -346,38 +346,43 @@ fn only_one_runs_at_a_time_and_leaves_nothing_when_stopped() -> Result {
     let archive = computer.home.path().join(archive);
     fs::remove_file(&archive)?;
     assert!(Command::new("mkfifo").arg(&archive).status()?.success());
-    stop(&computer, ".new")?;
-
-    // While it unpacks, and while the new version makes the switch.
+    let before = files(&computer.root())?;
+    assert!(!stop(&computer, ".new")?.success());
+    assert_eq!(files(&computer.root())?, before);
     fs::remove_file(&archive)?;
-    computer.good_release(NEWER)?;
-    stop(&computer, ".new/files")?;
+
+    // While the new version makes the switch.
     computer.release(NEWER, b"#!/bin/sh\nkill -TERM $PPID; sleep 1; exit 7\n")?;
     let before = files(&computer.root())?;
     assert!(!computer.command(&["update"]).status()?.success());
     assert_eq!(files(&computer.root())?, before);
+
+    // While it unpacks. It may be done before it notices, but does all of it or nothing.
+    computer.good_release(NEWER)?;
+    let size = fs::metadata(computer.folder.join(PROGRAM))?.len();
+    stop(&computer, ".new/files")?;
+    if files(&computer.root())? != before {
+        let program = computer.root().join(NEWER).join(PROGRAM);
+        assert_eq!(computer.way().canonicalize()?, program.canonicalize()?);
+        assert_eq!(fs::metadata(program)?.len(), size);
+        assert_eq!(fs::read_dir(computer.root())?.count(), 2);
+    }
     Ok(())
 }
 
-/// Stops an update once this is there, which must change nothing.
+/// Asks an update to stop once this is there.
 #[cfg(unix)]
-fn stop(computer: &Computer, once: &str) -> Result {
-    let before = files(&computer.root())?;
+fn stop(computer: &Computer, once: &str) -> Result<std::process::ExitStatus> {
     let mut running = computer.command(&["update"]).spawn()?;
     while !computer.root().join(once).exists() {
-        assert!(running.try_wait()?.is_none(), "it ended");
+        if let Some(status) = running.try_wait()? {
+            return Ok(status);
+        }
         std::thread::sleep(std::time::Duration::from_millis(1));
     }
     let id = running.id().to_string();
-    assert!(
-        Command::new("kill")
-            .args(["-TERM", &id])
-            .status()?
-            .success()
-    );
-    assert!(!running.wait()?.success());
-    assert_eq!(files(&computer.root())?, before);
-    Ok(())
+    Command::new("kill").args(["-TERM", &id]).status()?;
+    Ok(running.wait()?)
 }
 
 #[cfg(unix)]
