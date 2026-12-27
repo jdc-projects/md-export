@@ -9,7 +9,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 ### Fixed
 
 - In a PDF or image, SVGs and diagrams are as large as in HTML and Word: a third larger than before. A document with many of them may have more pages.
-- The same for photos and screenshots that say how many pixels they have to the inch, such as those of a Mac's Retina display, which came out too small.
+- Photos and screenshots that say how many pixels they have to the inch came out at another size than in HTML and Word, most of them too small, such as those of a Mac's Retina display.
 
 ## [2.1.0] - 2026-12-27
 

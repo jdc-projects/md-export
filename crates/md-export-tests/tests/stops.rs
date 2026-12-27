@@ -148,8 +148,7 @@ fn own_copy(
         let entry = entry?;
         let to = folder.join(entry.file_name());
         if entry.path() == binary {
-            fs::hard_link(binary, to)
-                .or_else(|_| fs::copy(binary, folder.join("md-export")).map(drop))?;
+            md_export_tests::place_program(binary, &to)?;
         } else {
             std::os::unix::fs::symlink(entry.path(), to)?;
         }
