@@ -23,6 +23,8 @@ Or with [Homebrew](https://brew.sh), on either:
 brew install jdc-projects/tap/md-export
 ```
 
+Or with [`apt` or `dnf`](https://md-export.jdc-projects.dev/install/#with-apt) on Linux.
+
 On Windows, in PowerShell:
 
 ```powershell

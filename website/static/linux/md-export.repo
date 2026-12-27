@@ -1,0 +1,9 @@
+[md-export]
+name=md-export
+baseurl=https://md-export.jdc-projects.dev/linux/rpm/
+gpgkey=https://md-export.jdc-projects.dev/linux/md-export.asc
+# The index is signed, and has the checksum of each package.
+repo_gpgcheck=1
+gpgcheck=0
+# Or old versions of dnf would do nothing at all while our website is down.
+skip_if_unavailable=1

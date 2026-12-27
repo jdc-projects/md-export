@@ -39,6 +39,9 @@ workflow runs the same tests with the real archives: on macOS, on Windows with b
 oldest and newest supported Linux systems. They also update a real md-export with `md-export update`: the one built in
 `target/dist`, or that of the real archive.
 
+`scripts/test-linux-packages.sh` runs the website's own commands for `apt` and `dnf` in containers of the oldest and newest systems
+supported: it installs, updates from an older version, converts a document and removes. An index that somebody else signed must be refused.
+
 ## Website
 
 `website/tests` checks the [website](../operations/website.md)'s docs of `trunk` against the program: the files they show

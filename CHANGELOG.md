@@ -13,6 +13,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 - A renderer plugin may answer with `pages`, a file for each page, instead of `output`.
 - Install with [Homebrew](https://md-export.jdc-projects.dev/install/#with-homebrew): `brew install jdc-projects/tap/md-export`.
 - Install with [Scoop](https://md-export.jdc-projects.dev/install/#with-scoop) on Windows, from our own bucket. `md-export update` then names Scoop's command.
+- Install with [`apt`](https://md-export.jdc-projects.dev/install/#with-apt) or [`dnf`](https://md-export.jdc-projects.dev/install/#with-dnf) on Linux, from our own signed repositories.
 
 ## [1.2.0] - 2026-12-26
 

@@ -416,6 +416,11 @@ fn other_installs_are_left_alone() -> Result {
         ),
         ("scoop-install.json/apps/md-export/1.0.0", scoop),
         ("install.json/apps/md-export/1.0.0", scoop),
+        (
+            "packages/apt",
+            "run `sudo apt update`, then `sudo apt install md-export`",
+        ),
+        ("packages/dnf", "run `sudo dnf upgrade --refresh md-export`"),
         // Not Scoop's, as its own file is not there.
         (
             "apps/md-export/1.0.0",
@@ -429,6 +434,12 @@ fn other_installs_are_left_alone() -> Result {
         let computer = Computer::with(folder)?;
         if let Some((mark, _)) = folder.split_once("/apps/") {
             fs::write(computer.folder.join(mark), "{}")?;
+        }
+        if let Some(system) = folder.strip_prefix("packages/") {
+            fs::write(
+                computer.folder.join("installed-by-package"),
+                format!("{system}\n"),
+            )?;
         }
         let is_newer =
             format!("md-export {NEWER} is available, and this is {CURRENT}; to update, {how}\n");
