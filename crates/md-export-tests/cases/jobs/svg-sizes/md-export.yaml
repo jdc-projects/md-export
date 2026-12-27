@@ -1,0 +1,4 @@
+version: 1
+jobs:
+  pdf: { files: [page.md], output: out, mode: files, format: pdf }
+  docx: { files: [page.md], output: out, mode: files, format: docx }

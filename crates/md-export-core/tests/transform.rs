@@ -135,7 +135,7 @@ fn problem(id: Option<&str>, line: Option<usize>) -> Problem {
 fn svg(text: &str) -> Asset {
     Asset {
         format: ImageFormat::Svg,
-        data: format!("<svg>{text}</svg>").into_bytes(),
+        data: format!("<svg width=\"1\" height=\"1\">{text}</svg>").into_bytes(),
         inline: None,
     }
 }

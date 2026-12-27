@@ -6,6 +6,10 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Fixed
+
+- SVGs that give only part of their size, such as a width and a `viewBox`, no longer get an empty band around them in PDF, Word and PNG. They are as large in every format.
+
 ## [2.2.0] - 2026-12-27
 
 ### Added

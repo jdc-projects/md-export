@@ -1,3 +1,5 @@
+use std::mem::replace;
+
 use base64::{Engine, prelude::BASE64_STANDARD};
 use percent_encoding::percent_decode_str;
 use quick_xml::{
@@ -5,6 +7,8 @@ use quick_xml::{
     escape::resolve_predefined_entity,
     events::{BytesRef, BytesStart, BytesText, Event},
 };
+
+mod size;
 
 /// SVGs embedded inside one another deeper than this are removed.
 const MAX_EMBEDDED: usize = 4;
@@ -30,7 +34,7 @@ pub(crate) fn is_svg(data: &[u8]) -> bool {
     }
 }
 
-/// Removes everything an SVG would load from elsewhere, leaving `#fragment` and `data:` references.
+/// Removes everything an SVG would load from elsewhere, leaving `#fragment` and `data:` references, and gives it a size.
 pub(crate) fn clean(data: &[u8]) -> Result<Cleaned, String> {
     clean_nested(data, 0)
 }
@@ -48,6 +52,7 @@ fn clean_nested(data: &[u8], depth: usize) -> Result<Cleaned, String> {
     let mut writer = Writer::new(Vec::with_capacity(data.len()));
     let mut cleaner = Cleaner { depth, removed: 0 };
     let mut style: Option<String> = None;
+    let mut is_root = depth == 0;
     loop {
         let event = reader.read_event().map_err(|e| e.to_string())?;
         if let Some(css) = &mut style {
@@ -78,9 +83,14 @@ fn clean_nested(data: &[u8], depth: usize) -> Result<Cleaned, String> {
             }
             Event::Start(tag) => {
                 style = (tag.local_name().as_ref() == "style").then(String::new);
-                Event::Start(cleaner.tag(&tag)?)
+                let tag = cleaner.tag(&tag)?;
+                Event::Start(if replace(&mut is_root, false) {
+                    size::complete(tag)
+                } else {
+                    tag
+                })
             }
-            Event::Empty(tag) => Event::Empty(cleaner.tag(&tag)?),
+            Event::Empty(tag) => Event::Empty(cleaner.tag(&tag)?), // as the root, it draws nothing
             other => other,
         };
         writer.write_event(event).map_err(|e| e.to_string())?;

@@ -40,6 +40,6 @@ has = [
   "aria-label=\"Not done\"/> <pre",
   "<a href=\"https://example.com\">A link<sup id=\"from:1\">1</sup> with a note</a>",
   "base64,…\" alt=\"wide\"",
-  "base64,…\" width=\"100\" height=\"50\" alt=\"shape\"",
-  "base64,…\" width=\"1\" height=\"1\" alt=\"small\"",
+  "base64,…\" alt=\"shape\"",
+  "base64,…\" alt=\"small\"",
 ]

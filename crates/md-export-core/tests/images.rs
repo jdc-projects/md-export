@@ -395,3 +395,48 @@ fn damaged_and_huge_images_are_errors() {
         }
     }
 }
+
+#[test]
+fn an_svg_says_both_of_its_sides() {
+    for (given, sized) in [
+        ("width='9' height='2em'", "width='9' height='2em'"),
+        ("width='0' height='5'", "width='0' height='5'"),
+        (
+            "width='200' viewBox='0 0 400 80'",
+            r#"viewBox="0 0 400 80" width="200" height="40""#,
+        ),
+        (
+            "height=' 1cm ' viewBox='0,0,200,40'",
+            r#"viewBox="0,0,200,40" width="5cm" height="1cm""#,
+        ),
+        (
+            "width='50%' height='4' viewBox='0 0 2 1'",
+            r#"viewBox="0 0 2 1" width="8" height="4""#,
+        ),
+        (
+            "width='50%' viewBox='0 0 .5 2'",
+            r#"viewBox="0 0 .5 2" width="0.5" height="2""#,
+        ),
+        (
+            "width='auto' height='-1' viewBox='0 0 3 2'",
+            r#"viewBox="0 0 3 2" width="3" height="2""#,
+        ),
+        (
+            "width='7' viewBox='0 0 0 2'",
+            r#"viewBox="0 0 0 2" width="7" height="150""#,
+        ),
+        (
+            "width='7' viewBox='0 0 é'",
+            r#"viewBox="0 0 é" width="7" height="150""#,
+        ),
+        (
+            "height='NaN' x='&lt;é'",
+            r#"x="&lt;é" width="300" height="150""#,
+        ),
+    ] {
+        let svg = format!("<svg {given}><svg/></svg>");
+        let found = asset(&[], svg.as_bytes()).unwrap();
+        let expected = format!("<svg {sized}><svg/></svg>").replace('\'', "\"");
+        assert_eq!(String::from_utf8(found.data).unwrap(), expected);
+    }
+}

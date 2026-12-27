@@ -1,0 +1,20 @@
+# None says both of its sides. Each is as large as in a browser, but the one with a part of the page, which has none here.
+args = []
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "out/page.pdf"
+pages = 1
+text = ["All four are drawn."]
+alts = ["Width", "Height", "Part", "None"]
+
+[docx]
+file = "out/page.docx"
+has = [
+  '<wp:extent cx="1905000" cy="381000"/>',
+  '<wp:extent cx="2857500" cy="1428750"/>',
+]
