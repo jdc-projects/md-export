@@ -41,7 +41,7 @@ flowchart LR
   [website](../operations/website.md) counts, except for its docs of `trunk`.
 - **The website's docs of `trunk` need only [their own tests](../testing/strategy.md#website)**, on Linux. The page on installing is an
   exception that runs everything, as the install script's tests use its commands on each system. Its commands for `apt` and `dnf` are
-  tried when the packaging changes and in every release's pull request, before anybody can read them.
+  tried when the packaging changes and in every release's pull request, before they are in the docs of a release.
 - **Few jobs in ordinary pull requests.** A new platform or kind of system goes into the release's pull request only. A job in every
   pull request needs a reason: that it often finds what nothing else there does.
 - **A pull request finishes within 15 minutes.** Going over is a bug, except when it also builds the release archives.

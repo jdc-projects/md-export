@@ -125,6 +125,7 @@ onUnix.each([
   ["mutation skipped for code", { mutation: skipped, website: skipped }, false],
   ["tests skipped for no known reason", { changed: "", tests: skipped }, false],
   ["gates skipped", { ...docsOnly, website: skipped, gates: skipped }, false],
+  ["gates skipped for the website's docs", { ...websiteOnly, gates: skipped }, false],
   ["tests failed", { tests: "failure", website: skipped }, false],
   ["tests cancelled", { ...docsOnly, website: skipped, tests: "cancelled" }, false],
   [
