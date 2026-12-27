@@ -43,7 +43,7 @@ type Crate = {
 type Licence = { name: string; text: string; used_by: Array<{ crate: Crate }> };
 type Rust = { crates: Array<{ package: Crate }>; licenses: Licence[] };
 
-/** What a tool wrote. A build that finds something else in it fails. */
+/** What a tool or package wrote, in the form that the caller expects: nothing checks it. */
 const parse = <T>(text: string): T => {
   // oxlint-disable-next-line typescript/no-unsafe-return -- the tool's own format
   return JSON.parse(text);
