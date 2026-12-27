@@ -1,3 +1,7 @@
+---
+description: Every command and option of md-export, as its own help describes them.
+---
+
 # Command reference
 
 What `--help` says for each command. [How to use them](../command-line.md) has examples.

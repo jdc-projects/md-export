@@ -1,3 +1,7 @@
+---
+description: Make your first PDF or web page from Markdown, change how it looks, and convert many files at once.
+---
+
 # Quick start
 
 Once md-export is [installed](install.md), save this as `hello.md`:

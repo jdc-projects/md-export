@@ -1,3 +1,7 @@
+---
+description: Draw Mermaid diagrams in a PDF, web page or image made from Markdown, and set their theme.
+---
+
 # Mermaid
 
 Draws code blocks marked `mermaid` as diagrams, with [Mermaid](https://mermaid.js.org) itself. Every type of diagram in its

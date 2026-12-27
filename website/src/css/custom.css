@@ -2,3 +2,12 @@
 .markdown img[src*="report"] {
   border: 1px solid var(--ifm-color-emphasis-300);
 }
+
+.page-markdown {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+}

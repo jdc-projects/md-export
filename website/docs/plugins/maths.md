@@ -1,3 +1,7 @@
+---
+description: Draw LaTeX formulas in Markdown with MathJax, and define macros for them.
+---
+
 # Maths
 
 Draws formulas in LaTeX's notation, with [MathJax](https://www.mathjax.org). It is off until you turn it on, as `$` is then no

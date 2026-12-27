@@ -1,3 +1,7 @@
+---
+description: Install, update or remove md-export on macOS, Linux and Windows, with one command, a package manager or by hand.
+---
+
 # Install
 
 | System  | Needs                                                                                                                                   |

@@ -1,3 +1,7 @@
+---
+description: Write a plugin for md-export in any language, with a working example of a manifest and a program.
+---
+
 # Writing a plugin
 
 A plugin is a folder with a manifest and a program. md-export starts the program, sends it one JSON request on standard

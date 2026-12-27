@@ -1,3 +1,7 @@
+---
+description: Turn Markdown into a PDF, and set its paper, margins, font, page numbers and code colours.
+---
+
 # PDF
 
 Writes PDFs with page numbers, bookmarks, highlighted code and tags for screen readers. It uses

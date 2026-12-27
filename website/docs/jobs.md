@@ -1,3 +1,7 @@
+---
+description: Convert many Markdown files at once, each on its own or all as one document, with jobs in md-export's config.
+---
+
 # Jobs
 
 A job in the [config](config.md) converts a set of files:

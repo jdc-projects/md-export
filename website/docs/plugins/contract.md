@@ -1,3 +1,7 @@
+---
+description: The manifest, requests and responses that md-export and its plugins use, for those who write a plugin.
+---
+
 # Plugin contract
 
 What md-export and a plugin say to each other. This is version 1. Something that would break a plugin gets a new
