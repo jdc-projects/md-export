@@ -29,6 +29,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Fixed
 
+- The header of a table in a PDF or image no longer breaks within a word when its column is just wide enough.
 - A renderer plugin's error now shows the `line` and `file` that it gave, as a transform's does.
 
 ## [2.0.0] - 2026-12-27

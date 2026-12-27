@@ -39,6 +39,9 @@
 // Marks where a piece of text starts in the whole that `fit` is given, from 1. No font has such a feature.
 #let starts(at, body) = text(features: (from: at), body)
 
+// A column as wide as a word may be less than that by a rounding error.
+#let slack = 0.01pt
+
 // Lets those of `words` that are wider than `width` break anywhere. They are the starts and ends in `whole` of what a line
 // cannot break otherwise, and `body` draws `whole` in marked pieces of any style. Rules that match words would fail: Typst
 // takes at most 512 matches in a paragraph or block of code.
@@ -48,7 +51,7 @@
   // An estimate, for those in several styles.
   let is-wide(start, end) = {
     let word = whole.slice(start - 1, end - 1)
-    (word, strong(word), raw(word)).any(body => measure(starts(0, body)).width * scale > width)
+    (word, strong(word), raw(word)).any(body => measure(starts(0, body)).width * scale > width + slack)
   }
   let words = words.filter(((start, end)) => end - start > most).map(((start, end)) => (start, end, is-wide(start, end)))
   if words.len() == 0 { return body }
@@ -56,7 +59,7 @@
     let from = text.features.at("from", default: 0)
     let to = from + it.text.len()
     let is-wide((start, end, is-wide)) = {
-      if start < from or end > to { is-wide } else { measure(starts(0, it.text.slice(start - from, end - from))).width > width }
+      if start < from or end > to { is-wide } else { measure(starts(0, it.text.slice(start - from, end - from))).width > width + slack }
     }
     let wide = if from == 0 { () } else { words.filter(((start, end, _)) => start < to and end > from).filter(is-wide) }
     if wide.len() == 0 { return it }

@@ -1,0 +1,16 @@
+# The first column is exactly as wide as its header, or less than that by a rounding error.
+args = ["convert", "page.md"]
+
+[files]
+"md-export.yaml" = "version: 1\nplugins: { pdf: { options: { font_size: 9pt } } }"
+"page.md" = "| Value | City | End |\n| - | - | - |\n| a | b | c |"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Value City End"]
