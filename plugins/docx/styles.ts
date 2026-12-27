@@ -18,7 +18,8 @@ const HEADINGS = [1.7, 1.35, 1.15, 1, 1, 1];
 const INK = "1F2328";
 const FAINT = "59636E";
 const LINE = "D1D9E0";
-const LINK = "0550AE";
+/** What a link has, also where it has another style. */
+export const LINK_LOOK = { color: "0550AE", underline: { type: UnderlineType.SINGLE } };
 
 /** Those that have a colour of their own, and the colour of any other. */
 const BOXES = {
@@ -283,7 +284,7 @@ export const stylesOf = (options: Options, language: string | null): IStylesOpti
         quickFormat: true,
         run: { size: halves(size * 0.9), italics: false, color: FAINT },
       },
-      hyperlink: { run: { color: LINK, underline: { type: UnderlineType.SINGLE } } },
+      hyperlink: { run: LINK_LOOK },
       footnoteText: {
         paragraph: { spacing: { after: points(size * 0.2), line: 240 } },
         run: { size: halves(size * 0.9) },

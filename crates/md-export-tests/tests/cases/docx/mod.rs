@@ -31,6 +31,9 @@ pub(crate) struct Expect {
     has: Vec<String>,
     #[serde(default)]
     absent: Vec<String>,
+    /// The width and height of each PNG that must be there.
+    #[serde(default)]
+    pngs: Vec<[u32; 2]>,
 }
 
 impl Expect {
@@ -45,6 +48,10 @@ impl Expect {
         }
         if let Some(extra) = self.absent.iter().find(|part| all.contains(*part)) {
             return Err(format!("the file has {extra:?}:\n{all}").into());
+        }
+        let pngs = file.pngs();
+        if let Some(missing) = self.pngs.iter().find(|size| !pngs.contains(size)) {
+            return Err(format!("no PNG is {missing:?}, only {pngs:?}").into());
         }
         Ok(data)
     }
@@ -92,6 +99,22 @@ impl Word {
             }
         }
         Ok(Self { data, texts, parts })
+    }
+
+    /// The size of each, which is at the start of the file.
+    fn pngs(&self) -> Vec<[u32; 2]> {
+        let files = self
+            .data
+            .iter()
+            .filter(|(name, _)| extension(name) == "png");
+        let side = |data: &[u8], at| {
+            data.get(at..at + 4).map_or(0, |side| {
+                side.iter().fold(0, |all, byte| all << 8 | u32::from(*byte))
+            })
+        };
+        files
+            .map(|(_, data)| [side(data, 16), side(data, 20)])
+            .collect()
     }
 
     fn part(&self, name: &str) -> Result<&Node> {

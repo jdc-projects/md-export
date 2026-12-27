@@ -28,6 +28,7 @@ import {
   codeSize,
   halves,
   headingSize,
+  LINK_LOOK,
   points,
   QUOTE_INDENT,
 } from "./styles.ts";
@@ -436,7 +437,7 @@ export class Writer {
       case "inlineCode":
       case "inlineMath":
       case "math":
-        return this.#text(node, place, { ...look, style: "Code" });
+        return this.#text(node, place, look, "Code");
       case "emphasis":
         return this.#runs(node.children, place, { ...look, italics: true });
       case "strong":
@@ -459,13 +460,20 @@ export class Writer {
     }
   }
 
-  #text(node: Of<"text" | "inlineCode" | "inlineMath" | "math">, place: Place, look: Look) {
+  #text(
+    node: Of<"text" | "inlineCode" | "inlineMath" | "math">,
+    place: Place,
+    look: Look,
+    own = look.style,
+  ) {
     const styles = stylesOf(node);
-    const style = styles.includes("kbd") ? "HTMLKeyboard" : look.style;
+    const style = styles.includes("kbd") ? "HTMLKeyboard" : own;
+    // Text can only have one style.
+    const link = look.style === "Hyperlink" && style !== look.style ? LINK_LOOK : {};
     const isOther = place.size !== this.#prepared.options.font_size;
     const isCode = style === "HTMLKeyboard" || style === "Code";
     const size = isCode && isOther ? codeSize(place.size) : look.size;
-    return textRuns(node.value, styled({ ...look, style, size }, styles, place.size));
+    return textRuns(node.value, styled({ ...look, ...link, style, size }, styles, place.size));
   }
 
   #image(node: Of<"image">, place: Place, look: Look): ParagraphChild[] {

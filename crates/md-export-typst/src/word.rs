@@ -6,7 +6,7 @@ use std::{collections::BTreeMap, io};
 use base64::{Engine, prelude::BASE64_STANDARD};
 use image::codecs::{jpeg::JpegEncoder, png::PngEncoder};
 use image::{DynamicImage, ImageEncoder, ImageResult};
-use md_export_contract::{Asset, ImageFormat, Kind, Node, Problem, RenderRequest};
+use md_export_contract::{Asset, ImageFormat, Kind, Node, Problem, RenderRequest, Width};
 use md_export_render::{
     code::{self, Look, Piece},
     inline_images, is_dark, problem, problem_at, wrong,
@@ -32,8 +32,9 @@ use md_export_text::fonts::Choice;
 
 /// For drawings, as in a PDF. Those of our plugins name their own.
 const FONTS: [&str; 3] = ["Libertinus Serif", "DejaVu Sans Mono", "Noto Color Emoji"];
-/// The pixels of a bitmap for each of the drawing, unless that makes a side longer than `LONGEST`.
+/// The pixels of a bitmap for each that the document shows, unless that makes a side longer than `LONGEST`.
 const SCALE: f32 = 2.0;
+const PIXELS_PER_POINT: f64 = 96.0 / 72.0;
 const LONGEST: f32 = 2000.0;
 /// In points.
 const LARGEST_PAPER: f64 = 22.0 * 72.0;
@@ -89,11 +90,16 @@ pub(crate) fn prepare(
         .chain(fallbacks.iter().map(String::as_str))
         .collect();
     let world = Sources::new(&Value::Null, &request.assets, fonts);
-    let pictures: Result<BTreeMap<_, _>, Problem> = request
-        .assets
-        .iter()
-        .map(|(name, asset)| Ok((format!("asset:{name}"), picture(asset, &world, &families)?)))
-        .collect();
+    let page = ["line", "height"].map(|side| view[side].as_f64().unwrap_or_default());
+    let mut uses = BTreeMap::new();
+    find_uses(&request.document, page, &mut uses);
+    let pictures = request.assets.iter().map(|(name, asset)| {
+        let name = format!("asset:{name}");
+        let uses = uses.get(&*name).map_or(&[][..], Vec::as_slice);
+        let picture = picture(asset, &world, &families, uses)?;
+        Ok((name, picture))
+    });
+    let pictures: Result<BTreeMap<_, _>, Problem> = pictures.collect();
     let prepared = json!({
         "root": root,
         "notes": notes,
@@ -120,6 +126,29 @@ fn check_tables<'a>(node: &'a Node, place: &'a Node) -> Result<(), Problem> {
     }
     let mut children = node.children().iter();
     children.try_for_each(|child| check_tables(child, place))
+}
+
+/// The width and height in pixels that the document wants a picture to have, if any.
+type Use = [Option<f64>; 2];
+
+/// Finds these by address. None is larger than `page`, the space for text in points.
+fn find_uses<'a>(node: &'a Node, page: [f64; 2], uses: &mut BTreeMap<&'a str, Vec<Use>>) {
+    if let Kind::Image { url, .. } = &node.kind {
+        let [widest, tallest] = page.map(|side| side * PIXELS_PER_POINT);
+        let data = node.data.as_ref();
+        let width = data
+            .and_then(|data| data.width.as_ref())
+            .map(|width| match width {
+                Width::Pixels(width) => width.min(widest),
+                Width::Percent { percent } => (percent / 100.0).min(1.0) * widest,
+            });
+        let height = data.and_then(|data| data.height);
+        let wanted = [width, height.map(|height| height.min(tallest))];
+        uses.entry(url).or_default().push(wanted);
+    }
+    for child in node.children() {
+        find_uses(child, page, uses);
+    }
 }
 
 /// Gives each block of code its `lines`, in pieces.
@@ -157,10 +186,15 @@ fn shown(piece: &Piece, is_dark: bool) -> Value {
 }
 
 /// The picture's size in pixels, and its files as Word takes them.
-fn picture(asset: &Asset, world: &Sources, families: &[&str]) -> Result<Value, Problem> {
+fn picture(
+    asset: &Asset,
+    world: &Sources,
+    families: &[&str],
+    uses: &[Use],
+) -> Result<Value, Problem> {
     let data = Bytes::new(asset.data.clone());
     let format = match asset.format {
-        ImageFormat::Svg => return drawing(data, world, families),
+        ImageFormat::Svg => return drawing(data, world, families, uses),
         ImageFormat::Png => ExchangeFormat::Png,
         ImageFormat::Jpeg => ExchangeFormat::Jpg,
         ImageFormat::Gif | ImageFormat::WebP => {
@@ -212,7 +246,12 @@ fn write(
 }
 
 /// As shapes alone, as Word has neither the fonts of a drawing nor all of SVG, and as a bitmap for other programs.
-fn drawing(data: Bytes, world: &Sources, families: &[&str]) -> Result<Value, Problem> {
+fn drawing(
+    data: Bytes,
+    world: &Sources,
+    families: &[&str],
+    uses: &[Use],
+) -> Result<Value, Problem> {
     let world: &dyn World = world;
     let drawing = SvgImage::with_fonts_images(data.clone(), world.track(), families, None)
         .map_err(|error| broken(error, data))?;
@@ -228,7 +267,7 @@ fn drawing(data: Bytes, world: &Sources, families: &[&str]) -> Result<Value, Pro
         "height": drawing.height(),
         "type": "svg",
         "data": BASE64_STANDARD.encode(drawing.tree().to_string(&options)),
-        "bitmap": BASE64_STANDARD.encode(bitmap(drawing.tree())?),
+        "bitmap": BASE64_STANDARD.encode(bitmap(drawing.tree(), uses)?),
     }))
 }
 
@@ -237,9 +276,22 @@ fn broken(error: LoadError, data: Bytes) -> Problem {
     problem(error.within(&Loaded::new(source, data)).message.as_str())
 }
 
-fn bitmap(drawing: &Drawing) -> Result<Vec<u8>, Problem> {
+/// How many times its own size the drawing is where it is largest.
+fn zoom(drawing: &Drawing, uses: &[Use]) -> f32 {
+    let own = [drawing.size().width(), drawing.size().height()];
+    let zooms = uses.iter().map(|wanted| {
+        let sides = wanted.iter().zip(own);
+        #[expect(clippy::cast_possible_truncation, reason = "no page needs more")]
+        let sides = sides.filter_map(|(wanted, own)| Some((*wanted)? as f32 / own));
+        sides.reduce(f32::max).unwrap_or(1.0)
+    });
+    let largest = zooms.reduce(f32::max).unwrap_or(1.0);
+    if largest > 0.0 { largest } else { 1.0 }
+}
+
+fn bitmap(drawing: &Drawing, uses: &[Use]) -> Result<Vec<u8>, Problem> {
     let size = drawing.size();
-    let scale = SCALE.min(LONGEST / size.width().max(size.height()));
+    let scale = (SCALE * zoom(drawing, uses)).min(LONGEST / size.width().max(size.height()));
     // At least a pixel each way, however thin the drawing is.
     let mut pixels = size
         .scale_by(scale)

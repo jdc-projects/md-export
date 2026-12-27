@@ -257,7 +257,8 @@ It has the options of the [PDF](#pdf), with the same checks, except that `font` 
 
 - **Everything is what Word has for it:** its own heading, list, quote, caption and footnote styles, numbering, header rows,
   bookmarks, check boxes and document properties. A reader can restyle or edit any of it.
-- **An SVG is there twice**, as it is and as a PNG for programs that cannot draw one. Its text becomes shapes, so that it
+- **An SVG is there twice**, as it is and as a PNG for programs that cannot draw one. The PNG has two pixels for each that the document shows, where
+  the picture is largest, up to 2,000 on a side. Its text becomes shapes, so that it
   looks the same without our fonts.
 - **A font in the config's `fonts` that `font` names is in the file**, whole, as others may write more with it. The file calls it by the
   name inside it, which is how Word finds it. One without a regular style, or whose `fsType` does not allow it in a file to edit, is
