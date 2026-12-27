@@ -6,6 +6,8 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-27
+
 ### Added
 
 - Links to places that HTML names, such as "Back to top" to `<a id="readme-top"></a>`, work in every format. They were plain text, with a warning.
@@ -126,7 +128,8 @@ The first release. md-export turns a Markdown document into a PDF, with nothing 
 - **Jobs**, which convert a set of files, or combine them into one document with its own contents.
 - **Plugins in any language**, to change a document or write another format. A downloaded project can add them only once you trust it.
 
-[Unreleased]: https://github.com/jdc-projects/md-export/compare/v2.1.0...trunk
+[Unreleased]: https://github.com/jdc-projects/md-export/compare/v2.2.0...trunk
+[2.2.0]: https://github.com/jdc-projects/md-export/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/jdc-projects/md-export/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/jdc-projects/md-export/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/jdc-projects/md-export/compare/v1.2.0...v1.3.0
