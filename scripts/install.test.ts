@@ -224,6 +224,20 @@ beforeAll(async () => {
   writeFileSync(join(temporary, script), source);
 });
 
+/** Deletes a folder. Windows may keep a program that has just ended open for some seconds. */
+function tidy(folder: string) {
+  const end = Date.now() + (windows ? 15_000 : 0);
+  for (;;) {
+    try {
+      rmSync(folder, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      if (Date.now() > end) throw error; // something still runs, which is a fault
+    }
+    Bun.sleepSync(200);
+  }
+}
+
 beforeEach(() => {
   home = mkdtempSync(join(temporary, "a home "));
   root = windows ? join(home, "Programs", "md-export") : join(home, ".local/share/md-export");
@@ -245,12 +259,12 @@ beforeEach(() => {
 
 afterEach(() => {
   if (!windows) Bun.spawnSync(["chmod", "-R", "u+w", home]);
-  rmSync(home, { recursive: true, force: true, maxRetries: 5 });
+  tidy(home);
 });
 
 afterAll(() => {
   if (windows) setUserPath(pathBefore);
-  rmSync(temporary, { recursive: true, force: true, maxRetries: 5 });
+  tidy(temporary);
 });
 
 describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (shell) => {
