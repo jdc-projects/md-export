@@ -12,6 +12,28 @@ args = ["convert", "page.md", "-o", "page.html"]
 <h2>Rows</h2>
 <table><tr><td>a</td><td>b</td></tr><tr><th>c</th></tr></table>
 <table><tr><th>d</th></tr></table>
+
+<div align="center">
+
+## Centred
+
+`code`
+
+- item
+
+<table align="right"><tr><th>e</th><th align="left">f</th></tr><tr><td>g</td><td align="right">h</td></tr></table>
+</div>
+
+H<sub>2</sub>O<sup>3</sup> <mark>**i**</mark> <kbd>`j`</kbd>
+
+<details>
+<summary>More <b>words</b></summary>
+
+[Back](#rows) and [in](#inside)
+
+<details open><summary><h3>Inside</h3></summary></details>
+</details>
+<details>Plain</details>
 '''
 
 [expect]
@@ -31,4 +53,10 @@ has = [
   "<a href=\"https://example.com\"><strong><img src=\"data:image/svg+xml;base64,…\" alt=\"Dot\"/></strong></a>",
   "<table>\n<tbody>\n<tr><td>a</td><td>b</td></tr>\n<tr><td><strong>c</strong></td><td></td></tr>\n</tbody>\n</table>",
   "<table>\n<thead>\n<tr><th>d</th></tr>\n</thead>\n</table>",
+  "<h2 id=\"centred\" class=\"center\">Centred</h2>\n<p class=\"center\"><code>code</code></p>\n<ul>\n<li>item\n</li>\n</ul>",
+  "<table class=\"right\">\n<thead>\n<tr><th class=\"center\">e</th><th class=\"left\">f</th></tr>\n</thead>\n<tbody>\n<tr><td class=\"center\">g</td><td class=\"right\">h</td></tr>",
+  "H<sub>2</sub>O<sup>3</sup> <strong><mark>i</mark></strong> <kbd><code>j</code></kbd>",
+  "<details>\n<summary>More <strong>words</strong></summary>\n<p><a href=\"#rows\">Back</a> and <a href=\"#inside\">in</a></p>",
+  "<details open=\"\">\n<summary><h3 id=\"inside\">Inside</h3>\n</summary>\n</details>\n</details>",
+  "<details>\n<summary>Details</summary>\n<p>Plain</p>\n</details>",
 ]

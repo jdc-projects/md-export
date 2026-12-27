@@ -47,6 +47,7 @@ impl Reader<'_> {
             Kind::Blockquote { .. } => "a quote",
             Kind::Code { .. } => "a code block",
             Kind::Table { .. } => "a table",
+            Kind::ContainerDirective { .. } => "a <details>",
             _ => return vec![block],
         };
         let message =
@@ -56,7 +57,9 @@ impl Reader<'_> {
             Kind::List {
                 start, children, ..
             } => self.items(start, children),
-            Kind::Blockquote { children } => self.lines(children),
+            Kind::Blockquote { children } | Kind::ContainerDirective { children, .. } => {
+                self.lines(children)
+            }
             Kind::Code { value, .. } => {
                 let lines = value.lines().map(|line| {
                     let value = line.to_owned();

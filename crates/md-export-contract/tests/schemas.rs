@@ -87,7 +87,12 @@ fn everything() -> Node {
             ]},
             {"type": "table", "align": ["left", null], "children": [
                 {"type": "tableRow", "children": [cell, cell]},
-            ], "data": {"headless": true}},
+            ], "data": {"headless": true, "align": "center"}},
+            {"type": "containerDirective", "name": "details", "attributes": {"open": true}, "children": [
+                {"type": "paragraph", "data": {"directiveLabel": true}, "children": [
+                    {"type": "text", "value": "a", "data": {"style": ["sub", "sup", "kbd", "mark"]}},
+                ]},
+            ]},
             {"type": "containerDirective", "name": "note", "attributes": {"title": "a"}, "children": []},
             {"type": "code", "lang": "a", "meta": null, "value": "b"},
         ],

@@ -2,13 +2,13 @@
 
 use html5ever::tokenizer::states::RawKind;
 
-const IN_LINE: [&str; 19] = [
+const IN_LINE: [&str; 23] = [
     "a", "b", "strong", "i", "em", "cite", "dfn", "var", "s", "strike", "del", "code", "tt",
-    "samp", "span", "br", "img", "picture", "source",
+    "samp", "span", "br", "img", "picture", "source", "sub", "sup", "kbd", "mark",
 ];
 /// Those that say something of the text, but do not change how it looks.
 const PLAIN: [&str; 2] = ["wbr", "time"];
-const BLOCKS: [&str; 26] = [
+const BLOCKS: [&str; 28] = [
     "p",
     "div",
     "h1",
@@ -35,14 +35,15 @@ const BLOCKS: [&str; 26] = [
     "footer",
     "main",
     "nav",
+    "details",
+    "summary",
 ];
 const PARTS_OF_TABLES: [&str; 9] = [
     "caption", "colgroup", "col", "thead", "tbody", "tfoot", "tr", "td", "th",
 ];
 /// Those that a browser draws in some way that is lost.
-const OTHER_BLOCKS: [&str; 12] = [
-    "address", "center", "dd", "details", "dialog", "dl", "dt", "fieldset", "hgroup", "legend",
-    "search", "summary",
+const OTHER_BLOCKS: [&str; 10] = [
+    "address", "center", "dd", "dialog", "dl", "dt", "fieldset", "hgroup", "legend", "search",
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

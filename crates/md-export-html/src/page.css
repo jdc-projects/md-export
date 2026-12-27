@@ -3,6 +3,7 @@
   --text: #1f2328;
   --page: #fff;
   --quiet: #59636e;
+  --mark: #fff3a8;
   --line: #d1d9e0;
   --code: #f6f6f6;
   --link: #0550ae;
@@ -93,7 +94,8 @@ ol,
 pre,
 blockquote,
 .table,
-.box {
+.box,
+details {
   margin: 0 0 1em;
 }
 li > ul,
@@ -148,6 +150,43 @@ pre code {
   padding: 0;
   background: none;
 }
+sub {
+  line-height: 0;
+}
+mark {
+  background: var(--mark);
+  color: inherit;
+}
+kbd {
+  padding: 0.15em 0.4em;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--code);
+  font:
+    0.8em/1.5 ui-monospace,
+    "SF Mono",
+    Menlo,
+    Consolas,
+    "DejaVu Sans Mono",
+    monospace;
+}
+kbd code {
+  padding: 0;
+  background: none;
+  font-size: 1em;
+}
+summary {
+  margin-bottom: 0.6em;
+  cursor: pointer;
+}
+summary > :is(h1, h2, h3, h4, h5, h6) {
+  display: inline;
+}
+details > :last-child,
+details:not([open]) > summary {
+  margin-bottom: 0;
+}
 .table {
   overflow: auto;
 }
@@ -168,6 +207,15 @@ td {
 }
 .right {
   text-align: right;
+}
+table.center {
+  margin: 0 auto;
+}
+table.right {
+  margin-left: auto;
+}
+table.left {
+  margin-right: auto;
 }
 img {
   max-width: 100%;
@@ -294,8 +342,16 @@ sup:target {
     padding: 0.3em 0.4em;
     overflow-wrap: anywhere;
   }
+  details::details-content {
+    content-visibility: visible;
+  }
+  details:not([open]) > summary {
+    margin-bottom: 0.6em;
+  }
   pre,
   code,
+  kbd,
+  mark,
   .box {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
@@ -306,6 +362,7 @@ sup:target {
   h4,
   h5,
   h6,
+  summary,
   .box-title {
     break-after: avoid;
   }

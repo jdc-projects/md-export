@@ -7,7 +7,6 @@ stderr = [
   "line 3: HTML is left out: <u>",
   "line 28: merged cells of a table become single ones",
   "line 29: a list becomes lines of text",
-  "line 48: HTML is left out: <details>",
   "line 54: HTML is left out, with what is in it: <script>",
   "line 57: HTML is left out, with what is in it: <style>",
 ]

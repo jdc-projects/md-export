@@ -1,0 +1,31 @@
+# What always shows can be any block, as a plugin makes it.
+args = ["convert", "page.md", "-o", "page.html"]
+trust = ["."]
+
+[files]
+"page.md" = "```part\nany\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { part: { path: part } } }"
+"part/md-export-plugin.yaml" = '''
+contract: 1
+name: part
+kind: transform
+command: [python, part.py]
+match: [{ type: code, lang: part }]
+'''
+"part/part.py" = '''
+import json, sys
+
+label = {"type": "code", "value": "What shows", "data": {"directiveLabel": True}}
+part = {"type": "containerDirective", "name": "details", "attributes": {}, "children": [label]}
+ids = [node["id"] for node in json.load(sys.stdin.buffer)["nodes"]]
+print(json.dumps({"contract": 1, "replacements": [{"id": id, "nodes": [part]} for id in ids]}))
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<details>\n<summary><pre tabindex=\"0\"><code>What shows</code></pre>\n</summary>\n</details>"]

@@ -112,6 +112,8 @@ export type Align = "left" | "center" | "right";
 
 export type Attributes = {
   title?: string | null;
+  /** For `details`, whether it is open at first. */
+  open?: boolean;
 };
 
 /** Where a node is in its source file. */
@@ -136,12 +138,22 @@ export type Data = {
   height?: number | null;
   /** For a table, whether its first row is like the others, and not a header. */
   headless?: boolean;
+  /** For a paragraph, heading or cell, where its lines are, and for a table, where that is. A cell has it if it differs
+   * from its column. Code has it for what may replace that. */
+  align?: Align | null;
+  /** For `text` and `inlineCode`, how it looks. */
+  style?: Array<Style>;
+  /** For the first child of a `containerDirective`, whether it is the heading of that, as in mdast's own. */
+  directiveLabel?: boolean;
 };
 
 /** In pixels, or as a part of the space there is. */
 export type Width = number | {
   percent: number;
 };
+
+/** Named after its element in HTML. */
+export type Style = "sub" | "sup" | "kbd" | "mark";
 
 export type Metadata = {
   title: string | null;

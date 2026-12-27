@@ -50,13 +50,21 @@ What mdast has no place for is in a node's `data`. All of it is optional, and a 
 the same without it. It never holds words, so nothing is lost. New parts of a document are added there, not as new types of node, which would need a new
 version of the contract.
 
-| `data`            | On     | Means                                                                                                                    |
-| ----------------- | ------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `file`            | Any    | The [file](#files) it is from, if not the main document                                                                  |
-| `width`, `height` | Images | The size to draw it at, in pixels. A width may be `{ "percent": 50 }` of the space. With one of them, it keeps its shape |
-| `headless`        | Tables | The first row is not a header                                                                                            |
+| `data`            | On                                     | Means                                                                                                                                               |
+| ----------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `file`            | Any                                    | The [file](#files) it is from, if not the main document                                                                                             |
+| `width`, `height` | Images                                 | The size to draw it at, in pixels. A width may be `{ "percent": 50 }` of the space. With one of them, it keeps its shape                            |
+| `headless`        | Tables                                 | The first row is not a header                                                                                                                       |
+| `align`           | Paragraphs, headings, tables and cells | `left`, `center` or `right`. A cell has it only if it differs from its column. `code` and `math` have it for what replaces them, not for themselves |
+| `style`           | `text`, `inlineCode`                   | A list of `sub`, `sup`, `kbd` and `mark`, the outermost first. Each node with `kbd` is a key of its own                                             |
+| `directiveLabel`  | First child of `details`               | It is what always shows, as in mdast's own directives                                                                                               |
 
-A transform that changes a node should keep its `data`. One that returns a node without a position gets the original's `file`, and nothing else.
+A transform that changes a node should keep its `data`. A new one without a position gets the original's `file`, and text
+also its `style`, as what is around a node in Markdown stays too. For the same reason, what replaces a node that has
+`align` gets that, except lists and labels, and so do the columns of a table that have none.
+
+`<details>` is a `containerDirective` named `details`, with `open` in its `attributes` if it is open at first. A renderer that does not know
+the name draws a plain box, with every word in it.
 
 A transform can ask the parser for optional syntax with `syntax: [math]` in its manifest. While it is
 enabled, `$...$` and `$$...$$` become mdast's `inlineMath` and `math` nodes, for it to match and

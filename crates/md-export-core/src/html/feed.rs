@@ -30,7 +30,9 @@ fn attributes(name: &str) -> &'static [&'static str] {
         "img" => &["src", "alt", "title", "width", "height"],
         "ol" => &["start"],
         "pre" => &["lang"],
-        "td" | "th" => &["colspan", "rowspan"],
+        "details" => &["open"],
+        "td" | "th" => &["colspan", "rowspan", "align"],
+        "p" | "div" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "table" | "tr" => &["align"],
         _ => &[],
     }
 }
@@ -249,7 +251,8 @@ impl<'w> Feeder<'w> {
 
     /// The parser also takes PHP, CDATA and others for comments, but those who wrote them did not.
     fn comment(&self, source: &str, words: &str, position: Position) {
-        if source.starts_with("<!--") || words.trim_ascii().is_empty() {
+        let is_hidden = self.hidden.borrow().is_some();
+        if is_hidden || source.starts_with("<!--") || words.trim_ascii().is_empty() {
             return;
         }
         let name = source.split_ascii_whitespace().next().unwrap_or_default();

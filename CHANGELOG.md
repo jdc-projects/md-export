@@ -12,7 +12,9 @@ What changed for those who use md-export or write plugins for it, in the format 
 - `md-export docs` opens the documentation of the version that you have in your browser, without a network. `--path` only prints where it is. Each release also has that page as a file.
 - [HTML in Markdown](https://md-export.jdc-projects.dev/markdown/#html), as GitHub allows it: headings, lists, tables, links, bold and more become what Markdown makes, in every format. Before, a block of HTML was left out with the words in it.
 - Images with a size: `<img src="logo.png" width="200">`, in pixels or per cent. As in Markdown, a local image that is missing is an error, where the tag was only left out before.
-- For plugin authors: optional `width`, `height` and `headless` in the [`data` of a node](https://md-export.jdc-projects.dev/plugins/contract/#transforms).
+- `<sub>`, `<sup>`, `<kbd>` and `<mark>`, and `align` for text, images and tables at the centre or right.
+- `<details>`, which a reader can open and close in HTML. In a PDF or image it is always open.
+- For plugin authors: optional `width`, `height`, `headless`, `align`, `style` and `directiveLabel` in the [`data` of a node](https://md-export.jdc-projects.dev/plugins/contract/#transforms).
 
 ### Changed
 

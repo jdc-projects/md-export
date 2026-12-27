@@ -80,6 +80,10 @@ fn html_makes_what_markdown_does() {
             "<table><tr><th>a<th>b<tr><td>c</table>",
             "| a | b |\n| - | - |\n| c | |",
         ),
+        (
+            "<table><tr><th align=center>a<th align=left>b<tr><td><div align=center>c</div><td align=left>d</table>",
+            "| a | b |\n| :-: | :- |\n| c | d |",
+        ),
         // One element goes around what cannot be in it.
         ("<a href=b><h2>a</h2><p>c</p></a>", "## [a](b)\n\n[c](b)"),
         ("<b><ul><li>a</ul></b>", "- **a**"),
@@ -169,6 +173,7 @@ fn what_only_a_browser_takes_for_a_comment_gives_a_warning() {
     for (html, name, line) in [
         ("a <?php b ?><!-- d -->", "<?php>", 1),
         ("a\n\n<!foo b>", "<!foo>", 3),
+        ("a<template>b <?php c ?> d</template>", "<template>", 1),
         ("<div>\n<![CDATA[ b\nc ]]>\n</div>\n\na", "<![CDATA[>", 2),
     ] {
         let (found, warnings) = tree(html);
@@ -206,6 +211,105 @@ fn merged_cells_become_single_ones() {
     // Nothing is beside or below them.
     let (_, warnings) = tree("<table><tr><td colspan=9 rowspan=9>a</table>");
     assert_eq!(warnings, Vec::<String>::new());
+}
+
+#[test]
+fn what_markdown_cannot_say_is_in_the_data_of_nodes() {
+    let text = |value: &str, style: Value| json!({"type": "text", "value": value, "data": {"style": style}});
+    let plain = |value: &str| json!({"type": "text", "value": value});
+    let line = |children: Value| json!({"type": "paragraph", "children": children});
+    let aligned = |value: &str, align: &str| json!({"type": "paragraph", "children": [plain(value)], "data": {"align": align}});
+    for (html, expected) in [
+        (
+            "H<sub>2</sub>O",
+            line(json!([plain("H"), text("2", json!(["sub"])), plain("O")])),
+        ),
+        (
+            "<mark>*a* <sup>b</sup></mark>",
+            line(json!([
+                {"type": "emphasis", "children": [text("a", json!(["mark"]))]},
+                text(" ", json!(["mark"])),
+                text("b", json!(["mark", "sup"])),
+            ])),
+        ),
+        ("<p align=Center>a", aligned("a", "center")),
+        ("<div align=right>\n\na\n\n</div>", aligned("a", "right")),
+        (
+            "<div align=center><p align=left>a</div>",
+            aligned("a", "left"),
+        ),
+        ("<p align=justify>a", line(json!([plain("a")]))),
+        // Its markers would stay at the side.
+        (
+            "<div align=center><ul><li>a</ul></div>",
+            json!({"type": "list", "ordered": false, "start": null, "spread": false, "children": [
+                {"type": "listItem", "checked": null, "children": [line(json!([plain("a")]))]},
+            ]}),
+        ),
+        (
+            "<details open>\n<summary>a</summary>\n\nb\n\n</details>",
+            json!({"type": "containerDirective", "name": "details", "attributes": {"open": true}, "children": [
+                {"type": "paragraph", "children": [plain("a")], "data": {"directiveLabel": true}},
+                line(json!([plain("b")])),
+            ]}),
+        ),
+        (
+            "<details>b</details>",
+            json!({"type": "containerDirective", "name": "details", "attributes": {}, "children": [
+                line(json!([plain("b")])),
+            ]}),
+        ),
+    ] {
+        let (found, warnings) = tree(html);
+        assert_eq!(found["children"], json!([expected]), "{html}");
+        assert_eq!(warnings, Vec::<String>::new(), "{html}");
+    }
+}
+
+#[test]
+fn each_key_is_one_text() {
+    for (html, expected) in [
+        (
+            "<kbd>a<!-- --><span>b</span></kbd><kbd>c</kbd>",
+            &["ab", "c"][..],
+        ),
+        ("<kbd>a <b>b `c`</b></kbd>", &["a b c"]),
+        ("<kbd><kbd>a</kbd>b</kbd>", &["a", "b"]),
+        ("<kbd>`a`</kbd>", &["a"]),
+    ] {
+        let (found, _) = tree(html);
+        let nodes = found["children"][0]["children"].as_array().unwrap();
+        let texts: Vec<_> = nodes.iter().map(|node| &node["value"]).collect();
+        assert_eq!(texts, expected, "{html}");
+        for node in nodes {
+            assert_eq!(node["data"], json!({"style": ["kbd"]}), "{html}");
+        }
+    }
+    let (found, _) = tree("<mark><kbd>a <b>b</b></kbd></mark>");
+    let key = &found["children"][0]["children"][0];
+    assert_eq!(key["data"]["style"], json!(["mark", "kbd"]));
+}
+
+#[test]
+fn what_is_aligned_has_that_in_its_data() {
+    let (found, _) = tree(
+        "<div align=center>\n\n```x\na\n```\n\n> b\n\n- c\n\n<details><summary>d</summary>e</details>\n</div>",
+    );
+    let align = |path: &str| found.pointer(path).unwrap()["data"]["align"].clone();
+    for path in [
+        "/children/0",
+        "/children/1/children/0",
+        "/children/3/children/1",
+    ] {
+        assert_eq!(align(path), "center", "{path}");
+    }
+    // The markers of these stay at the side.
+    for path in [
+        "/children/2/children/0/children/0",
+        "/children/3/children/0",
+    ] {
+        assert_eq!(align(path), Value::Null, "{path}");
+    }
 }
 
 #[test]

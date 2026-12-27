@@ -25,7 +25,7 @@
 #show link: set text(fill: rgb("#0550ae"))
 #show heading: set block(above: 1.4em, below: 0.8em, sticky: true)
 #show quote.where(block: true): it => block(
-  spacing: 1.2em,
+  width: 100%, spacing: 1.2em,
   inset: ((side): 10pt, y: 2pt), stroke: ((side): 2pt + luma(200)),
   { set block(spacing: 1.2em); it.body }, // Typst spaces what is in a quote further apart
 )
@@ -174,6 +174,56 @@
   )) },
 ))
 
+#let side-of(node) = {
+  let side = node.at("data", default: (:)).at("align", default: "")
+  (left: left, center: center, right: right).at(side, default: none)
+}
+#let aligned(node, body) = {
+  let side = side-of(node)
+  if side == none { body } else { align(side, body) }
+}
+
+// A highlight, unlike a box, can go on in the next line. One that may have to break has no line around it, as each of its
+// pieces would.
+#let key(body, is-long: false) = {
+  h(0.25em)
+  highlight(
+    fill: luma(246), stroke: if not is-long { 0.5pt + luma(180) }, radius: 2pt, extent: if is-long { 0pt } else { 0.2em }, top-edge: 0.95em, bottom-edge: -0.3em,
+    text(font: ("DejaVu Sans Mono", ..embedded), size: 0.8em, body),
+  )
+  h(0.25em)
+}
+#let styled(node, body) = {
+  for style in node.at("data", default: (:)).at("style", default: ()).rev() {
+    // Not the font's own letters, as it lacks some in bold.
+    body = if style == "sub" { sub(typographic: false, body) }
+    else if style == "sup" { super(typographic: false, body) }
+    else if style == "kbd" { key(body, is-long: node.value.len() > 40) }
+    else { highlight(fill: rgb("#fff3a8"), body) }
+  }
+  body
+}
+
+// What a reader can open in HTML is always open here. The first of its nodes may be what always shows.
+#let details(node, width, draw) = {
+  let (first, ..others) = node.children
+  let has-label = first.at("data", default: (:)).at("directiveLabel", default: false)
+  let title = node.at("title", default: none)
+  let label = if has-label { draw(first, width: width - size) }
+    else if title != none { fit-text(width - size, title) }
+    else [Details]
+  let scale = if first.type == "heading" and has-label { (1.4, 1.2).at(first.depth - 1, default: 1) } else { 1 }
+  let triangle = polygon(fill: luma(90), (0pt, 0pt), (0.6 * size, 0pt), (0.3 * size, 0.45 * size))
+  block(width: 100%, inset: ((side): size), {
+    let out = if side == "left" { -size } else { size }
+    block(width: 100%, sticky: others.len() > 0 or not has-label, {
+      place(if side == "left" { left } else { right }, dx: out, dy: (0.5 * scale - 0.35) * size, pdf.artifact(triangle))
+      label
+    })
+    for child in if has-label { others } else { node.children } { draw(child, width: width - size) }
+  })
+}
+
 #let is-combined = doc.root.at("children", default: ()).any(node => node.type == "part")
 
 #let note-label(name) = label("note:" + name) // no heading has a colon
@@ -184,7 +234,7 @@
 // A paragraph of its own would start on a new line, below the marker.
 #let beside(item, draw: none, width: line-width) = for (index, child) in item.at("children", default: ()).enumerate() {
   if index == 0 and child.type == "paragraph" {
-    fit(width, child.text, for part in child.children { draw(part) })
+    aligned(child, fit(width, child.text, for part in child.children { draw(part) }))
     if item.children.len() > 1 and item.children.at(1).type != "list" { parbreak() }
   } else { draw(child) }
 }
@@ -203,23 +253,27 @@
 #let draw(node, width: line-width) = {
   let kind = node.type
   let inner(narrower: 0pt) = for child in node.at("children", default: ()) { draw(child, width: width - narrower) }
-  if kind == "text" { starts(node.at("from", default: 0), node.value) }
+  if kind == "text" { styled(node, starts(node.at("from", default: 0), node.value)) }
   else if kind == "paragraph" {
     if node.children.len() == 1 and node.children.first().type == "image" {
       let picture = picture(node.children.first(), width: width)
-      if node.children.first().url in doc.inline { align(center, block(picture)) } else { block(picture) } // a formula of its own
+      if node.children.first().url in doc.inline and side-of(node) == none { align(center, block(picture)) } // a formula of its own
+      else { aligned(node, block(picture)) }
     }
-    else { par(fit(width, node.text, inner())) }
+    else { aligned(node, par(fit(width, node.text, inner()))) }
   }
   else if kind == "heading" {
     // Inside the heading, `fit` would keep the text out of its bookmark.
-    fit(width, node.text, [#heading(level: node.depth, inner())#label(node.id)], scale: 1.4)
+    aligned(node, fit(width, node.text, [#heading(level: node.depth, inner())#label(node.id)], scale: 1.4))
   }
   else if kind == "emphasis" { emph(inner()) }
   else if kind == "strong" { strong(inner()) }
   else if kind == "delete" { strike(inner()) }
   else if kind == "span" { inner() }
-  else if kind == "inlineCode" { starts(node.at("from", default: 0), raw(node.value)) }
+  else if kind == "inlineCode" {
+    let is-key = "kbd" in node.at("data", default: (:)).at("style", default: ())
+    styled(node, starts(node.at("from", default: 0), if is-key { node.value } else { raw(node.value) }))
+  }
   else if kind == "code" {
     let show-code = raw.with(node.value, lang: node.lang, block: true)
     let (fill, code) = if options.dark_code { (rgb("#0d1117"), text(fill: rgb(dark.text), show-code(theme: dark.theme))) }
@@ -232,6 +286,9 @@
   else if kind == "thematicBreak" { line(length: 100%, stroke: 0.5pt + luma(180)) }
   else if kind == "blockquote" {
     quote(block: true, inner(narrower: 10pt))
+  }
+  else if kind == "containerDirective" and node.name == "details" and node.at("children", default: ()).len() > 0 {
+    details(node, width, draw)
   }
   else if kind == "containerDirective" {
     let colour = boxes.at(node.name, default: luma(120))
@@ -265,10 +322,10 @@
     // Drawn outside `layout`, whose function would otherwise hold `draw`, and so `doc`.
     let cell(node) = {
       let body = for child in node.at("children", default: ()) { draw(child) }
-      layout(area => {
+      aligned(node, layout(area => {
         set image(width: area.width)
         fit(area.width, node.text, body)
-      })
+      }))
     }
     let cells = row => row.children.map(cell)
     let has-header = not node.at("data", default: (:)).at("headless", default: false)
@@ -283,12 +340,12 @@
       if not has-header or height > 0.9 { head } else { (table.header(repeat: height < most, ..head),) }
     }
     show table.cell.where(y: 0): it => if has-header { strong(it) } else { it }
-    context table(
+    aligned(node, context table(
       columns: columns,
       align: node.align.map(side => if side == "right" { right } else if side == "center" { center } else if side == "left" { left } else { start }),
       ..header(),
       ..rows.map(cells).flatten(),
-    )
+    ))
   }
   else if kind == "footnoteReference" {
     if node.first { draw-note(node.identifier, draw); draw-unseen(doc.leads.at(node.identifier).slice(1), draw) }

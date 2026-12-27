@@ -86,9 +86,11 @@ Each has a `url`, and optionally the archive's `sha256`. The names are `linux-ar
   `{ "option": "ending", "message": "must not be empty" }`.
 - **`match: [{ type: root }]`** gives the whole document, to be replaced by one `root`.
 - **Boxes** are `containerDirective` nodes, named `note`, `tip`, `important`, `warning` or `caution`, with an optional
-  `title` in their `attributes`. Every renderer draws them.
+  `title` in their `attributes`. Every renderer draws them. One named `details` can be opened and closed, `open` in its `attributes`
+  says how it starts, and its first node is what always shows if its `data` has `directiveLabel`.
 - **`data`** on a node holds what Markdown can't say. You can ignore all of it, but keep it on a node that you change:
-  `width` and `height` of an image, in pixels, or `{ "percent": 50 }` for the width; and `headless` on a table whose first row is not a header.
+  `width` and `height` of an image, in pixels, or `{ "percent": 50 }` for the width; `headless` on a table whose first row is not a header;
+  `align` on a paragraph, heading, table or cell; and `style` on text, a list of `sub`, `sup`, `kbd` and `mark`.
 
 ### Pictures
 

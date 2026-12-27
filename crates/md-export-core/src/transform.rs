@@ -393,6 +393,9 @@ fn prepare(
     for node in &mut nodes {
         check_place(node, place)?;
         finish(node, original, names)?;
+        if let Some(align) = original.align() {
+            place_at(node, align);
+        }
     }
     Ok((id, nodes))
 }
@@ -402,9 +405,10 @@ fn finish(node: &mut Node, original: &Node, names: &HashMap<String, String>) -> 
     // Together, as a line means nothing in another file.
     if node.position.is_none() {
         node.position = original.position;
-        let data = node.data.take().unwrap_or_default();
-        let file = original.file().map(Into::into);
-        node.data = Some(Data { file, ..data }).filter(|data| *data != Data::default());
+        let mut data = node.data.take().unwrap_or_default();
+        data.file = original.file().map(Into::into);
+        keep_look(&node.kind, &mut data, original);
+        node.data = Some(data).filter(|data| *data != Data::default());
     }
     if let Kind::List {
         ordered: true,
@@ -430,6 +434,37 @@ fn finish(node: &mut Node, original: &Node, names: &HashMap<String, String>) -> 
         finish(child, original, names)?;
     }
     Ok(())
+}
+
+/// What is around a node in Markdown, such as bold, stays when a plugin that does not know of it replaces the node. So does this.
+fn keep_look(kind: &Kind, data: &mut Data, original: &Node) {
+    if let (Kind::Text { .. } | Kind::InlineCode { .. }, Some(before)) = (kind, &original.data)
+        && data.style.is_empty()
+    {
+        data.style.clone_from(&before.style);
+    }
+}
+
+/// Puts what replaces a node where that was, but not lists, as in HTML.
+fn place_at(node: &mut Node, align: Align) {
+    match &mut node.kind {
+        Kind::Table { align: columns, .. } => {
+            for column in columns {
+                column.get_or_insert(align);
+            }
+            node.data.get_or_insert_default().align.get_or_insert(align);
+        }
+        Kind::Paragraph { .. } | Kind::Heading { .. } | Kind::Code { .. } | Kind::Math { .. } => {
+            node.data.get_or_insert_default().align.get_or_insert(align);
+        }
+        Kind::Blockquote { children } | Kind::ContainerDirective { children, .. } => {
+            // A label stays beside the marker of its box.
+            for child in children.iter_mut().filter(|child| !child.is_label()) {
+                place_at(child, align);
+            }
+        }
+        _ => {}
+    }
 }
 
 /// Gives every row as many cells as the longest.

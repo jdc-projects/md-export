@@ -1,8 +1,8 @@
-# From a config that is named, whose paths start in its own directory.
+# It knows nothing of what is in `data`, and still has every word. From a config that is named, whose paths start in its own directory.
 args = ["convert", "page.md", "--config", "settings/mine.yaml", "-o", "-", "--format", "TXT"]
 
 [files]
-"page.md" = "---\ntitle: Héllo\n---\n\nOne *two*\n"
+"page.md" = "---\ntitle: Héllo\n---\n\nOne *two*\n\n<details><summary>Three</summary><p align=center>Four<sup>5</sup> <kbd>Six</kbd></details>\n"
 "settings/mine.yaml" = "{ version: 1, plugins: { words: { path: ../words, options: { join: '|' } } } }"
 "words/md-export-plugin.yaml" = '''
 contract: 1
@@ -38,6 +38,6 @@ print(json.dumps(answer))
 
 [expect]
 code = 0
-stdout = ["txt|Héllo|One |two"]
+stdout = ["txt|Héllo|One |two|Three|Four|5| |Six"]
 stderr = ["WARN page.md: line 5: plain text only"]
 stderr_lines = 1

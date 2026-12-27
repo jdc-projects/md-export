@@ -1,0 +1,23 @@
+args = ["convert", "page.md", "--strict"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = [
+  "A centred title",
+  "With Markdown and a link.",
+  "H2O, E = mc2, xai, boldup and a marked part.",
+  "Press Ctrl + ShiftP, code or a link.",
+  "at the right, in a wide cell",
+  "What always shows Text with a note2, and:",
+  "A heading Inside Details Without a summary After it.",
+  "AVeryLongKeyThatIsNotOneOnAnyKeyboardButThatSomebodyMayWriteAnywayToSeeWhatWillHappen",
+  "H2O and Esc in a note.",
+]
+headings = ["end"]
+tags = ["H1", "H2", "H3", "Table", "Figure", "Note"]
