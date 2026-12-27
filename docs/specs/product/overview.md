@@ -28,5 +28,5 @@ What each release holds is in the [roadmap](roadmap.md).
 | `md-export update`                        | [Updates](../operations/releases.md#updates) a copy that the install script installed; `--check` only says whether there is a newer version |
 
 `-` as input or output means stdin or stdout. Without `-o`, the output goes beside the
-input, or to stdout for stdin. `--format` overrides the extension; with neither, the format is PDF. The formats are those of the enabled renderers, and any other is an error that lists them. Errors name the file, line
+input, or to stdout for stdin. A renderer may write a file for each page instead, numbered. `--format` overrides the extension; with neither, the format is PDF. The formats are those of the enabled renderers, and any other is an error that lists them. Errors name the file, line
 and cause. A failed conversion leaves any earlier output as it was. When several documents or jobs fail, the exit code is that of the first.

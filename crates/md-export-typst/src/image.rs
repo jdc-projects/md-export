@@ -1,11 +1,11 @@
 use std::ops::RangeInclusive;
 
-use md_export_contract::Problem;
+use md_export_contract::{Drawn, Problem};
 use md_export_render::{problem, wrong};
 use png::{BitDepth, ColorType, Compression, Encoder, PixelDimensions, Unit};
 use serde_json::Number;
 use typst::utils::Scalar;
-use typst_layout::PagedDocument;
+use typst_layout::{Page, PagedDocument};
 use typst_render::RenderOptions;
 
 /// Many programs open nothing larger, in pixels.
@@ -25,16 +25,38 @@ pub(crate) fn scale(option: Option<&Number>) -> Result<f64, Problem> {
     Ok(scale * PIXELS_PER_POINT)
 }
 
-/// The first page, which holds the whole document.
-pub(crate) fn png(document: &PagedDocument, scale: f64) -> Result<Vec<u8>, Problem> {
-    let [page] = document.pages() else {
+/// Whether each page is an image of its own.
+pub(crate) fn is_separate(option: &str) -> Result<bool, Problem> {
+    match option {
+        "together" => Ok(false),
+        "separate" => Ok(true),
+        _ => Err(wrong("pages", "must be \"together\" or \"separate\"")),
+    }
+}
+
+pub(crate) fn draw(
+    document: &PagedDocument,
+    scale: f64,
+    is_separate: bool,
+) -> Result<Drawn, Problem> {
+    let pages = document.pages();
+    if is_separate {
+        let images: Result<_, _> = pages.iter().map(|page| png(page, scale, "")).collect();
+        return images.map(Drawn::Pages);
+    }
+    let [page] = pages else {
         return Err(problem("the document does not fit in one image"));
     };
+    png(page, scale, " set `pages` to `separate`,").map(Drawn::File)
+}
+
+/// `advice` is another way to a smaller image.
+fn png(page: &Page, scale: f64, advice: &str) -> Result<Vec<u8>, Problem> {
     let size = page.frame.size();
     let (width, height) = (size.x.to_pt() * scale, size.y.to_pt() * scale);
     if width.max(height) > LARGEST || width * height > MOST {
         let message = format!(
-            "the image would be too large, at {width:.0} by {height:.0} pixels: lower the `scale`, or write a PDF"
+            "the image would be too large, at {width:.0} by {height:.0} pixels: lower the `scale`,{advice} or write a PDF"
         );
         return Err(problem(message));
     }

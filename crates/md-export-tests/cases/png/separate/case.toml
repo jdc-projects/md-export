@@ -1,0 +1,16 @@
+# As the pages of the PDF are.
+args = ["run", "book"]
+
+[files]
+"a.md" = "# First\n\nTo [b](b.md)."
+"b.md" = "# Second[^1]\n\n[^1]: At the foot of its page."
+"md-export.yaml" = "{ version: 1, plugins: { png: { options: { paper: a6, scale: 1, pages: separate } } }, jobs: { book: { files: [a.md, b.md], output: book.png, mode: combined } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+absent = ["book.png", "book-4.png"]
+
+[png]
+files = ["book-1.png", "book-2.png", "book-3.png"]

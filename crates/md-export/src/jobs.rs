@@ -7,13 +7,15 @@ use std::{
 };
 
 use jiff::Timestamp;
-use md_export_core::{Config, Directory, Job, JobDocument, Mode, Warning, archive};
+use md_export_core::{
+    Config, Directory, Drawn, Job, JobDocument, Mode, Warning, archive, page_names,
+};
 use tracing::{error, info_span};
 
 use crate::{
     Failure,
     config::{Source, shown},
-    convert::{Earlier, Written, creation_date, failed, warn_of},
+    convert::{Earlier, Written, creation_date, failed, warn_of, warn_of_others},
 };
 
 pub(crate) fn run(name: &str, config: Option<&Path>) -> Result<(), Failure> {
@@ -90,47 +92,52 @@ impl<'a> Run<'a> {
                 .map(|document| output.join(&document.output))
                 .collect(),
         };
-        self.check_outputs(&documents, &outputs)
-            .map_err(|message| Failure::Usage(format!("{name}: {message}")))?;
-        let converted = match job.mode {
+        let usage = |message| Failure::Usage(format!("{name}: {message}"));
+        let inputs = documents.iter();
+        let inputs = inputs
+            .filter_map(|document| document.path.canonicalize().ok())
+            .collect();
+        let drawn = match job.mode {
             Mode::Combined => vec![self.combine(job, &name, &documents)?],
-            Mode::Zip => {
-                let converted = self.convert(job, &name, &documents)?;
-                let names = documents.iter().map(|document| &*document.output);
-                let zip = archive(names.zip(converted.iter().map(Vec::as_slice)));
-                let output = shown(&outputs[0]);
-                vec![zip.map_err(|error| Failure::Document(format!("{output}: {error}")))?]
-            }
-            Mode::Files => self.convert(job, &name, &documents)?,
+            Mode::Zip | Mode::Files => self.convert(job, &name, &documents)?,
         };
-        write(&outputs, &converted)?;
-        let written = outputs.iter().filter_map(|path| path.canonicalize().ok());
-        self.written.extend(written);
+        if job.mode == Mode::Zip {
+            check_outputs(&inputs, &self.written, &outputs).map_err(usage)?;
+            let names = documents
+                .iter()
+                .map(|document| document.output.clone().into());
+            let (names, files) = each_file(names, drawn).map_err(usage)?;
+            let names = names.iter().map(|name| name.to_str().unwrap_or_default());
+            let zip = archive(names.zip(files.iter().map(Vec::as_slice)));
+            let output = shown(&outputs[0]);
+            let zip = zip.map_err(|error| Failure::Document(format!("{output}: {error}")))?;
+            return self.write(&outputs, &[zip]);
+        }
+        let paged: Vec<_> = drawn
+            .iter()
+            .zip(&outputs)
+            .filter_map(|(drawn, output)| match drawn {
+                Drawn::File(_) => None,
+                Drawn::Pages(pages) => Some((output.clone(), pages.len())),
+            })
+            .collect();
+        let (outputs, files) = each_file(outputs.into_iter(), drawn).map_err(usage)?;
+        check_outputs(&inputs, &self.written, &outputs).map_err(usage)?;
+        self.write(&outputs, &files)?;
+        for (output, count) in paged {
+            warn_of_others(&output, count, |other| {
+                other
+                    .canonicalize()
+                    .is_ok_and(|other| self.written.contains(&other))
+            });
+        }
         Ok(())
     }
 
-    /// Refuses to replace an input, or an output that is as new.
-    fn check_outputs(&self, documents: &[JobDocument], outputs: &[PathBuf]) -> Result<(), String> {
-        let inputs = documents.iter();
-        let inputs: HashSet<_> = inputs
-            .filter_map(|document| document.path.canonicalize().ok())
-            .collect();
-        let mut seen = HashSet::new();
-        for output in outputs {
-            let Ok(real) = output.canonicalize() else {
-                continue; // not there yet
-            };
-            let output = shown(output);
-            if inputs.contains(&real) {
-                return Err(format!("{output} would overwrite itself"));
-            }
-            if self.written.contains(&real) {
-                return Err(format!("{output} is the output of an earlier job"));
-            }
-            if !seen.insert(real) {
-                return Err(format!("{output} is a link to another output"));
-            }
-        }
+    fn write(&mut self, outputs: &[PathBuf], files: &[Vec<u8>]) -> Result<(), Failure> {
+        write_all(outputs, files)?;
+        let written = outputs.iter().filter_map(|path| path.canonicalize().ok());
+        self.written.extend(written);
         Ok(())
     }
 
@@ -139,7 +146,7 @@ impl<'a> Run<'a> {
         job: &Job,
         name: &str,
         documents: &[JobDocument],
-    ) -> Result<Vec<Vec<u8>>, Failure> {
+    ) -> Result<Vec<Drawn>, Failure> {
         each(name, documents, |index| {
             let from = Input::open(job, &documents[index], self.source)?;
             let (markdown, files) = (&from.markdown, &from.files);
@@ -150,12 +157,7 @@ impl<'a> Run<'a> {
         })
     }
 
-    fn combine(
-        &self,
-        job: &Job,
-        name: &str,
-        documents: &[JobDocument],
-    ) -> Result<Vec<u8>, Failure> {
+    fn combine(&self, job: &Job, name: &str, documents: &[JobDocument]) -> Result<Drawn, Failure> {
         let parts = each(name, documents, |index| {
             let document = &documents[index];
             let from = Input::open(job, document, self.source)?;
@@ -169,6 +171,69 @@ impl<'a> Run<'a> {
         let whole = whole.map_err(|error| failed(name, &error, self.source))?;
         warn(name, job, &whole.warnings)?;
         Ok(whole.data)
+    }
+}
+
+/// Refuses to replace an input, or an output that is as new. `earlier` holds what earlier jobs wrote.
+pub(crate) fn check_outputs(
+    inputs: &HashSet<PathBuf>,
+    earlier: &HashSet<PathBuf>,
+    outputs: &[PathBuf],
+) -> Result<(), String> {
+    let mut seen = HashSet::new();
+    for output in outputs {
+        let Ok(real) = output.canonicalize() else {
+            continue; // not there yet
+        };
+        let output = shown(output);
+        if inputs.contains(&real) {
+            return Err(format!("{output} would overwrite itself"));
+        }
+        if earlier.contains(&real) {
+            return Err(format!("{output} is the output of an earlier job"));
+        }
+        if !seen.insert(real) {
+            return Err(format!("{output} is a link to another output"));
+        }
+    }
+    Ok(())
+}
+
+/// Each file of what was drawn, and its name, which two cannot share.
+fn each_file(
+    outputs: impl Iterator<Item = PathBuf>,
+    drawn: Vec<Drawn>,
+) -> Result<(Vec<PathBuf>, Vec<Vec<u8>>), String> {
+    let mut names = vec![];
+    let mut files = vec![];
+    for (output, drawn) in outputs.zip(drawn) {
+        match drawn {
+            Drawn::File(file) => {
+                names.push(output);
+                files.push(file);
+            }
+            Drawn::Pages(pages) => {
+                names.extend(page_names(&output, pages.len()));
+                files.extend(pages);
+            }
+        }
+    }
+    // Some systems take names in any case as the same.
+    let key = |name: &Path| name.to_string_lossy().to_lowercase();
+    let mut seen = HashSet::new();
+    if let Some(name) = names.iter().find(|name| !seen.insert(key(name))) {
+        return Err(format!("two documents would both make {}", shown(name)));
+    }
+    let folders = names.iter().flat_map(|name| name.ancestors().skip(1));
+    match folders
+        .into_iter()
+        .find(|folder| seen.contains(&key(folder)))
+    {
+        Some(folder) => Err(format!(
+            "{} would be both a file and a directory",
+            shown(folder)
+        )),
+        None => Ok((names, files)),
     }
 }
 
@@ -239,7 +304,7 @@ impl Input {
 }
 
 /// Replaces no earlier output until all the new ones are on the disk, and puts them back if one cannot be replaced.
-fn write(outputs: &[PathBuf], data: &[Vec<u8>]) -> Result<(), Failure> {
+pub(crate) fn write_all(outputs: &[PathBuf], data: &[Vec<u8>]) -> Result<(), Failure> {
     let mut made = vec![];
     let mut earlier = vec![];
     let done = replace(outputs, data, &mut made, &mut earlier);

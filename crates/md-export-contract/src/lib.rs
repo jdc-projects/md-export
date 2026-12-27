@@ -9,8 +9,8 @@ use serde::{Deserialize, Serialize};
 
 pub use manifest::{Download, Manifest, PluginKind, Runtime, platform};
 pub use messages::{
-    CONTRACT, File, Form, Match, Matched, Message, Metadata, Need, Problem, RenderRequest,
-    RenderResponse, Replacement, Request, Response, Syntax,
+    CONTRACT, Drawn, File, Form, Match, Matched, Message, Metadata, Need, Page, Problem,
+    RenderRequest, RenderResponse, Replacement, Request, Response, Syntax,
 };
 pub use schemas::schemas;
 

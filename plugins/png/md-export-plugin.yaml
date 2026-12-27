@@ -11,6 +11,8 @@ defaults:
   margin: 20mm
   font: Libertinus Serif
   font_size: 11pt
+  pages: together # or separate
+  page_numbers: true # of separate pages
   scale: 2
   code_theme: light
   contents_depth: 3

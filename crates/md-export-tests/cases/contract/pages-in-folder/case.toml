@@ -1,0 +1,21 @@
+args = ["run", "all"]
+trust = ["."]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { pages: { path: pages } }, jobs: { all: { files: [in/a.md, in/a-1.txt/b.md], output: all.zip, mode: zip, format: txt } } }"
+"pages/md-export-plugin.yaml" = "{ contract: 1, name: pages, kind: renderer, format: txt, command: [node, plugin.mjs] }"
+"pages/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { document } = JSON.parse(readFileSync(0, "utf8"));
+const pages = document.children.map(({ children }) => btoa(children[0].value));
+if (document.children[0]?.children[0].value === "whole") console.log(JSON.stringify({ contract: 1, output: btoa("whole") }));
+else console.log(JSON.stringify({ contract: 1, pages: pages.length ? pages : [btoa("none")] }));
+'''
+"in/a.md" = "p1"
+"in/a-1.txt/b.md" = "p1"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR all: ", "a-1.txt would be both a file and a directory"]
+absent = ["all.zip"]

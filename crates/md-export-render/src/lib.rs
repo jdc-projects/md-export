@@ -10,7 +10,9 @@ use std::{
     thread,
 };
 
-use md_export_contract::{CONTRACT, Inline, Node, Problem, RenderRequest, RenderResponse};
+use md_export_contract::{
+    CONTRACT, Drawn, Inline, Node, Page, Problem, RenderRequest, RenderResponse,
+};
 use serde_json::Number;
 
 pub use links::{Headings, collect_text};
@@ -18,7 +20,7 @@ pub use links::{Headings, collect_text};
 const STACK: usize = 32 << 20;
 
 /// Draws a document, or says why it cannot. Any warnings go in the list.
-pub type Render = fn(&RenderRequest, &mut Vec<Problem>) -> Result<Vec<u8>, Problem>;
+pub type Render = fn(&RenderRequest, &mut Vec<Problem>) -> Result<Drawn, Problem>;
 
 /// Reads a render request from stdin, and writes the answer to `out`.
 ///
@@ -37,16 +39,17 @@ pub fn answer(render: Render, mut out: impl Write) -> io::Result<ExitCode> {
     }));
     let work = move || {
         let mut warnings = vec![];
-        let (output, errors) = match render(&request, &mut warnings) {
-            Ok(output) => (output, vec![]),
-            Err(error) => (vec![], vec![error]),
-        };
-        RenderResponse {
+        let mut response = RenderResponse {
             contract: CONTRACT,
-            output,
-            errors,
-            warnings,
+            ..RenderResponse::default()
+        };
+        match render(&request, &mut warnings) {
+            Ok(Drawn::File(output)) => response.output = output,
+            Ok(Drawn::Pages(pages)) => response.pages = pages.into_iter().map(Page).collect(),
+            Err(error) => response.errors.push(error),
         }
+        response.warnings = warnings;
+        response
     };
     let Ok(response) = thread::Builder::new().stack_size(STACK).spawn(work)?.join() else {
         return Ok(ExitCode::FAILURE);

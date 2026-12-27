@@ -1,0 +1,24 @@
+args = ["convert", "in/a.md", "-o", "out/a.txt"]
+trust = ["."]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { pages: { path: pages } } }"
+"pages/md-export-plugin.yaml" = "{ contract: 1, name: pages, kind: renderer, format: txt, command: [node, plugin.mjs] }"
+"pages/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { document } = JSON.parse(readFileSync(0, "utf8"));
+const pages = document.children.map(({ children }) => btoa(children[0].value));
+console.log(JSON.stringify({ contract: 1, pages: pages.length ? pages : [btoa("none")] }));
+'''
+"in/a.md" = "p1"
+"out/a-1.txt" = "old"
+"out/a-2.txt" = "old"
+
+[expect]
+code = 0
+stdout = []
+stderr = ["WARN out/a-2.txt was already there, and is not a page of this document"]
+stderr_lines = 1
+
+[expect.made]
+out = [["a-1.txt", "p1"], ["a-2.txt", "old"]]

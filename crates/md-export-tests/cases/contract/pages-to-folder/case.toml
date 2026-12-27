@@ -1,0 +1,21 @@
+args = ["convert", "a.md", "--format", "txt", "-o", "out"]
+trust = ["."]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { pages: { path: pages } } }"
+"pages/md-export-plugin.yaml" = "{ contract: 1, name: pages, kind: renderer, format: txt, command: [node, plugin.mjs] }"
+"pages/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { document } = JSON.parse(readFileSync(0, "utf8"));
+const pages = document.children.map(({ children }) => btoa(children[0].value));
+if (document.children[0]?.children[0].value === "whole") console.log(JSON.stringify({ contract: 1, output: btoa("whole") }));
+else console.log(JSON.stringify({ contract: 1, pages: pages.length ? pages : [btoa("none")] }));
+'''
+"a.md" = "p1"
+"out/b" = "b"
+
+[expect]
+code = 1
+stdout = []
+stderr = ["ERROR out: is a directory"]
+absent = ["out-1"]

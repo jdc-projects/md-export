@@ -210,7 +210,8 @@ Lengths are in `mm`, `cm`, `in` or `pt`.
 ### PNG
 
 The PDF renderer's program and layout, on one page as wide as `paper` and as tall as what is in it. It has the same options
-but `page_numbers`, and `scale`: how many pixels for each of CSS's, from 0.5 to 8, by default 2.
+and two more. `pages` is `"together"`, or `"separate"` for an image of each of the PDF's pages; only those have page
+numbers. `scale` is how many pixels for each of CSS's, from 0.5 to 8, by default 2.
 
 - **An image over 32,767 pixels on a side, or 100 million in all, is an error** that says what to do. Many programs open nothing
   longer, and each pixel takes 4 bytes of memory.
@@ -365,6 +366,11 @@ and never read the clock.
 A render request has `kind: "render"`, `date`, `format`, `options`, `document` (the tree), `metadata` (`title`,
 `authors` and `lang`) and `assets`. For [several documents combined](configuration.md#combined-documents), `parts` says where each starts among the children of the root, and `data.file` which one a node is from. The renderer adds the contents and starts each on a new page. One that ignores `parts` still draws them all. Its
 response has `output` (base64) or `errors` without IDs, and `warnings`.
+
+Instead of `output`, it may have `pages`: a file in base64 for each page. md-export names them after the output, as `report-1.png`,
+with zeros in front so that they sort. It writes all of them or none, and refuses to write them to stdout. It never deletes one that a
+longer version left, as it could be anything else, but warns of it. A version of md-export from before `pages` says that the plugin gave no
+output.
 
 ## Versioning
 

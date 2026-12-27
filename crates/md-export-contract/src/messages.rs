@@ -176,7 +176,23 @@ pub struct Metadata {
     pub lang: Option<String>,
 }
 
-/// What a renderer answers: the file, or errors.
+/// What a renderer drew.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Drawn {
+    File(Vec<u8>),
+    /// A file for each page.
+    Pages(Vec<Vec<u8>>),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(transparent)]
+pub struct Page(
+    #[serde(with = "crate::packed")]
+    #[schemars(with = "String", extend("contentEncoding" = "base64"))]
+    pub Vec<u8>,
+);
+
+/// What a renderer answers: the file, its pages, or errors.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct RenderResponse {
     #[schemars(extend("const" = CONTRACT))]
@@ -185,8 +201,26 @@ pub struct RenderResponse {
     #[serde(default, with = "crate::packed")]
     #[schemars(with = "String", extend("contentEncoding" = "base64"))]
     pub output: Vec<u8>,
+    /// Instead of `output`, a file in base64 for each page.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pages: Vec<Page>,
     #[serde(default)]
     pub errors: Vec<Problem>,
     #[serde(default)]
     pub warnings: Vec<Problem>,
+}
+
+impl RenderResponse {
+    /// # Errors
+    /// If it holds no file, an empty one, or both kinds.
+    pub fn drawn(self) -> Result<Drawn, String> {
+        let pages: Vec<_> = self.pages.into_iter().map(|page| page.0).collect();
+        match (self.output.is_empty(), pages.is_empty()) {
+            (true, true) => Err("gave neither output nor errors".into()),
+            (false, false) => Err("gave both `output` and `pages`".into()),
+            (false, true) => Ok(Drawn::File(self.output)),
+            (true, false) if pages.iter().any(Vec::is_empty) => Err("gave an empty page".into()),
+            (true, false) => Ok(Drawn::Pages(pages)),
+        }
+    }
 }

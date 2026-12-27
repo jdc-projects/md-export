@@ -13,6 +13,13 @@
       "default": "",
       "contentEncoding": "base64"
     },
+    "pages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Page"
+      },
+      "description": "Instead of `output`, a file in base64 for each page."
+    },
     "errors": {
       "type": "array",
       "items": {
@@ -31,10 +38,14 @@
   "required": [
     "contract"
   ],
-  "description": "What a renderer answers: the file, or errors.",
+  "description": "What a renderer answers: the file, its pages, or errors.",
   "title": "RenderResponse",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "Page": {
+      "type": "string",
+      "contentEncoding": "base64"
+    },
     "Problem": {
       "type": "object",
       "properties": {

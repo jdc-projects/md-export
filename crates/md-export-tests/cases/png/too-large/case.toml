@@ -7,5 +7,5 @@ args = ["convert", "page.md", "--format", "png"]
 [expect]
 code = 1
 stdout = []
-stderr = ["ERROR page.md: png: the image would be too large, at 25429 by ", " pixels: lower the `scale`, or write a PDF"]
+stderr = ["ERROR page.md: png: the image would be too large, at 25429 by ", " pixels: lower the `scale`, set `pages` to `separate`, or write a PDF"]
 absent = ["page.png"]

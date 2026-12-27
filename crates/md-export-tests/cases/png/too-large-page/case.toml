@@ -1,0 +1,11 @@
+args = ["convert", "page.md", "--format", "png"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { png: { options: { paper: a0, margin: 300mm, scale: 8, pages: separate } } } }"
+"page.md" = "Text"
+
+[expect]
+code = 1
+stdout = []
+stderr = ["ERROR page.md: png: the image would be too large, at 25429 by ", " pixels: lower the `scale`, or write a PDF"]
+absent = ["page-1.png"]

@@ -27,10 +27,10 @@ does, its ticket says why. Each starts disabled, so an upgrade changes no existi
 
 Renderers added after version 1. They only run when asked for their format, so they are on from the start:
 
-| Renderer | Does                                         | Tests                                           |
-| -------- | -------------------------------------------- | ----------------------------------------------- |
-| **HTML** | Writes one file that a browser shows offline | A second renderer; a target that could run code |
-| **PNG**  | Writes one image of the whole document       | Two renderers in one program; no pages          |
+| Renderer | Does                                                         | Tests                                                         |
+| -------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
+| **HTML** | Writes one file that a browser shows offline                 | A second renderer; a target that could run code               |
+| **PNG**  | Writes one image of the whole document, or one for each page | Two renderers in one program; several files from one document |
 
 ## Ideas
 

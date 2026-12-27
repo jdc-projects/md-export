@@ -1,0 +1,22 @@
+args = ["run", "all"]
+trust = ["."]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { pages: { path: pages } }, jobs: { all: { files: [in/*.md], output: all.zip, format: txt } } }"
+"pages/md-export-plugin.yaml" = "{ contract: 1, name: pages, kind: renderer, format: txt, command: [node, plugin.mjs] }"
+"pages/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { document } = JSON.parse(readFileSync(0, "utf8"));
+const pages = document.children.map(({ children }) => btoa(children[0].value));
+console.log(JSON.stringify({ contract: 1, pages: pages.length ? pages : [btoa("none")] }));
+'''
+"in/a.md" = "a1\n\na2"
+"in/b.md" = "b1"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[expect.made]
+"all.zip" = [["in/a-1.txt", "a1"], ["in/a-2.txt", "a2"], ["in/b-1.txt", "b1"]]

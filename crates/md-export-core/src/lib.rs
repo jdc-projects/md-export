@@ -17,7 +17,11 @@ mod running;
 mod svg;
 mod transform;
 
-use std::{fmt, panic, thread};
+use std::{
+    fmt, panic,
+    path::{Path, PathBuf},
+    thread,
+};
 
 use jiff::Timestamp;
 use md_export_contract::{Node, Problem, RenderRequest};
@@ -32,7 +36,7 @@ pub use files::{Directory, FileError, Files};
 pub use format::SettingsFormat;
 pub use images::{Assets, load as load_images};
 pub use jobs::{Job, JobDocument, Mode, archive};
-pub use md_export_contract::PluginKind;
+pub use md_export_contract::{Drawn, PluginKind};
 pub use parse::{Document, Metadata, parse};
 pub use program::{MANIFESTS, read_manifest};
 pub use running::lead_if_asked;
@@ -52,7 +56,7 @@ struct Prepared {
 
 #[derive(Debug)]
 pub struct Output {
-    pub data: Vec<u8>,
+    pub data: Drawn,
     pub warnings: Vec<Warning>,
 }
 
@@ -176,7 +180,7 @@ fn render(
     prepared: Prepared,
     parts: Vec<usize>,
     warnings: &mut Vec<Warning>,
-) -> Result<Vec<u8>, Error> {
+) -> Result<Drawn, Error> {
     let name = step.program.name();
     let _span = info_span!("render", plugin = name).entered();
     let Document { root, metadata } = prepared.document;
@@ -198,26 +202,46 @@ fn render(
         message,
     };
     let response = step.program.render(&request).map_err(failed)?;
-    warnings.extend(response.warnings.into_iter().map(|problem| Warning {
+    warnings.extend(response.warnings.iter().map(|problem| Warning {
         at: At {
-            file: problem.file,
+            file: problem.file.clone(),
             line: problem.line,
         },
         message: one_line(&problem.message),
     }));
-    match response.errors.into_iter().next() {
+    match response.errors.first() {
         Some(Problem {
             option: Some(option),
             message,
             ..
-        }) => Err(Error::option(name, &option, one_line(&message))),
+        }) => Err(Error::option(name, option, one_line(message))),
         Some(problem) => Err(Error::Render {
             name: name.into(),
             message: one_line(&problem.message),
         }),
-        None if response.output.is_empty() => Err(failed("gave neither output nor errors".into())),
-        None => Ok(response.output),
+        None => response.drawn().map_err(failed),
     }
+}
+
+/// The file of each page of what would be `output`, such as `report-01.png` of ten.
+#[must_use]
+pub fn page_names(output: &Path, count: usize) -> Vec<PathBuf> {
+    let digits = count.to_string().len();
+    (1..=count)
+        .map(|page| page_name(output, page, digits))
+        .collect()
+}
+
+/// `page` is written with at least so many `digits`.
+#[must_use]
+pub fn page_name(output: &Path, page: usize, digits: usize) -> PathBuf {
+    let mut name = output.with_extension("").into_os_string();
+    name.push(format!("-{page:0digits$}"));
+    if let Some(extension) = output.extension() {
+        name.push(".");
+        name.push(extension);
+    }
+    name.into()
 }
 
 /// What a plugin says, in one line so that it cannot pass for a message of md-export's own.
