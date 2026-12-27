@@ -20,7 +20,7 @@ jobs:
     permissions:
       contents: read
     outputs:
-      code: ${{ steps.changes.outputs.code }}
+      changed: ${{ steps.changes.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,7 +49,7 @@ jobs:
   tests:
     name: Tests (${{ matrix.os }})
     needs: changes
-    if: needs.changes.outputs.code != 'false'
+    if: needs.changes.outputs.changed != 'website' && needs.changes.outputs.changed != 'documentation'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     permissions:
@@ -78,10 +78,27 @@ jobs:
           path: target/tmp/cases
           if-no-files-found: ignore
 
+  website:
+    name: Website's docs
+    needs: changes
+    if: needs.changes.outputs.changed == 'website' # otherwise "Tests" has these, or nothing needs them
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          cache: tests
+      - run: mise run test-website
+
   mutation:
     name: Mutation
     needs: changes
-    if: needs.changes.outputs.code != 'false'
+    if: needs.changes.outputs.changed != 'website' && needs.changes.outputs.changed != 'documentation'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -104,20 +121,25 @@ jobs:
   required:
     name: Required
     if: always()
-    needs: [changes, gates, tests, mutation]
+    needs: [changes, gates, tests, website, mutation]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Fail unless every job passed, or had only documentation to test
+      - name: Fail unless every job passed, or had nothing to test
         if: always() # a skipped step would count as a pass
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           jq 'map_values(.result)' <<< "$NEEDS"
           jq -e '
-            (.changes.result == "success" and .changes.outputs.code == "false") as $only_docs
+            (if .changes.result == "success" then .changes.outputs.changed else "" end) as $changed
+            | ({
+                code: ["website"],
+                website: ["tests", "mutation"],
+                documentation: ["tests", "mutation", "website"]
+              }[$changed] // []) as $not_needed
             | length > 0 and (to_entries | all(
                 .value.result == "success"
-                or ($only_docs and .value.result == "skipped" and (.key == "tests" or .key == "mutation"))
+                or (.value.result == "skipped" and (.key | IN($not_needed[])))
               ))
           ' <<< "$NEEDS"
