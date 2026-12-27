@@ -179,7 +179,7 @@
             $others = @([IO.Directory]::GetFileSystemEntries($root) | Where-Object { (Split-Path $_ -Leaf) -notlike '.*' })
             if ($others) { throw "$root holds something else, $($others[0]). Move it elsewhere first" }
             $newMark = $true
-            # For `md-export update`; the number is the version of this layout.
+            # For `md-export upgrade`; the number is the version of this layout.
             [IO.File]::WriteAllText($mark, "1`n")
         }
         $null = New-Item -ItemType Directory -Path $temporary

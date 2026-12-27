@@ -63,7 +63,7 @@ main() {
       [ ! -e "$other" ] || fail "$root holds something else, $other. Move it elsewhere first"
     done
     new_mark=$mark
-    echo 1 > "$mark" # for `md-export update`; the number is the version of this layout
+    echo 1 > "$mark" # for `md-export upgrade`; the number is the version of this layout
   fi
   new_link=$bin/.md-export-new
   ln -sf "$folder/md-export" "$new_link" || fail "cannot write to $bin"

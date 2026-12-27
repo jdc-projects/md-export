@@ -1,4 +1,4 @@
-//! `md-export update`, with made-up releases, whose program is this one again or does not work.
+//! `md-export upgrade`, with made-up releases, whose program is this one again or does not work.
 
 use std::{
     env,
@@ -33,7 +33,7 @@ const ENDING: &str = if cfg!(windows) {
 };
 const BROKEN: &[u8] = b"#!/bin/sh\nexit 7\n";
 
-/// A home with one md-export in it, and releases to update it from.
+/// A home with one md-export in it, and releases to upgrade it from.
 struct Computer {
     home: TempDir,
     folder: PathBuf,
@@ -112,12 +112,12 @@ impl Computer {
         }
     }
 
-    /// Updates, with nothing but md-export to be found, and checks that this version and nothing else is left.
-    fn updates_to(&self, version: &str) -> Result {
-        let mut command = self.command(&["update"]);
+    /// Upgrades, with nothing but md-export to be found, and checks that this version and nothing else is left.
+    fn upgrades_to(&self, version: &str) -> Result {
+        let mut command = self.command(&["upgrade"]);
         command.env("PATH", "");
         let said = format!(
-            "Updating md-export from {CURRENT} to {version}\nUpdated md-export to {version}\n"
+            "Upgrading md-export from {CURRENT} to {version}\nUpgraded md-export to {version}\n"
         );
         succeeds(&mut command, &said)?;
         let folder = self.root().join(version).canonicalize()?;
@@ -169,7 +169,7 @@ impl Computer {
 
     /// Fails with this message, changing nothing, and still works.
     fn refuses(&self, message: &str) -> Result {
-        self.refuses_with(&mut self.command(&["update"]), message)
+        self.refuses_with(&mut self.command(&["upgrade"]), message)
     }
 
     fn refuses_with(&self, command: &mut Command, message: &str) -> Result {
@@ -257,11 +257,11 @@ fn lead(way: &Path, folder: &Path) -> Result {
 }
 
 #[test]
-fn a_script_install_updates() -> Result {
+fn a_script_install_upgrades() -> Result {
     let computer = Computer::with_script_install()?;
     computer.succeeds(
-        &["update", "--check"],
-        &format!("md-export {NEWER} is available, and this is {CURRENT}; to update, run `md-export update`\n"),
+        &["upgrade", "--check"],
+        &format!("md-export {NEWER} is available, and this is {CURRENT}; to upgrade, run `md-export upgrade`\n"),
     )?;
     assert!(!computer.root().join(NEWER).exists());
     computer.good_release(NEWER)?;
@@ -270,11 +270,11 @@ fn a_script_install_updates() -> Result {
         fs::create_dir_all(computer.root().join(folder))?;
         fs::write(computer.root().join(folder).join(PROGRAM), "half of it")?;
     }
-    computer.updates_to(NEWER)
+    computer.upgrades_to(NEWER)
 }
 
 #[test]
-fn it_updates_when_started_by_the_way_to_it() -> Result {
+fn it_upgrades_when_started_by_the_way_to_it() -> Result {
     let computer = Computer::with_script_install()?;
     computer.good_release(NEWER)?;
     let way = computer.way();
@@ -287,7 +287,7 @@ fn it_updates_when_started_by_the_way_to_it() -> Result {
     for (name, value) in computer.command(&[]).get_envs() {
         command.env(name, value.unwrap_or_default());
     }
-    let output = command.arg("update").output()?;
+    let output = command.arg("upgrade").output()?;
     assert!(output.status.success(), "{}", described(&output));
     assert!(computer.root().join(NEWER).join(PROGRAM).is_file());
     Ok(())
@@ -354,7 +354,7 @@ fn only_one_runs_at_a_time_and_leaves_nothing_when_stopped() -> Result {
     // While the new version makes the switch.
     computer.release(NEWER, b"#!/bin/sh\nkill -TERM $PPID; sleep 1; exit 7\n")?;
     let before = files(&computer.root())?;
-    assert!(!computer.command(&["update"]).status()?.success());
+    assert!(!computer.command(&["upgrade"]).status()?.success());
     assert_eq!(files(&computer.root())?, before);
 
     // While it unpacks. It may be done before it notices, but does all of it or nothing.
@@ -370,10 +370,10 @@ fn only_one_runs_at_a_time_and_leaves_nothing_when_stopped() -> Result {
     Ok(())
 }
 
-/// Asks an update to stop once this is there.
+/// Asks an upgrade to stop once this is there.
 #[cfg(unix)]
 fn stop(computer: &Computer, once: &str) -> Result<std::process::ExitStatus> {
-    let mut running = computer.command(&["update"]).spawn()?;
+    let mut running = computer.command(&["upgrade"]).spawn()?;
     while !computer.root().join(once).exists() {
         if let Some(status) = running.try_wait()? {
             return Ok(status);
@@ -392,7 +392,7 @@ fn only_the_user_may_change_what_it_installs() -> Result {
     let computer = Computer::with_script_install()?;
     computer.good_release(NEWER)?;
     let mut command = Command::new("/bin/sh");
-    command.args(["-c", "umask 000; exec \"$0\" update"]);
+    command.args(["-c", "umask 000; exec \"$0\" upgrade"]);
     command.arg(computer.folder.join(PROGRAM));
     for (name, value) in computer.command(&[]).get_envs() {
         command.env(name, value.unwrap_or_default());
@@ -442,13 +442,16 @@ fn other_installs_are_left_alone() -> Result {
             )?;
         }
         let is_newer =
-            format!("md-export {NEWER} is available, and this is {CURRENT}; to update, {how}\n");
-        computer.succeeds(&["update", "--check"], &is_newer)?;
+            format!("md-export {NEWER} is available, and this is {CURRENT}; to upgrade, {how}\n");
+        computer.succeeds(&["upgrade", "--check"], &is_newer)?;
         computer.refuses(&format!(
-            "only a copy that the install script installed can update itself; for md-export {NEWER}, {how}"
+            "only a copy that the install script installed can upgrade itself; for md-export {NEWER}, {how}"
         ))?;
         computer.release(CURRENT, BROKEN)?;
-        computer.succeeds(&["update"], &format!("md-export {CURRENT} is up to date\n"))?;
+        computer.succeeds(
+            &["upgrade"],
+            &format!("md-export {CURRENT} is up to date\n"),
+        )?;
     }
     Ok(())
 }
@@ -459,11 +462,11 @@ fn versions_are_compared_as_semantic_versions() -> Result {
     let is_current = format!("md-export {CURRENT} is up to date\n");
     for version in [CURRENT, &format!("{CURRENT}+build"), "0.0.1", "0.0.1-rc.1"] {
         computer.release(version, BROKEN)?;
-        computer.succeeds(&["update", "--check"], &is_current)?;
-        computer.succeeds(&["update"], &is_current)?;
+        computer.succeeds(&["upgrade", "--check"], &is_current)?;
+        computer.succeeds(&["upgrade"], &is_current)?;
     }
     computer.good_release("999.0.0-rc.1")?;
-    computer.updates_to("999.0.0-rc.1")
+    computer.upgrades_to("999.0.0-rc.1")
 }
 
 #[test]
@@ -492,7 +495,7 @@ fn an_odd_version_is_refused() -> Result {
 #[test]
 fn without_a_network_nothing_changes() -> Result {
     let computer = Computer::with_script_install()?;
-    let mut command = computer.command(&["update"]);
+    let mut command = computer.command(&["upgrade"]);
     // Nothing listens there.
     command.env("MD_EXPORT_RELEASES", "https://127.0.0.1:1/releases/");
     computer.refuses_with(
@@ -501,7 +504,7 @@ fn without_a_network_nothing_changes() -> Result {
     )?;
     fs::remove_dir_all(computer.home.path().join("releases/download"))?;
     computer.refuses(&format!("download/v{NEWER}/{}: ", archive_name(NEWER)))?;
-    let mut command = computer.command(&["update"]);
+    let mut command = computer.command(&["upgrade"]);
     command.env("MD_EXPORT_RELEASES", "http://127.0.0.1:1/releases");
     computer.refuses_with(&mut command, "must start with https:// or file://")
 }
@@ -539,4 +542,26 @@ fn another_layout_is_left_alone() -> Result {
     let computer = Computer::with_script_install()?;
     fs::write(computer.root().join("installed-by-script"), "2\n")?;
     computer.refuses("laid out by another version of the install script")
+}
+
+#[test]
+fn update_no_longer_means_md_export_itself() -> Result {
+    let computer = Computer::with_script_install()?;
+    computer.release(NEWER, BROKEN)?;
+    // The config here is broken, and it still says so first.
+    for (args, hint) in [
+        (&["update"][..], "run `md-export upgrade`\n"),
+        (&["update", "--check"], "run `md-export upgrade --check`\n"),
+    ] {
+        let output = computer.command(args).output()?;
+        let said = [output.stdout.as_slice(), &output.stderr].concat();
+        let is_said = String::from_utf8_lossy(&said).contains(hint);
+        assert!(
+            is_said && output.status.code() == Some(2),
+            "{}",
+            described(&output)
+        );
+    }
+    assert!(!computer.root().join(NEWER).exists());
+    Ok(())
 }

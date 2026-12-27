@@ -36,7 +36,7 @@ that does, such as from [Noto](https://fonts.google.com/noto), or name one with 
 
 **`… is not trusted; if you trust its programs`:** the config takes a plugin from Git. See [safety](safety.md#trust-an-owner).
 
-**`not installed; run md-export plugins install`:** the plugin was never downloaded on this computer, or its `git` or `ref` has
+**`not installed; run md-export install`:** the plugin was never downloaded on this computer, or its `git` or `ref` has
 changed. See [plugins from Git](plugins/index.md#from-git).
 
 **A plugin ran out of time:** give it a longer `timeout` in the [config](config.md#settings).

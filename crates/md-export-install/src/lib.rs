@@ -61,7 +61,7 @@ impl Plugins {
         match version.filter(|version| version.is_dir()) {
             Some(version) if path.is_empty() => Ok(version),
             Some(version) => Ok(version.join(path)),
-            None => Err("not installed; run `md-export plugins install`".into()),
+            None => Err("not installed; run `md-export install`".into()),
         }
     }
 

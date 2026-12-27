@@ -38,6 +38,17 @@ pub(crate) fn run(command: &Command, config: Option<&Path>) -> Result<(), Failur
     }
 }
 
+/// All that the config uses, which is only plugins so far.
+pub(crate) fn install_all(config: Option<&Path>, is_agreed: bool) -> Result<(), Failure> {
+    install(&Source::find(config)?, is_agreed, false)
+}
+
+pub(crate) fn update_all(config: Option<&Path>, is_agreed: bool) -> Result<(), Failure> {
+    // First, for those who know it from before 2.0.
+    print("This updates what your config uses. For md-export itself, run `md-export upgrade`\n")?;
+    install(&Source::find(config)?, is_agreed, true)
+}
+
 fn install(source: &Source, is_agreed: bool, is_update: bool) -> Result<(), Failure> {
     let plugins = source.git_plugins()?;
     if plugins.is_empty() {

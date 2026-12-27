@@ -15,7 +15,9 @@ Commands:
   config   Works with the config file
   plugins  Shows, tries out and installs plugins
   trust    Says which projects and owners of Git repositories may bring plugins, which are programs
-  update   Updates a copy that the install script installed, over the network
+  install  Installs what the config uses, as the lock file beside it says: its plugins from Git repositories
+  update   Updates what the config uses, and the lock file beside it. For md-export itself, use `upgrade`
+  upgrade  Upgrades md-export itself, over the network, if the install script installed it
   help     Print this message or the help of the given subcommand(s)
 
 Options:
@@ -245,12 +247,42 @@ Options:
   -h, --help                     Print help
 ```
 
+## md-export install
+
+```text
+Installs what the config uses, as the lock file beside it says: its plugins from Git repositories
+
+Usage: md-export install [OPTIONS]
+
+Options:
+      --yes                      Do not ask first
+      --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
+  -v, --verbose...               Show how long each stage takes; twice for more detail
+      --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
+  -h, --help                     Print help
+```
+
 ## md-export update
 
 ```text
-Updates a copy that the install script installed, over the network
+Updates what the config uses, and the lock file beside it. For md-export itself, use `upgrade`
 
 Usage: md-export update [OPTIONS]
+
+Options:
+      --yes                      Do not ask first
+      --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
+  -v, --verbose...               Show how long each stage takes; twice for more detail
+      --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
+  -h, --help                     Print help
+```
+
+## md-export upgrade
+
+```text
+Upgrades md-export itself, over the network, if the install script installed it
+
+Usage: md-export upgrade [OPTIONS]
 
 Options:
       --check                    Only say whether there is a newer version, whatever installed this one

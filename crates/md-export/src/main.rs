@@ -5,7 +5,7 @@ mod convert;
 mod jobs;
 mod plugins;
 mod trust;
-mod update;
+mod upgrade;
 
 use std::{io::stderr, path::PathBuf, process::ExitCode};
 
@@ -54,14 +54,29 @@ enum Command {
     /// Says which projects and owners of Git repositories may bring plugins, which are programs
     #[command(subcommand)]
     Trust(trust::Command),
-    /// Updates a copy that the install script installed, over the network
+    /// Installs what the config uses, as the lock file beside it says: its plugins from Git repositories
+    Install {
+        /// Do not ask first
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Updates what the config uses, and the lock file beside it. For md-export itself, use `upgrade`
     Update {
+        /// Do not ask first
+        #[arg(long)]
+        yes: bool,
+        /// Until 2.0, for md-export itself
+        #[arg(long, hide = true, conflicts_with = "yes")]
+        check: bool,
+        /// For an older copy that has just put this one in place. Every version must keep it
+        #[arg(long, hide = true, conflicts_with_all = ["yes", "check"])]
+        finish: bool,
+    },
+    /// Upgrades md-export itself, over the network, if the install script installed it
+    Upgrade {
         /// Only say whether there is a newer version, whatever installed this one
         #[arg(long)]
         check: bool,
-        /// For an older copy that has just put this one in place. Every version must keep it
-        #[arg(long, hide = true)]
-        finish: bool,
     },
 }
 
@@ -105,8 +120,14 @@ fn main() -> ExitCode {
         Some(Command::Config(config::Command::Check)) => config::check(config),
         Some(Command::Plugins(command)) => plugins::run(&command, config),
         Some(Command::Trust(command)) => trust::run(&command),
-        Some(Command::Update { finish: true, .. }) => update::finish(),
-        Some(Command::Update { check, .. }) => update::run(check),
+        Some(Command::Install { yes }) => plugins::install_all(config, yes),
+        Some(Command::Update { finish: true, .. }) => upgrade::finish(),
+        Some(Command::Update { check: true, .. }) => Err(Failure::Usage(
+            "`update` is for what the config uses since 2.0; for md-export itself, run `md-export upgrade --check`"
+                .into(),
+        )),
+        Some(Command::Update { yes, .. }) => plugins::update_all(config, yes),
+        Some(Command::Upgrade { check }) => upgrade::run(check),
         None => match jobs::run_all(config) {
             Ok(false) => {
                 let _ = Cli::command().write_help(&mut stderr());

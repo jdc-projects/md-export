@@ -6,6 +6,15 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Changed
+
+- **`md-export upgrade` now updates md-export itself.** Before 2.0, that was `md-export update`: change it in your scripts. Copies of 1.1.0 or later still get here with `md-export update`.
+- **`md-export update` now updates what your config uses**, as `md-export plugins update` does, and says so. It asks first, or takes `--yes`.
+
+### Added
+
+- `md-export install` installs all that your config uses, as `md-export plugins install` does for plugins alone.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added

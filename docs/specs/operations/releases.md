@@ -30,9 +30,9 @@
 - Download size is recorded per release. One over the limit in the release workflow blocks it, until a pull request
   raises the limit and says why.
 
-## Updates
+## Upgrades
 
-`md-export update` installs the newest full release as the [install script](../architecture/overview.md#install-scripts)
+`md-export upgrade` installs the newest full release as the [install script](../architecture/overview.md#install-scripts)
 would, but starts no program except md-export. Only this and
 [installing plugins](../architecture/configuration.md#plugins-from-git) use the network.
 
@@ -41,7 +41,7 @@ would, but starts no program except md-export. Only this and
   real path of the program, and for `apt` and `dnf`, known by a file in their packages, the message gives their command, and otherwise the address of the releases.
 - **`--check`** only says whether there is a newer version, for any copy. The exit code is 0 either way.
 - **The old copy** downloads the new version's archive over HTTPS only, checks it, unpacks it inside the root and moves it to
-  its place. **The new one** then switches to itself and deletes the others, as `md-export update --finish`. So each version
+  its place. **The new one** then switches to itself and deletes the others, as `md-export update --finish`, its name since before 2.0. So each version
   decides its own layout, and every later one must keep that hidden option.
 - **If anything fails**, the old version stays in use, and the new one is removed. It shares the scripts' lock, so only one runs. Ctrl-C waits while files are put in place.
 - **1.1.0** instead runs the newest release's install script, which must therefore go on updating.

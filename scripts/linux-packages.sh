@@ -28,7 +28,7 @@ section: text
 contents:
   - { src: "$work/$name/", dst: /usr/lib/md-export, type: tree }
   - { src: /usr/lib/md-export/md-export, dst: /usr/bin/md-export, type: symlink }
-  # So that \`md-export update\` can say how.
+  # So that \`md-export upgrade\` can say how.
   - { src: "$work/apt", dst: /usr/lib/md-export/installed-by-package, packager: deb }
   - { src: "$work/dnf", dst: /usr/lib/md-export/installed-by-package, packager: rpm }
 overrides:
