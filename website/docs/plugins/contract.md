@@ -13,23 +13,23 @@ come with each [release](https://github.com/jdc-projects/md-export/releases/late
 
 One file in the plugin's folder: `md-export-plugin.yaml`, `md-export-plugin.yml` or `md-export-plugin.toml`.
 
-| Setting                          | Meaning                                                                                                                                           |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contract`                       | `1`                                                                                                                                               |
-| `name`                           | The name to use in the config                                                                                                                     |
-| `kind`                           | `transform` or `renderer`                                                                                                                         |
-| `runtime` and `main`             | `bun`, and the script to run in it                                                                                                                |
-| `command`                        | Or a program and its arguments, such as `[python3, plugin.py]`. One with a `/` is relative to the plugin                                          |
-| `match`                          | For a transform: a list of node types, each a `type` and, for code, a `lang`                                                                      |
-| `syntax`                         | For a transform: `[math]` also reads `$…$` and `$$…$$` as `inlineMath` and `math` nodes                                                           |
-| `format`                         | For a renderer: its format and file extension, such as `epub`                                                                                     |
-| `combined`                       | For a renderer: `false` if it cannot [combine documents](../jobs.md#combined-documents)                                                           |
-| `images`                         | For a renderer: `[image/gif, image/webp]`, or one of them, to get those as they are. Otherwise they become PNG. Needs an md-export newer than 2.0 |
-| `defaults`                       | The options it accepts, with their defaults. An empty table accepts anything                                                                      |
-| `required`                       | Names of options that have no default                                                                                                             |
-| `sample`                         | Markdown that `md-export plugins check` converts                                                                                                  |
-| `downloads`                      | [Archives](#downloads) to add when it is installed from Git                                                                                       |
-| `enabled`, `priority`, `timeout` | Its defaults for [those settings](../config.md#settings)                                                                                          |
+| Setting                          | Meaning                                                                                                                                      |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contract`                       | `1`                                                                                                                                          |
+| `name`                           | The name to use in the config                                                                                                                |
+| `kind`                           | `transform` or `renderer`                                                                                                                    |
+| `runtime` and `main`             | `bun`, and the script to run in it                                                                                                           |
+| `command`                        | Or a program and its arguments, such as `[python3, plugin.py]`. One with a `/` is relative to the plugin                                     |
+| `match`                          | For a transform: a list of node types, each a `type` and, for code, a `lang`                                                                 |
+| `syntax`                         | For a transform: `[math]` also reads `$…$` and `$$…$$` as `inlineMath` and `math` nodes                                                      |
+| `format`                         | For a renderer: its format and file extension, such as `epub`                                                                                |
+| `combined`                       | For a renderer: `false` if it cannot [combine documents](../jobs.md#combined-documents)                                                      |
+| `images`                         | For a renderer: `[image/gif, image/webp]`, or one of them, to get those as they are. Otherwise they become PNG. Needs md-export 2.1 or later |
+| `defaults`                       | The options it accepts, with their defaults. An empty table accepts anything                                                                 |
+| `required`                       | Names of options that have no default                                                                                                        |
+| `sample`                         | Markdown that `md-export plugins check` converts                                                                                             |
+| `downloads`                      | [Archives](#downloads) to add when it is installed from Git                                                                                  |
+| `enabled`, `priority`, `timeout` | Its defaults for [those settings](../config.md#settings)                                                                                     |
 
 The program runs in the plugin's folder, without a shell, and with the time zone UTC. It is stopped when its time is up.
 
