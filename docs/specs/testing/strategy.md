@@ -49,6 +49,9 @@ convert, the command reference is what `--help` says, and each of our plugins' o
 manifest. The picture of the example is an approved page of the suites above. Each page of `trunk` and of the latest release has
 a description.
 
+Building the website checks what it has for AI agents: `llms.txt` lists every page, and each page's Markdown is that of its own version, with
+links that work.
+
 ## Code-level suites
 
 Rust unit and integration tests are for what is awkward to cover through the binary: logic with many

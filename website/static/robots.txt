@@ -1,0 +1,6 @@
+# Its pages ask for this themselves, which Markdown cannot do.
+User-agent: *
+Disallow: /trunk/*.md$
+Disallow: /trunk/llms
+
+Sitemap: https://md-export.jdc-projects.dev/sitemap.xml

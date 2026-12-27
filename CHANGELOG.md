@@ -6,6 +6,10 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Added
+
+- The website for AI agents: [`llms.txt`](https://md-export.jdc-projects.dev/llms.txt) lists its pages, and each is there in Markdown, with a button that copies it.
+
 ## [2.0.0] - 2026-12-27
 
 This release changes what one command means, and nothing else that you have to act on. 1.x is no longer supported.

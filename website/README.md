@@ -7,6 +7,7 @@ The documentation at https://md-export.jdc-projects.dev, made with [Docusaurus](
 | ----------------- | --------------------------------------------------------------------------- |
 | `docs/`           | The docs of `trunk`                                                         |
 | `versioned_docs/` | Those of each released minor version; the newest is what visitors see first |
+| `check-build.mjs` | Checks what the build writes for AI agents, as part of `mise run website`   |
 | `tests/`          | Checks that `docs/` is true of the program, as part of `mise run test`      |
 
 - **A released version's docs** change only in ways that are [true of that release](../docs/specs/operations/website.md#released-versions).

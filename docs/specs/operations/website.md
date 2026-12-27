@@ -13,7 +13,11 @@ who work on it.
 - **The [changelog](releases.md#changelog)** is a page of it.
 - **Only the latest major version is supported.** The docs of others are removed, as search engines went on showing them. Their addresses
   lead to the same page of the latest, and a page on older versions links to them on GitHub.
-- **Search engines are asked to leave out `trunk`.**
+- **AI agents can read it.** `/llms.txt` lists each page of the latest release with its description, `/llms-full.txt` holds them all, and each page
+  of the docs is also there in Markdown, which its HTML links to. Other versions have the same under their own addresses, so nothing unreleased is at
+  a release's address.
+- **Each page of the docs has a button that copies its Markdown**. Nothing sends a page to an AI service.
+- **Search engines are asked to leave out `trunk`**, by its pages and, for its Markdown, by `robots.txt`.
 - **Old versions go in time.** GitHub Pages allows 1 GB for a site and 10 minutes to publish it.
 
 ## Released versions

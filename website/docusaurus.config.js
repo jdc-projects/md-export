@@ -3,13 +3,14 @@ import { themes } from "prism-react-renderer";
 // Their docs are gone, as search engines went on showing them.
 const removed = ["1.1", "1.2", "1.3"];
 
+const url = "https://md-export.jdc-projects.dev";
 const repository = "https://github.com/jdc-projects/md-export";
 
 /** @type {import("@docusaurus/types").Config} */
 export default {
   title: "md-export",
   tagline: "Turns Markdown into polished PDFs, web pages and images",
-  url: "https://md-export.jdc-projects.dev",
+  url,
   baseUrl: "/",
   trailingSlash: true, // GitHub Pages would otherwise redirect each page there
   onBrokenLinks: "throw",
@@ -36,6 +37,20 @@ export default {
           /^\/(trunk|older-versions|changelog|search)\//.test(path)
             ? []
             : removed.map((version) => `/${version}${path}`),
+      },
+    ],
+    [
+      "docusaurus-plugin-llms",
+      {
+        versions: "auto", // or trunk's docs would be at the latest release's addresses
+        generateMarkdownFiles: true,
+        rewriteImageUrls: true,
+        includeOrder: ["index", "install", "quick-start"].map(
+          (page) => `{docs,versioned_docs/*}/${page}.md`,
+        ),
+        rootContent:
+          "Each page is in Markdown, and llms-full.txt has them all in one file. " +
+          `The [changelog](${url}/changelog/) says what changed in each version.`,
       },
     ],
   ],
