@@ -104,8 +104,10 @@ plugins:
     path: plugin # optional: its directory there
 ```
 
+- **`install` and `update`** do this for all that a config uses, which is only plugins so far, and `plugins install` and `plugins update` for
+  plugins alone. `update` first says that md-export itself has `upgrade`, as `update` meant that before 2.0.
 - **`plugins install` downloads what is missing**, for the config that applies. It lists each plugin with its commit and asks
-  once; `--yes` does not ask. No other command does, a conversion included: it stops, and gives this one.
+  once; `--yes` does not ask. No other command does, a conversion included: it stops, and names `md-export install`.
 - **The lock file** beside the config, `md-export.lock` for `md-export.yaml`, holds the commit of each `ref`, so that installing
   again gives the same. `plugins update` follows each `ref` anew. A lock file belongs in version control.
 - **`ref`** is a commit in full, a tag or a branch. We recommend a commit, as the others can move. A name that is both a tag
@@ -182,7 +184,7 @@ Trust the config, never the document.
 - **`config check` and `plugins check` start the enabled plugins too.** `plugins list` only reads their manifests. All
   three need a config without mistakes, and `list` needs no program to exist.
 - **A document never runs code.** Neither its text nor its front matter can add, configure or change a plugin.
-- **Nor can a document or config start or change an [update](../operations/releases.md#updates)**, which runs a downloaded program.
+- **Nor can a document or config start or change an [upgrade](../operations/releases.md#upgrades)**, which runs a downloaded program.
 
 `version` works as the plugin contract's does: a breaking change raises it.
 

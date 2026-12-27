@@ -20,7 +20,7 @@ type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 const DOCUMENT: &str = "```shout\nhello\n```\n";
 const INSTALL: [&str; 3] = ["plugins", "install", "--yes"];
 const UPDATE: [&str; 3] = ["plugins", "update", "--yes"];
-const MISSING: &str = "not installed; run `md-export plugins install`";
+const MISSING: &str = "not installed; run `md-export install`";
 
 /// A project, a user's folders, and a server with `someone/shout` on it.
 struct Computer {
@@ -354,6 +354,40 @@ fn a_branch_moves_only_with_update() -> Result {
     assert!(said.contains(&second), "{said}");
     assert_eq!(computer.converts()?, "two hello");
     assert!(computer.lock()?.contains(&second));
+    Ok(())
+}
+
+#[test]
+fn install_and_update_do_all_that_the_config_uses() -> Result {
+    let (computer, first, second) = Computer::with_two_commits()?;
+    let nothing = "The config takes no plugins from Git repositories\n";
+    assert_eq!(computer.succeeds(&["install"])?, nothing);
+    computer.config("someone/shout", "main")?;
+    computer.fails(&["install"], "use --yes")?;
+    computer.fails(&["update"], "use --yes")?;
+    assert!(computer.lock().is_err());
+    computer.succeeds(&["install", "--yes"])?;
+    assert_eq!(computer.converts()?, "two hello");
+
+    let old = computer.lock()?.replace(&second, &first);
+    fs::write(computer.project().join("md-export.lock"), old)?;
+    computer.succeeds(&["install", "--yes"])?;
+    assert_eq!(computer.converts()?, "one hello");
+    let said = computer.succeeds(&["update", "--yes"])?;
+    assert!(
+        said.contains("For md-export itself, run `md-export upgrade`\n"),
+        "{said}"
+    );
+    assert_eq!(computer.converts()?, "two hello");
+
+    // What an older md-export asks of a newer one is not about the config.
+    let lock = computer.lock()?;
+    computer.commit("shout", &[("plugin.js", &plugin("three"))])?;
+    computer.fails(
+        &["update", "--finish"],
+        "only for `md-export upgrade` itself",
+    )?;
+    assert_eq!(computer.lock()?, lock);
     Ok(())
 }
 

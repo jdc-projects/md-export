@@ -1,4 +1,4 @@
-// Tests the install scripts, and `md-export update`, with small made-up releases:
+// Tests the install scripts, and `md-export upgrade`, with small made-up releases:
 // - with the real one too, if MD_EXPORT_RELEASE_FILES is a folder of everything in it;
 // - in a container, if MD_EXPORT_IMAGE names an image that has curl.
 import {
@@ -416,7 +416,7 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
     });
 
     // One PowerShell is enough, as md-export uses none.
-    test.skipIf(shell === "pwsh.exe")("is updated by md-export itself", async () => {
+    test.skipIf(shell === "pwsh.exe")("is upgraded by md-export itself", async () => {
       let from = version;
       if (!real) {
         if (image || !existsSync(built))
@@ -431,12 +431,12 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
       };
       mkdirSync(settings, { recursive: true });
       for (const [name, text] of Object.entries(own)) writeFileSync(join(settings, name), text);
-      const update = () =>
-        run([installed, "update"], { env: windows ? { APPDATA: dirname(settings) } : {} });
+      const upgrade = () =>
+        run([installed, "upgrade"], { env: windows ? { APPDATA: dirname(settings) } : {} });
 
       await madeInstall(from);
       makeLatest(damaged);
-      await changesNothing("is wrong, so nothing was installed", update);
+      await changesNothing("is wrong, so nothing was installed", upgrade);
       await works(from);
 
       // It says that it has the version of the old one, so only its folder tells.
@@ -448,10 +448,10 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
       const files = () => readdirSync(join(root, from), { recursive: true }).sort();
       const before = files();
       makeLatest(next);
-      const { code, out, err } = await update();
+      const { code, out, err } = await upgrade();
       expect({ code, err }).toEqual({ code: 0, err: "" });
       expect(out).toBe(
-        `Updating md-export from ${from} to ${next}\nUpdated md-export to ${next}\n`,
+        `Upgrading md-export from ${from} to ${next}\nUpgraded md-export to ${next}\n`,
       );
       expect(realpathSync(installed)).toBe(realpathSync(join(root, next, program)));
       // Windows was running it, so the next run deletes it.

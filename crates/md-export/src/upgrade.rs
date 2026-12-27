@@ -1,4 +1,4 @@
-//! Updates a copy that the install script installed. The old copy gets the new one, which then switches to itself, so that
+//! Upgrades a copy that the install script installed. The old copy gets the new one, which then switches to itself, so that
 //! a version decides how it is laid out.
 
 mod layout;
@@ -37,14 +37,14 @@ const ENDING: &str = if cfg!(windows) {
 };
 
 pub(crate) fn run(is_check: bool) -> Result<(), Failure> {
-    update(is_check).map_err(Failure::Document)
+    upgrade(is_check).map_err(Failure::Document)
 }
 
 /// What an older copy asks of a new one that it has put in place: a failure must have changed nothing.
 pub(crate) fn finish() -> Result<(), Failure> {
     let folder = program_folder().map_err(|error| Failure::Document(error.to_string()))?;
     let Install::Script(root) = Install::of(&folder) else {
-        return Err(Failure::Usage("only for `md-export update` itself".into()));
+        return Err(Failure::Usage("only for `md-export upgrade` itself".into()));
     };
     layout::switch(&root, &folder).map_err(Failure::Document)?;
     layout::remove_others(&root, &folder);
@@ -55,7 +55,7 @@ fn say(text: &str) -> Result<(), String> {
     print(text).map_err(|failure| failure.message().into())
 }
 
-fn update(is_check: bool) -> Result<(), String> {
+fn upgrade(is_check: bool) -> Result<(), String> {
     let current = Version::parse(env!("CARGO_PKG_VERSION")).map_err(|error| error.to_string())?;
     let program = program_folder().map_err(|error| format!("installation: {error}"))?;
     let install = Install::of(&program);
@@ -66,15 +66,15 @@ fn update(is_check: bool) -> Result<(), String> {
     if newest.cmp_precedence(&current).is_le() {
         return say(&format!("md-export {current} is up to date\n"));
     }
-    let how = install.how_to_update();
+    let how = install.how_to_upgrade();
     if is_check {
         return say(&format!(
-            "md-export {newest} is available, and this is {current}; to update, {how}\n"
+            "md-export {newest} is available, and this is {current}; to upgrade, {how}\n"
         ));
     }
     let Install::Script(root) = install else {
         return Err(format!(
-            "only a copy that the install script installed can update itself; for md-export {newest}, {how}"
+            "only a copy that the install script installed can upgrade itself; for md-export {newest}, {how}"
         ));
     };
     check_root(&root)?;
@@ -82,7 +82,7 @@ fn update(is_check: bool) -> Result<(), String> {
     #[cfg(unix)]
     rustix::process::umask(rustix::fs::Mode::from_raw_mode(0o022));
     let work = Work::start(&root)?;
-    say(&format!("Updating md-export from {current} to {newest}\n"))?;
+    say(&format!("Upgrading md-export from {current} to {newest}\n"))?;
     let name = format!("md-export-{newest}-{}-{ENDING}", env::consts::ARCH);
     let expected = sum_of(&name, &sums)?;
     let archive = releases.get(&format!("download/v{newest}/{name}"))?;
@@ -97,7 +97,7 @@ fn update(is_check: bool) -> Result<(), String> {
     let new = unpacked.join(folder);
     work.whole(|| put_in_place(&new, &root.join(newest.to_string()), &work))?;
     // Done, even if nobody reads this.
-    let _ = say(&format!("Updated md-export to {newest}\n"));
+    let _ = say(&format!("Upgraded md-export to {newest}\n"));
     Ok(())
 }
 
@@ -111,6 +111,7 @@ fn put_in_place(new: &Path, folder: &Path, work: &Work) -> Result<(), String> {
     layout::rename(new, folder)?;
     let program = folder.join(PROGRAM);
     let mut command = Command::new(&program);
+    // The name that every version knows, those before 2.0 too.
     command.args(["update", "--finish"]);
     // Ctrl-C in the terminal must not stop it half way.
     #[cfg(unix)]
@@ -176,9 +177,9 @@ impl Install {
         }
     }
 
-    fn how_to_update(&self) -> String {
+    fn how_to_upgrade(&self) -> String {
         match self {
-            Self::Script(_) => "run `md-export update`".into(),
+            Self::Script(_) => "run `md-export upgrade`".into(),
             Self::Homebrew(formula) => format!("run `brew update`, then `brew upgrade {formula}`"),
             Self::Scoop(app) => format!("run `scoop update`, then `scoop update {app}`"),
             Self::Apt => "run `sudo apt update`, then `sudo apt install md-export`".into(),
@@ -188,7 +189,7 @@ impl Install {
     }
 }
 
-/// Whether this can update the copy in `root`, before downloading anything.
+/// Whether this can upgrade the copy in `root`, before downloading anything.
 fn check_root(root: &Path) -> Result<(), String> {
     let wrong = |cause: &dyn std::fmt::Display| format!("{}: {cause}", shown(root));
     let layout = fs::read_to_string(root.join(MARK)).map_err(|error| wrong(&error))?;

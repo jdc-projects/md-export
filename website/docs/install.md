@@ -119,16 +119,16 @@ sudo rm /etc/yum.repos.d/md-export.repo
 Use one of these or the script, not both. The packages are also files of each
 [release](https://github.com/jdc-projects/md-export/releases), but are not signed one by one: `apt` and `dnf` check them against our signed list.
 
-## Update
+## Upgrade
 
 ```bash
-md-export update
+md-export upgrade
 ```
 
-It leaves your config, trusted folders and plugins alone. Versions before 1.1.0 cannot do this: run the install command
-again.
+It leaves your config, trusted folders and plugins alone. Before 2.0, this command was
+`md-export update`, which now updates [what your config uses](plugins/index.md#from-git). Version 1.0.0 has neither: run the install command again.
 
-`md-export update --check` only says whether there is a newer version, however you installed md-export. Neither needs any
+`md-export upgrade --check` only says whether there is a newer version, however you installed md-export. Neither needs any
 other program.
 
 ## Remove
