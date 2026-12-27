@@ -34,6 +34,7 @@ impl Reader<'_> {
     }
 
     fn label(&mut self, summary: &Element) -> Option<Node> {
+        self.waiting.extend_from_slice(&summary.names);
         let mut blocks = self.blocks(&summary.children);
         let is_line =
             |node: &Node| matches!(node.kind, Kind::Paragraph { .. } | Kind::Heading { .. });

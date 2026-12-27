@@ -30,8 +30,11 @@ pub struct Part {
 struct Place {
     /// The first heading.
     start: String,
-    /// What each heading is called in the whole, by its name in the document alone.
-    headings: HashMap<String, String>,
+    /// What each heading, and each other place that HTML names, is called in the whole, by its name in the document
+    /// alone. Of two with the same name, the first counts.
+    names: HashMap<String, String>,
+    /// The new names of the others.
+    others: HashMap<String, String>,
 }
 
 /// Gives the whole, and where each part starts among the children of its root.
@@ -40,9 +43,10 @@ pub(crate) fn combine(
     warnings: &mut Vec<Warning>,
 ) -> (Node, Assets, Vec<usize>) {
     let mut anchors = Anchorizer::new();
+    let mut used = BTreeSet::new();
     let places: Vec<_> = parts
         .iter_mut()
-        .map(|part| place(part, &mut anchors))
+        .map(|part| place(part, &mut anchors, &mut used))
         .collect();
     let mut by_name = BTreeMap::new();
     for (part, place) in parts.iter().zip(&places) {
@@ -61,6 +65,7 @@ pub(crate) fn combine(
             notes: rename_notes(&root, &name, &mut notes),
             assets: move_assets(prepared.assets, &mut assets),
             name: &name,
+            names: by_name.get(&name).map(|place| &place.others),
             places: &by_name,
             warnings,
         };
@@ -78,7 +83,7 @@ pub(crate) fn combine(
 
 /// Names the part's headings as a renderer will, which takes the whole as one document. One that does not start with a
 /// title gets it, for the list of contents.
-fn place(part: &mut Part, anchors: &mut Anchorizer) -> Place {
+fn place(part: &mut Part, anchors: &mut Anchorizer, used: &mut BTreeSet<String>) -> Place {
     let Prepared {
         document, assets, ..
     } = &mut part.prepared;
@@ -110,14 +115,54 @@ fn place(part: &mut Part, anchors: &mut Anchorizer) -> Place {
         start
     });
     let mut alone = Anchorizer::new();
-    let names: Vec<_> = texts
+    let headings: Vec<_> = texts
         .iter()
         .map(|text| (alone.anchorize(text), anchors.anchorize(text)))
         .collect();
-    Place {
-        start: start.unwrap_or_else(|| names[before.len()].1.clone()),
-        headings: names.into_iter().collect(),
+    let start = start.unwrap_or_else(|| headings[before.len()].1.clone());
+    let mut place = Place {
+        start,
+        names: HashMap::new(),
+        others: HashMap::new(),
+    };
+    place.add(&document.root, &part.name, &mut headings.into_iter(), used);
+    place
+}
+
+impl Place {
+    /// `headings` are the names of those that are still to come, alone and in the whole.
+    fn add(
+        &mut self,
+        node: &Node,
+        part: &str,
+        headings: &mut impl Iterator<Item = (String, String)>,
+        used: &mut BTreeSet<String>,
+    ) {
+        if let Kind::Heading { .. } = node.kind
+            && let Some((alone, whole)) = headings.next()
+        {
+            self.names.entry(alone).or_insert(whole);
+        }
+        for name in node.names() {
+            let new = self.others.entry(name.clone());
+            let new = new.or_insert_with(|| new_name(part, name, used));
+            self.names
+                .entry(name.clone())
+                .or_insert_with(|| new.clone());
+        }
+        for child in node.children() {
+            self.add(child, part, headings, used);
+        }
     }
+}
+
+/// No heading has a colon in its name.
+fn new_name(part: &str, name: &str, used: &mut BTreeSet<String>) -> String {
+    let mut new = format!("{part}:{name}");
+    while !used.insert(new.clone()) {
+        new.push('+');
+    }
+    new
 }
 
 /// Whether a title may come after it: notes, and pictures such as a logo.
@@ -170,13 +215,7 @@ fn text(node: &Node, assets: &Assets) -> String {
 /// A new name for each footnote, as two documents may use the same.
 fn rename_notes(root: &Node, part: &str, used: &mut BTreeSet<String>) -> HashMap<String, String> {
     let names = Notes::of(root).defined.into_iter();
-    let renamed = names.map(|name| {
-        let mut new = format!("{part}:{name}");
-        while !used.insert(new.clone()) {
-            new.push('+');
-        }
-        (name.to_owned(), new)
-    });
+    let renamed = names.map(|name| (name.to_owned(), new_name(part, name, used)));
     renamed.collect()
 }
 
@@ -196,6 +235,8 @@ struct Mover<'a> {
     folder: &'a str,
     notes: HashMap<String, String>,
     assets: HashMap<String, String>,
+    /// Those of the places in the part.
+    names: Option<&'a HashMap<String, String>>,
     places: &'a BTreeMap<String, &'a Place>,
     warnings: &'a mut Vec<Warning>,
 }
@@ -216,6 +257,11 @@ impl Mover<'_> {
             Some(file) => format!("{}{file}", self.folder),
             None => self.name.into(),
         });
+        for name in &mut data.names {
+            if let Some(new) = self.names.and_then(|names| names.get(name)) {
+                name.clone_from(new);
+            }
+        }
         let at = At::node(&node);
         match &mut node.kind {
             Kind::Link { url, children, .. } => match self.target(url) {
@@ -246,7 +292,7 @@ impl Mover<'_> {
         vec![node]
     }
 
-    /// The place in the whole of a heading or another part, or an address that starts beside the whole.
+    /// The place in the whole of a heading, another place or another part, or an address that starts beside the whole.
     fn target(&self, url: &str) -> Result<String, String> {
         let is_here = url.starts_with('#');
         if !is_here && !is_relative(url) {
@@ -267,10 +313,10 @@ impl Mover<'_> {
         let target = if id.is_empty() && !is_here {
             Some(&place.start)
         } else {
-            place.headings.get(&*id)
+            let names = &place.names;
+            names.get(&*id).or_else(|| names.get(&id.to_lowercase())) // as GitHub does
         };
-        let target =
-            target.ok_or_else(|| format!("link to a heading that does not exist: {url}"))?;
+        let target = target.ok_or_else(|| format!("link to a place that does not exist: {url}"))?;
         Ok(format!("#{}", utf8_percent_encode(target, UNSAFE)))
     }
 }

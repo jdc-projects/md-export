@@ -5,6 +5,7 @@ mod details;
 mod feed;
 mod lines;
 mod names;
+mod places;
 mod read;
 mod table;
 mod tidy;

@@ -12,6 +12,7 @@ base64.workspace = true
 datatest-stable.workspace = true
 hayro.workspace = true
 pdf-extract.workspace = true
+percent-encoding.workspace = true
 png.workspace = true
 quick-xml.workspace = true
 rcgen.workspace = true

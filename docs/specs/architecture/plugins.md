@@ -58,10 +58,16 @@ version of the contract.
 | `align`           | Paragraphs, headings, tables and cells | `left`, `center` or `right`. A cell has it only if it differs from its column. `code` and `math` have it for what replaces them, not for themselves |
 | `style`           | `text`, `inlineCode`                   | A list of `sub`, `sup`, `kbd` and `mark`, the outermost first. Each node with `kbd` is a key of its own                                             |
 | `directiveLabel`  | First child of `details`               | It is what always shows, as in mdast's own directives                                                                                               |
+| `names`           | Any                                    | The [places](overview.md#html-in-markdown) that start here, as the document wrote them: a list, as there may be several                             |
 
 A transform that changes a node should keep its `data`. A new one without a position gets the original's `file`, and text
 also its `style`, as what is around a node in Markdown stays too. For the same reason, what replaces a node that has
-`align` gets that, except lists and labels, and so do the columns of a table that have none.
+`align` gets that, except lists and labels, and so do the columns of a table that have none. The first of what replaces
+a node also gets all `names` in that node which are not in the replacement, so that links still lead there. A name is at most 7,999 bytes.
+
+A renderer lets a link lead to a name as to a heading. Of two that are the same, in `names` or of a heading, the first in the document
+counts. Names can hold anything, so it must escape them and keep them apart from its own. A renderer that does not know `names` loses
+only the link.
 
 `<details>` is a `containerDirective` named `details`, with `open` in its `attributes` if it is open at first. A renderer that does not know
 the name draws a plain box, with every word in it.

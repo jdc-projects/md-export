@@ -81,7 +81,7 @@ fn everything() -> Node {
         "type": "root",
         "children": [
             paragraph,
-            {"type": "heading", "depth": 6, "children": [text]},
+            {"type": "heading", "depth": 6, "children": [text], "data": {"names": ["a b"]}},
             {"type": "list", "ordered": true, "start": 1, "spread": false, "children": [
                 {"type": "listItem", "checked": true, "children": [paragraph]},
             ]},

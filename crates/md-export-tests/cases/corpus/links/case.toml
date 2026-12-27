@@ -3,7 +3,7 @@ args = ["convert", "page.md"]
 [expect]
 code = 0
 stdout = []
-stderr = ["page.md: line 2: link to a heading that does not exist: #missing", "page.md: line 3: link without an address", "page.md: line 3: link longer than 8000 bytes"]
+stderr = ["page.md: line 2: link to a place that does not exist: #missing", "page.md: line 3: link without an address", "page.md: line 3: link longer than 8000 bytes"]
 
 [pdf]
 file = "page.pdf"

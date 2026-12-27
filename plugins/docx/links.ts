@@ -50,4 +50,4 @@ const encoded = (url: string) => {
 
 /** A name that Word takes: at most 40 letters, digits and `_`, and like no other, whatever the case. */
 export const bookmarkOf = (id: string, number: number) =>
-  `heading_${number}_${id.replace(/[^a-z\d]+/g, "_")}`.slice(0, 40);
+  `heading_${number}_${id.replace(/[^a-z\d]+/gi, "_")}`.slice(0, 40);

@@ -17,7 +17,7 @@ export type Piece = {
 type Added = {
   code: { lines: Piece[][] };
   heading: { id: string };
-  /** `target` is the ID of a heading. */
+  /** `target` is the ID of a heading or another place. */
   link: { target: string | null; line?: number | null; file?: string | null };
 };
 type Changed<Type extends Node["type"], Of = Extract<Node, { type: Type }>> = (Of extends {
@@ -27,10 +27,13 @@ type Changed<Type extends Node["type"], Of = Extract<Node, { type: Type }>> = (O
   : Of) &
   (Type extends keyof Added ? Added[Type] : unknown);
 
+/** `place` is an ID that links lead to, as they do to that of a heading. */
+type Start = { place?: string | null };
+
 /** A node of the document. A `span` was a link that leads nowhere, and `part` is one of several combined documents. */
 export type View =
-  | { [Type in Node["type"]]: Changed<Type> }[Node["type"]]
-  | { type: "part" | "span"; children: View[]; data?: Data | null }
+  | { [Type in Node["type"]]: Changed<Type> & Start }[Node["type"]]
+  | ({ type: "part" | "span"; children: View[]; data?: Data | null } & Start)
   | { type: "notes"; data?: undefined };
 
 /** With the size in pixels, and files in base64. An SVG also has a bitmap. */

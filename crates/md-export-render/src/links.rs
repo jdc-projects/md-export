@@ -10,15 +10,20 @@ use percent_encoding::percent_decode_str;
 /// Typst refuses longer ones.
 const LONGEST_URL: usize = 8000;
 
-/// The headings of a document, by the names that GitHub gives them.
+/// What the IDs that renderers give by themselves start with. No name of a heading has a colon.
+const OWN: [&str; 2] = ["note:", "from:"];
+
+/// Where links in a document can lead: its headings, by the names that GitHub gives them, and the places that HTML names.
 #[derive(Default)]
-pub struct Headings {
+pub struct Places {
     anchors: Anchorizer,
-    drawn: HashSet<String>,
+    /// By name. Each is like the name where it can be, so that links from other files lead there too.
+    ids: HashMap<String, String>,
+    used: HashSet<String>,
     inline: HashMap<String, Inline>,
 }
 
-impl Headings {
+impl Places {
     #[must_use]
     pub fn new(inline: HashMap<String, Inline>) -> Self {
         Self {
@@ -34,12 +39,40 @@ impl Headings {
         self.anchors.anchorize(&texts.concat())
     }
 
-    /// Lets links lead to the heading of this name.
-    pub fn draw(&mut self, name: &str) {
-        self.drawn.insert(name.into());
+    /// Lets links lead to a place that is drawn, and gives its ID. They must come in the order of the document: of two with
+    /// the same name, only the first gets one, as browsers have it.
+    pub fn add(&mut self, name: &str) -> Option<String> {
+        if self.ids.contains_key(name) {
+            return None;
+        }
+        let id = self.unused(name);
+        self.ids.insert(name.into(), id.clone());
+        Some(id)
     }
 
-    /// The heading a link leads to, if it is not to somewhere else.
+    /// Unlike other places, a heading has an ID even if no link leads there by its name.
+    pub fn add_heading(&mut self, name: &str) -> String {
+        self.add(name).unwrap_or_else(|| self.unused(name))
+    }
+
+    /// Lets links lead to an ID by one more name, unless it is known.
+    pub fn add_name(&mut self, name: &str, id: &str) -> bool {
+        let is_new = !self.ids.contains_key(name);
+        if is_new {
+            self.ids.insert(name.into(), id.into());
+        }
+        is_new
+    }
+
+    fn unused(&mut self, name: &str) -> String {
+        let mut id = name.to_owned();
+        while OWN.iter().any(|own| id.starts_with(own)) || !self.used.insert(id.clone()) {
+            id.insert_str(0, "at:");
+        }
+        id
+    }
+
+    /// The ID of the place that a link leads to, if it is not to somewhere else.
     ///
     /// # Errors
     ///
@@ -55,11 +88,11 @@ impl Headings {
             return Ok(None);
         };
         let name = percent_decode_str(name).decode_utf8_lossy();
-        if self.drawn.contains(&*name) {
-            Ok(Some(name.into_owned()))
-        } else {
-            Err(format!("link to a heading that does not exist: #{name}"))
-        }
+        let ids = &self.ids;
+        let id = ids.get(&*name).or_else(|| ids.get(&name.to_lowercase())); // as GitHub does
+        id.cloned()
+            .map(Some)
+            .ok_or_else(|| format!("link to a place that does not exist: #{name}"))
     }
 }
 

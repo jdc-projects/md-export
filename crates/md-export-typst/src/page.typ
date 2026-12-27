@@ -237,6 +237,9 @@
   })
 }
 
+// Where links can lead, other than headings.
+#let anchor(node) = if node.at("place", default: none) != none [#metadata(none)#label(node.place)]
+
 #let is-combined = doc.root.at("children", default: ()).any(node => node.type == "part")
 
 #let note-label(name) = label("note:" + name) // no heading has a colon
@@ -245,11 +248,14 @@
 // node would hash `doc` each time.
 
 // A paragraph of its own would start on a new line, below the marker.
-#let beside(item, draw: none, width: line-width) = for (index, child) in item.at("children", default: ()).enumerate() {
-  if index == 0 and child.type == "paragraph" {
-    aligned(child, fit(width, child.text, for part in child.children { draw(part) }))
-    if item.children.len() > 1 and item.children.at(1).type != "list" { parbreak() }
-  } else { draw(child) }
+#let beside(item, draw: none, width: line-width) = {
+  anchor(item)
+  for (index, child) in item.at("children", default: ()).enumerate() {
+    if index == 0 and child.type == "paragraph" {
+      aligned(child, fit(width, child.text, { anchor(child); for part in child.children { draw(part) } }))
+      if item.children.len() > 1 and item.children.at(1).type != "list" { parbreak() }
+    } else { draw(child) }
+  }
 }
 #let draw-note(name, draw) = {
   let note = doc.notes.at(name)
@@ -266,14 +272,15 @@
 #let draw(node, width: line-width) = {
   let kind = node.type
   let inner(narrower: 0pt) = for child in node.at("children", default: ()) { draw(child, width: width - narrower) }
+  if kind != "paragraph" { anchor(node) }
   if kind == "text" { styled(node, starts(node.at("from", default: 0), node.value)) }
   else if kind == "paragraph" {
     if node.children.len() == 1 and node.children.first().type == "image" {
-      let picture = picture(node.children.first(), width: width)
+      let picture = { anchor(node); anchor(node.children.first()); picture(node.children.first(), width: width) }
       if node.children.first().url in doc.inline and side-of(node) == none { align(center, block(picture)) } // a formula of its own
       else { aligned(node, block(picture)) }
     }
-    else { aligned(node, par(fit(width, node.text, inner()))) }
+    else { aligned(node, par(fit(width, node.text, { anchor(node); inner() }))) }
   }
   else if kind == "heading" {
     // Inside the heading, `fit` would keep the text out of its bookmark.
@@ -333,14 +340,17 @@
   }
   else if kind == "table" {
     // Drawn outside `layout`, whose function would otherwise hold `draw`, and so `doc`.
-    let cell(node) = {
-      let body = for child in node.at("children", default: ()) { draw(child) }
+    let cell(node, before: none) = {
+      let body = { before; anchor(node); for child in node.at("children", default: ()) { draw(child) } }
       aligned(node, layout(area => {
         set image(width: area.width)
         fit(area.width, node.text, body)
       }))
     }
-    let cells = row => row.children.map(cell)
+    let cells(row) = {
+      let (first, ..others) = row.children
+      (cell(first, before: anchor(row)), ..others.map(cell))
+    }
     let has-header = not node.at("data", default: (:)).at("headless", default: false)
     let (head, ..rows) = node.children
     let head = cells(head)

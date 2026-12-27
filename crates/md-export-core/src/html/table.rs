@@ -3,6 +3,7 @@
 use md_export_contract::{Align, Data, Kind, Node, Position};
 
 use super::{
+    places,
     read::{Reader, align_of},
     tree::Element,
 };
@@ -17,6 +18,7 @@ struct Row<'a> {
     part: usize,
     cells: Vec<&'a Element>,
     align: Option<Align>,
+    names: Vec<String>,
     position: Position,
 }
 
@@ -32,12 +34,15 @@ impl Reader<'_> {
             _ => 2,
         });
         let mut rows = vec![];
+        let mut around = vec![];
         for (index, part) in parts.into_iter().enumerate() {
             if part.name() == "caption" {
+                self.waiting.extend_from_slice(&part.names);
                 blocks.extend(self.blocks(&part.children));
                 continue;
             }
             let found = part.children.iter().map(|id| &elements[*id]);
+            around.extend_from_slice(&part.names);
             rows.extend(found.filter(|row| row.name() == "tr").map(|row| Row {
                 is_head: part.name() == "thead",
                 part: index,
@@ -48,10 +53,11 @@ impl Reader<'_> {
                         .collect()
                 },
                 align: align_of(row),
+                names: around.drain(..).chain(row.names.iter().cloned()).collect(),
                 position: row.position,
             }));
         }
-        rows.retain(|row| !row.cells.is_empty());
+        self.waiting.append(&mut drop_empty(&mut rows, around));
         let first = rows.first()?;
         let is_headless = !first.is_head && first.cells.iter().any(|cell| cell.name() == "td");
         let source = self.source(table).map(|source| source.kind);
@@ -93,13 +99,15 @@ impl Reader<'_> {
                 let is_last = at + 1 == row.cells.len();
                 grid.add(cell, node, is_last, is_below);
             }
-            children.push(Node {
+            let mut drawn = Node {
                 kind: Kind::TableRow {
                     children: grid.end_row(is_below),
                 },
                 position: Some(row.position),
                 data: None,
-            });
+            };
+            places::add(&mut drawn, row.names.clone());
+            children.push(drawn);
             if grid.empty > EMPTY {
                 break;
             }
@@ -139,15 +147,17 @@ impl Reader<'_> {
         let first = aligns.next().flatten();
         let align = first.filter(|_| aligns.all(|align| align == first));
         let align = align.or(self.align);
+        let children = self.lines(blocks);
+        let names = [cell.names.clone(), std::mem::take(&mut self.waiting)].concat();
+        let data = Data {
+            align,
+            names,
+            ..Data::default()
+        };
         Node {
-            kind: Kind::TableCell {
-                children: self.lines(blocks),
-            },
+            kind: Kind::TableCell { children },
             position: Some(cell.position),
-            data: align.map(|align| Data {
-                align: Some(align),
-                ..Data::default()
-            }),
+            data: (data != Data::default()).then_some(data),
         }
     }
 }
@@ -165,7 +175,10 @@ fn align_columns(columns: &mut [Option<Align>], rows: &mut [Node]) {
         *column = first.filter(|_| is_same);
         for cells in rows.iter_mut().filter_map(Node::children_mut) {
             let cell = &mut cells[index];
-            cell.data = cell.data.take().filter(|_| !is_same);
+            if let Some(data) = cell.data.as_mut().filter(|_| is_same) {
+                data.align = None;
+            }
+            cell.data = cell.data.take().filter(|data| *data != Data::default());
         }
     }
 }
@@ -245,4 +258,17 @@ fn empty_cell() -> Node {
 fn span(cell: &Element, name: &str) -> usize {
     let text = cell.attribute(name).unwrap_or_default().trim_ascii();
     text.parse().unwrap_or(1)
+}
+
+/// Drops rows that have no cells. Their names, and `waiting`, go to the next row. Gives those that no row is left for.
+fn drop_empty(rows: &mut Vec<Row>, mut waiting: Vec<String>) -> Vec<String> {
+    rows.retain_mut(|row| {
+        row.names.splice(0..0, waiting.drain(..));
+        let is_drawn = !row.cells.is_empty();
+        if !is_drawn {
+            waiting.append(&mut row.names);
+        }
+        is_drawn
+    });
+    waiting
 }

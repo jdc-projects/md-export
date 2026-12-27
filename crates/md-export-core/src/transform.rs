@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     time::{Duration, Instant},
 };
 
@@ -397,7 +397,35 @@ fn prepare(
             place_at(node, align);
         }
     }
+    if place != Some(Place::Root) {
+        keep_places(&mut nodes, original);
+    }
     Ok((id, nodes))
+}
+
+/// Links still lead to what replaces a node, also if the plugin does not know of places. They lead to its start, unless it
+/// says where the places in the original now are.
+fn keep_places(nodes: &mut [Node], original: &Node) {
+    let mut names = vec![];
+    add_names(original, &mut names);
+    let mut kept = vec![];
+    for node in &*nodes {
+        add_names(node, &mut kept);
+    }
+    let kept: HashSet<_> = kept.into_iter().collect();
+    names.retain(|name| !kept.contains(name));
+    if let Some(first) = nodes.first_mut().filter(|_| !names.is_empty()) {
+        let own = &mut first.data.get_or_insert_default().names;
+        names.append(own);
+        *own = names;
+    }
+}
+
+fn add_names(node: &Node, names: &mut Vec<String>) {
+    names.extend_from_slice(node.names());
+    for child in node.children() {
+        add_names(child, names);
+    }
 }
 
 /// Adds what the original node had and this one lacks, and what mdast lets a plugin leave out.
@@ -547,6 +575,10 @@ fn check_place(node: &Node, place: Option<Place>) -> Result<(), String> {
     }
     if !node.data.as_ref().is_none_or(has_usual_size) {
         return Err("gave an image an unusable size".into());
+    }
+    let is_usable = |name: &String| (1..=limits::NAME).contains(&name.len());
+    if !node.names().iter().all(is_usable) {
+        return Err("gave a place an unusable name".into());
     }
     match &node.kind {
         Kind::Heading { depth, .. } if !(1..=6).contains(depth) => {

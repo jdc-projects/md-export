@@ -234,17 +234,22 @@ fn puts_replacements_where_the_nodes_were() {
     assert_eq!(second.children()[0].position, second.position);
 }
 
+/// The first node of a kind becomes `new`.
+fn with_first(markdown: &str, kind: &str, new: Value) -> Result<Outcome, Error> {
+    let response = Response {
+        replacements: vec![replace("n1", nodes(new))],
+        ..Response::default()
+    };
+    run(markdown, vec![wants(kind, None)], OnError::Fail, |_| {
+        Ok(response.clone())
+    })
+}
+
 #[test]
 fn what_replaces_a_node_looks_like_it() {
     // The first node of each kind becomes `new`, whose data is then compared.
     let data = |markdown: &str, kind: &str, new: Value| {
-        let response = Response {
-            replacements: vec![replace("n1", nodes(new))],
-            ..Response::default()
-        };
-        let done = run(markdown, vec![wants(kind, None)], OnError::Fail, |_| {
-            Ok(response.clone())
-        });
+        let done = with_first(markdown, kind, new);
         let line = json!(done.unwrap().root.children()[0]);
         let of = |node: &Value| node["data"].clone();
         let children = line["children"].as_array().unwrap();
@@ -344,6 +349,41 @@ fn a_label_and_a_column_can_have_their_own_place() {
     let cells = children[0].children();
     let own = |cell: &Node| cell.align() == Some(Align::Left);
     assert!(cells.iter().all(own), "{cells:?}");
+}
+
+#[test]
+fn links_lead_to_what_replaces_a_node() {
+    let names = |markdown: &str, kind: &str, new: Value| {
+        let done = with_first(markdown, kind, new);
+        done.map(|done| {
+            let names = std::iter::once(&done.root)
+                .chain(done.root.children())
+                .map(|node| node.names().join(" "));
+            names.collect::<Vec<_>>()
+        })
+    };
+    let line = json!({"type": "paragraph", "children": []});
+    let line_of =
+        |names: Value| json!({"type": "paragraph", "children": [], "data": {"names": names}});
+    let code = "<a id=a></a>\n\n```\nx\n```";
+    let quote = "<blockquote id=a><p id=b>x</p><p id=c>y</p></blockquote>";
+    assert_eq!(
+        names(code, "code", json!([line, line])).unwrap(),
+        ["", "a", ""]
+    );
+    let new = json!([line, line_of(json!(["b"]))]);
+    assert_eq!(names(quote, "blockquote", new).unwrap(), ["", "a c", "b"]);
+    let new = json!([line_of(json!(["d"]))]);
+    assert_eq!(names(quote, "blockquote", new).unwrap(), ["", "a b c d"]);
+    let root = json!([{"type": "root", "children": [line]}]);
+    assert_eq!(names(quote, "root", root).unwrap(), ["", ""]);
+    for length in [0, 8000] {
+        let new = json!([line_of(json!(["x".repeat(length)]))]);
+        let error = names(code, "code", new).unwrap_err().to_string();
+        assert!(error.contains("gave a place an unusable name"), "{error}");
+    }
+    let new = json!([line_of(json!(["x".repeat(7999)]))]);
+    assert!(names(code, "code", new).is_ok());
 }
 
 #[test]

@@ -5,9 +5,9 @@ use std::{
 };
 
 use md_export_contract::{Align, DETAILS, Data, Kind, Node, Problem, Style, Width};
-use md_export_render::{Headings, problem_at};
+use md_export_render::{Places, problem_at};
 
-use crate::{code::highlight, notes::Notes};
+use crate::{code::highlight, notes::Notes, page::Ids};
 
 /// Others could run code, or start a program.
 const SCHEMES: [&str; 8] = [
@@ -30,10 +30,23 @@ pub(crate) fn escape(text: &str) -> String {
     escaped
 }
 
+/// The address of an ID in the page, without what a browser would change in it, or read as something else.
+pub(crate) fn link_to(id: &str) -> String {
+    let mut link = String::from("#");
+    for character in id.chars() {
+        if character.is_ascii_control() || matches!(character, ' ' | '%' | '`') {
+            let _ = write!(link, "%{:02X}", u32::from(character));
+        } else {
+            link.push(character);
+        }
+    }
+    escape(&link)
+}
+
 /// Draws nodes as HTML.
 pub(crate) struct Writer<'a> {
-    pub(crate) headings: &'a Headings,
-    pub(crate) names: &'a HashMap<*const Node, String>,
+    pub(crate) places: &'a Places,
+    pub(crate) ids: &'a Ids,
     pub(crate) notes: &'a Notes<'a>,
     /// The attributes of each image, by the address that nodes use.
     pub(crate) pictures: &'a HashMap<String, String>,
@@ -51,14 +64,14 @@ pub(crate) struct Writer<'a> {
 
 impl<'a> Writer<'a> {
     pub(crate) fn new(
-        headings: &'a Headings,
-        names: &'a HashMap<*const Node, String>,
+        places: &'a Places,
+        ids: &'a Ids,
         notes: &'a Notes<'a>,
         pictures: &'a HashMap<String, String>,
     ) -> Self {
         Self {
-            headings,
-            names,
+            places,
+            ids,
             notes,
             pictures,
             warnings: vec![],
@@ -100,6 +113,7 @@ impl<'a> Writer<'a> {
 
     fn wrap(&mut self, tag: &str, node: &'a Node) {
         let _ = write!(self.html, "<{tag}>");
+        self.start(node);
         self.inside(node);
         let _ = write!(self.html, "</{tag}>");
     }
@@ -109,7 +123,28 @@ impl<'a> Writer<'a> {
         self.put("\n");
     }
 
+    /// Lets links lead here by the names that HTML gave the node.
+    fn start(&mut self, node: &Node) {
+        let ids = self.ids.get(&ptr::from_ref(node));
+        let ids = ids.filter(|_| !self.is_brief).into_iter().flatten();
+        let own = usize::from(matches!(node.kind, Kind::Heading { .. }));
+        for id in ids.skip(own) {
+            let _ = write!(self.html, "<span id=\"{}\"></span>", escape(id));
+        }
+    }
+
     pub(crate) fn draw(&mut self, node: &'a Node) {
+        // Others have it inside, as the first in a page or box has no space above.
+        if let Kind::ThematicBreak
+        | Kind::Text { .. }
+        | Kind::InlineCode { .. }
+        | Kind::Break
+        | Kind::Link { .. }
+        | Kind::Image { .. }
+        | Kind::FootnoteReference { .. } = node.kind
+        {
+            self.start(node);
+        }
         match &node.kind {
             Kind::Root { .. } => self.inside(node),
             Kind::Paragraph { .. } => self.paragraph(node),
@@ -120,7 +155,9 @@ impl<'a> Writer<'a> {
             Kind::Code { lang, value, .. } => {
                 let code = highlight(value, lang.as_deref());
                 // So that the keyboard can scroll it.
-                let _ = writeln!(self.html, "<pre tabindex=\"0\"><code>{code}</code></pre>");
+                self.put("<pre tabindex=\"0\">");
+                self.start(node);
+                let _ = writeln!(self.html, "<code>{code}</code></pre>");
             }
             Kind::Text { value } | Kind::Html { value } => self.text(node, &escape(value)),
             Kind::Emphasis { .. } => self.wrap("em", node),
@@ -177,9 +214,13 @@ impl<'a> Writer<'a> {
         } else {
             "<details>\n<summary>"
         });
+        self.start(node);
         let label = node.children().first().filter(|first| first.is_label());
         match label {
-            Some(label) if matches!(label.kind, Kind::Paragraph { .. }) => self.inside(label),
+            Some(label) if matches!(label.kind, Kind::Paragraph { .. }) => {
+                self.start(label);
+                self.inside(label);
+            }
             Some(label) => self.draw(label),
             None => self.put(&escape(title.unwrap_or("Details"))),
         }
@@ -199,6 +240,7 @@ impl<'a> Writer<'a> {
             format!("<p{class}>")
         });
         self.start_text();
+        self.start(node);
         self.inside(node);
         self.put("</p>\n");
     }
@@ -212,9 +254,10 @@ impl<'a> Writer<'a> {
     }
 
     fn heading(&mut self, node: &'a Node, depth: u8) {
-        let name = self.names.get(&ptr::from_ref(node));
-        let name = escape(name.map_or("", String::as_str));
-        let _ = write!(self.html, "<h{depth} id=\"{name}\"{}>", side(node.align()));
+        let ids = self.ids.get(&ptr::from_ref(node));
+        let id = escape(ids.and_then(|ids| ids.first()).map_or("", String::as_str));
+        let _ = write!(self.html, "<h{depth} id=\"{id}\"{}>", side(node.align()));
+        self.start(node);
         self.inside(node);
         let _ = writeln!(self.html, "</h{depth}>");
     }
@@ -235,13 +278,17 @@ impl<'a> Writer<'a> {
             let _ = write!(self.html, " start=\"{start}\"");
         }
         self.put(">\n");
-        for item in children {
+        for (index, item) in children.iter().enumerate() {
             let is_task = !checkbox(item).is_empty();
             self.put(if is_task && !ordered {
                 "<li class=\"task\">"
             } else {
                 "<li>"
             });
+            if index == 0 {
+                self.start(node);
+            }
+            self.start(item);
             self.checkbox = checkbox(item);
             self.item(item, *spread);
             self.put("</li>\n");
@@ -262,6 +309,7 @@ impl<'a> Writer<'a> {
                 self.draw(child);
             } else {
                 self.start_text();
+                self.start(child);
                 self.inside(child);
                 self.put("\n");
             }
@@ -278,9 +326,9 @@ impl<'a> Writer<'a> {
         if self.is_brief || self.is_in_link {
             return self.inside(node);
         }
-        let target = match self.headings.target(url) {
-            Ok(Some(name)) => format!("#{name}"),
-            Ok(None) => url.into(),
+        let target = match self.places.target(url) {
+            Ok(Some(id)) => link_to(&id),
+            Ok(None) => escape(url),
             Err(message) => return self.without_link(node, message),
         };
         if let Some(scheme) = scheme(url)
@@ -289,7 +337,7 @@ impl<'a> Writer<'a> {
             let message = format!("link that a browser may run or not know: {scheme}:");
             return self.without_link(node, message);
         }
-        let _ = write!(self.html, "<a href=\"{}\"", escape(&target));
+        let _ = write!(self.html, "<a href=\"{target}\"");
         self.title(title);
         self.put(">");
         self.is_in_link = true;
@@ -375,6 +423,7 @@ impl<'a> Writer<'a> {
     fn table(&mut self, node: &'a Node, align: &[Option<Align>]) {
         // So that the keyboard can scroll one that is too wide.
         self.put("<div class=\"table\" tabindex=\"0\">\n");
+        self.start(node);
         let _ = writeln!(self.html, "<table{}>", side(node.align()));
         let is_headless = node.data.as_ref().is_some_and(|data| data.headless);
         for (index, row) in node.children().iter().enumerate() {
@@ -387,13 +436,7 @@ impl<'a> Writer<'a> {
                 "<tr>"
             });
             let tag = if is_header { "th" } else { "td" };
-            let sides = align.iter().copied().chain(std::iter::repeat(None));
-            for (cell, column) in row.children().iter().zip(sides) {
-                let class = side(cell.align().or(column));
-                let _ = write!(self.html, "<{tag}{class}>");
-                self.inside(cell);
-                let _ = write!(self.html, "</{tag}>");
-            }
+            self.cells(row, align, tag);
             self.put(if is_header {
                 "</tr>\n</thead>\n"
             } else {
@@ -406,10 +449,25 @@ impl<'a> Writer<'a> {
         self.put("</table>\n</div>\n");
     }
 
+    fn cells(&mut self, row: &'a Node, align: &[Option<Align>], tag: &str) {
+        let sides = align.iter().copied().chain(std::iter::repeat(None));
+        for (index, (cell, column)) in row.children().iter().zip(sides).enumerate() {
+            let class = side(cell.align().or(column));
+            let _ = write!(self.html, "<{tag}{class}>");
+            if index == 0 {
+                self.start(row);
+            }
+            self.start(cell);
+            self.inside(cell);
+            let _ = write!(self.html, "</{tag}>");
+        }
+    }
+
     fn container(&mut self, node: &'a Node, name: &str, title: Option<&str>) {
         let class = BOXES.iter().find(|known| **known == name);
         let class = class.map_or(String::new(), |name| format!(" {name}"));
         let _ = writeln!(self.html, "<div class=\"box{class}\">");
+        self.start(node);
         if let Some(title) = title {
             let title = escape(title);
             let _ = writeln!(self.html, "<p class=\"box-title\">{title}</p>");

@@ -67,6 +67,9 @@ pub struct Data {
     /// For the first child of a `containerDirective`, whether it is the heading of that, as in mdast's own.
     #[serde(default, skip_serializing_if = "is_false")]
     pub directive_label: bool,
+    /// The places that start here, which links lead to as they do to headings. Of two with the same name, the first counts.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub names: Vec<String>,
 }
 
 /// Named after its element in HTML.
@@ -317,6 +320,12 @@ impl Node {
         self.data.as_ref().is_some_and(|data| data.directive_label)
     }
 
+    /// Those of the places that start here.
+    #[must_use]
+    pub fn names(&self) -> &[String] {
+        self.data.as_ref().map_or(&[], |data| &data.names)
+    }
+
     /// The file it is from, if not the main document.
     #[must_use]
     pub fn file(&self) -> Option<&str> {
@@ -326,10 +335,12 @@ impl Node {
     /// What another node in its place keeps of its data.
     #[must_use]
     pub fn source(&self) -> Option<Data> {
-        self.file().map(|file| Data {
-            file: Some(file.into()),
+        let data = Data {
+            file: self.file().map(Into::into),
+            names: self.names().to_vec(),
             ..Data::default()
-        })
+        };
+        (data != Data::default()).then_some(data)
     }
 
     #[must_use]

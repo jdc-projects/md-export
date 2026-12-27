@@ -12,7 +12,7 @@ use md_export_contract::{
     Asset, Drawn, FontFile, FontStyle, ImageFormat, Inline, Kind, Node, Problem, RenderRequest,
 };
 use md_export_render::{
-    Headings, collect_text, contents_depth, inline_images, is_dark, problem, wrong,
+    Places, collect_text, contents_depth, inline_images, is_dark, problem, wrong,
 };
 use md_export_text::{
     fonts::{self, Choice, Fonts, Named, NoChoice},
@@ -22,12 +22,15 @@ use serde::Deserialize;
 use serde_json::{Map, Number, Value, json};
 use typst::{
     Library, LibraryExt, World,
+    comemo::Track,
     diag::{FileError, FileResult, SourceDiagnostic},
-    foundations::{Bytes, Datetime, Duration, Smart},
+    foundations::{Bytes, Datetime, Duration, Label, Smart},
+    introspection::Introspector,
     layout::{Abs, Paper},
+    model::LateLinkResolver,
     syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot, is_newline},
     text::{Font, FontBook},
-    utils::LazyHash,
+    utils::{LazyHash, PicoStr},
 };
 use typst_layout::PagedDocument;
 use typst_pdf::PdfOptions;
@@ -162,6 +165,7 @@ pub(crate) fn render(
         mut root,
         mut notes,
         leads,
+        names,
     } = Tree::of(request, &inline, warnings);
     place_text(&mut root);
     notes.values_mut().for_each(place_text);
@@ -185,7 +189,7 @@ pub(crate) fn render(
     let document = compile(&Sources::new(&input, &request.assets, fonts), warnings)?;
     match image {
         Some((scale, is_separate)) => image::draw(&document, scale, is_separate),
-        None => pdf(&document, date).map(Drawn::File),
+        None => pdf(&document, &names, date).map(Drawn::File),
     }
 }
 
@@ -217,6 +221,8 @@ pub(crate) struct Tree {
     pub(crate) notes: BTreeMap<String, Value>,
     /// For each note that the text refers to, those to draw there.
     pub(crate) leads: BTreeMap<String, Vec<String>>,
+    /// Those of places that HTML names, each with its label.
+    pub(crate) names: Vec<(String, String)>,
 }
 
 impl Tree {
@@ -225,12 +231,20 @@ impl Tree {
         inline: &HashMap<String, Inline>,
         warnings: &mut Vec<Problem>,
     ) -> Self {
-        let mut links = Links(Headings::new(inline.clone()));
+        let mut links = Links {
+            places: Places::new(inline.clone()),
+            names: vec![],
+        };
         let mut root = links.view(&request.document);
         split(&mut root, &request.parts);
         let (mut notes, leads) = take_notes(&mut root);
         links.follow(&mut root, &mut notes, warnings);
-        Self { root, notes, leads }
+        Self {
+            root,
+            notes,
+            leads,
+            names: links.names,
+        }
     }
 }
 
@@ -284,14 +298,28 @@ fn compile(world: &Sources, warnings: &mut Vec<Problem>) -> Result<PagedDocument
     compiled.output.map_err(|errors| failure(&errors))
 }
 
-fn pdf(document: &PagedDocument, date: Timestamp) -> Result<Vec<u8>, Problem> {
+/// Links from other files lead to `names`, as they do to headings by their labels.
+fn pdf(
+    document: &PagedDocument,
+    names: &[(String, String)],
+    date: Timestamp,
+) -> Result<Vec<u8>, Problem> {
     let options = PdfOptions {
         creator: Smart::Custom(Some("md-export".into())),
         timestamp: datetime(date).map(typst_pdf::Timestamp::new_utc),
         tagged: true,
         ..PdfOptions::default()
     };
-    typst_pdf::pdf(document, &options).map_err(|errors| failure(&errors))
+    let introspector = document.introspector();
+    let places = names.iter().filter_map(|(name, label)| {
+        let label = Label::new(PicoStr::intern(label))?;
+        let place = introspector.query_label(label).ok()?;
+        Some((place.location()?, name.into()))
+    });
+    let places: Vec<_> = places.collect();
+    let links = LateLinkResolver::new(None, &**introspector);
+    typst_pdf::pdf_in_bundle(document, &options, &places, links.track())
+        .map_err(|errors| failure(&errors))
 }
 
 fn failure(errors: &[SourceDiagnostic]) -> Problem {
@@ -311,8 +339,12 @@ fn datetime(date: Timestamp) -> Option<Datetime> {
     )
 }
 
-/// Turns the tree into what the template reads: the same nodes, with an `id` on each heading.
-struct Links(Headings);
+/// Turns the tree into what the template reads: the same nodes, with an `id` on each heading, and a `place` on what starts
+/// one that HTML names.
+struct Links {
+    places: Places,
+    names: Vec<(String, String)>,
+}
 
 impl Links {
     fn view(&mut self, node: &Node) -> Value {
@@ -325,7 +357,7 @@ impl Links {
             data: node.data.clone(),
         });
         if let Kind::Heading { .. } = node.kind {
-            view["id"] = self.0.name(node).into();
+            view["id"] = self.places.name(node).into();
         }
         if let (Kind::Link { .. }, Some(position)) = (&node.kind, node.position) {
             view["line"] = position.start.line.into();
@@ -349,7 +381,7 @@ impl Links {
         warnings: &mut Vec<Problem>,
     ) {
         self.add_ids(root);
-        for note in notes.values() {
+        for note in notes.values_mut() {
             self.add_ids(note);
         }
         let mut missing = self.missing(root);
@@ -360,11 +392,36 @@ impl Links {
         warnings.extend(missing);
     }
 
-    fn add_ids(&mut self, view: &Value) {
-        if let Some(id) = view["id"].as_str() {
-            self.0.draw(id);
+    fn add_ids(&mut self, view: &mut Value) {
+        let mut names = take_names(view);
+        if view["type"] == "table"
+            && let Some(header) = view.pointer_mut("/children/0")
+        {
+            // It may be drawn again on each page, but a link must lead to one place.
+            take_all_names(header, &mut names);
         }
-        for child in view["children"].as_array().into_iter().flatten() {
+        let mut id = view["id"].as_str().map(|id| self.places.add_heading(id));
+        if let Some(id) = &id {
+            view["id"] = id.as_str().into();
+        }
+        for name in names {
+            let is_new = if let Some(id) = &id {
+                self.places.add_name(&name, id)
+            } else {
+                id = self.places.add(&name);
+                view["place"] = id.clone().into();
+                id.is_some()
+            };
+            if let Some(id) = id.as_ref().filter(|_| is_new) {
+                self.names.push((name, id.clone()));
+            }
+        }
+        for child in view
+            .get_mut("children")
+            .and_then(Value::as_array_mut)
+            .into_iter()
+            .flatten()
+        {
             self.add_ids(child);
         }
     }
@@ -373,7 +430,7 @@ impl Links {
     fn missing(&self, view: &mut Value) -> Vec<Problem> {
         let mut missing = vec![];
         if view["type"] == "link" {
-            match self.0.target(view["url"].as_str().unwrap_or_default()) {
+            match self.places.target(view["url"].as_str().unwrap_or_default()) {
                 Ok(target) => view["target"] = target.into(),
                 Err(message) => {
                     view["type"] = "span".into();
@@ -391,6 +448,24 @@ impl Links {
             }
         }
         missing
+    }
+}
+
+fn take_names(view: &mut Value) -> Vec<String> {
+    let names = view.pointer_mut("/data/names").map(Value::take);
+    let names = names.and_then(|names| serde_json::from_value(names).ok());
+    names.unwrap_or_default()
+}
+
+fn take_all_names(view: &mut Value, names: &mut Vec<String>) {
+    names.append(&mut take_names(view));
+    for child in view
+        .get_mut("children")
+        .and_then(Value::as_array_mut)
+        .into_iter()
+        .flatten()
+    {
+        take_all_names(child, names);
     }
 }
 
@@ -526,6 +601,8 @@ fn brief(view: &Value, inline: &HashMap<String, Inline>) -> Option<Value> {
         _ => {}
     }
     let mut brief = view.clone();
+    // A link must lead to one place.
+    brief["place"] = Value::Null;
     if brief["type"] == "link" {
         brief["type"] = "span".into();
     }

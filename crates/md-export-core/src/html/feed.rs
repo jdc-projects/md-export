@@ -17,7 +17,7 @@ use super::{
     names::{Role, role},
     tree::{Element, Tree, too_deep},
 };
-use crate::{At, Error, Warning};
+use crate::{At, Error, Warning, limits};
 
 /// The number of the node that an element stands for. No document can set it, as only `attributes` pass.
 pub(super) const SOURCE: &str = "source";
@@ -35,6 +35,21 @@ fn attributes(name: &str) -> &'static [&'static str] {
         "p" | "div" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "table" | "tr" => &["align"],
         _ => &[],
     }
+}
+
+/// Those that links may lead to an element by.
+fn names(tag: &Tag) -> Vec<String> {
+    let value = |name: &str| {
+        let mut attributes = tag.attrs.iter();
+        let found = attributes.find(|attribute| &*attribute.name.local == name)?;
+        let is_usable = (1..=limits::NAME).contains(&found.value.len());
+        is_usable.then(|| found.value.to_string())
+    };
+    let mut names: Vec<_> = value("id").into_iter().collect();
+    if &*tag.name == "a" {
+        names.extend(value("name").filter(|name| !names.contains(name)));
+    }
+    names
 }
 
 pub(super) struct Part {
@@ -173,14 +188,18 @@ impl<'w> Feeder<'w> {
     }
 
     fn tag(&self, kind: TagKind, name: &str, attrs: Vec<Attribute>, position: Position) {
-        let tag = Tag {
-            kind,
-            name: LocalName::from(name),
-            self_closing: false,
-            attrs,
-            had_duplicate_attributes: false,
-        };
+        self.send(Token::TagToken(new_tag(kind, name, attrs)), position);
+    }
+
+    fn named_tag(&self, tag: Tag, names: Vec<String>, position: Position) {
+        let tree = &self.builder.sink;
+        let before = tree.count();
+        let name = tag.name.clone();
         self.send(Token::TagToken(tag), position);
+        // The parser leaves out some, such as a cell outside a table.
+        if tree.count() > before {
+            tree.name_last(&name, names);
+        }
     }
 
     fn send(&self, token: Token, position: Position) {
@@ -261,6 +280,15 @@ impl<'w> Feeder<'w> {
         self.warn(position.start, message);
     }
 
+    /// Keeps the place of an element that is itself left out.
+    fn place(&self, tag: &Tag, position: Position) {
+        let names = names(tag);
+        if !names.is_empty() {
+            self.named_tag(new_tag(TagKind::StartTag, "span", vec![]), names, position);
+            self.tag(TagKind::EndTag, "span", vec![], position);
+        }
+    }
+
     /// Passes on a tag of the document's own, if there is a use for it.
     fn own_tag(&self, mut tag: Tag, position: Position) -> TokenSinkResult<usize> {
         let is_start = tag.kind == TagKind::StartTag;
@@ -285,12 +313,14 @@ impl<'w> Feeder<'w> {
                 *self.hidden.borrow_mut() = Some(tag.name);
                 return TokenSinkResult::RawData(kind);
             }
+            Role::Other if is_start => self.place(&tag, position),
             Role::Hidden(_) | Role::Other => {}
             Role::Known | Role::Block => {
+                let names = if is_start { names(&tag) } else { vec![] };
                 let known = attributes(&tag.name);
                 tag.attrs
                     .retain(|attribute| known.contains(&&*attribute.name.local));
-                self.send(Token::TagToken(tag), position);
+                self.named_tag(tag, names, position);
             }
         }
         TokenSinkResult::Continue
@@ -300,6 +330,16 @@ impl<'w> Feeder<'w> {
 /// The rest of a long one is the document's content.
 fn shown(name: &str) -> String {
     name.chars().take(30).collect()
+}
+
+fn new_tag(kind: TagKind, name: &str, attrs: Vec<Attribute>) -> Tag {
+    Tag {
+        kind,
+        name: LocalName::from(name),
+        self_closing: false,
+        attrs,
+        had_duplicate_attributes: false,
+    }
 }
 
 fn attribute(name: &str, value: &str) -> Attribute {

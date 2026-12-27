@@ -38,7 +38,17 @@ can't turn on a plugin.
 
 ## Links
 
-A link to a heading works as on GitHub: `[Images](#images)`. One that leads nowhere becomes plain text, with a warning.
+A link to a heading works as on GitHub: `[Images](#images)`. So does one to a place that HTML names, with an `id` on any tag or a `name` on `<a>`:
+
+```md title="top.md"
+<a id="top"></a>
+
+# Our project
+
+[Back to top](#top)
+```
+
+If two places have the same name, the link leads to the first. One that leads nowhere becomes plain text, with a warning.
 
 ## HTML
 
@@ -85,7 +95,7 @@ Started
 - **Other tags are left out**, with a warning, but the words in them stay. `<script>`, `<style>`, `<iframe>` and `<template>` go with all that is in them.
 - **Merged cells** of a table become single ones, and a list in a cell becomes lines of text, both with a warning.
 - **Code in a cell of an HTML table** stays code, so a diagram or an included file does not work there.
-- **Other attributes are ignored**, such as `style`, `class` and `id`. Comments are left out.
+- **Other attributes are ignored**, such as `style` and `class`. Comments are left out.
 - **Links and images follow the same rules** as in Markdown, so nothing comes from the web.
 
 ## Fonts and languages

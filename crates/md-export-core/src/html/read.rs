@@ -6,6 +6,7 @@ use md_export_contract::{Align, Data, Kind, Node, Position, Style, Width};
 
 use super::{
     feed::SOURCE,
+    places,
     tidy::{collapsed, join, tidy},
     tree::Element,
 };
@@ -28,6 +29,8 @@ pub(super) struct Reader<'a> {
     pub(super) align: Option<Align>,
     /// Whether what was read of the element around has a `<kbd>`.
     has_key: bool,
+    /// The names of places after which nothing is drawn yet.
+    pub(super) waiting: Vec<String>,
     warnings: &'a mut Vec<Warning>,
     pub(super) failed: Option<Error>,
 }
@@ -46,6 +49,7 @@ impl<'a> Reader<'a> {
             styles: vec![],
             align: None,
             has_key: false,
+            waiting: vec![],
             warnings,
             failed: None,
         }
@@ -55,7 +59,10 @@ impl<'a> Reader<'a> {
         // The parser puts everything in an element of its own.
         let root = self.element(0).children.first();
         let root = root.map_or(&[][..], |root| &self.element(*root).children);
-        let blocks = self.blocks(root);
+        let mut blocks = self.blocks(root);
+        if let Some(last) = blocks.last_mut() {
+            places::add_last(last, mem::take(&mut self.waiting));
+        }
         self.failed.map_or(Ok(blocks), Err)
     }
 
@@ -89,6 +96,8 @@ impl<'a> Reader<'a> {
     fn paragraph(&mut self, ids: &[usize]) -> Option<Node> {
         let mut nodes = self.inline_all(ids);
         tidy(&mut nodes);
+        let left = places::settle(&mut nodes);
+        self.waiting.extend(left);
         // A browser draws nothing for one that ends a line which has something in it.
         if nodes.len() > 1 && nodes.last()?.kind == Kind::Break {
             nodes.pop();
@@ -107,13 +116,29 @@ impl<'a> Reader<'a> {
         for around in self.open.iter().rev() {
             nodes = vec![new(with_children(around, nodes))];
         }
-        Some(Node {
+        let mut paragraph = Node {
             data: self.align_data(),
             ..new(Kind::Paragraph { children: nodes })
-        })
+        };
+        places::add(&mut paragraph, mem::take(&mut self.waiting));
+        Some(paragraph)
     }
 
+    /// The first that it makes gets the names from before it.
     fn block(&mut self, id: usize, blocks: &mut Vec<Node>) {
+        let mut names = mem::take(&mut self.waiting);
+        names.extend_from_slice(&self.element(id).names);
+        let start = blocks.len();
+        self.unnamed_block(id, blocks);
+        if let Some(first) = blocks.get_mut(start) {
+            places::add(first, names);
+        } else {
+            names.append(&mut self.waiting);
+            self.waiting = names;
+        }
+    }
+
+    fn unnamed_block(&mut self, id: usize, blocks: &mut Vec<Node>) {
         let element = self.element(id);
         let children = &element.children;
         let node = |kind| Node {
@@ -151,7 +176,11 @@ impl<'a> Reader<'a> {
                 let code = self.source(element).or_else(|| self.code(element));
                 // For what a transform makes of it.
                 let data = self.align_data();
-                code.map(|code| Node { data, ..code })
+                code.map(|code| {
+                    let mut code = Node { data, ..code };
+                    places::add(&mut code, mem::take(&mut self.waiting));
+                    code
+                })
             }
             "table" => self.table(element, blocks),
             _ => {
@@ -193,11 +222,19 @@ impl<'a> Reader<'a> {
         }
         let breaks = children.iter().take_while(|node| is_break(Some(node)));
         children.drain(..breaks.count());
-        (!children.is_empty()).then_some(Node {
+        // Links to anything in it lead to all of it.
+        let names = places::take_all(&mut children);
+        if children.is_empty() {
+            self.waiting.extend(names);
+            return None;
+        }
+        let mut heading = Node {
             kind: Kind::Heading { depth, children },
             position: Some(element.position),
             data: self.align_data(),
-        })
+        };
+        places::add(&mut heading, names);
+        Some(heading)
     }
 
     fn list(&mut self, element: &Element) -> Option<Node> {
@@ -210,7 +247,10 @@ impl<'a> Reader<'a> {
             .chunk_by(|one, other| !is_item(one) && !is_item(other))
         {
             if is_item(&part[0]) {
-                items.push(self.item(self.element(part[0])));
+                let element = self.element(part[0]);
+                let mut item = self.item(element);
+                places::add(&mut item, element.names.clone());
+                items.push(item);
                 continue;
             }
             // Often a list that belongs in the item before.
@@ -262,11 +302,16 @@ impl<'a> Reader<'a> {
             },
             |source| source.kind,
         );
-        Node {
+        let is_empty = children.is_empty();
+        let mut item = Node {
             kind: with_children(&kind, children),
             position: Some(element.position),
             data: None,
+        };
+        if is_empty {
+            places::add(&mut item, mem::take(&mut self.waiting));
         }
+        item
     }
 
     fn code(&mut self, element: &Element) -> Option<Node> {
@@ -289,6 +334,7 @@ impl<'a> Reader<'a> {
         let mut text = String::new();
         for id in ids {
             let element = self.element(*id);
+            self.waiting.extend_from_slice(&element.names);
             let words = self.source(element).and_then(|source| words(source.kind));
             text += &match (element.name(), words) {
                 (_, Some(words)) => words,
@@ -317,6 +363,14 @@ impl<'a> Reader<'a> {
 
     fn inline(&mut self, id: usize) -> Vec<Node> {
         let element = self.element(id);
+        let mut nodes = self.unnamed_inline(element);
+        if !element.names.is_empty() {
+            nodes.insert(0, places::mark(element.names.clone(), element.position));
+        }
+        nodes
+    }
+
+    fn unnamed_inline(&mut self, element: &'a Element) -> Vec<Node> {
         let style = (!self.styles.is_empty()).then(|| Data {
             style: self.styles.clone(),
             ..Data::default()
@@ -361,8 +415,11 @@ impl<'a> Reader<'a> {
                 let mut children =
                     self.within(element, |reader| reader.inline_all(&element.children));
                 if is_piece && !self.has_key {
+                    let names = places::take_all(&mut children);
                     join_piece(&mut children);
                     self.join_key(&mut children, element);
+                    let mark = (!names.is_empty()).then(|| places::mark(names, element.position));
+                    children.splice(0..0, mark);
                 }
                 self.has_key |= had_key || name == "kbd";
                 match around {

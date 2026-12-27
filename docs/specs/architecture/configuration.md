@@ -89,9 +89,9 @@ jobs:
 
 - **Titles:** the contents list each document's headings, so one that does not start with a level 1 heading, pictures aside, gets one: the
   `title` in its front matter, or else its file name.
-- **Links** to another document in the job lead to its first heading, or to the heading they name. One to a heading that
-  does not exist becomes plain text, with a warning.
-- **Headings and footnotes** that have the same name in two documents stay apart.
+- **Links** to another document in the job lead to its first heading, or to the heading or
+  [place](overview.md#html-in-markdown) they name. One to a place that does not exist becomes plain text, with a warning.
+- **Headings, places and footnotes** that have the same name in two documents stay apart.
 - **`title`, `author`, `date` and `lang`** of the whole come from the job alone, as the documents may disagree.
 - A renderer that cannot do this [says so](plugins.md#manifest), and using it is a config error.
 

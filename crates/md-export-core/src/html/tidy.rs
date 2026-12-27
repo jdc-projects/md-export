@@ -1,6 +1,8 @@
 //! Leaves out the space that a browser does not draw.
 
-use md_export_contract::{Data, Kind, Node, Style};
+use md_export_contract::{Kind, Node, Style};
+
+use super::places::is_named;
 
 /// Makes each run of whitespace one space, or one line break of the source, and leaves out any at the start or end of a
 /// line. Then joins texts beside each other, and drops what is left with nothing in it.
@@ -68,7 +70,11 @@ fn trim_end(nodes: &mut [Node]) -> bool {
     })
 }
 
-/// As the parser cuts text where any tag was, even one that is left out.
+fn styles(node: &Node) -> &[Style] {
+    node.data.as_ref().map_or(&[], |data| &data.style)
+}
+
+/// As the parser cuts text where any tag was, even one that is left out. Text stays apart where a place starts.
 pub(super) fn join(nodes: &mut Vec<Node>) {
     let mut joined: Vec<Node> = vec![];
     for mut node in std::mem::take(nodes) {
@@ -78,16 +84,16 @@ pub(super) fn join(nodes: &mut Vec<Node>) {
                 continue;
             }
         }
-        if matches!(&node.kind, Kind::Text { value } | Kind::InlineCode { value } if value.is_empty())
+        if matches!(&node.kind, Kind::Text { value } | Kind::InlineCode { value } if value.is_empty() && !is_named(&node))
         {
             continue;
         }
         let end = node.position.map(|position| position.end);
         // Each key is one of its own.
-        let is_key = |data: &Data| data.style.contains(&Style::Kbd);
         if let (Kind::Text { value }, Some(last)) = (&node.kind, joined.last_mut())
-            && node.data == last.data
-            && !node.data.as_ref().is_some_and(is_key)
+            && !is_named(&node)
+            && styles(&node) == styles(last)
+            && !styles(&node).contains(&Style::Kbd)
             && let Kind::Text { value: before } = &mut last.kind
         {
             before.push_str(value);

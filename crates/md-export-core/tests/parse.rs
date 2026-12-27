@@ -183,6 +183,148 @@ fn what_only_a_browser_takes_for_a_comment_gives_a_warning() {
     }
 }
 
+/// The names of places in a document, each with the first text at or after it, or the kind of node if there is none in that.
+fn places(markdown: &str) -> Vec<(String, String)> {
+    fn words(node: &Node) -> Option<String> {
+        let own = match &node.kind {
+            Kind::Text { value } | Kind::InlineCode { value } | Kind::Code { value, .. } => {
+                Some(value.clone())
+            }
+            _ => None,
+        };
+        own.or_else(|| node.children().iter().find_map(words))
+    }
+    fn find(node: &Node, found: &mut Vec<(String, String)>) {
+        let text = words(node).unwrap_or_else(|| node.kind.name().into());
+        let place = format!("{}: {text}", node.kind.name());
+        let names = node.names().iter();
+        found.extend(names.map(|name| (name.clone(), place.clone())));
+        node.children().iter().for_each(|child| find(child, found));
+    }
+    let mut found = vec![];
+    find(&parse(markdown, &[], &mut vec![]).unwrap().root, &mut found);
+    found
+}
+
+fn check_places(cases: &[(&str, &[&str])]) {
+    for (markdown, expected) in cases {
+        let found = places(markdown);
+        let found = found.iter().map(|(name, at)| format!("{name} {at}"));
+        assert_eq!(found.collect::<Vec<_>>(), *expected, "{markdown}");
+    }
+}
+
+#[test]
+fn a_place_is_where_the_next_thing_is_drawn() {
+    check_places(&[
+        ("<a name=x></a>\n\n# b", &["x heading: b"]),
+        ("<a id=x name=y></a>\n\n- b", &["x list: b", "y list: b"]),
+        ("<a id=x name=x>b</a>", &["x text: b"]),
+        ("a <a id=x></a>b", &["x text: b"]),
+        ("a <b><a id=x></a></b><br>*b*", &["x emphasis: b"]),
+        ("a <a id=x></a>\n\nb", &["x text: a"]),
+        ("a<br><a id=x></a>\n\nb", &["x text: a"]),
+        ("a\n\n<a id=x></a>", &["x paragraph: a"]),
+        ("# b <a id=x></a>", &["x heading: b"]),
+        (
+            "<h2 id=x><a id=y></a>b</h2>",
+            &["x heading: b", "y heading: b"],
+        ),
+        ("<h2 id=x></h2>\n\nb", &["x paragraph: b"]),
+        (
+            "<div id=x><section id=y><p id=z>b</div>",
+            &["x paragraph: b", "y paragraph: b", "z paragraph: b"],
+        ),
+        (
+            "<a id=x></a><img id=y src=b.png>",
+            &["x image: image", "y image: image"],
+        ),
+        (
+            "<span id=x><code id=y>a<b id=z>b</b></code></span>",
+            &["x inlineCode: a", "y inlineCode: a", "z inlineCode: a"],
+        ),
+        ("<kbd>a<a id=x></a><b>b</b></kbd>", &["x text: ab"]),
+        (
+            "<pre id=x>a<b id=y>b</b></pre>",
+            &["x code: ab", "y code: ab"],
+        ),
+        (
+            "<a id=x href=c.md></a><a href=c.md><b id=y></b></a>b",
+            &["x text: b", "y text: b"],
+        ),
+    ]);
+}
+
+#[test]
+fn a_block_starts_the_places_around_and_in_it() {
+    check_places(&[
+        ("<hr id=x>", &["x thematicBreak: thematicBreak"]),
+        ("<u id=x>b</u>", &["x text: b"]),
+        ("a <img id=x> b", &["x text: b"]),
+        (
+            "<ul id=x><li id=y>a<li><a id=z></a></ul>",
+            &["x list: a", "y listItem: a", "z listItem: listItem"],
+        ),
+        (
+            "<table><thead id=w><tr id=x></tr><tbody><tr id=y><td>a</table>",
+            &["w tableRow: a", "x tableRow: a", "y tableRow: a"],
+        ),
+        (
+            "a<table><tbody id=x><tr id=y></table>b",
+            &["x paragraph: b", "y paragraph: b"],
+        ),
+        ("<li id=x>a", &["x list: a"]),
+        (
+            "<details id=x><summary id=y>a</summary><a id=z></a>\n\nb</details>",
+            &[
+                "x containerDirective: a",
+                "y paragraph: a",
+                "z paragraph: b",
+            ],
+        ),
+        (
+            "<details><summary id=x></summary>\n\nb</details>",
+            &["x paragraph: b"],
+        ),
+        ("a[^1]\n\n[^1]: <a id=x></a>b", &["x text: b"]),
+        ("<a id=x>\n\nb\n\nc", &["x paragraph: b"]),
+        (
+            "<a name=x><p>a<a name=y>b",
+            &["x paragraph: a", "y text: b"],
+        ),
+        ("<b name=x id=''>a</b><td id=x>", &[]),
+        ("a<script id=x></script>", &[]),
+        ("<a id=x></a>", &[]),
+    ]);
+    let long = |length: usize| places(&format!("<b id={}>a</b>", "x".repeat(length)));
+    assert_eq!((long(7999).len(), long(8000).len()), (1, 0));
+}
+
+#[test]
+fn a_table_keeps_its_places() {
+    let table = "<table id=t><caption id=c>C</caption><tbody id=b><tr id=r><td id=d><p id=p>a</p><td><a id=e></a>\
+                 <tr><td><ul><li id=i>f</li></ul><td id=j><table><tr id=k><td id=l>g</table></table>";
+    let found = places(table);
+    let found: Vec<_> = found
+        .iter()
+        .map(|(name, at)| format!("{name} {at}"))
+        .collect();
+    let expected = [
+        "t paragraph: C",
+        "c paragraph: C",
+        "b tableRow: a",
+        "r tableRow: a",
+        "d tableCell: a",
+        "p text: a",
+        "e tableCell: tableCell",
+        "i text: \u{2022} f",
+        "j tableCell: g",
+        "k text: g",
+        "l text: g",
+    ];
+    assert_eq!(found, expected);
+}
+
 #[test]
 fn merged_cells_become_single_ones() {
     for (html, markdown) in [
@@ -378,6 +520,8 @@ fn too_much_html_is_an_error_or_soon_read() {
         String::from("<table>") + &part(50_000, "<b>c</b>"),
         part(50_000, "<li>"),
         String::from("<h1>") + &part(100_000, "<br>") + "a",
+        part(100_000, "<a id=a></a>"),
+        String::from("a") + &part(50_000, "<b><a id=a></a></b>"),
         String::from("<div title=\"") + &part(50_000, "<a>\n"),
     ] {
         parse(&html, &[], &mut vec![]).unwrap();

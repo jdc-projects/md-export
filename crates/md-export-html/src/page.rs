@@ -1,14 +1,14 @@
 use std::{collections::HashMap, fmt::Write, ptr};
 
 use md_export_contract::{Drawn, Kind, Node, Problem, RenderRequest};
-use md_export_render::{Headings, collect_text, inline_images};
+use md_export_render::{Places, collect_text, inline_images};
 
 use crate::{
     code, fonts,
     notes::Notes,
     options::Options,
     picture,
-    write::{Writer, escape},
+    write::{Writer, escape, link_to},
 };
 
 const STYLE: &str = include_str!("page.css");
@@ -28,14 +28,14 @@ pub(crate) fn render(
     let document = &request.document;
     let inline = inline_images(request);
     let notes = Notes::of(document);
-    let mut headings = Headings::new(inline.clone());
-    let mut names = HashMap::new();
-    name_all(document, &mut headings, &mut names);
+    let mut places = Places::new(inline.clone());
+    let mut ids = HashMap::new();
+    name_all(document, &mut places, &mut ids);
     let mut listed = vec![];
-    draw_all(document, &names, &mut headings, &mut listed);
+    draw_all(document, &mut ids, &mut places, &mut listed);
     for (_, note) in &notes.drawn {
         for child in note.children() {
-            draw_all(child, &names, &mut headings, &mut vec![]);
+            draw_all(child, &mut ids, &mut places, &mut vec![]);
         }
     }
     let pictures = request.assets.iter();
@@ -43,14 +43,14 @@ pub(crate) fn render(
         .map(|(name, asset)| (format!("asset:{name}"), picture::attributes(asset)))
         .collect();
 
-    let mut writer = Writer::new(&headings, &names, &notes, &pictures);
+    let mut writer = Writer::new(&places, &ids, &notes, &pictures);
     let title = request.metadata.title.as_deref();
     let title = title.filter(|title| !title.trim().is_empty());
     let page_title = title_of(title, &listed, &inline);
     let is_combined = !request.parts.is_empty();
     let contents = if is_combined || options.contents {
         listed.retain(|(depth, _)| u64::from(*depth) <= options.contents_depth);
-        contents(&listed, &names, &mut writer)
+        contents(&listed, &ids, &mut writer)
     } else {
         String::new()
     };
@@ -77,34 +77,43 @@ pub(crate) fn render(
     Ok(Drawn::File(html.into_bytes()))
 }
 
-fn name_all(node: &Node, headings: &mut Headings, names: &mut HashMap<*const Node, String>) {
+/// The IDs of what each node starts. A heading has its own first.
+pub(crate) type Ids = HashMap<*const Node, Vec<String>>;
+
+fn name_all(node: &Node, places: &mut Places, ids: &mut Ids) {
     if let Kind::Heading { .. } = node.kind {
-        names.insert(ptr::from_ref(node), headings.name(node));
+        ids.insert(ptr::from_ref(node), vec![places.name(node)]);
     }
     for child in node.children() {
-        name_all(child, headings, names);
+        name_all(child, places, ids);
     }
 }
 
-/// Notes the headings outside the definitions of footnotes, which may never be drawn.
+/// Gives IDs to all outside the definitions of footnotes, which may never be drawn, and lists the headings.
 fn draw_all<'a>(
     node: &'a Node,
-    names: &HashMap<*const Node, String>,
-    headings: &mut Headings,
+    ids: &mut Ids,
+    places: &mut Places,
     listed: &mut Vec<(u8, &'a Node)>,
 ) {
     match node.kind {
         Kind::FootnoteDefinition { .. } => return,
         Kind::Heading { depth, .. } => {
-            if let Some(name) = names.get(&ptr::from_ref(node)) {
-                headings.draw(name);
+            for id in ids.get_mut(&ptr::from_ref(node)).into_iter().flatten() {
+                *id = places.add_heading(id);
             }
             listed.push((depth, node));
         }
         _ => {}
     }
+    let mut others = node.names().iter().filter_map(|name| places.add(name));
+    if let Some(first) = others.next() {
+        let ids = ids.entry(ptr::from_ref(node)).or_default();
+        ids.push(first);
+        ids.extend(others);
+    }
     for child in node.children() {
-        draw_all(child, names, headings, listed);
+        draw_all(child, ids, places, listed);
     }
 }
 
@@ -197,11 +206,7 @@ fn parts<'a>(document: &'a Node, starts: &[usize], writer: &mut Writer<'a>) {
 }
 
 /// The headings in lists, each inside that of the one it belongs to.
-fn contents<'a>(
-    headings: &[(u8, &'a Node)],
-    names: &HashMap<*const Node, String>,
-    writer: &mut Writer<'a>,
-) -> String {
+fn contents<'a>(headings: &[(u8, &'a Node)], ids: &Ids, writer: &mut Writer<'a>) -> String {
     if headings.is_empty() {
         return String::new();
     }
@@ -225,10 +230,14 @@ fn contents<'a>(
         }
         writer.brief(heading);
         let text = writer.take();
-        let name = names
+        let id = ids
             .get(&ptr::from_ref(*heading))
-            .map_or("", String::as_str);
-        let _ = write!(html, "<li><a href=\"#{}\">{text}</a>", escape(name));
+            .and_then(|ids| ids.first());
+        let _ = write!(
+            html,
+            "<li><a href=\"{}\">{text}</a>",
+            link_to(id.map_or("", String::as_str))
+        );
     }
     html.push_str(&"</li>\n</ul>\n".repeat(open.len()));
     html.push_str("</nav>\n");
