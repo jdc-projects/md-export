@@ -107,27 +107,29 @@ this layout. It never holds config, trust or the user's plugins.
 
 ## Technology
 
-| Concern          | Choice                                                                                       |
-| ---------------- | -------------------------------------------------------------------------------------------- |
-| Language         | Rust, latest stable; TypeScript for our plugins that run in Bun, the scripts and the website |
-| Markdown         | `comrak`, converted to mdast                                                                 |
-| HTML in Markdown | `html5ever`, which follows the HTML standard                                                 |
-| PDF and PNG      | Typst, as a library, in a program of its own that both share                                 |
-| HTML             | Our own, with the syntaxes that Typst uses (`syntect`, `two-face`)                           |
-| Mermaid          | Official Mermaid in Bun, with a Rust add-on (`napi`) for text                                |
-| CLI              | `clap`                                                                                       |
-| Config           | YAML (`serde-saphyr`) or TOML (`toml`)                                                       |
-| Jobs             | `glob` for patterns, `zip` for archives                                                      |
-| JSON, schemas    | `serde`, `schemars`                                                                          |
-| Logs             | `tracing`                                                                                    |
-| Git              | `gix`, so that no `git` is needed                                                            |
-| HTTPS            | `reqwest` with `rustls`, and the system's certificates                                       |
+| Concern             | Choice                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------- |
+| Language            | Rust, latest stable; TypeScript for our plugins that run in Bun, the scripts and the website |
+| Markdown            | `comrak`, converted to mdast                                                                 |
+| GIF and WebP images | `image`, as Typst uses, and `gif`, as `image` uses                                           |
+| HTML in Markdown    | `html5ever`, which follows the HTML standard                                                 |
+| PDF and PNG         | Typst, as a library, in a program of its own that both share                                 |
+| HTML                | Our own, with the syntaxes that Typst uses (`syntect`, `two-face`)                           |
+| Mermaid             | Official Mermaid in Bun, with a Rust add-on (`napi`) for text                                |
+| CLI                 | `clap`                                                                                       |
+| Config              | YAML (`serde-saphyr`) or TOML (`toml`)                                                       |
+| Jobs                | `glob` for patterns, `zip` for archives                                                      |
+| JSON, schemas       | `serde`, `schemars`                                                                          |
+| Logs                | `tracing`                                                                                    |
+| Git                 | `gix`, so that no `git` is needed                                                            |
+| HTTPS               | `reqwest` with `rustls`, and the system's certificates                                       |
 
 ## Document handling
 
 | Case                     | Behaviour                                                                                                                                                                                                                                                                                                                                     |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local images             | SVG, PNG or JPEG inside the image root: the document's directory (the current one for stdin), or `--image-root`. [Files that plugins ask for](plugins.md#files) follow the same rule. Symbolic links are resolved before checking. Missing or outside is an error                                                                             |
+| Local images             | SVG, PNG, JPEG, GIF or WebP, by what is in the file, inside the image root: the document's directory (the current one for stdin), or `--image-root`. [Files that plugins ask for](plugins.md#files) follow the same rule. Symbolic links are resolved before checking. Missing or outside is an error                                         |
+| GIF and WebP             | Read by the core, which gives a [renderer](plugins.md#images) PNG unless it takes them. Of one that moves, PDF and PNG show the first picture, and HTML all. A damaged file, or one over 100 million pixels, is an error in every format                                                                                                      |
 | Remote images            | Never fetched; replaced by a link, with a warning. Includes any URL and Windows network paths. Other local image types are treated the same                                                                                                                                                                                                   |
 | References inside an SVG | Never loaded; removed by the core, with a warning                                                                                                                                                                                                                                                                                             |
 | HTML                     | Becomes the nodes that Markdown makes, by the [rules below](#html-in-markdown)                                                                                                                                                                                                                                                                |

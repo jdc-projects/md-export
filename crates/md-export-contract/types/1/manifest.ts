@@ -15,6 +15,8 @@ export type Manifest = {
   format?: string;
   /** For a renderer: whether it can draw several documents as one. */
   combined?: boolean;
+  /** For a renderer: the types of image it takes besides SVG, PNG and JPEG. Without them, GIF and WebP images become PNG. */
+  images?: Array<ImageFormat>;
   /** A program and its arguments, unless there is a `runtime`. One with a path separator is relative to the plugin's
    * directory. */
   command?: Array<string>;
@@ -51,6 +53,8 @@ export type Match = {
 
 /** Syntax that is ordinary text unless a transform asks for it. */
 export type Syntax = "math";
+
+export type ImageFormat = "image/svg+xml" | "image/png" | "image/jpeg" | "image/webp" | "image/gif";
 
 export type Runtime = "bun";
 

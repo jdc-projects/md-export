@@ -103,6 +103,8 @@ writing it again.
 - Before rendering, the core loads the document's own images too and turns reference-style images into
   ordinary ones, so every image a renderer sees is
   `asset:<name>`, in SVG, PNG or JPEG. Every renderer supports all three.
+- GIF and WebP files become PNG: the whole first picture of one that moves, turned as its metadata says, and with its colour profile. A renderer that
+  takes them as they are has `images: [image/gif, image/webp]`, or one of the two, in its manifest. One that has to be turned is still PNG.
 - An asset sized to the text around it, such as a formula, carries
   `"inline": { "height": 1.21, "depth": 0.345 }`: its full height, and how much of that is below the
   baseline, in ems of that text. Its width follows. An image alone in a paragraph is then in the middle, as a formula of its own is.
@@ -135,6 +137,7 @@ defaults:
   as does a sample with nothing the plugin matches. The files it uses must be in the plugin's directory.
 - A renderer has `format: docx` instead of `match`. That is what `--format` takes, and the file extension, in
   lowercase letters and digits.
+- **`images`** lists the types of [image](#images) that a renderer takes besides SVG, PNG and JPEG.
 - **`combined: false`** says that a renderer cannot draw [several documents as one](configuration.md#combined-documents).
 
 ### Starting it

@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, HashMap};
 use md_export_contract::{Asset, ImageFormat, Kind, Node};
 use percent_encoding::percent_decode_str;
 
-use crate::{At, Error, Files, Warning, files::is_network, svg};
+use crate::{At, Error, Files, Warning, files::is_network, raster, svg};
 
 pub type Assets = BTreeMap<String, Asset>;
 
@@ -31,18 +31,21 @@ fn reserved(url: &str, at: At) -> Error {
     }
 }
 
-/// Loads the document's own images into `assets`, and replaces each that cannot be drawn with a link.
+/// Loads the document's own images into `assets`, and replaces each that cannot be drawn with a link. GIF and WebP images
+/// become PNG, unless `takes` has them.
 ///
 /// # Errors
-/// If a local image is missing, unreadable or outside what the document may read.
+/// If a local image is missing, unreadable, damaged or outside what the document may read.
 pub fn load(
     root: &mut Node,
     files: &dyn Files,
+    takes: &[ImageFormat],
     assets: &mut Assets,
     warnings: &mut Vec<Warning>,
 ) -> Result<(), Error> {
     let mut loader = Loader {
         files,
+        takes,
         warnings,
         names: HashMap::new(),
         assets,
@@ -52,6 +55,7 @@ pub fn load(
 
 struct Loader<'a> {
     files: &'a dyn Files,
+    takes: &'a [ImageFormat],
     warnings: &'a mut Vec<Warning>,
     /// The asset each path became, or `None` for a format that cannot be drawn.
     names: HashMap<String, Option<String>>,
@@ -124,17 +128,30 @@ impl Loader<'_> {
     }
 
     fn asset(&mut self, data: Vec<u8>, path: &str, at: &At) -> Result<Option<Asset>, String> {
-        let Some(format) = format_of(&data) else {
-            self.warn(at, format!("image {path} is not an SVG, PNG or JPEG"));
+        let Some(mut format) = format_of(&data) else {
+            self.warn(
+                at,
+                format!("image {path} is not an SVG, PNG, JPEG, GIF or WebP"),
+            );
             return Ok(None);
         };
+        let failed = |cause: String| format!("image {path}: {cause}");
         let data = if format == ImageFormat::Svg {
-            let cleaned = svg::clean(&data).map_err(|cause| format!("image {path}: {cause}"))?;
+            let cleaned = svg::clean(&data).map_err(failed)?;
             if cleaned.removed > 0 {
                 let message = format!("image {path}: references to other files are left out");
                 self.warn(at, message);
             }
             cleaned.data
+        } else if matches!(format, ImageFormat::Gif | ImageFormat::WebP) {
+            // Also where it stays as it is, as only this finds what is damaged.
+            let picture = raster::first_picture(&data, format).map_err(failed)?;
+            if self.takes.contains(&format) && !picture.is_turned {
+                data
+            } else {
+                format = ImageFormat::Png;
+                picture.into_png().map_err(failed)?
+            }
         } else {
             data
         };
@@ -160,6 +177,12 @@ pub(crate) fn format_of(data: &[u8]) -> Option<ImageFormat> {
     }
     if data.starts_with(b"\xff\xd8\xff") {
         return Some(ImageFormat::Jpeg);
+    }
+    if data.starts_with(b"GIF87a") || data.starts_with(b"GIF89a") {
+        return Some(ImageFormat::Gif);
+    }
+    if data.starts_with(b"RIFF") && data.get(8..12) == Some(b"WEBP") {
+        return Some(ImageFormat::WebP);
     }
     svg::is_svg(data).then_some(ImageFormat::Svg)
 }

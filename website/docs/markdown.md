@@ -28,9 +28,11 @@ can't turn on a plugin.
 
 ## Images
 
-- **SVG, PNG and JPEG files** work, from the document's folder or those inside it. `--image-root` allows another folder.
+- **SVG, PNG, JPEG, GIF and WebP files** work, from the document's folder or those inside it. `--image-root` allows another folder.
 - **Images on the web are never fetched.** A link takes their place, with a warning. The same goes for other types of file, such
-  as WebP.
+  as TIFF.
+- **GIF and WebP images that move** do so in HTML. A PDF or image shows their first picture.
+- **For photos in a small PDF, use JPEG.** WebP images become PNG in a PDF, which takes more space.
 - An image is as large as in a browser, unless it has to shrink to fit the page.
 - What an SVG would load from elsewhere is removed, with a warning.
 

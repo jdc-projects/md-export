@@ -13,22 +13,23 @@ come with each [release](https://github.com/jdc-projects/md-export/releases/late
 
 One file in the plugin's folder: `md-export-plugin.yaml`, `md-export-plugin.yml` or `md-export-plugin.toml`.
 
-| Setting                          | Meaning                                                                                                  |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `contract`                       | `1`                                                                                                      |
-| `name`                           | The name to use in the config                                                                            |
-| `kind`                           | `transform` or `renderer`                                                                                |
-| `runtime` and `main`             | `bun`, and the script to run in it                                                                       |
-| `command`                        | Or a program and its arguments, such as `[python3, plugin.py]`. One with a `/` is relative to the plugin |
-| `match`                          | For a transform: a list of node types, each a `type` and, for code, a `lang`                             |
-| `syntax`                         | For a transform: `[math]` also reads `$…$` and `$$…$$` as `inlineMath` and `math` nodes                  |
-| `format`                         | For a renderer: its format and file extension, such as `docx`                                            |
-| `combined`                       | For a renderer: `false` if it cannot [combine documents](../jobs.md#combined-documents)                  |
-| `defaults`                       | The options it accepts, with their defaults. An empty table accepts anything                             |
-| `required`                       | Names of options that have no default                                                                    |
-| `sample`                         | Markdown that `md-export plugins check` converts                                                         |
-| `downloads`                      | [Archives](#downloads) to add when it is installed from Git                                              |
-| `enabled`, `priority`, `timeout` | Its defaults for [those settings](../config.md#settings)                                                 |
+| Setting                          | Meaning                                                                                                                                           |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contract`                       | `1`                                                                                                                                               |
+| `name`                           | The name to use in the config                                                                                                                     |
+| `kind`                           | `transform` or `renderer`                                                                                                                         |
+| `runtime` and `main`             | `bun`, and the script to run in it                                                                                                                |
+| `command`                        | Or a program and its arguments, such as `[python3, plugin.py]`. One with a `/` is relative to the plugin                                          |
+| `match`                          | For a transform: a list of node types, each a `type` and, for code, a `lang`                                                                      |
+| `syntax`                         | For a transform: `[math]` also reads `$…$` and `$$…$$` as `inlineMath` and `math` nodes                                                           |
+| `format`                         | For a renderer: its format and file extension, such as `docx`                                                                                     |
+| `combined`                       | For a renderer: `false` if it cannot [combine documents](../jobs.md#combined-documents)                                                           |
+| `images`                         | For a renderer: `[image/gif, image/webp]`, or one of them, to get those as they are. Otherwise they become PNG. Needs an md-export newer than 2.0 |
+| `defaults`                       | The options it accepts, with their defaults. An empty table accepts anything                                                                      |
+| `required`                       | Names of options that have no default                                                                                                             |
+| `sample`                         | Markdown that `md-export plugins check` converts                                                                                                  |
+| `downloads`                      | [Archives](#downloads) to add when it is installed from Git                                                                                       |
+| `enabled`, `priority`, `timeout` | Its defaults for [those settings](../config.md#settings)                                                                                          |
 
 The program runs in the plugin's folder, without a shell, and with the time zone UTC. It is stopped when its time is up.
 
@@ -115,13 +116,13 @@ The same request comes again with `files` added:
 
 A request has `kind: "render"` and these, besides `contract`, `date` and `options`:
 
-| Field      | Holds                                                       |
-| ---------- | ----------------------------------------------------------- |
-| `format`   | The format to write                                         |
-| `document` | The finished document, as mdast                             |
-| `metadata` | Its `title`, `authors` and `lang`                           |
-| `assets`   | Every picture, by the name after `asset:`. SVG, PNG or JPEG |
-| `parts`    | For combined documents, where each starts                   |
+| Field      | Holds                                                                                |
+| ---------- | ------------------------------------------------------------------------------------ |
+| `format`   | The format to write                                                                  |
+| `document` | The finished document, as mdast                                                      |
+| `metadata` | Its `title`, `authors` and `lang`                                                    |
+| `assets`   | Every picture, by the name after `asset:`. SVG, PNG or JPEG, and what `images` lists |
+| `parts`    | For combined documents, where each starts                                            |
 
 The response has `output`, the file in base64, or `errors`. For a file for each page, it has `pages`, a list of them in base64,
 instead of `output`. That needs md-export 1.3 or later. Either can come with `warnings`.

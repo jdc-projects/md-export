@@ -4,6 +4,7 @@ name: html
 kind: renderer
 sample: sample.md
 format: html
+images: [image/gif, image/webp] # a browser shows them, and lets them move
 command: [./md-export-html]
 timeout: 10m # for very long documents
 defaults:

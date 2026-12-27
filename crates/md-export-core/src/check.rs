@@ -188,7 +188,7 @@ fn convert_sample(
         files: &open(beside)?,
         links: None,
     };
-    let prepared = prepare(&source, &alone, warnings)?;
+    let prepared = prepare(&source, &alone, renderer, warnings)?;
     let has_work = !prepared.transforms.is_empty();
     render(renderer, prepared, vec![], warnings)?;
     if is_transform && !has_work {

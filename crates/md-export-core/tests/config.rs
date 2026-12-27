@@ -403,6 +403,14 @@ fn a_manifest_says_what_the_plugin_does_and_how_to_start_it() {
             "a transform needs `match`",
         ),
         (
+            &format!("{TRANSFORM}images: [image/gif]"),
+            "only a renderer can have `images`",
+        ),
+        (
+            &format!("{RENDERER}images: [image/bmp]"),
+            "unknown variant `image/bmp`",
+        ),
+        (
             &format!("{RENDERER}match: [{{type: code}}]"),
             "a renderer needs `format`, not `match`",
         ),

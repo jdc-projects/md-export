@@ -834,11 +834,21 @@
       "description": "An image a node refers to as `asset:<name>`."
     },
     "ImageFormat": {
-      "type": "string",
-      "enum": [
-        "image/svg+xml",
-        "image/png",
-        "image/jpeg"
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "image/svg+xml",
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "image/gif",
+          "description": "Only for a renderer that has it in `images`, as is WebP."
+        }
       ]
     },
     "Inline": {

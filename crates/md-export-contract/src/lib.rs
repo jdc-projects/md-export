@@ -266,6 +266,11 @@ pub enum ImageFormat {
     Png,
     #[serde(rename = "image/jpeg")]
     Jpeg,
+    /// Only for a renderer that has it in `images`, as is WebP.
+    #[serde(rename = "image/gif")]
+    Gif,
+    #[serde(rename = "image/webp")]
+    WebP,
 }
 
 macro_rules! children {
