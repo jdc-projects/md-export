@@ -138,6 +138,9 @@ enum Install {
     Homebrew(String),
     /// By Scoop, as this app.
     Scoop(String),
+    /// By our package for `apt` or `dnf`.
+    Apt,
+    Dnf,
     Other,
 }
 
@@ -147,6 +150,15 @@ impl Install {
             && root.join(MARK).is_file()
         {
             return Self::Script(root.into());
+        }
+        // Only our packages have it.
+        match fs::read_to_string(program.join("installed-by-package"))
+            .as_deref()
+            .map(str::trim)
+        {
+            Ok("apt") => return Self::Apt,
+            Ok("dnf") => return Self::Dnf,
+            _ => {}
         }
         let parts: Vec<_> = program.iter().map(|part| part.to_string_lossy()).collect();
         let parts: Vec<_> = parts.iter().map(AsRef::as_ref).collect();
@@ -169,6 +181,8 @@ impl Install {
             Self::Script(_) => "run `md-export update`".into(),
             Self::Homebrew(formula) => format!("run `brew update`, then `brew upgrade {formula}`"),
             Self::Scoop(app) => format!("run `scoop update`, then `scoop update {app}`"),
+            Self::Apt => "run `sudo apt update`, then `sudo apt install md-export`".into(),
+            Self::Dnf => "run `sudo dnf upgrade --refresh md-export`".into(),
             Self::Other => format!("see {RELEASES}/latest"),
         }
     }

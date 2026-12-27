@@ -69,6 +69,55 @@ scoop install jdc-projects/md-export
 
 `scoop update`, then `scoop update md-export` updates it, and `scoop uninstall md-export` removes it. Use Scoop or the script, not both.
 
+## With apt
+
+On Debian 12, Ubuntu 22.04 or later, and systems made from them:
+
+```bash
+sudo curl -fsSLo /etc/apt/sources.list.d/md-export.sources https://md-export.jdc-projects.dev/linux/md-export.sources
+sudo apt update
+sudo apt install md-export
+```
+
+It then updates with the rest of your system, or alone with:
+
+```bash
+sudo apt update
+sudo apt install md-export
+```
+
+This removes it, and where it came from:
+
+```bash
+sudo apt remove md-export
+sudo rm /etc/apt/sources.list.d/md-export.sources
+```
+
+## With dnf
+
+On Fedora, and Red Hat Enterprise Linux 8 or later and systems like it:
+
+```bash
+sudo curl -fsSLo /etc/yum.repos.d/md-export.repo https://md-export.jdc-projects.dev/linux/md-export.repo
+sudo dnf install md-export
+```
+
+The first time, it asks whether to trust our key, which ends in `8CD9 FE9C F5DC C457`. It then updates with the rest of your system, or
+alone with:
+
+```bash
+sudo dnf upgrade --refresh md-export
+```
+
+This removes it, and where it came from:
+
+```bash
+sudo dnf remove md-export
+sudo rm /etc/yum.repos.d/md-export.repo
+```
+
+Use one of these or the script, not both.
+
 ## Update
 
 ```bash

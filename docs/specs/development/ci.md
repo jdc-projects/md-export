@@ -17,7 +17,7 @@ flowchart LR
   pr -- changes the version --> release
   pr -- changes the packaging --> few[Build, test and install on Linux x86-64 only]
   tag([Version tag]) -- pull request tested the same code --> publish
-  tag -- otherwise --> release[Build, test and install on every released platform] --> install[Install the complete release on Linux] --> publish[Publish] --> packages[Update the Homebrew tap and Scoop bucket]
+  tag -- otherwise --> release[Build, test and install on every released platform] --> install[Install the complete release on Linux] --> publish[Sign the Linux index and publish] --> packages[Update the Homebrew tap, Scoop bucket and website]
 ```
 
 - **Each platform builds and tests on its own runner.** Cross-compiling could build most binaries from Linux,
@@ -47,7 +47,7 @@ flowchart LR
 - CodeQL alerts block merging through a code scanning rule in the branch rules, since its job passes
   even when it finds something.
 - Only the release job can publish a release, and only from a version tag on a commit already in `trunk`. Only `trunk` can publish the website. Only a
-  version tag's run can use the keys to the Homebrew tap and Scoop bucket, and each key can write to that one repository.
+  version tag's run can use the keys to the Homebrew tap and Scoop bucket, and each key can write to that one repository. The same goes for the key that signs the index of the Linux packages.
 
 ## Dependency updates
 

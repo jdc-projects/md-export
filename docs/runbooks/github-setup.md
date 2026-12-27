@@ -62,6 +62,21 @@ scoop jdc-projects/scoop-bucket SCOOP_BUCKET_KEY
 EOF
 ```
 
+It also signs the index of the Linux packages, with a key whose only other copy is in the maintainer's password manager. If
+GitHub loses the secret, set it again from there. **Do not make a new key** unless this one is lost or stolen: everybody who
+installed with `apt` or `dnf` would have to trust the new one by hand. This sets it from a file, which you then delete:
+
+```bash
+R=repos/jdc-projects/md-export
+gh api -X PUT $R/environments/linux --input - \
+  <<<'{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+gh api -X POST $R/environments/linux/deployment-branch-policies -f name='v*' -f type=tag
+gh secret set LINUX_SIGNING_KEY -R jdc-projects/md-export --env linux <"<file>"
+```
+
+A new key also needs its public half in `website/static/linux`, in both `md-export.asc` and `md-export.sources`, and its last
+16 digits in the website's page on installing.
+
 The branch rules let administrators merge a pull request that does not meet them, for when a check cannot run, such as
 when GitHub has no macOS runners. Say why in a comment on the pull request:
 
@@ -78,7 +93,7 @@ gh api $R/rulesets --jq '.[].name'               # one for each file in .github/
 gh api $R/immutable-releases                     # enabled is true
 gh api $R/private-vulnerability-reporting        # enabled is true
 gh api $R/environments/github-pages/deployment-branch-policies --jq '.branch_policies[].name' # only trunk
-for name in homebrew scoop; do                  # only v* tags, and one secret each
+for name in homebrew scoop linux; do            # only v* tags, and one secret each
   gh api $R/environments/$name/deployment-branch-policies --jq '.branch_policies[] | [.name, .type]'
   gh api $R/environments/$name/secrets --jq '.secrets[].name'
 done

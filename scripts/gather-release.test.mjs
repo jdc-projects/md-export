@@ -27,6 +27,13 @@ test("adds the scripts, with their version, and every checksum", () => {
   expect(lines).toEqual(files.map((name) => `${sum(name)}  ${name}`).sort());
 });
 
+test("includes Linux packages, if they are there", () => {
+  const packages = ["md-export-1.2.3-a.deb", "md-export-1.2.3-a.rpm"];
+  expect(gather([...archives, ...packages], "a", "b").exitCode).toBe(0);
+  const sums = readFileSync(join(folder, "SHA256SUMS"), "utf8");
+  for (const name of packages) expect(sums).toContain(`  ${name}\n`);
+});
+
 test.each([
   ["a missing archive", archives, ["a", "b", "c"]],
   ["one too many", archives, ["a"]],
