@@ -1,4 +1,4 @@
-# None says both of its sides. Each is as large as in a browser, but the one with a part of the page, which has none here.
+# None says both of its sides. That with none, and no shape either, must still be drawn whole.
 args = []
 
 [expect]
@@ -16,5 +16,5 @@ alts = ["Width", "Height", "Part", "None"]
 file = "out/page.docx"
 has = [
   '<wp:extent cx="1905000" cy="381000"/>',
-  '<wp:extent cx="2857500" cy="1428750"/>',
+  '<wp:extent cx="3810000" cy="1905000"/>',
 ]

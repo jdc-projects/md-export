@@ -398,20 +398,26 @@ fn damaged_and_huge_images_are_errors() {
 
 #[test]
 fn an_svg_says_both_of_its_sides() {
+    // Without a shape, only what draws it can tell how large it is.
     for (given, sized) in [
-        ("width='9' height='2em'", "width='9' height='2em'"),
-        ("width='0' height='5'", "width='0' height='5'"),
+        ("width='9' height='5'", r#"width="9" height="5""#),
+        (
+            "width='1in' viewBox='0 0 4 1'",
+            r#"viewBox="0 0 4 1" width="96" height="24""#,
+        ),
+        ("width='0' height='5'", r#"width="0" height="5""#),
         (
             "width='200' viewBox='0 0 400 80'",
             r#"viewBox="0 0 400 80" width="200" height="40""#,
         ),
         (
-            "height=' 1cm ' viewBox='0,0,200,40'",
-            r#"viewBox="0,0,200,40" width="5cm" height="1cm""#,
+            "height=' 1CM ' viewBox='0,0,200,40'",
+            r#"viewBox="0,0,200,40" width="188.9764" height="37.7953""#,
         ),
+        ("width='10rem' height='2em'", r#"width="160" height="32""#),
         (
-            "width='50%' height='4' viewBox='0 0 2 1'",
-            r#"viewBox="0 0 2 1" width="8" height="4""#,
+            "width='50%' height='4' viewBox='0-1e+1 2 1'",
+            r#"viewBox="0-1e+1 2 1" width="8" height="4""#,
         ),
         (
             "width='50%' viewBox='0 0 .5 2'",
@@ -423,20 +429,13 @@ fn an_svg_says_both_of_its_sides() {
         ),
         (
             "width='7' viewBox='0 0 0 2'",
-            r#"viewBox="0 0 0 2" width="7" height="150""#,
+            r#"width="7" viewBox="0 0 0 2""#,
         ),
-        (
-            "width='7' viewBox='0 0 é'",
-            r#"viewBox="0 0 é" width="7" height="150""#,
-        ),
-        (
-            "height='NaN' x='&lt;é'",
-            r#"x="&lt;é" width="300" height="150""#,
-        ),
+        ("width='100%' x='&lt;é'", r#"width="100%" x="&lt;é""#),
     ] {
         let svg = format!("<svg {given}><svg/></svg>");
         let found = asset(&[], svg.as_bytes()).unwrap();
-        let expected = format!("<svg {sized}><svg/></svg>").replace('\'', "\"");
+        let expected = format!("<svg {sized}><svg/></svg>");
         assert_eq!(String::from_utf8(found.data).unwrap(), expected);
     }
 }
