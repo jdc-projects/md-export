@@ -10,7 +10,7 @@ use std::{
 };
 
 use flate2::{Compression, write::GzEncoder};
-use md_export_tests::described;
+use md_export_tests::{described, place_program};
 use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
@@ -49,7 +49,7 @@ impl Computer {
         let folder = home.path().join(folder);
         fs::create_dir_all(&folder)?;
         let program = folder.join(PROGRAM);
-        fs::hard_link(&binary, &program).or_else(|_| fs::copy(&binary, &program).map(drop))?;
+        place_program(binary.as_ref(), &program)?;
         let computer = Self { home, folder };
         computer.add_decoys()?;
         computer.release(NEWER, BROKEN)?;
