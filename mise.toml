@@ -114,6 +114,12 @@ run = ["bun test plugins/mermaid", "cargo test --locked --workspace", "bun test 
 CARGO_TARGET_DIR = "{{config_root}}/target"
 MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export{% if os() == 'windows' %}.exe{% endif %}"
 
+[tasks.test-website]
+description = "Build md-export and its plugins, then try what the website's docs say; part of `test`"
+depends = ["dist"]
+run = "bun test website/tests"
+env = { MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export{% if os() == 'windows' %}.exe{% endif %}" }
+
 [tasks.test-install]
 description = "Test the install and release scripts, and updating; the install script in a container if $MD_EXPORT_IMAGE names an image that has curl"
 wait_for = ["test"] # which makes the target/dist that this updates

@@ -31,29 +31,69 @@ afterAll(() => rmSync(folder, { recursive: true }));
 const onUnix = test.skipIf(process.platform === "win32");
 
 onUnix.each([
-  ["documentation", () => ["docs/a.md", "docs/specs/é b.md", "CHANGELOG.md"].forEach(write), false],
-  ["deleted documentation", () => rmSync(join(folder, "docs/a.md")), false],
-  ["documentation and code", () => ["docs/a.md", "crates/a.rs"].forEach(write), true],
+  [
+    "documentation",
+    () => ["docs/a.md", "docs/specs/é b.md", "CHANGELOG.md"].forEach(write),
+    "documentation",
+  ],
+  ["deleted documentation", () => rmSync(join(folder, "docs/a.md")), "documentation"],
+  ["documentation and code", () => ["docs/a.md", "crates/a.rs"].forEach(write), "code"],
   [
     "the look of the website, and its docs of a release",
     () =>
       ["website/src/a.css", "website/package-lock.json", "website/versioned_docs/a.md"].forEach(
         write,
       ),
-    false,
+    "documentation",
   ],
-  ["the website's docs", () => write("website/docs/a.md"), true],
-  ["the website's tests", () => write("website/tests/a.js"), true],
-  ["the main README", () => write("README.md"), false],
-  ["an unknown file", () => write("docs/a.svg"), true],
-  ["documentation elsewhere", () => write("crates/docs/a.md"), true],
+  ["the website's docs", () => write("website/docs/a.md"), "website"],
+  [
+    "how to install, which the install script's tests read",
+    () => write("website/docs/install.md"),
+    "code",
+  ],
+  [
+    "the website's docs and code",
+    () => ["website/docs/a.md", "crates/a.rs"].forEach(write),
+    "code",
+  ],
+  [
+    "code and the website's tests",
+    () => ["crates/a.rs", "website/tests/a.js"].forEach(write),
+    "code",
+  ],
+  [
+    "the website's docs and other documentation",
+    () => ["README.md", "website/docs/a.md", "website/src/a.css"].forEach(write),
+    "website",
+  ],
+  [
+    "documentation renamed to the website's docs",
+    () => {
+      mkdirSync(join(folder, "website/docs"), { recursive: true });
+      renameSync(join(folder, "docs/a.md"), join(folder, "website/docs/b.md"));
+    },
+    "website",
+  ],
+  [
+    "code renamed to the website's docs",
+    () => {
+      mkdirSync(join(folder, "website/docs"), { recursive: true });
+      renameSync(join(folder, "crates/a.rs"), join(folder, "website/docs/b.md"));
+    },
+    "code",
+  ],
+  ["the website's tests", () => write("website/tests/a.js"), "website"],
+  ["the main README", () => write("README.md"), "documentation"],
+  ["an unknown file", () => write("docs/a.svg"), "code"],
+  ["documentation elsewhere", () => write("crates/docs/a.md"), "code"],
   [
     "code renamed to documentation",
     () => renameSync(join(folder, "crates/a.rs"), join(folder, "docs/b.md")),
-    true,
+    "code",
   ],
-  ["nothing", () => {}, true],
-])("%s", (_, change, code) => {
+  ["nothing", () => {}, "code"],
+])("%s", (_, change, changed) => {
   git("reset", "--quiet", "--hard", "base");
   change();
   commit();
@@ -62,29 +102,42 @@ onUnix.each([
       cwd: folder,
       env: { ...process.env, GITHUB_BASE_REF: target },
     });
-  expect(compare("base", "trunk").stdout.toString()).toBe(`code=${code}\n`);
-  expect(compare("base", "another-branch").stdout.toString()).toBe("code=true\n");
+  expect(compare("base", "trunk").stdout.toString()).toBe(`changed=${changed}\n`);
+  expect(compare("base", "another-branch").stdout.toString()).toBe("changed=code\n");
   expect(compare("missing", "trunk").success).toBe(false);
 });
 
 const workflow = readFileSync(join(import.meta.dirname, "../.github/workflows/ci.yml"), "utf8");
 const { required } = Bun.YAML.parse(workflow).jobs;
 
+const skipped = "skipped";
+const docsOnly = { changed: "documentation", tests: skipped, mutation: skipped };
+const websiteOnly = { changed: "website", tests: skipped, mutation: skipped };
+
 onUnix.each([
-  ["everything passed", {}, true],
-  ["only documentation", { code: "false", tests: "skipped", mutation: "skipped" }, true],
-  ["tests skipped for code", { tests: "skipped" }, false],
-  ["tests skipped for no known reason", { code: "", tests: "skipped" }, false],
-  ["gates skipped", { code: "false", gates: "skipped" }, false],
-  ["tests failed", { tests: "failure" }, false],
-  ["tests cancelled", { code: "false", tests: "cancelled" }, false],
-  ["the first job failed", { changes: "failure", tests: "skipped", mutation: "skipped" }, false],
-  ["it failed late", { changes: "failure", code: "false", tests: "skipped" }, false],
-])("Required, when %s", (_, { code = "true", ...results }, passes) => {
+  ["everything for code passed", { website: skipped }, true],
+  ["only documentation", { ...docsOnly, website: skipped }, true],
+  ["only the website's docs", websiteOnly, true],
+  ["the website's tests were skipped for its docs", { ...websiteOnly, website: skipped }, false],
+  ["the website's tests failed", { ...websiteOnly, website: "failure" }, false],
+  ["the website's tests were cancelled", { ...websiteOnly, website: "cancelled" }, false],
+  ["tests skipped for code", { tests: skipped, website: skipped }, false],
+  ["mutation skipped for code", { mutation: skipped, website: skipped }, false],
+  ["tests skipped for no known reason", { changed: "", tests: skipped }, false],
+  ["gates skipped", { ...docsOnly, website: skipped, gates: skipped }, false],
+  ["tests failed", { tests: "failure", website: skipped }, false],
+  ["tests cancelled", { ...docsOnly, website: skipped, tests: "cancelled" }, false],
+  [
+    "the first job failed",
+    { ...docsOnly, website: skipped, changed: "", changes: "failure" },
+    false,
+  ],
+  ["it failed late", { ...docsOnly, website: skipped, changes: "failure" }, false],
+])("Required, when %s", (_, { changed = "code", ...results }, passes) => {
   const needs = Object.fromEntries(
     required.needs.map((job) => [job, { result: results[job] ?? "success", outputs: {} }]),
   );
-  needs.changes.outputs = { code };
+  needs.changes.outputs = { changed };
   const env = { ...process.env, NEEDS: JSON.stringify(needs) };
   expect(Bun.spawnSync(["bash", "-e", "-c", required.steps[0].run], { env }).success).toBe(passes);
 });
