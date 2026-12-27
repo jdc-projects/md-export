@@ -37,6 +37,27 @@ for rules in .github/rulesets/*.json; do
 done
 ```
 
+The Homebrew tap and the Scoop bucket can hold other projects too. What is on their `main` reaches users at once, so each has a rule,
+in its own `.github/rulesets/main.json`: a pull request whose tests pass, or a release's key. **Such a key can change every package
+there**, not only its project's, so give one only to a project that is trusted with all of them.
+
+```bash
+for name in homebrew-tap scoop-bucket; do
+  R=repos/jdc-projects/$name
+  gh repo edit jdc-projects/$name --delete-branch-on-merge --allow-update-branch --enable-projects=false \
+    --enable-merge-commit=false --enable-rebase-merge=false
+  gh repo edit jdc-projects/$name --enable-secret-scanning
+  gh repo edit jdc-projects/$name --enable-secret-scanning-push-protection
+  gh api -X PUT $R/actions/permissions -F enabled=true -f allowed_actions=all -F sha_pinning_required=true
+  gh api -X PUT $R/vulnerability-alerts
+  gh api -X PUT $R/automated-security-fixes
+  gh api -X PUT $R/private-vulnerability-reporting
+  id=$(gh api $R/rulesets --jq '.[] | select(.name == "main") | .id')
+  gh api $R/contents/.github/rulesets/main.json -H "Accept: application/vnd.github.raw" |
+    gh api -X "$([ -n "$id" ] && echo PUT || echo POST)" "$R/rulesets${id:+/$id}" --input -
+done
+```
+
 The release workflow writes to the Homebrew tap and the Scoop bucket, each with a key of its own that only version tags can
 use. This makes both keys, or replaces them:
 
