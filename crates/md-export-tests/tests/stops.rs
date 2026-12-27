@@ -75,6 +75,7 @@ impl Busy {
             .current_dir(folder.path())
             .env("TEST_PORT", listener.local_addr()?.port().to_string())
             .stdin(Stdio::null())
+            .stderr(Stdio::piped())
             .spawn()?;
         let mut busy = Self {
             md_export,
@@ -97,7 +98,8 @@ impl Busy {
         Ok(busy)
     }
 
-    fn check_all_gone(mut self) -> Result {
+    /// md-export must have said `error`, or nothing if that is empty.
+    fn check_all_gone(mut self, error: &str) -> Result {
         for connection in &mut self.connections {
             connection.set_nonblocking(false)?;
             // The other errors are how Windows says that a program was stopped.
@@ -117,7 +119,15 @@ impl Busy {
             }
             thread::sleep(Duration::from_millis(10));
         }
-        Ok(())
+        let mut said = String::new();
+        if let Some(mut stderr) = self.md_export.stderr.take() {
+            stderr.read_to_string(&mut said)?;
+        }
+        if said.contains(error) && said.is_empty() == error.is_empty() {
+            Ok(())
+        } else {
+            Err(format!("md-export said {said:?}, not {error:?}").into())
+        }
     }
 
     fn write(&mut self, text: &str) -> Result {
@@ -156,14 +166,14 @@ impl Drop for Busy {
 
 #[test]
 fn after_the_time_limit() -> Result {
-    Busy::start("15s")?.check_all_gone()
+    Busy::start("15s")?.check_all_gone("busy: took longer than 15s")
 }
 
 #[test]
 fn after_the_plugin_has_ended() -> Result {
     let mut busy = Busy::start("10m")?;
     busy.write("end")?;
-    busy.check_all_gone()
+    busy.check_all_gone("busy: failed (exit ")
 }
 
 /// The time limit still holds, though the plugin has stopped everything in its group.
@@ -172,14 +182,14 @@ fn after_the_plugin_has_ended() -> Result {
 fn after_everything_was_stopped() -> Result {
     let mut busy = Busy::start("15s")?;
     busy.write("stop")?;
-    busy.check_all_gone()
+    busy.check_all_gone("busy: took longer than 15s")
 }
 
 #[test]
 fn after_md_export_is_killed() -> Result {
     let mut busy = Busy::start("10m")?;
     busy.md_export.kill()?;
-    busy.check_all_gone()
+    busy.check_all_gone("")
 }
 
 /// On Windows, md-export ends at Ctrl-C as it does when killed.
@@ -190,7 +200,7 @@ fn after_ctrl_c() -> Result {
     let id = busy.md_export.id().to_string();
     let status = Command::new("kill").args(["-INT", &id]).status()?;
     assert!(status.success());
-    busy.check_all_gone()
+    busy.check_all_gone("")
 }
 
 /// As an update in place does, from which another version may come that would not stop anything.
@@ -202,5 +212,5 @@ fn after_the_program_was_replaced() -> Result {
     fs::copy("/bin/echo", &new)?;
     fs::rename(new, busy.folder.path().join("md-export"))?;
     busy.md_export.kill()?;
-    busy.check_all_gone()
+    busy.check_all_gone("")
 }
