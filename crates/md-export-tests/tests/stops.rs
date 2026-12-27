@@ -84,7 +84,11 @@ impl Busy {
         let start = Instant::now();
         while busy.connections.len() < 2 {
             match listener.accept() {
-                Ok((connection, _)) => busy.connections.push(connection),
+                Ok((connection, _)) => {
+                    // Now, as macOS refuses it once the other end was cut off.
+                    connection.set_read_timeout(Some(PATIENCE))?;
+                    busy.connections.push(connection);
+                }
                 Err(error) if error.kind() != ErrorKind::WouldBlock => return Err(error.into()),
                 Err(_) if start.elapsed() > PATIENCE => return Err("the plugin never ran".into()),
                 Err(_) => thread::sleep(Duration::from_millis(10)),
@@ -96,7 +100,6 @@ impl Busy {
     fn check_all_gone(mut self) -> Result {
         for connection in &mut self.connections {
             connection.set_nonblocking(false)?;
-            connection.set_read_timeout(Some(PATIENCE))?;
             // The other errors are how Windows says that a program was stopped.
             match connection.read(&mut [0]) {
                 Err(error)
