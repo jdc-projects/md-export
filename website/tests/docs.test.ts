@@ -11,6 +11,7 @@ if (!program) throw new Error("needs $MD_EXPORT_BIN");
 const docs = join(import.meta.dir, "../docs");
 const repository = join(import.meta.dir, "../..");
 const example = join(repository, "crates/md-export-tests/cases/pdf/website");
+const builtIn = join(repository, "crates/md-export-tests/cases/fonts/built-in");
 
 const scratch = mkdtempSync(join(tmpdir(), "md-export-docs-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -105,6 +106,16 @@ test("the versions to install are of the minor version that this will be", () =>
 test("the first page shows the example that the tests convert", () => {
   expect(files("index.md")[0]?.text).toBe(read(example, "report.md"));
   approve(join(docs, "images/report.png"), readFileSync(join(example, "page-1.png")));
+});
+
+test.each([
+  ["libertinus-serif", "text"],
+  ["dejavu-sans-mono", "code"],
+  ["arimo", "text"],
+  ["noto-color-emoji", "emoji"],
+])("the picture of %s is the one that the tests draw", (font, document) => {
+  const drawn = readFileSync(join(builtIn, `approved-${font}-${document}.png`));
+  approve(join(docs, `images/font-${font}.png`), drawn);
 });
 
 /** Each option and its default, such as `titles.note` for one in a table. */

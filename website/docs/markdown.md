@@ -90,9 +90,8 @@ Started
 
 ## Fonts and languages
 
-In a PDF, fonts for text, code, diagrams and emoji are built in, so it looks the same everywhere. For characters they lack,
-such as Chinese, md-export uses your computer's fonts, with a warning. A character that no font has is drawn as a box, also
-with a warning. An [HTML page](plugins/html.md) uses the fonts of whoever reads it.
+Fonts for text, code, diagrams and emoji are built in. For a language that they lack, such as Chinese, see
+[other languages](fonts.md#other-languages).
 
 ## Not supported
 

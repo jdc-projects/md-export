@@ -5,8 +5,10 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-use md_export_core::{Allowed, Config, Error, GitPlugin, Installed, SettingsFormat, git_plugins};
-use md_export_install::{Lock, Plugins};
+use md_export_core::{
+    Allowed, Config, Error, FontFile, GitPlugin, Installed, SettingsFormat, fonts, git_plugins,
+};
+use md_export_install::{Installs, Lock};
 use tracing::warn;
 
 use crate::{
@@ -92,6 +94,14 @@ impl Source {
         git_plugins(text, *format).map_err(|error| self.failure(&error))
     }
 
+    /// Those that the config names from Google Fonts.
+    pub(crate) fn fonts(&self) -> Result<Vec<String>, Failure> {
+        let Some((text, format, _)) = &self.text else {
+            return Ok(vec![]);
+        };
+        fonts(text, *format).map_err(|error| self.failure(&error))
+    }
+
     /// Beside the config, and shared with it.
     fn lock_file(&self) -> PathBuf {
         self.path.with_extension("lock")
@@ -119,15 +129,17 @@ impl Source {
 
     fn lock_failure(&self, error: &io::Error) -> Failure {
         let advice = match self.text {
-            Some((_, _, Place::Global)) => "; an administrator must install its plugins once first",
+            Some((_, _, Place::Global)) => {
+                "; an administrator must install what it uses once first"
+            }
             _ => "",
         };
         let path = shown(&self.lock_file());
         Failure::Document(format!("cannot write {path}: {error}{advice}"))
     }
 
-    /// Where those plugins are, or would be.
-    pub(crate) fn installs(&self) -> Result<Plugins, Failure> {
+    /// Where those are, or would be.
+    pub(crate) fn installs(&self) -> Result<Installs, Failure> {
         let path = self.lock_file();
         let wrong = |error: String| Failure::Usage(format!("{}: {error}", shown(&path)));
         let lock = match read(&path, Place::Local) {
@@ -137,12 +149,15 @@ impl Source {
                 Lock::parse(&text).map_err(wrong)?
             }
         };
-        let store = plugins_folder().ok_or_else(|| {
-            let message = "there is no user data directory to keep plugins in";
-            Failure::Usage(message.into())
-        })?;
-        Ok(Plugins {
-            store,
+        let folder = |name| {
+            data_folder(name).ok_or_else(|| {
+                let message = format!("there is no user data directory to keep {name} in");
+                Failure::Usage(message)
+            })
+        };
+        Ok(Installs {
+            plugins: folder("plugins")?,
+            fonts: folder("fonts")?,
             lock,
             trusted: trust::sources()?,
         })
@@ -175,6 +190,28 @@ impl Source {
             result => result,
         }
         .map_err(|error| self.failure(&error))
+    }
+
+    /// With the files of its fonts, all of which converting needs.
+    pub(crate) fn read_with_fonts(&self) -> Result<Config, Failure> {
+        self.find_fonts(|| Err("not installed; run `md-export install`".into()))
+    }
+
+    /// `missing` says what to do for one that is not installed.
+    fn find_fonts(
+        &self,
+        missing: impl Fn() -> Result<Option<Vec<FontFile>>, String>,
+    ) -> Result<Config, Failure> {
+        let mut config = self.read()?;
+        if !self.fonts()?.is_empty() {
+            let installs = self.installs()?;
+            let found = config.find_fonts(&|family| match installs.locate_font(family)? {
+                None => missing(),
+                found => Ok(found),
+            });
+            found.map_err(|error| self.failure(&error))?;
+        }
+        Ok(config)
     }
 
     /// Where the paths in jobs start. A config for every project means the current directory.
@@ -264,13 +301,14 @@ pub(crate) fn global_folder() -> Option<PathBuf> {
     Some(settings?.join("md-export"))
 }
 
-/// Not that of the install script, which puts nothing else there.
-fn plugins_folder() -> Option<PathBuf> {
+/// Where what was installed for every config is: `plugins` or `fonts`. Not in the folder of the install script, which puts
+/// nothing else there.
+fn data_folder(name: &str) -> Option<PathBuf> {
     if cfg!(windows) {
-        return Some(folder_in("LOCALAPPDATA")?.join("md-export").join("plugins"));
+        return Some(folder_in("LOCALAPPDATA")?.join("md-export").join(name));
     }
     let data = folder_in("XDG_DATA_HOME").or_else(|| Some(home_folder()?.join(".local/share")));
-    Some(data?.join("md-export-plugins"))
+    Some(data?.join(format!("md-export-{name}")))
 }
 
 pub(crate) fn home_folder() -> Option<PathBuf> {
@@ -327,7 +365,8 @@ pub(crate) fn read(path: &Path, place: Place) -> io::Result<String> {
 
 pub(crate) fn check(named: Option<&Path>) -> Result<(), Failure> {
     let source = Source::find(named)?;
-    let config = source.read()?;
+    // What is not installed yet is no mistake in the config.
+    let config = source.find_fonts(|| Ok(None))?;
     let warnings = md_export_core::check(&config).map_err(|error| source.failure(&error))?;
     for warning in warnings {
         warn!("{}: {warning}", source.name);

@@ -36,6 +36,7 @@ percent-encoding = "2"
 png = "0.18"
 process-wrap = { version = "11", default-features = false }
 quick-xml = "0.42"
+read-fonts = "0.47" # the version that harfrust uses
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls", "system-proxy"] }
 rustix = "1"
@@ -53,12 +54,15 @@ thiserror = "2"
 toml = { version = "1", features = ["preserve_order"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+ttf2woff2 = { version = "0.14", default-features = false }
 two-face = { version = "0.4", default-features = false, features = ["syntect-fancy"] } # the version that Typst uses
 typst = "0.15" # at each upgrade, see whether #132 can be done
 typst-layout = "0.15"
 typst-pdf = "0.15"
 typst-render = "0.15"
 unicode-bidi = "0.3"
+unicode-bidi-mirroring = "0.4"
+unicode-normalization = "0.1"
 unicode-segmentation = "1"
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
@@ -80,7 +84,10 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
-# Diagrams take ten times longer to draw without these.
+# Fonts and diagrams take ten times longer without these.
+[profile.dev.package.brotli]
+opt-level = 3
+
 [profile.dev.package.bytemuck]
 opt-level = 3
 
@@ -91,6 +98,9 @@ opt-level = 3
 opt-level = 3
 
 [profile.dev.package.resvg]
+opt-level = 3
+
+[profile.dev.package.sha2]
 opt-level = 3
 
 [profile.dev.package.strict-num]

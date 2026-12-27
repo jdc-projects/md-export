@@ -1,10 +1,12 @@
 //! Reads a render request from stdin, and writes the answer to stdout.
 
 mod code;
+mod fonts;
 mod notes;
 mod options;
 mod page;
 mod picture;
+mod subset;
 mod write;
 
 use std::{io, process::ExitCode};

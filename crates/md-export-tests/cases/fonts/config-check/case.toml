@@ -1,0 +1,10 @@
+# The options are right, even before the font is installed.
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = "{ version: 1, fonts: [Lost Font], plugins: { pdf: { options: { font: Lost Font } }, html: { options: { font: Lost Font } } } }"
+
+[expect]
+code = 0
+stdout = ['fonts: ["Lost Font"]  # md-export.yaml']
+stderr = []

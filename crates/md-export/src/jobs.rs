@@ -20,7 +20,7 @@ use crate::{
 
 pub(crate) fn run(name: &str, config: Option<&Path>) -> Result<(), Failure> {
     let source = Source::find(config)?;
-    let config = source.read()?;
+    let config = source.read_with_fonts()?;
     let job = config.jobs().iter().find(|job| job.name == name);
     let job = job.ok_or_else(|| {
         let names: Vec<_> = config
@@ -40,7 +40,7 @@ pub(crate) fn run(name: &str, config: Option<&Path>) -> Result<(), Failure> {
 /// Runs each job, going on after one that fails. Gives whether there are any.
 pub(crate) fn run_all(config: Option<&Path>) -> Result<bool, Failure> {
     let source = Source::find(config)?;
-    let config: Config = source.read()?;
+    let config = source.read_with_fonts()?;
     let mut run = Run::new(&source, &config)?;
     let jobs = config.jobs();
     if let [job] = jobs {

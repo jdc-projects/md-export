@@ -36,6 +36,7 @@ jobs:
 - **`strict: true`** in a job, or `--strict`, fails on warnings, such as a link that leads nowhere.
 - **If the config takes plugins from Git**, run `md-export trust add github.com/someone` for each owner, then
   `md-export install --yes`. Keep `md-export.lock` in the repository, so that each run gets the same ones.
+- **If the config names [fonts](fonts.md#from-google-fonts)**, `md-export install --yes` gets those too, and no trust is needed.
 - **If the config adds plugins from a folder**, run `md-export trust add .` first. On pull requests from people you don't know, that runs
   their code.
 

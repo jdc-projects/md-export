@@ -14,13 +14,15 @@
     context align(center, text(size: calc.min(size, 0.5pt * options.margin), box(counter(page).display(both: true))))
   },
 )
-// Without the other embedded fonts, fonts from this computer could draw characters those have.
-#let embedded = ("Libertinus Serif", "DejaVu Sans Mono", "Noto Color Emoji")
-#set text(font: (options.font, ..embedded), size: size)
+// Without the other embedded fonts, fonts from this computer could draw characters those have. The one for code has letters
+// of many languages, but fonts that the config names have better ones.
+#let letters = options.fallbacks.map(name => (name: name, covers: regex("[\\p{L}\\p{M}\\p{N}\\p{P}]")))
+#let others = ("Libertinus Serif", ..letters, "DejaVu Sans Mono", "Noto Color Emoji", ..options.fallbacks)
+#set text(font: (options.font, ..others), size: size)
 #let (language, ..subtags) = if doc.lang == none { ("en",) } else { doc.lang.split("-") }
 #set text(lang: lower(language), region: subtags.find(tag => tag.len() == 2))
 #let side = if lower(language) in ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi") { "right" } else { "left" }
-#show raw: set text(font: ("DejaVu Sans Mono", ..embedded), size: 0.85em)
+#show raw: set text(font: ("DejaVu Sans Mono", ..others), size: 0.85em)
 #set raw(tab-size: 4)
 #show link: set text(fill: rgb("#0550ae"))
 #show heading: set block(above: 1.4em, below: 0.8em, sticky: true)
@@ -189,7 +191,7 @@
   h(0.25em)
   highlight(
     fill: luma(246), stroke: if not is-long { 0.5pt + luma(180) }, radius: 2pt, extent: if is-long { 0pt } else { 0.2em }, top-edge: 0.95em, bottom-edge: -0.3em,
-    text(font: ("DejaVu Sans Mono", ..embedded), size: 0.8em, body),
+    text(font: ("DejaVu Sans Mono", ..others), size: 0.8em, body),
   )
   h(0.25em)
 }

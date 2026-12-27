@@ -167,6 +167,34 @@ pub struct RenderRequest {
     pub parts: Vec<usize>,
     pub metadata: Metadata,
     pub assets: BTreeMap<String, Asset>,
+    /// Each file of the fonts that the config names in `fonts`, for options that name one of them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fonts: Vec<FontFile>,
+}
+
+/// One style of a font. A family may lack some, and then has those closest to them.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct FontFile {
+    /// As the config has it. The file itself may use another name.
+    pub family: String,
+    /// From 1 to 1000, where 400 is regular and 700 bold.
+    pub weight: u16,
+    pub style: FontStyle,
+    /// Its SPDX identifier, such as `OFL-1.1`, if it is known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub licence: Option<String>,
+    /// Of a TrueType or OpenType file. Left out only when options are checked before the font is installed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+}
+
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
+)]
+#[serde(rename_all = "camelCase")]
+pub enum FontStyle {
+    Normal,
+    Italic,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

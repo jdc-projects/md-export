@@ -25,7 +25,7 @@ plugins:
 | ---------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------ |
 | `paper`          | `a4`               | How wide the image is: the width of this paper, such as `a5` or `us-letter`                                        |
 | `margin`         | `20mm`             | The space on all four sides, at least `5mm` with page numbers                                                      |
-| `font`           | `Libertinus Serif` | Body text: a font that comes with md-export, or one on your computer                                               |
+| `font`           | `Libertinus Serif` | Body text: a [built-in font, one from Google Fonts](../fonts.md), or one on your computer                          |
 | `font_size`      | `11pt`             | Body text, from `1pt` to `100pt`. Headings scale with it                                                           |
 | `pages`          | `together`         | `together` for one image, or `separate` for an image of each page                                                  |
 | `page_numbers`   | `true`             | Shows the page number and count at the foot of each page, if they are separate                                     |

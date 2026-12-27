@@ -109,6 +109,8 @@ downloads:
   can choose to carry on.
 - **Never read the clock.** Use the request's `date`, so that the same document gives the same result.
 - **Bring your dependencies**, ideally bundled into one file. Nothing is installed for you.
+- **In a renderer, let users choose a font from their config's `fonts`.** The request says
+  [where its files are](contract.md#fonts).
 - **Return pictures** as `assets`, and point an image at each with `asset:<name>`.
 
 [The contract](contract.md) has every detail.

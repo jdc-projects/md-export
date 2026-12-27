@@ -1,0 +1,24 @@
+# Neither the other fonts nor most computers have these letters, so there would be a warning.
+args = []
+
+[files]
+"page.md" = """
+Ogham ᚁᚂᚃ **ᚄᚅ**, and → ✓.
+"""
+# How wide its box is depends on whether this computer has them.
+"diagram.md" = """
+```mermaid
+flowchart LR
+  A[ᚁᚂᚃ too]
+```
+"""
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "out/page.pdf"
+pages = 1
+text = ["Ogham ᚁᚂᚃ ᚄᚅ, and → ✓."]

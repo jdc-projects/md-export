@@ -1,0 +1,12 @@
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "Text"
+"md-export.yaml" = "{ version: 1, fonts: [Inter] }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.yaml: fonts: Inter: not installed; run `md-export install`"]
+stderr_lines = 1
+absent = ["page.pdf"]

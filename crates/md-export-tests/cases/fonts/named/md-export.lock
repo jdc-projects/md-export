@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "plugins": {},
+  "fonts": {
+    "Rambla": {
+      "licence": "OFL-1.1",
+      "files": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "url": "https://fonts.gstatic.com/s/rambla/v14/snfrs0ip98hx6mr0Iw.ttf",
+          "sha256": "0e5979a2b655ce26598cc07b30048f8c39e50753390403a57464b1c7cacc7a03"
+        },
+        {
+          "weight": 700,
+          "style": "normal",
+          "url": "https://fonts.gstatic.com/s/rambla/v14/snfos0ip98hx6mrMn50qPg.ttf",
+          "sha256": "6d80abc3b8346b6ba11206a59579677a5cfdc37d298912b8f622db6b6dcaa2d4"
+        },
+        {
+          "weight": 400,
+          "style": "italic",
+          "url": "https://fonts.gstatic.com/s/rambla/v14/snfps0ip98hx6mrEIbgK.ttf",
+          "sha256": "f11ed7f747b4b262958a362d21d5972f004c5dc7c067b093b5a45dfae7a68eb5"
+        },
+        {
+          "weight": 700,
+          "style": "italic",
+          "url": "https://fonts.gstatic.com/s/rambla/v14/snfus0ip98hx6mrEIYC2O_l8.ttf",
+          "sha256": "99a2c89bef92eb36994a3ccc6a75e1ae757aac71f79eb7060be7361c91c3c116"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = "{ version: 1, fonts: [Inter, inter] }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ['ERROR md-export.yaml: fonts: "inter" is there twice']
+stderr_lines = 1

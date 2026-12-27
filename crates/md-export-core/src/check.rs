@@ -9,7 +9,7 @@ use tracing::info_span;
 use crate::{
     Assets, Config, Directory, Error, FileError, Files, OnError, Prepared, Source, Warning,
     config::{Step, Steps},
-    one_line, parse, prepare, render, transform, with_stack,
+    draw, one_line, parse, prepare, render, transform, with_stack,
 };
 
 /// How an enabled plugin did.
@@ -149,7 +149,7 @@ fn check_options(step: &Step) -> Result<Vec<Warning>, Error> {
         date,
         transforms: vec![],
     };
-    render(step, empty, vec![], &mut warnings)?;
+    draw(step, empty, vec![], &mut warnings)?;
     Ok(warnings)
 }
 

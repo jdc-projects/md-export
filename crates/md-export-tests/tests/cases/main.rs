@@ -197,7 +197,7 @@ fn convert_to(name: &str, case: &Case, source: &Path, home: &Path) -> Result<Vec
     })
 }
 
-/// Makes the user config directory, with what the case has for it.
+/// Makes the user config directory, with what the case has for it, and installs its fonts.
 fn user_folder(home: &Path, source: &Path) -> Result<PathBuf> {
     let global = if cfg!(windows) {
         PathBuf::from(env::var_os("ProgramFiles").ok_or("ProgramFiles is not set")?)
@@ -215,6 +215,16 @@ fn user_folder(home: &Path, source: &Path) -> Result<PathBuf> {
     let given = source.join("user");
     if given.is_dir() {
         copy(&given, &user)?;
+    }
+    let given = source.join("fonts");
+    if given.is_dir() {
+        let installed = home.join(if cfg!(windows) {
+            "data/md-export/fonts"
+        } else {
+            "data/md-export-fonts"
+        });
+        fs::create_dir_all(&installed)?;
+        copy(&given, &installed)?;
     }
     Ok(user)
 }
@@ -285,6 +295,8 @@ fn command(binary: &OsStr, home: &Path, folder: &Path) -> Command {
         .env("HOME", home)
         .env("XDG_CONFIG_HOME", home.join(".config"))
         .env("APPDATA", home.join(".config"))
+        .env("XDG_DATA_HOME", home.join("data"))
+        .env("LOCALAPPDATA", home.join("data"))
         .current_dir(folder);
     command
 }

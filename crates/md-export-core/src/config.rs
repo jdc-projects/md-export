@@ -9,11 +9,11 @@ use std::{
 };
 
 use jiff::SignedDuration;
-use md_export_contract::{Manifest, PluginKind};
+use md_export_contract::{FontFile, Manifest, PluginKind};
 use serde_json::{Map, Value};
 
 use crate::{
-    Error, OnError, SettingsFormat,
+    Error, OnError, SettingsFormat, fonts,
     format::{check_filled, join},
     jobs::{self, Job},
     program::Program,
@@ -145,6 +145,8 @@ pub struct Config {
     settings: Table,
     given: Table,
     plugins: Vec<Plugin>,
+    /// The names of those from Google Fonts.
+    pub(crate) fonts: Vec<String>,
     pub(crate) steps: Steps,
     jobs: Vec<Job>,
 }
@@ -175,6 +177,8 @@ pub struct Plugin {
 pub(crate) struct Step {
     pub(crate) program: Program,
     pub(crate) options: Value,
+    /// Only for renderers.
+    pub(crate) fonts: Vec<FontFile>,
     priority: i64,
 }
 
@@ -245,6 +249,7 @@ impl Config {
         let mut settings = merge(&defaults(&programs), put_over(base, given.clone()), "")?;
 
         let on_error = read_on_error(&settings["on_error"], "on_error")?;
+        let fonts = fonts::names(&settings["fonts"])?;
         let jobs = jobs::read(&mut settings, &programs)?;
         let mut steps = vec![];
         let mut listed = vec![];
@@ -254,7 +259,10 @@ impl Config {
             forget_unused_places(plugin, added.map(|(_, added)| added));
             let manifest = &program.manifest;
             let (kind, purpose) = (manifest.kind, manifest.purpose());
-            let step = prepare(&name, program, plugin)?;
+            let mut step = prepare(&name, program, plugin)?;
+            if let Some(step) = step.as_mut().filter(|_| kind == PluginKind::Renderer) {
+                step.fonts = fonts::unlocated(&fonts);
+            }
             listed.push(Plugin {
                 name,
                 kind,
@@ -275,6 +283,7 @@ impl Config {
             settings,
             given,
             plugins: listed,
+            fonts,
             steps: Steps::new(on_error, steps)?,
             jobs: vec![],
         };
@@ -379,7 +388,7 @@ pub(crate) fn wrong(key: &str, message: impl Into<String>) -> Error {
 }
 
 /// Reads the settings of a config, of a version this can use and with no empty value.
-fn read(text: &str, format: SettingsFormat) -> Result<Table, Error> {
+pub(crate) fn read(text: &str, format: SettingsFormat) -> Result<Table, Error> {
     let given = format.read(text)?;
     // First, as nothing else can be judged without it.
     match given.get("version") {
@@ -429,6 +438,7 @@ fn defaults(programs: &BTreeMap<String, Program>) -> Table {
     Table::from_iter([
         ("version".into(), VERSION.into()),
         ("on_error".into(), "fail".into()),
+        ("fonts".into(), Value::Array(vec![])),
         ("plugins".into(), plugins.collect::<Table>().into()),
         ("jobs".into(), Table::new().into()),
     ])
@@ -508,6 +518,7 @@ fn prepare(name: &str, mut program: Program, plugin: &mut Value) -> Result<Optio
     Ok(is_enabled.then_some(Step {
         program,
         options,
+        fonts: vec![],
         priority,
     }))
 }

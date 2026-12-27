@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "plugins": {},
+  "fonts": {
+    "Noto Sans Ogham": {
+      "licence": "OFL-1.1",
+      "files": [
+        {
+          "weight": 400,
+          "style": "normal",
+          "url": "https://fonts.gstatic.com/s/notosansogham/v18/kmKlZqk1GBDGN0mY6k5lmEmww4hrtw.ttf",
+          "sha256": "ec9427782248d07a4041e6626a178b14d9cef863722a19c60bf66e8141c77612"
+        }
+      ]
+    }
+  }
+}

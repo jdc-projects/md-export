@@ -34,7 +34,11 @@ multiple-versions = "deny"
 wildcards = "deny"
 allow-wildcard-paths = true
 skip = [
+  { crate = "alloc-no-stdlib@2.0.4", reason = "Used by Typst, through hayro" },
+  { crate = "alloc-stdlib@0.2.4", reason = "Used by Typst, through hayro" },
   { crate = "base64@0.22.1", reason = "Used by Typst" },
+  { crate = "brotli@8.0.4", reason = "Used by Typst, through hayro" },
+  { crate = "brotli-decompressor@5.0.3", reason = "Used by Typst, through hayro" },
   { crate = "fearless_simd@0.4.1", reason = "Used by Typst, through hayro" },
   { crate = "font-types@0.11.3", reason = "Used by Typst, through krilla" },
   { crate = "hashbrown@0.14.5", reason = "Used by gix, through dashmap" },

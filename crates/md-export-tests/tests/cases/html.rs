@@ -24,6 +24,8 @@ const PHRASING: [&str; 13] = [
     "a", "strong", "em", "del", "code", "span", "img", "br", "sup", "input", "sub", "kbd", "mark",
 ];
 const SAFE_LINKS: [&str; 5] = ["http:", "https:", "mailto:", "tel:", "ftp:"];
+/// For a page that brings a font, which must be in the page itself.
+const FONT_POLICY: &str = "; font-src data:";
 const POLICY: &str = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
 
 #[derive(Deserialize)]
@@ -88,8 +90,13 @@ pub(crate) fn check(html: &str) -> Result<()> {
     if let Some(missing) = found.links.iter().find(|name| !found.ids.contains(*name)) {
         return Err(format!("a link leads to #{missing}, which is not there").into());
     }
-    if found.policies != 1 || !html.contains(&format!("content=\"{POLICY}\"")) {
+    let has_font = html.contains("@font-face{");
+    let more = if has_font { FONT_POLICY } else { "" };
+    if found.policies != 1 || !html.contains(&format!("content=\"{POLICY}{more}\"")) {
         return Err("the policy is not there once".into());
+    }
+    if html.contains("url(") != has_font || html.replace("url(\"data:font/", "").contains("url(") {
+        return Err("the style loads something".into());
     }
     if html.contains("<title></title>") || html.matches("<title>").count() != 1 {
         return Err("there must be one title".into());

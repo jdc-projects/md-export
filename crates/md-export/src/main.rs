@@ -3,6 +3,8 @@
 mod config;
 mod convert;
 mod docs;
+mod fonts;
+mod install;
 mod jobs;
 mod plugins;
 mod trust;
@@ -52,10 +54,14 @@ enum Command {
     /// Shows, tries out and installs plugins
     #[command(subcommand)]
     Plugins(plugins::Command),
+    /// Installs the fonts that the config names from Google Fonts
+    #[command(subcommand)]
+    Fonts(fonts::Command),
     /// Says which projects and owners of Git repositories may bring plugins, which are programs
     #[command(subcommand)]
     Trust(trust::Command),
-    /// Installs what the config uses, as the lock file beside it says: its plugins from Git repositories
+    /// Installs what the config uses, as the lock file beside it says: plugins from Git repositories, and fonts from
+    /// Google Fonts
     Install {
         /// Do not ask first
         #[arg(long)]
@@ -126,14 +132,15 @@ fn main() -> ExitCode {
         Some(Command::Run { job }) => jobs::run(&job, config),
         Some(Command::Config(config::Command::Check)) => config::check(config),
         Some(Command::Plugins(command)) => plugins::run(&command, config),
+        Some(Command::Fonts(command)) => fonts::run(&command, config),
         Some(Command::Trust(command)) => trust::run(&command),
-        Some(Command::Install { yes }) => plugins::install_all(config, yes),
+        Some(Command::Install { yes }) => install::install_all(config, yes),
         Some(Command::Update { finish: true, .. }) => upgrade::finish(),
         Some(Command::Update { check: true, .. }) => Err(Failure::Usage(
             "`update` is for what the config uses since 2.0; for md-export itself, run `md-export upgrade --check`"
                 .into(),
         )),
-        Some(Command::Update { yes, .. }) => plugins::update_all(config, yes),
+        Some(Command::Update { yes, .. }) => install::update_all(config, yes),
         Some(Command::Upgrade { check }) => upgrade::run(check),
         Some(Command::Docs { path }) => docs::run(path),
         None => match jobs::run_all(config) {

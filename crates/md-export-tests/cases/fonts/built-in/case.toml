@@ -1,0 +1,33 @@
+# The pictures of the website's page about fonts.
+args = []
+
+[files]
+"text.md" = """
+The quick brown fox jumps over the lazy dog. 0123456789
+
+**Bold**, *italic* and ***bold italic***. Žluťoučký kůň, Ελληνικά, Кириллица.
+"""
+"code.md" = """
+The quick brown fox jumps over the lazy dog.
+
+**Bold**, *italic*, ***bold italic***. 0O 1lI| {} => != ✓
+"""
+"emoji.md" = "😀 🎉 🚀 ✅ 📄 🖼️ 🐘 🍓 🌍 👩‍💻 🏳️‍🌈 🇳🇿"
+"md-export.yaml" = '''
+version: 1
+plugins:
+  png: { options: { paper: a5, margin: 6mm, font_size: 13pt } }
+jobs:
+  text: { files: [text.md], output: libertinus-serif, mode: files, format: png }
+  code: { files: [code.md], output: dejavu-sans-mono, mode: files, format: png, options: { png: { font: DejaVu Sans Mono } } }
+  diagrams: { files: [text.md], output: arimo, mode: files, format: png, options: { png: { font: Arimo } } }
+  emoji: { files: [emoji.md], output: noto-color-emoji, mode: files, format: png }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[png]
+files = ["libertinus-serif/text.png", "dejavu-sans-mono/code.png", "arimo/text.png", "noto-color-emoji/emoji.png"]

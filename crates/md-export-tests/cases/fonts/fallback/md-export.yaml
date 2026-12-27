@@ -1,0 +1,4 @@
+version: 1
+fonts: [Noto Sans Ogham]
+jobs:
+  all: { files: ["*.md"], output: out, mode: files, format: pdf }

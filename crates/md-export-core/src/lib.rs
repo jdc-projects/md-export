@@ -6,6 +6,7 @@ mod combine;
 mod config;
 mod files;
 mod find;
+mod fonts;
 mod format;
 mod html;
 mod images;
@@ -35,10 +36,11 @@ pub use check::{Checked, Sample, check, check_plugins};
 pub use combine::Part;
 pub use config::{Allowed, Config, GitPlugin, Installed, Locate, Plugin, git_plugins};
 pub use files::{Directory, FileError, Files};
+pub use fonts::{LocateFont, fonts};
 pub use format::SettingsFormat;
 pub use images::{Assets, load as load_images};
 pub use jobs::{Job, JobDocument, Mode, archive};
-pub use md_export_contract::{Drawn, PluginKind};
+pub use md_export_contract::{Drawn, FontFile, FontStyle, PluginKind};
 pub use parse::{Document, Metadata, parse};
 pub use program::{MANIFESTS, read_manifest};
 pub use running::lead_if_asked;
@@ -190,6 +192,17 @@ fn render(
     parts: Vec<usize>,
     warnings: &mut Vec<Warning>,
 ) -> Result<Drawn, Error> {
+    fonts::check_located(step)?;
+    draw(step, prepared, parts, warnings)
+}
+
+/// As [`render`], also with fonts that are not installed.
+fn draw(
+    step: &config::Step,
+    prepared: Prepared,
+    parts: Vec<usize>,
+    warnings: &mut Vec<Warning>,
+) -> Result<Drawn, Error> {
     let name = step.program.name();
     let _span = info_span!("render", plugin = name).entered();
     let Document { root, metadata } = prepared.document;
@@ -205,6 +218,7 @@ fn render(
             lang: metadata.lang,
         },
         assets: prepared.assets,
+        fonts: step.fonts.clone(),
     };
     let failed = |message| Error::Plugin {
         name: name.into(),

@@ -1,0 +1,10 @@
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = "{ version: 1, fonts: Inter }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.yaml: fonts: expected an array, not a string"]
+stderr_lines = 1

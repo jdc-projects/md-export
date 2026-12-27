@@ -1,4 +1,4 @@
-// Serves Git repositories and files over HTTPS, as GitHub does: `bun server.ts <folder> <certificate> <key>`.
+// Serves Git repositories and files over HTTPS, as GitHub and Google Fonts do: `bun server.ts <folder> <certificate> <key>`.
 // It says its ports on standard output, and stops once standard input ends: that of the server, of another over HTTPS that
 // notes in the file `logins` who logs in, and of one over plain HTTP. All have the same files.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
@@ -32,7 +32,7 @@ async function git(request: Request, repository: string, isAsking: boolean) {
 }
 
 const answer = async (request: Request) => {
-  const { pathname, search } = new URL(request.url);
+  const { pathname, search, searchParams } = new URL(request.url);
   const [, owner = "", rest = ""] = /^\/(moved|elsewhere|insecure)(\/.*)/.exec(pathname) ?? [];
   const place = places.get(owner);
   if (place) return Response.redirect(`${place}/someone${rest}${search}`);
@@ -41,6 +41,11 @@ const answer = async (request: Request) => {
     const repository = join(folder, path);
     if (!existsSync(repository)) return new Response("", { status: 401 });
     return git(request, repository, asked === "info/refs");
+  }
+  if (pathname === "/css2") {
+    const [family = ""] = searchParams.get("family")?.split(":") ?? [];
+    const css = Bun.file(join(folder, "css2", family));
+    return (await css.exists()) ? new Response(css) : new Response("", { status: 400 });
   }
   const file = Bun.file(join(folder, pathname));
   return (await file.exists()) ? new Response(file) : new Response("", { status: 404 });

@@ -9,6 +9,7 @@ jobs:
       - website/docs/quick-start.md
       - website/docs/command-line.md
       - website/docs/config.md
+      - website/docs/fonts.md
       - website/docs/jobs.md
       - website/docs/markdown.md
       - website/docs/safety.md

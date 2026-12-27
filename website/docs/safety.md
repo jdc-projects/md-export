@@ -8,7 +8,7 @@ It is safe to convert a document from somebody else, but look at a project's plu
 
 - **A document never runs code.** Nothing in its text or front matter can add, configure or change a plugin.
 - **Nothing is fetched.** md-export only uses the network when you run `md-export install`, `md-export update` or
-  `md-export upgrade`, or the same for plugins alone.
+  `md-export upgrade`, or the same for plugins or fonts alone.
 - **A document can only show images from its own folder**, or those inside it, unless you allow another with `--image-root`.
   If you turn on [charts](plugins/charts.md), [includes](plugins/includes.md) or [tables](plugins/tables.md), it can also show other files there, so leave them off for documents that you do
   not trust.
@@ -34,6 +34,8 @@ A plugin [from Git](plugins/index.md#from-git) is different: whichever config na
 stops working at once.
 
 The plugins that come with md-export need no trust, and nor do configs that only set options or jobs.
+
+[Fonts](fonts.md#from-google-fonts) need no trust either, as they are not programs, and only come from Google Fonts.
 
 ## Trust an owner
 

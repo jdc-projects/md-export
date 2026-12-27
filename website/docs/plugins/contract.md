@@ -123,6 +123,28 @@ A request has `kind: "render"` and these, besides `contract`, `date` and `option
 | `metadata` | Its `title`, `authors` and `lang`                                                    |
 | `assets`   | Every picture, by the name after `asset:`. SVG, PNG or JPEG, and what `images` lists |
 | `parts`    | For combined documents, where each starts                                            |
+| `fonts`    | Each file of the [fonts](#fonts) that the config names, if any                       |
 
 The response has `output`, the file in base64, or `errors`. For a file for each page, it has `pages`, a list of them in base64,
 instead of `output`. That needs md-export 1.3 or later. Either can come with `warnings`.
+
+### Fonts
+
+Each of `fonts` is one style of a font [from Google Fonts](../fonts.md#from-google-fonts), for an option of yours to name:
+
+```json
+{
+  "family": "Inter",
+  "weight": 400,
+  "style": "normal",
+  "licence": "OFL-1.1",
+  "path": "/home/me/.local/share/md-export-fonts/inter-ffc6f81322d1d0c1/400-normal.ttf"
+}
+```
+
+- **There are up to four for each font**, as near as it has to regular, bold, italic and bold italic. `style` is `normal` or `italic`.
+- **`path` is a TrueType file** that is there to be read. If `path` is missing, only your options are being checked, and the font is
+  not installed yet: accept its name.
+- **`licence`** may be missing, if it is not known. Its text is in `licence.txt` beside the file. Look at what it allows before you put the font in
+  what you write.
+- A plugin can leave `fonts` alone. It needs md-export 2.1 or later.

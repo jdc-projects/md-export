@@ -21,16 +21,16 @@ plugins:
       contents: true
 ```
 
-| Option           | Default     | Meaning                                                                                                       |
-| ---------------- | ----------- | ------------------------------------------------------------------------------------------------------------- |
-| `theme`          | `auto`      | `light`, `dark`, or `auto` for what the reader's device prefers. It always prints light                       |
-| `font`           | `system-ui` | Body text: a font that your readers have, or a general one: `system-ui`, `sans-serif`, `serif` or `monospace` |
-| `width`          | `48rem`     | The widest that text gets, in `rem`, `em`, `ch`, `px`, `mm` or `cm`, or `none`                                |
-| `contents`       | `false`     | Lists the headings first. A [combined document](../jobs.md#combined-documents) always does                    |
-| `contents_depth` | `3`         | How many levels of headings to list, from 1 to 6                                                              |
+| Option           | Default     | Meaning                                                                                                                                                     |
+| ---------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `theme`          | `auto`      | `light`, `dark`, or `auto` for what the reader's device prefers. It always prints light                                                                     |
+| `font`           | `system-ui` | Body text: a [font from Google Fonts](../fonts.md#in-html), one that your readers have, or a general one: `system-ui`, `sans-serif`, `serif` or `monospace` |
+| `width`          | `48rem`     | The widest that text gets, in `rem`, `em`, `ch`, `px`, `mm` or `cm`, or `none`                                                                              |
+| `contents`       | `false`     | Lists the headings first. A [combined document](../jobs.md#combined-documents) always does                                                                  |
+| `contents_depth` | `3`         | How many levels of headings to list, from 1 to 6                                                                                                            |
 
 - **Nothing in it runs or loads.** The page has no scripts, and tells browsers to allow none.
 - **Some links become plain text**, with a warning: those that could run code, such as `javascript:`, or that start a program.
-- **Fonts are not in the file.** If a reader does not have yours, they see their system's.
+- **A font is in the file only if it is from [Google Fonts](../fonts.md#in-html).** If a reader does not have another, they see their system's.
 - **An image that is used many times is in the file each time**, so a large one makes a large file.
 - **In dark, diagrams and pictures stay on white**, as most are drawn for it.

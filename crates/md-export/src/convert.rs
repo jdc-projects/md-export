@@ -52,7 +52,7 @@ pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
     let document = |cause: &dyn std::fmt::Display| Failure::Document(format!("{name}: {cause}"));
 
     let config = Source::find(config)?;
-    let settings = config.read()?;
+    let settings = config.read_with_fonts()?;
     let format = format(args, &settings)?;
     let output = match &args.output {
         Some(path) => path.clone(),

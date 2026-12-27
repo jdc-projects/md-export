@@ -1,14 +1,21 @@
-//! Installs the plugins that a config takes from Git repositories. Only this uses the network, and only when asked to
-//! install or update. Never prints.
+//! Installs the plugins that a config takes from Git repositories, and the fonts it names from Google Fonts. Only this uses
+//! the network, and only when asked to install or update. Never prints.
 
 mod address;
 mod archive;
 mod folder;
+mod fonts;
 mod git;
+mod google;
 mod lock;
 mod network;
 
-use std::{collections::BTreeSet, fs, path::PathBuf, time::Duration};
+use std::{
+    collections::BTreeSet,
+    fs,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use md_export_core::{GitPlugin, MANIFESTS, read_manifest};
 use sha2::{Digest, Sha256};
@@ -19,6 +26,7 @@ use lock::{Downloaded, Locked};
 
 pub use address::source;
 pub use archive::unpack_new as unpack;
+pub use fonts::WantedFont;
 pub use lock::Lock;
 pub use network::fetch;
 
@@ -26,10 +34,12 @@ pub use network::fetch;
 const TEMPORARY: &str = ".new-";
 const LONGEST_INSTALL: Duration = Duration::from_hours(24);
 
-/// The plugins of one config, and where every config's are kept.
-pub struct Plugins {
+/// What one config uses, and where every config's is kept.
+pub struct Installs {
     /// Holds each version of each repository in a folder of its own.
-    pub store: PathBuf,
+    pub plugins: PathBuf,
+    /// The same for each font.
+    pub fonts: PathBuf,
     pub lock: Lock,
     /// Owners of repositories, such as `github.com/jdc-projects`.
     pub trusted: BTreeSet<String>,
@@ -46,7 +56,7 @@ pub struct Wanted {
     path: String,
 }
 
-impl Plugins {
+impl Installs {
     /// The directory of an installed plugin.
     ///
     /// # Errors
@@ -71,8 +81,9 @@ impl Plugins {
     /// For each that is not, or whose settings have a mistake.
     pub fn check(&self, plugins: &[GitPlugin]) -> Result<(), String> {
         let checked = each(plugins, |plugin| {
-            folder::inside(plugin.path.as_deref().unwrap_or_default())?;
-            self.trusted_address(plugin)
+            let path = folder::inside(plugin.path.as_deref().unwrap_or_default());
+            let checked = path.and_then(|_| self.trusted_address(plugin));
+            checked.map_err(|error| named(&plugin.name, &error))
         });
         checked.map(drop)
     }
@@ -83,7 +94,10 @@ impl Plugins {
     /// Those of every plugin that cannot be installed.
     pub fn plan(&self, plugins: &[GitPlugin], is_update: bool) -> Result<Vec<Wanted>, String> {
         self.check(plugins)?;
-        let wanted = each(plugins, |plugin| self.wanted(plugin, is_update))?;
+        let wanted = each(plugins, |plugin| {
+            let wanted = self.wanted(plugin, is_update);
+            wanted.map_err(|error| named(&plugin.name, &error))
+        })?;
         Ok(wanted.into_iter().flatten().collect())
     }
 
@@ -119,46 +133,19 @@ impl Plugins {
     }
 
     fn fetch(&self, wanted: &Wanted) -> Result<Locked, String> {
-        let failed = |error: std::io::Error| format!("{}: {error}", self.store.display());
-        fs::create_dir_all(&self.store).map_err(failed)?;
-        // Beside where it goes, so that it can move there in one step.
-        self.remove_leftovers();
-        let mut temporary = tempfile::Builder::new();
-        let temporary = temporary.prefix(TEMPORARY).tempdir_in(&self.store);
-        let temporary = temporary.map_err(failed)?;
-        let files = Folder::new(temporary.path().join("files"));
-        git::export(&temporary.path().join("git"), wanted, &files)?;
+        add_folder(&self.plugins, |temporary| {
+            let files = Folder::new(temporary.join("files"));
+            git::export(&temporary.join("git"), wanted, &files)?;
 
-        let plugin = files.inside(&wanted.path);
-        if !plugin.root().is_dir() {
-            return Err(format!("{} has no folder {:?}", wanted.commit, wanted.path));
-        }
-        let mut locked = self.lock.start(wanted);
-        add_download(wanted, &plugin, &mut locked)?;
-
-        let version = self.version(&wanted.address, &wanted.path, &locked);
-        if let Some(around) = version.parent() {
-            fs::create_dir_all(around).map_err(failed)?;
-        }
-        match fs::rename(files.root(), &version) {
-            // Another run may have been first.
-            Err(error) if !version.is_dir() => Err(failed(error)),
-            _ => Ok(locked),
-        }
-    }
-
-    /// Those of runs that were killed, as others may still be going.
-    fn remove_leftovers(&self) {
-        let is_leftover = |entry: &fs::DirEntry| {
-            let is_temporary = entry.file_name().to_string_lossy().starts_with(TEMPORARY);
-            let changed = entry.metadata().and_then(|entry| entry.modified()).ok();
-            let age = changed.and_then(|changed| changed.elapsed().ok());
-            is_temporary && age.is_some_and(|age| age > LONGEST_INSTALL)
-        };
-        let entries = fs::read_dir(&self.store).into_iter().flatten().flatten();
-        for entry in entries.filter(is_leftover) {
-            let _ = fs::remove_dir_all(entry.path()); // or next time
-        }
+            let plugin = files.inside(&wanted.path);
+            if !plugin.root().is_dir() {
+                return Err(format!("{} has no folder {:?}", wanted.commit, wanted.path));
+            }
+            let mut locked = self.lock.start(wanted);
+            add_download(wanted, &plugin, &mut locked)?;
+            let version = self.version(&wanted.address, &wanted.path, &locked);
+            Ok((version, locked))
+        })
     }
 
     /// With the trusted places it is in.
@@ -180,9 +167,46 @@ impl Plugins {
         let commit = &locked.commit;
         let sum = locked.sum().unwrap_or_default();
         let hash = format!("{:x}", Sha256::digest(format!("{commit}\n{path}\n{sum}")));
-        let mut folder = self.store.clone();
+        let mut folder = self.plugins.clone();
         folder.extend(address.place().replace(':', "_").split('/'));
         folder.join(format!("{commit:.12}-{hash:.16}"))
+    }
+}
+
+/// Makes a folder in `store` in one step. `make` fills the folder `files` in the one it is given, and says where that goes.
+fn add_folder<T>(
+    store: &Path,
+    make: impl FnOnce(&Path) -> Result<(PathBuf, T), String>,
+) -> Result<T, String> {
+    let failed = |error: std::io::Error| format!("{}: {error}", store.display());
+    fs::create_dir_all(store).map_err(failed)?;
+    // Beside where it goes, so that it can move there in one step.
+    remove_leftovers(store);
+    let mut temporary = tempfile::Builder::new();
+    let temporary = temporary.prefix(TEMPORARY).tempdir_in(store);
+    let temporary = temporary.map_err(failed)?;
+    let (version, result) = make(temporary.path())?;
+    if let Some(around) = version.parent() {
+        fs::create_dir_all(around).map_err(failed)?;
+    }
+    match fs::rename(temporary.path().join("files"), &version) {
+        // Another run may have been first.
+        Err(error) if !version.is_dir() => Err(failed(error)),
+        _ => Ok(result),
+    }
+}
+
+/// Those of runs that were killed, as others may still be going.
+fn remove_leftovers(store: &Path) {
+    let is_leftover = |entry: &fs::DirEntry| {
+        let is_temporary = entry.file_name().to_string_lossy().starts_with(TEMPORARY);
+        let changed = entry.metadata().and_then(|entry| entry.modified()).ok();
+        let age = changed.and_then(|changed| changed.elapsed().ok());
+        is_temporary && age.is_some_and(|age| age > LONGEST_INSTALL)
+    };
+    let entries = fs::read_dir(store).into_iter().flatten().flatten();
+    for entry in entries.filter(is_leftover) {
+        let _ = fs::remove_dir_all(entry.path()); // or next time
     }
 }
 
@@ -233,16 +257,13 @@ fn add_download(wanted: &Wanted, plugin: &Folder, locked: &mut Locked) -> Result
 }
 
 /// Tries them all, for every error at once.
-fn each<T>(
-    plugins: &[GitPlugin],
-    try_one: impl Fn(&GitPlugin) -> Result<T, String>,
-) -> Result<Vec<T>, String> {
+fn each<P, T>(all: &[P], try_one: impl Fn(&P) -> Result<T, String>) -> Result<Vec<T>, String> {
     let mut done = vec![];
     let mut errors = vec![];
-    for plugin in plugins {
-        match try_one(plugin) {
+    for one in all {
+        match try_one(one) {
             Ok(result) => done.push(result),
-            Err(error) => errors.push(named(&plugin.name, &error)),
+            Err(error) => errors.push(error),
         }
     }
     if errors.is_empty() {
