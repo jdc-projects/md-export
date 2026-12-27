@@ -3,6 +3,7 @@ use std::{env, fs, io::Read, time::Duration};
 use reqwest::{
     Certificate, StatusCode, Url,
     blocking::{Client, ClientBuilder},
+    redirect::Policy,
 };
 
 use crate::address::Address;
@@ -65,24 +66,54 @@ pub fn fetch(url: &str) -> Result<Vec<u8>, String> {
 }
 
 fn get(url: &str, token: Option<String>) -> Result<Vec<u8>, String> {
+    let request = Request {
+        token,
+        redirects: Policy::default(),
+        most: LARGEST_DOWNLOAD,
+    };
+    match ask(url, request)? {
+        (StatusCode::OK, data) => Ok(data),
+        (status, _) => Err(refused(url, status)),
+    }
+}
+
+pub(crate) fn refused(url: &str, status: StatusCode) -> String {
+    format!("cannot download {url}: {status}")
+}
+
+pub(crate) struct Request {
+    pub(crate) token: Option<String>,
+    pub(crate) redirects: Policy,
+    /// Bytes, of which more is an error.
+    pub(crate) most: u64,
+}
+
+/// Gives what there is at the address, unless the answer is not OK, and then nothing of it.
+pub(crate) fn ask(url: &str, request: Request) -> Result<(StatusCode, Vec<u8>), String> {
+    let Request {
+        token,
+        redirects,
+        most,
+    } = request;
     let failed = |error: &reqwest::Error| format!("cannot download {url}: {}", causes(error));
-    let client = set_up(Client::builder(), certificates()?).build();
-    let client = client.map_err(|error| failed(&error))?;
+    let client = set_up(Client::builder(), certificates()?).redirect(redirects);
+    let client = client.build().map_err(|error| failed(&error))?;
     let mut request = client.get(url);
     if let Some(token) = token {
         request = request.basic_auth(USER, Some(token));
     }
     let answer = request.send().map_err(|error| failed(&error))?;
-    if answer.status() != StatusCode::OK {
-        return Err(format!("cannot download {url}: {}", answer.status()));
-    }
+    let status = answer.status();
     let mut data = vec![];
-    let read = answer.take(LARGEST_DOWNLOAD + 1).read_to_end(&mut data);
-    read.map_err(|error| format!("cannot download {url}: {}", causes(&error)))?;
-    if data.len() as u64 > LARGEST_DOWNLOAD {
-        return Err(format!("{url} is larger than 1 GB"));
+    if status != StatusCode::OK {
+        return Ok((status, data));
     }
-    Ok(data)
+    let read = answer.take(most + 1).read_to_end(&mut data);
+    read.map_err(|error| format!("cannot download {url}: {}", causes(&error)))?;
+    if data.len() as u64 > most {
+        return Err(format!("{url} is larger than {} MB", most >> 20));
+    }
+    Ok((status, data))
 }
 
 /// An error and what led to it, on one line.

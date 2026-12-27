@@ -77,6 +77,7 @@ SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) md-export convert notes.md
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `MD_EXPORT_CONFIG`           | The [config file](config.md#where-it-looks), if there is no `--config`. A relative path needs [trust](safety.md) to add plugins |
 | `MD_EXPORT_TOKEN_github_com` | An access token for [plugins in private repositories](plugins/index.md#from-git) there                                          |
-| `MD_EXPORT_CERTIFICATES`     | A PEM file of more certificates to accept when installing plugins, such as those of a company's proxy                           |
+| `MD_EXPORT_CERTIFICATES`     | A PEM file of more certificates to accept when installing plugins and fonts, such as those of a company's proxy                 |
 | `BROWSER`                    | The program that `md-export docs` opens the docs with: a name or full path, without arguments                                   |
+| `MD_EXPORT_GOOGLE_FONTS`     | An `https://` address to install [fonts](fonts.md#from-google-fonts) from instead, such as a mirror                             |
 | `SOURCE_DATE_EPOCH`          | The date of documents that have none, in seconds since 1970, UTC                                                                |

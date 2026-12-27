@@ -40,6 +40,13 @@
       "additionalProperties": {
         "$ref": "#/$defs/Asset"
       }
+    },
+    "fonts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FontFile"
+      },
+      "description": "Each file of the fonts that the config names in `fonts`, for options that name one of them."
     }
   },
   "required": [
@@ -869,6 +876,52 @@
         "depth"
       ],
       "description": "The size of an image that belongs in a line of text, in ems of that text."
+    },
+    "FontFile": {
+      "type": "object",
+      "properties": {
+        "family": {
+          "type": "string",
+          "description": "As the config has it. The file itself may use another name."
+        },
+        "weight": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 65535,
+          "description": "From 1 to 1000, where 400 is regular and 700 bold."
+        },
+        "style": {
+          "$ref": "#/$defs/FontStyle"
+        },
+        "licence": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Its SPDX identifier, such as `OFL-1.1`, if it is known."
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Of a TrueType or OpenType file. Left out only when options are checked before the font is installed."
+        }
+      },
+      "required": [
+        "family",
+        "weight",
+        "style"
+      ],
+      "description": "One style of a font. A family may lack some, and then has those closest to them."
+    },
+    "FontStyle": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "italic"
+      ]
     }
   }
 }

@@ -1,18 +1,22 @@
 use std::collections::BTreeMap;
 
-use md_export_core::GitPlugin;
+use md_export_core::{FontStyle, GitPlugin};
 use serde::{Deserialize, Serialize};
 
-use crate::{Wanted, git::is_commit};
+use crate::{Wanted, git::is_commit, google::Face};
 
 const VERSION: u32 = 1;
 
-/// What each plugin's `ref` led to when it was installed, so that installing again gives the same.
+/// What each plugin's `ref` led to when it was installed, and the files of each font, so that installing again gives the
+/// same.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lock {
     version: u32,
     plugins: BTreeMap<String, Locked>,
+    /// Left out without any, as versions before 2.1 do not know it.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    fonts: BTreeMap<String, LockedFont>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -34,6 +38,53 @@ pub(crate) struct Downloaded {
     pub(crate) sha256: String,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct LockedFont {
+    /// Its SPDX identifier, if it is a known one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) licence: Option<String>,
+    pub(crate) files: Vec<LockedFontFile>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct LockedFontFile {
+    pub(crate) weight: u16,
+    pub(crate) style: FontStyle,
+    url: String,
+    pub(crate) sha256: String,
+}
+
+impl LockedFontFile {
+    pub(crate) fn new(face: &Face, sha256: String) -> Self {
+        let Face { weight, style, url } = face.clone();
+        Self {
+            weight,
+            style,
+            url,
+            sha256,
+        }
+    }
+
+    pub(crate) fn face(&self) -> Face {
+        Face {
+            weight: self.weight,
+            style: self.style,
+            url: self.url.clone(),
+        }
+    }
+
+    /// That of the file where it is installed.
+    pub(crate) fn name(&self) -> String {
+        let style = match self.style {
+            FontStyle::Normal => "normal",
+            FontStyle::Italic => "italic",
+        };
+        format!("{}-{style}.ttf", self.weight)
+    }
+}
+
 impl Locked {
     /// That of the download for this computer.
     pub(crate) fn sum(&self) -> Option<&str> {
@@ -49,6 +100,7 @@ impl Default for Lock {
         Self {
             version: VERSION,
             plugins: BTreeMap::new(),
+            fonts: BTreeMap::new(),
         }
     }
 }
@@ -73,6 +125,21 @@ impl Lock {
                 return Err(format!("the commit of {name} is not 40 hexadecimal digits"));
             }
         }
+        for (name, font) in &lock.fonts {
+            if font.files.is_empty() {
+                return Err(format!("{name} has no files"));
+            }
+            if let Some(file) = font
+                .files
+                .iter()
+                .find(|file| !(1..=1000).contains(&file.weight))
+            {
+                let weight = file.weight;
+                return Err(format!(
+                    "{name} has the weight {weight}, not one from 1 to 1000"
+                ));
+            }
+        }
         Ok(lock)
     }
 
@@ -88,6 +155,19 @@ impl Lock {
     pub fn keep_only(&mut self, plugins: &[GitPlugin]) {
         let is_used = |name: &String| plugins.iter().any(|plugin| plugin.name == *name);
         self.plugins.retain(|name, _| is_used(name));
+    }
+
+    /// The same for fonts.
+    pub fn keep_only_fonts(&mut self, families: &[String]) {
+        self.fonts.retain(|family, _| families.contains(family));
+    }
+
+    pub(crate) fn font(&self, family: &str) -> Option<&LockedFont> {
+        self.fonts.get(family)
+    }
+
+    pub(crate) fn put_font(&mut self, family: &str, font: LockedFont) {
+        self.fonts.insert(family.into(), font);
     }
 
     /// Whether installing this adds nothing here, apart from a checksum for another kind of computer.

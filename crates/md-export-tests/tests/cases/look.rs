@@ -55,11 +55,12 @@ pub(crate) struct Expect {
 }
 
 impl Expect {
-    /// Compares each image with the one named `approved-` and its name, or replaces that as `check` does.
+    /// Compares each image with the one named `approved-` and its path, or replaces that as `check` does.
     pub(crate) fn check(&self, folder: &Path, source: &Path) -> Result<Vec<Vec<u8>>> {
         let images = self.files.iter().map(|name| {
             let file = fs::read(folder.join(name)).map_err(|error| format!("{name}: {error}"))?;
-            Image::read(&file)?.approve(&format!("approved-{name}"), source)?;
+            let approved = format!("approved-{}", name.replace('/', "-"));
+            Image::read(&file)?.approve(&approved, source)?;
             Ok(file)
         });
         images.collect()

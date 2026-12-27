@@ -1,0 +1,26 @@
+# Every style must be the font's own, on every kind of computer.
+args = []
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "out-pdf/page.pdf"
+pages = 1
+text = ["Named font", "Regular, bold, italic and both, with code"]
+
+[png]
+files = ["out-png/page.png"]
+
+[html]
+file = "out-html/page.html"
+has = [
+  "/* From the font Rambla. Copyright (c) 2011-2012, Martin Sommaruga",
+  "Licence: OFL-1.1 */\n@font-face{font-family:\"md-export text\";font-style:normal;font-weight:400;src:url(\"data:font/woff2;base64,…\")}",
+  "font-style:normal;font-weight:700;",
+  "font-style:italic;font-weight:400;",
+  "font-style:italic;font-weight:700;",
+  "\"md-export text\"",
+]

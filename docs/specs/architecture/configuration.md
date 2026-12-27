@@ -5,6 +5,7 @@ One YAML or TOML file covers styling, behaviour and plugins. Everything has a de
 ```yaml
 version: 1
 on_error: fail # or warn
+fonts: [Inter] # from Google Fonts, for `font` options to name
 
 plugins:
   pdf:
@@ -104,7 +105,7 @@ plugins:
     path: plugin # optional: its directory there
 ```
 
-- **`install` and `update`** do this for all that a config uses, which is only plugins so far, and `plugins install` and `plugins update` for
+- **`install` and `update`** do this for all that a config uses, [fonts](#fonts-from-google-fonts) included, and ask once. `plugins install` and `plugins update` are for
   plugins alone. `update` first says that md-export itself has `upgrade`, as `update` meant that before 2.0.
 - **`plugins install` downloads what is missing**, for the config that applies. It lists each plugin with its commit and asks
   once; `--yes` does not ask. No other command does, a conversion included: it stops, and names `md-export install`.
@@ -121,6 +122,25 @@ plugins:
 - **All of the repository is kept**, except links and submodules, which give a warning. Files in Git LFS stay pointers.
 - **What the repository lacks**, such as compiled programs, its manifest can [download](plugins.md#downloads). Nothing in
   it is run or built to install it.
+
+## Fonts from Google Fonts
+
+`fonts` lists families by the names that Google Fonts has, capitals included. Every renderer gets
+[where their files are](plugins.md#fonts), and its own options say which it uses.
+
+- **`install` downloads what is missing**, as for plugins, and `fonts install` and `fonts update` are for fonts alone. Converting
+  never does: a font that is not installed, or not as the lock file has it, is an error that names `md-export install`.
+  `config check` accepts one that is not installed, as the config is right.
+- **The styles are regular, bold, italic and bold italic.** For one that a family lacks, the closest it has is installed.
+- **The lock file** also holds each font's files, by address and checksum. md-export 2.0 refuses a lock file that has fonts, as it
+  would lose them, and any later version reads one without.
+- **Installed fonts** are in `$XDG_DATA_HOME/md-export-fonts`; on Windows, `%LOCALAPPDATA%\md-export\fonts`. Every config shares
+  them, by name and content. The licence is kept beside each.
+- **Only three places are asked**, over HTTPS and without redirects: `fonts.googleapis.com` for the addresses, `fonts.gstatic.com` for the
+  files and `raw.githubusercontent.com/google/fonts` for the licences. `MD_EXPORT_GOOGLE_FONTS` names one address to use instead of
+  all three, for tests and mirrors; no config can. The lock file always has Google's addresses, so it works with either.
+- **What they answer is not trusted.** Sizes are limited, addresses must be of those places, and each file must be a font of that
+  family.
 
 ## Formats
 
@@ -183,7 +203,9 @@ Trust the config, never the document.
   with md-export.
 - **`config check` and `plugins check` start the enabled plugins too.** `plugins list` only reads their manifests. All
   three need a config without mistakes, and `list` needs no program to exist.
-- **A document never runs code.** Neither its text nor its front matter can add, configure or change a plugin.
+- **A document never runs code.** Neither its text nor its front matter can add, configure or change a plugin, or name a font to install.
+- **Fonts need no trust**, whichever config names them, as they are data, from one known place, and installed only when asked. A broken
+  or hostile one is an error, in the program that reads it.
 - **Nor can a document or config start or change an [upgrade](../operations/releases.md#upgrades)**, which runs a downloaded program.
 
 `version` works as the plugin contract's does: a breaking change raises it.

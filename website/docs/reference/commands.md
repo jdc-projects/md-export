@@ -18,8 +18,9 @@ Commands:
   run      Runs one of the config's jobs, each of which converts several documents
   config   Works with the config file
   plugins  Shows, tries out and installs plugins
+  fonts    Installs the fonts that the config names from Google Fonts
   trust    Says which projects and owners of Git repositories may bring plugins, which are programs
-  install  Installs what the config uses, as the lock file beside it says: its plugins from Git repositories
+  install  Installs what the config uses, as the lock file beside it says: plugins from Git repositories, and fonts from Google Fonts
   update   Updates what the config uses, and the lock file beside it. For md-export itself, use `upgrade`
   upgrade  Upgrades md-export itself, over the network, if the install script installed it
   docs     Opens the documentation of this version in the browser, without a network
@@ -184,6 +185,55 @@ Options:
   -h, --help                     Print help
 ```
 
+## md-export fonts
+
+```text
+Installs the fonts that the config names from Google Fonts
+
+Usage: md-export fonts [OPTIONS] <COMMAND>
+
+Commands:
+  install  Downloads the fonts that the config names from Google Fonts, as they are in the lock file beside it
+  update   Downloads the newest version of each font that the config names, and changes the lock file
+  help     Print this message or the help of the given subcommand(s)
+
+Options:
+      --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
+  -v, --verbose...               Show how long each stage takes; twice for more detail
+      --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
+  -h, --help                     Print help
+```
+
+## md-export fonts install
+
+```text
+Downloads the fonts that the config names from Google Fonts, as they are in the lock file beside it
+
+Usage: md-export fonts install [OPTIONS]
+
+Options:
+      --yes                      Do not ask first
+      --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
+  -v, --verbose...               Show how long each stage takes; twice for more detail
+      --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
+  -h, --help                     Print help
+```
+
+## md-export fonts update
+
+```text
+Downloads the newest version of each font that the config names, and changes the lock file
+
+Usage: md-export fonts update [OPTIONS]
+
+Options:
+      --yes                      Do not ask first
+      --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
+  -v, --verbose...               Show how long each stage takes; twice for more detail
+      --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
+  -h, --help                     Print help
+```
+
 ## md-export trust
 
 ```text
@@ -255,7 +305,7 @@ Options:
 ## md-export install
 
 ```text
-Installs what the config uses, as the lock file beside it says: its plugins from Git repositories
+Installs what the config uses, as the lock file beside it says: plugins from Git repositories, and fonts from Google Fonts
 
 Usage: md-export install [OPTIONS]
 

@@ -3,10 +3,14 @@ use std::{
     path::Path,
 };
 
-use md_export_core::{Checked, GitPlugin, Plugin, PluginKind, Sample, check_plugins};
+use md_export_core::{Checked, Plugin, PluginKind, Sample, check_plugins};
 use tracing::{error, warn};
 
-use crate::{Failure, config::Source};
+use crate::{
+    Failure,
+    config::Source,
+    install::{How, What, run as install},
+};
 
 #[derive(clap::Subcommand)]
 pub(crate) enum Command {
@@ -32,86 +36,15 @@ pub(crate) fn run(command: &Command, config: Option<&Path>) -> Result<(), Failur
     let source = Source::find(config)?;
     match command {
         Command::List => print(&list(source.read()?.plugins())),
-        Command::Check => report(&source, &check_plugins(&source.read()?)),
-        Command::Install { yes } => install(&source, *yes, false),
-        Command::Update { yes } => install(&source, *yes, true),
-    }
-}
-
-/// All that the config uses, which is only plugins so far.
-pub(crate) fn install_all(config: Option<&Path>, is_agreed: bool) -> Result<(), Failure> {
-    install(&Source::find(config)?, is_agreed, false)
-}
-
-pub(crate) fn update_all(config: Option<&Path>, is_agreed: bool) -> Result<(), Failure> {
-    // First, for those who know it from before 2.0.
-    print("This updates what your config uses. For md-export itself, run `md-export upgrade`\n")?;
-    install(&Source::find(config)?, is_agreed, true)
-}
-
-fn install(source: &Source, is_agreed: bool, is_update: bool) -> Result<(), Failure> {
-    let plugins = source.git_plugins()?;
-    if plugins.is_empty() {
-        return print("The config takes no plugins from Git repositories\n");
-    }
-    let mut installs = source.installs()?;
-    installs.check(&plugins).map_err(Failure::Usage)?;
-    let wanted = installs.plan(&plugins, is_update);
-    let wanted = wanted.map_err(Failure::Document)?;
-    if !wanted.is_empty() {
-        let lines = wanted.iter().map(|wanted| {
-            let GitPlugin {
-                name,
-                git,
-                reference,
-                ..
-            } = &wanted.plugin;
-            let commit = &wanted.commit;
-            plain(&format!("  {name}: {git}, {reference}, commit {commit}")) + "\n"
-        });
-        let lines: String = lines.collect();
-        print(&format!(
-            "To install, as programs that can do whatever you can:\n{lines}"
-        ))?;
-        if !is_agreed && !agrees()? {
-            return Err(Failure::Document("nothing was installed".into()));
+        Command::Check => report(&source, &check_plugins(&source.read_with_fonts()?)),
+        Command::Install { yes } | Command::Update { yes } => {
+            let how = How {
+                is_agreed: *yes,
+                is_update: matches!(command, Command::Update { .. }),
+            };
+            install(&source, What::Plugins, how)
         }
     }
-    let mut saved = installs.lock.clone();
-    installs.lock.keep_only(&plugins);
-    if installs.lock != saved || !wanted.iter().all(|wanted| installs.lock.has(wanted)) {
-        source.check_lock_file()?;
-    }
-    for wanted in &wanted {
-        let name = plain(&wanted.plugin.name);
-        print(&format!("Downloading {name}\n"))?;
-        installs.install(wanted).map_err(Failure::Document)?;
-        // Each time, as the next one may fail.
-        source.save_lock(&installs.lock, &mut saved)?;
-        print(&format!("Installed {name}\n"))?;
-    }
-    source.save_lock(&installs.lock, &mut saved)?;
-    if wanted.is_empty() {
-        print("Every plugin is installed\n")?;
-    }
-    Ok(())
-}
-
-/// No answer, such as in a script, is a no.
-fn agrees() -> Result<bool, Failure> {
-    print("Install? [y/N] ")?;
-    let mut answer = String::new();
-    let read = io::stdin().read_line(&mut answer);
-    read.map_err(|error| Failure::Document(format!("stdin: {error}")))?;
-    if answer.is_empty() {
-        print("\n")?;
-        return Err(Failure::Usage(
-            "nothing was installed, as there was no answer; use --yes to install without asking"
-                .into(),
-        ));
-    }
-    let answer = answer.trim().to_ascii_lowercase();
-    Ok(answer == "y" || answer == "yes")
 }
 
 pub(crate) fn print(text: &str) -> Result<(), Failure> {

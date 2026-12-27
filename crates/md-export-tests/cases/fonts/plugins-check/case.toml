@@ -1,0 +1,11 @@
+# Unlike `config check`, this converts something.
+args = ["plugins", "check"]
+
+[files]
+"md-export.yaml" = "{ version: 1, fonts: [Lost Font] }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["fonts: Lost Font: not installed; run `md-export install`"]
+stderr_lines = 1

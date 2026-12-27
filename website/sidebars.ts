@@ -9,7 +9,16 @@ export default {
       type: "category",
       label: "Using md-export",
       collapsed: false,
-      items: ["command-line", "config", "jobs", "markdown", "safety", "ci", "troubleshooting"],
+      items: [
+        "command-line",
+        "config",
+        "fonts",
+        "jobs",
+        "markdown",
+        "safety",
+        "ci",
+        "troubleshooting",
+      ],
     },
     {
       type: "category",

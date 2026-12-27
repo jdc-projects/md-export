@@ -6,12 +6,14 @@ use std::{
 
 use icu_segmenter::{LineSegmenter, options::LineBreakOptions};
 use jiff::{Timestamp, tz::TimeZone};
-use md_export_contract::{Asset, Drawn, ImageFormat, Inline, Kind, Node, Problem, RenderRequest};
+use md_export_contract::{
+    Asset, Drawn, FontFile, FontStyle, ImageFormat, Inline, Kind, Node, Problem, RenderRequest,
+};
 use md_export_render::{
     Headings, collect_text, contents_depth, inline_images, is_dark, problem, wrong,
 };
 use md_export_text::{
-    fonts::{self, Fonts},
+    fonts::{self, Choice, Fonts, Named, NoChoice},
     svg_text,
 };
 use serde::Deserialize;
@@ -33,6 +35,7 @@ use crate::image;
 
 type Assets = BTreeMap<String, Asset>;
 
+const DEFAULT_FONT: &str = "Libertinus Serif";
 const TEMPLATE: &str = include_str!("page.typ");
 
 /// The same as in the template.
@@ -130,8 +133,12 @@ pub(crate) fn render(
     warnings: &mut Vec<Problem>,
 ) -> Result<Drawn, Problem> {
     let date = request.date.parse().map_err(|_| problem("bad date"))?;
-    let options =
+    let mut options =
         Options::deserialize(&request.options).map_err(|error| problem(error.to_string()))?;
+    if is_only_named(&options.font, &request.fonts) {
+        // There is nothing to draw, as only the options are checked.
+        options.font = DEFAULT_FONT.into();
+    }
     let image = match request.format.as_str() {
         "png" => {
             let is_separate = image::is_separate(&options.pages)?;
@@ -139,8 +146,11 @@ pub(crate) fn render(
         }
         _ => None,
     };
-    let view = options.view(image.is_some_and(|(_, is_separate)| !is_separate))?;
-    let fonts = choose_fonts(&options.font, request, warnings)?;
+    let mut view = options.view(image.is_some_and(|(_, is_separate)| !is_separate))?;
+    let Choice {
+        fonts, fallbacks, ..
+    } = choose_fonts(&options.font, request, warnings)?;
+    view["fallbacks"] = fallbacks.into();
 
     let inline = inline_images(request);
     let mut links = Links(Headings::new(inline.clone()));
@@ -173,11 +183,17 @@ pub(crate) fn render(
     }
 }
 
+/// Whether the config names the font, but it is not installed.
+fn is_only_named(family: &str, fonts: &[FontFile]) -> bool {
+    let mut fonts = fonts.iter();
+    fonts.any(|font| font.path.is_none() && font.family.eq_ignore_ascii_case(family))
+}
+
 fn choose_fonts(
     family: &str,
     request: &RenderRequest,
     warnings: &mut Vec<Problem>,
-) -> Result<&'static Fonts, Problem> {
+) -> Result<Choice, Problem> {
     let mut texts = vec![];
     collect_text(&request.document, &HashMap::new(), &mut texts);
     let drawings: Vec<_> = request
@@ -186,9 +202,25 @@ fn choose_fonts(
         .filter(|asset| asset.format == ImageFormat::Svg)
         .map(|asset| svg_text(&asset.data))
         .collect();
-    texts.extend(drawings.iter().map(String::as_str));
-    let choice = fonts::choose_for(family, texts.into_iter())
-        .ok_or_else(|| wrong("font", format!("no font named {family:?} here")))?;
+    let named = request.fonts.iter().filter_map(|font| {
+        Some(Named {
+            family: font.family.clone(),
+            weight: font.weight,
+            is_italic: font.style == FontStyle::Italic,
+            path: font.path.as_ref()?.into(),
+        })
+    });
+    let named: Vec<_> = named.collect();
+    let choice = fonts::choose_for(family, &named, &texts, &drawings);
+    let choice = choice.map_err(|error| match error {
+        NoChoice::Unknown => wrong(
+            "font",
+            format!(
+                "no font named {family:?} here; one from Google Fonts must be in `fonts` in the config"
+            ),
+        ),
+        NoChoice::Broken(message) => problem(message),
+    })?;
     for (characters, cause) in [
         (&choice.from_system, "drawn with fonts from this computer"),
         (&choice.missing, "drawn as boxes, as no font has them"),
@@ -197,7 +229,7 @@ fn choose_fonts(
             warnings.push(problem(format!("{cause}: {characters}")));
         }
     }
-    Ok(choice.fonts)
+    Ok(choice)
 }
 
 fn compile(world: &Sources, warnings: &mut Vec<Problem>) -> Result<PagedDocument, Problem> {

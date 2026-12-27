@@ -7,3 +7,4 @@ extend-exclude = [
 
 [default.extend-words]
 braket = "braket" # a package of LaTeX
+loca = "loca" # a table in fonts

@@ -17,6 +17,10 @@ What changed for those who use md-export or write plugins for it, in the format 
 - GIF and WebP images, in every format. Those that move do so in HTML, and a PDF or image shows their first picture.
 - For plugin authors: optional `width`, `height`, `headless`, `align`, `style` and `directiveLabel` in the [`data` of a node](https://md-export.jdc-projects.dev/plugins/contract/#transforms).
 - For renderer authors: `images` in the manifest, to get GIF and WebP files as they are. Otherwise they become PNG.
+- [Fonts from Google Fonts](https://md-export.jdc-projects.dev/fonts/#from-google-fonts): name them in `fonts` in the config, run `md-export install`, and use them in the `font` option of PDF, PNG and HTML. An HTML page then holds the characters it needs. Others in the list also draw letters that the built-in fonts lack, such as Japanese, so that they look the same everywhere.
+- `md-export install` and `md-export update` also do this for fonts, and `md-export fonts install` and `md-export fonts update` for fonts alone.
+- For plugins: a render request has `fonts`, with where the files of each are.
+- [A page about fonts](https://md-export.jdc-projects.dev/fonts/): those that are built in, how to choose another, and what to do about other languages.
 
 ### Changed
 

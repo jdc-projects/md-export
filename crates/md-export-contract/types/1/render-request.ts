@@ -15,6 +15,8 @@ export type RenderRequest = {
   parts?: Array<number>;
   metadata: Metadata;
   assets: Record<string, Asset>;
+  /** Each file of the fonts that the config names in `fonts`, for options that name one of them. */
+  fonts?: Array<FontFile>;
 };
 
 /** One node of the document, and what is inside it. */
@@ -177,3 +179,18 @@ export type Inline = {
   /** How much of the height is below the baseline. */
   depth: number;
 };
+
+/** One style of a font. A family may lack some, and then has those closest to them. */
+export type FontFile = {
+  /** As the config has it. The file itself may use another name. */
+  family: string;
+  /** From 1 to 1000, where 400 is regular and 700 bold. */
+  weight: number;
+  style: FontStyle;
+  /** Its SPDX identifier, such as `OFL-1.1`, if it is known. */
+  licence?: string | null;
+  /** Of a TrueType or OpenType file. Left out only when options are checked before the font is installed. */
+  path?: string | null;
+};
+
+export type FontStyle = "normal" | "italic";

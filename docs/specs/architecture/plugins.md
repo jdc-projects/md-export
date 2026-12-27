@@ -197,19 +197,21 @@ default is named in `required: [server]` instead, and leaving it out is a config
 
 A Rust program that writes one file, which holds its styles and images. It adds about 2 MB to a download. Its `timeout` is 10 minutes, as the PDF's is.
 
-| Option           | Default       | Meaning                                                                                      |
-| ---------------- | ------------- | -------------------------------------------------------------------------------------------- |
-| `theme`          | `"auto"`      | `"light"`, `"dark"`, or `"auto"` for what the reader's device prefers. Paper is always light |
-| `font`           | `"system-ui"` | Body text: the name of a font that readers have, or a generic one, such as `"serif"`         |
-| `width`          | `"48rem"`     | The most that text takes, in rem, em, ch, px, mm or cm, or `"none"`                          |
-| `contents`       | `false`       | Whether to list the headings first. A combined document always does                          |
-| `contents_depth` | `3`           | How many levels of headings that lists, from 1 to 6                                          |
+| Option           | Default       | Meaning                                                                                               |
+| ---------------- | ------------- | ----------------------------------------------------------------------------------------------------- |
+| `theme`          | `"auto"`      | `"light"`, `"dark"`, or `"auto"` for what the reader's device prefers. Paper is always light          |
+| `font`           | `"system-ui"` | Body text: a font in the config's `fonts`, one that readers have, or a generic one, such as `"serif"` |
+| `width`          | `"48rem"`     | The most that text takes, in rem, em, ch, px, mm or cm, or `"none"`                                   |
+| `contents`       | `false`       | Whether to list the headings first. A combined document always does                                   |
+| `contents_depth` | `3`           | How many levels of headings that lists, from 1 to 6                                                   |
 
 - **It holds no script**, and its content security policy lets nothing run or load. An SVG is an image, so nothing in one
   runs either.
 - **Links have a known kind of address**, such as `https:` or `mailto:`, or none. Any other becomes plain text, with a warning, as
   `javascript:` would run code.
-- **Fonts are the reader's**, which keeps the file small. Text in diagrams names fonts as wide as the one it was measured in.
+- **Fonts are the reader's**, which keeps the file small, unless the config's `fonts` has the one that `font` names. The page then
+  holds the characters it uses of each style it needs, under a neutral name, with the font's copyright and licence. One whose licence is not
+  the OFL or Apache's goes in whole. Text in diagrams names fonts as wide as the one it was measured in.
 - **In dark, pictures keep a white background**, as most are drawn for one, and formulas are inverted.
 - **Footnotes are at the end**, each with a link back.
 - **Code has the colours of the PDF**, from the same syntaxes. Some light ones are a little darker, for enough contrast.
@@ -218,17 +220,20 @@ A Rust program that writes one file, which holds its styles and images. It adds 
 
 A Rust program. Its `timeout` is 10 minutes by default, for very long documents.
 
-| Option           | Default              | Meaning                                                                            |
-| ---------------- | -------------------- | ---------------------------------------------------------------------------------- |
-| `paper`          | `"a4"`               | Any Typst paper name, in any case                                                  |
-| `margin`         | `"20mm"`             | All four sides; must leave 10mm of the paper, and be at least 5mm for page numbers |
-| `font`           | `"Libertinus Serif"` | Body text: an embedded font, or one on this computer; an unknown one is an error   |
-| `font_size`      | `"11pt"`             | Body text, from 1pt to 100pt; headings scale with it                               |
-| `page_numbers`   | `true`               | Page number and count in the footer                                                |
-| `code_theme`     | `"light"`            | Highlighting colours: `"light"` or `"dark"`                                        |
-| `contents_depth` | `3`                  | How many levels of headings the contents of a combined document list, from 1 to 6  |
+| Option           | Default              | Meaning                                                                                                       |
+| ---------------- | -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `paper`          | `"a4"`               | Any Typst paper name, in any case                                                                             |
+| `margin`         | `"20mm"`             | All four sides; must leave 10mm of the paper, and be at least 5mm for page numbers                            |
+| `font`           | `"Libertinus Serif"` | Body text: an embedded font, one in the config's `fonts`, or one on this computer; an unknown one is an error |
+| `font_size`      | `"11pt"`             | Body text, from 1pt to 100pt; headings scale with it                                                          |
+| `page_numbers`   | `true`               | Page number and count in the footer                                                                           |
+| `code_theme`     | `"light"`            | Highlighting colours: `"light"` or `"dark"`                                                                   |
+| `contents_depth` | `3`                  | How many levels of headings the contents of a combined document list, from 1 to 6                             |
 
 Lengths are in `mm`, `cm`, `in` or `pt`.
+
+**For what `font` lacks**, the embedded fonts come first, then the config's `fonts` in order, then this computer's, with a warning.
+Letters come from `fonts` before the embedded font for code. A font in `fonts` wins over one of the same name on this computer. Only fonts that are used are in the PDF.
 
 ### PNG
 
@@ -394,6 +399,29 @@ Instead of `output`, it may have `pages`: a file in base64 for each page. md-exp
 with zeros in front so that they sort. It writes all of them or none, and refuses to write them to stdout. It never deletes one that a
 longer version left, as it could be anything else, but warns of it. A version of md-export from before `pages` says that the plugin gave no
 output.
+
+### Fonts
+
+If the config has [`fonts`](configuration.md#fonts-from-google-fonts), a render request lists their files in `fonts`:
+
+```json
+[
+  {
+    "family": "Inter",
+    "weight": 400,
+    "style": "normal",
+    "licence": "OFL-1.1",
+    "path": "/home/me/.local/share/md-export-fonts/inter-ffc6f81322d1d0c1/400-normal.ttf"
+  }
+]
+```
+
+- **An option names one**, as `font` does in ours, and a renderer that ignores `fonts` works as before.
+- **There are one to four for each family:** the closest that it has to regular, bold, italic and bold italic.
+- **`licence`** is its SPDX identifier, or left out if it is not known. The text of the licence is beside the file.
+- **`path`** is left out only when options are checked before the font is installed, with one entry for the family. The renderer must
+  accept its name then.
+- The core has checked the files against the lock file.
 
 ## Versioning
 

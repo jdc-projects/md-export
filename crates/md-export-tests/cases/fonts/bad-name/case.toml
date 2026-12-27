@@ -1,0 +1,11 @@
+# It would become part of a web address.
+args = ["install", "--yes"]
+
+[files]
+"md-export.yaml" = "{ version: 1, fonts: [Inter, 'Inter:wght@400&x='] }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ['ERROR md-export.yaml: fonts: "Inter:wght@400&x=" is not the name of a font from Google Fonts']
+stderr_lines = 1

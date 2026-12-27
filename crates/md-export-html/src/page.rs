@@ -4,7 +4,7 @@ use md_export_contract::{Drawn, Kind, Node, Problem, RenderRequest};
 use md_export_render::{Headings, collect_text, inline_images};
 
 use crate::{
-    code,
+    code, fonts,
     notes::Notes,
     options::Options,
     picture,
@@ -15,6 +15,8 @@ const STYLE: &str = include_str!("page.css");
 const DARK: &str = include_str!("dark.css");
 /// Nothing runs, and nothing loads, even if the rest of the file could be made to try.
 const POLICY: &str = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
+/// What a page with a font of its own also needs.
+const FONT_POLICY: &str = "; font-src data:";
 const RIGHT_TO_LEFT: [&str; 10] = ["ar", "dv", "fa", "he", "ks", "ps", "sd", "ug", "ur", "yi"];
 
 /// Draws the document as one HTML file, which holds all that it needs.
@@ -22,7 +24,7 @@ pub(crate) fn render(
     request: &RenderRequest,
     warnings: &mut Vec<Problem>,
 ) -> Result<Drawn, Problem> {
-    let options = Options::read(&request.options)?;
+    let mut options = Options::read(&request.options)?;
     let document = &request.document;
     let inline = inline_images(request);
     let notes = Notes::of(document);
@@ -58,14 +60,20 @@ pub(crate) fn render(
     warnings.append(&mut writer.warnings);
     warnings.sort_by_key(|problem| problem.line);
 
-    let mut html = head(request, &options, &page_title);
-    html.push_str("<body>\n<main>\n");
+    let mut shown = String::from("<body>\n<main>\n");
     if let Some(title) = title.filter(|_| is_combined) {
-        let _ = writeln!(html, "<p class=\"title\">{}</p>", escape(title));
+        let _ = writeln!(shown, "<p class=\"title\">{}</p>", escape(title));
     }
-    html.push_str(&contents);
-    html.push_str(&body);
-    html.push_str("</main>\n</body>\n</html>\n");
+    shown.push_str(&contents);
+    shown.push_str(&body);
+    shown.push_str("</main>\n</body>\n");
+    let font = fonts::embed(options.font.trim_matches('"'), &request.fonts, &shown)?;
+    if font.is_some() {
+        options.font = format!("\"{}\"", fonts::NAME);
+    }
+    let mut html = head(request, &options, &page_title, font.as_deref());
+    html.push_str(&shown);
+    html.push_str("</html>\n");
     Ok(Drawn::File(html.into_bytes()))
 }
 
@@ -117,7 +125,8 @@ fn title_of(
         .unwrap_or_else(|| "Document".into())
 }
 
-fn head(request: &RenderRequest, options: &Options, title: &str) -> String {
+/// `font` holds the rules for one that the page brings.
+fn head(request: &RenderRequest, options: &Options, title: &str, font: Option<&str>) -> String {
     let lang = request.metadata.lang.as_deref().unwrap_or("en");
     let language = lang.split('-').next().unwrap_or_default().to_lowercase();
     let direction = if RIGHT_TO_LEFT.contains(&language.as_str()) {
@@ -130,9 +139,10 @@ fn head(request: &RenderRequest, options: &Options, title: &str) -> String {
         escape(lang)
     );
     html.push_str("<head>\n<meta charset=\"utf-8\"/>\n");
+    let more = font.map_or("", |_| FONT_POLICY);
     let _ = writeln!(
         html,
-        "<meta http-equiv=\"Content-Security-Policy\" content=\"{POLICY}\"/>"
+        "<meta http-equiv=\"Content-Security-Policy\" content=\"{POLICY}{more}\"/>"
     );
     html.push_str("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/>\n");
     html.push_str("<meta name=\"generator\" content=\"md-export\"/>\n");
@@ -143,7 +153,8 @@ fn head(request: &RenderRequest, options: &Options, title: &str) -> String {
         let _ = writeln!(html, "<meta name=\"author\" content=\"{author}\"/>");
     }
     let _ = writeln!(html, "<title>{}</title>", escape(title));
-    let _ = writeln!(html, "<style>\n{}</style>\n</head>", style(options));
+    let font = font.unwrap_or_default();
+    let _ = writeln!(html, "<style>\n{font}{}</style>\n</head>", style(options));
     html
 }
 

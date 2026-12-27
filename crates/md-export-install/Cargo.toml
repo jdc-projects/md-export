@@ -1,6 +1,6 @@
 [package]
 name = "md-export-install"
-description = "Installs plugins from Git repositories"
+description = "Installs plugins from Git repositories, and fonts from Google Fonts"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,6 +12,7 @@ flate2.workspace = true
 gix.workspace = true
 md-export-contract = { path = "../md-export-contract" }
 md-export-core = { path = "../md-export-core" }
+read-fonts.workspace = true
 reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -1,4 +1,6 @@
-//! Plugins from Git repositories, on a server of this computer's own.
+//! Plugins from Git repositories, and fonts, on a server of this computer's own.
+
+mod fonts;
 
 use std::{
     env,
@@ -208,6 +210,7 @@ plugins:
                 "MD_EXPORT_CERTIFICATES",
                 self.home.path().join("certificate.pem"),
             )
+            .env("MD_EXPORT_GOOGLE_FONTS", &self.address)
             .env("NO_PROXY", "localhost");
         Ok(command)
     }
@@ -360,7 +363,8 @@ fn a_branch_moves_only_with_update() -> Result {
 #[test]
 fn install_and_update_do_all_that_the_config_uses() -> Result {
     let (computer, first, second) = Computer::with_two_commits()?;
-    let nothing = "The config takes no plugins from Git repositories\n";
+    let nothing =
+        "The config takes no plugins from Git repositories, and names no fonts from Google Fonts\n";
     assert_eq!(computer.succeeds(&["install"])?, nothing);
     computer.config("someone/shout", "main")?;
     computer.fails(&["install"], "use --yes")?;

@@ -3,8 +3,8 @@ mod typescript;
 use std::{collections::BTreeMap, env, fs, path::Path};
 
 use md_export_contract::{
-    CONTRACT, File, Matched, Message, Metadata, Node, RenderRequest, RenderResponse, Request,
-    Response, schemas,
+    CONTRACT, File, FontFile, FontStyle, Matched, Message, Metadata, Node, RenderRequest,
+    RenderResponse, Request, Response, schemas,
 };
 use serde_json::{Value, json};
 
@@ -143,6 +143,13 @@ fn what_the_core_sends_is_valid() {
         parts: vec![0],
         metadata: Metadata::default(),
         assets: BTreeMap::new(),
+        fonts: vec![FontFile {
+            family: "Inter".into(),
+            weight: 400,
+            style: FontStyle::Normal,
+            licence: Some("OFL-1.1".into()),
+            path: Some("/fonts/inter/400-normal.ttf".into()),
+        }],
     };
     let render = json!(Message {
         contract: CONTRACT,

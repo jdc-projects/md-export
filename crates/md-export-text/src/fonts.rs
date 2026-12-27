@@ -117,62 +117,189 @@ impl Fonts {
     }
 }
 
-/// The fonts a text needs, and the characters the embedded ones, then all of them, lack.
+/// A file of a font that the config names, which is not on the computer as others are.
+#[derive(Clone, Debug)]
+pub struct Named {
+    pub family: String,
+    pub weight: u16,
+    pub is_italic: bool,
+    pub path: PathBuf,
+}
+
+impl Named {
+    fn is(&self, family: &str) -> bool {
+        self.family.eq_ignore_ascii_case(family)
+    }
+
+    /// The family and style are those that the config was promised, whatever the file says.
+    fn load(&self) -> Result<(FontInfo, Font), String> {
+        let wrong = |message: &str| format!("{}: {message}", self.path.display());
+        let data = std::fs::read(&self.path).map_err(|error| wrong(&error.to_string()))?;
+        let font = Font::new(Bytes::new(data), 0).ok_or_else(|| wrong("not a font"))?;
+        let mut info = font.info().clone();
+        info.family.clone_from(&self.family);
+        info.variant = FontVariant {
+            style: if self.is_italic {
+                FontStyle::Italic
+            } else {
+                FontStyle::Normal
+            },
+            weight: FontWeight::from_number(self.weight),
+            stretch: FontStretch::NORMAL,
+        };
+        Ok((info, font))
+    }
+}
+
+/// The fonts a text needs, and the characters that come from the computer's, or that none has.
 pub struct Choice {
     pub fonts: &'static Fonts,
+    /// Named fonts to try for what the others lack, in order.
+    pub fallbacks: Vec<String>,
     pub from_system: String,
     pub missing: String,
 }
 
-fn choose<'a>(texts: impl Iterator<Item = &'a str>) -> Choice {
-    let characters: BTreeSet<char> = texts
-        .flat_map(str::chars)
-        .filter(|c| !c.is_whitespace() && !c.is_control() && !is_invisible(*c))
-        .collect();
-    let lacking = |fonts: &Fonts, characters: &BTreeSet<char>| -> BTreeSet<char> {
-        let covered = |c: char| infos(fonts).any(|info| info.coverage.contains(c.into()));
-        characters
-            .iter()
-            .copied()
-            .filter(|c| !covered(*c))
-            .collect()
-    };
-    let not_embedded = lacking(&EMBEDDED, &characters);
-    if not_embedded.is_empty() {
-        return Choice {
-            fonts: &EMBEDDED,
-            from_system: String::new(),
-            missing: String::new(),
-        };
-    }
-    let missing = lacking(&WITH_SYSTEM, &not_embedded);
-    Choice {
-        fonts: &WITH_SYSTEM,
-        from_system: not_embedded.difference(&missing).collect(),
-        missing: missing.into_iter().collect(),
-    }
+/// Why text cannot be drawn in the font the user chose.
+pub enum NoChoice {
+    /// There is none of that name.
+    Unknown,
+    /// It cannot be read.
+    Broken(String),
 }
 
-/// The same for text in a font the user chose, or `None` if there is no such font.
-pub fn choose_for<'a>(family: &str, texts: impl Iterator<Item = &'a str>) -> Option<Choice> {
-    let family = family.to_lowercase();
-    let choice = choose(texts);
-    if EMBEDDED.book.contains_family(&family) {
-        return Some(choice);
+/// Chooses the fonts for text in `family`. What that lacks comes from the embedded ones and those in `named`, and only then
+/// from the computer's. `drawings` have fonts of their own, which are embedded.
+///
+/// # Errors
+/// If there is no such font, or one that is needed cannot be read.
+pub fn choose_for(
+    family: &str,
+    named: &[Named],
+    texts: &[&str],
+    drawings: &[String],
+) -> Result<Choice, NoChoice> {
+    let is_embedded = has_family(&EMBEDDED, family);
+    let mut loaded = Loaded::default();
+    if !is_embedded {
+        loaded.add(named.iter().filter(|font| font.is(family)))?;
     }
-    if !WITH_SYSTEM.book.contains_family(&family) {
-        return None;
+    let is_from_system = !is_embedded && loaded.fonts.is_empty();
+    if is_from_system && !has_family(&WITH_SYSTEM, family) {
+        return Err(NoChoice::Unknown);
     }
-    let chosen: Vec<_> = infos(&WITH_SYSTEM)
-        .filter(|info| info.family.to_lowercase() == family)
-        .collect();
-    let has = |c: char| chosen.iter().any(|info| info.coverage.contains(c.into()));
-    let from_system = choice.from_system.chars().filter(|c| !has(*c)).collect();
-    Some(Choice {
-        fonts: &WITH_SYSTEM,
-        from_system,
-        ..choice
+    let of = |fonts: &'static Fonts, family: &str| {
+        let family = family.to_lowercase();
+        infos(fonts).filter(move |info| info.family.to_lowercase() == family)
+    };
+    let mut texts = lacking(loaded.infos(), characters(texts));
+    if is_from_system {
+        texts = lacking(of(&WITH_SYSTEM, family), texts);
+    }
+    let drawings = lacking(infos(&EMBEDDED), characters(drawings));
+
+    // The one for code has letters of many languages, but made for code.
+    let mut wanted = texts.clone();
+    for family in [family, SERIF, EMOJI] {
+        wanted = lacking(of(&EMBEDDED, family), wanted);
+    }
+    wanted.extend(&drawings);
+    let is_new = |font: &&Named| !font.is(family) && !has_family(&EMBEDDED, &font.family);
+    let mut fallbacks: Vec<String> = vec![];
+    for font in named.iter().filter(is_new) {
+        wanted = lacking(loaded.infos(), wanted);
+        if wanted.is_empty() {
+            break;
+        }
+        if !fallbacks.contains(&font.family) {
+            loaded.add(named.iter().filter(|other| other.is(&font.family)))?;
+            fallbacks.push(font.family.clone());
+        }
+    }
+
+    let mut lacked = lacking(infos(&EMBEDDED), texts);
+    lacked.extend(drawings);
+    lacked = lacking(loaded.infos(), lacked);
+    let mut missing = BTreeSet::new();
+    let mut base = &*EMBEDDED;
+    if is_from_system || !lacked.is_empty() {
+        base = &*WITH_SYSTEM;
+        missing = lacking(infos(base), lacked.clone());
+    }
+    Ok(Choice {
+        from_system: lacked.difference(&missing).collect(),
+        missing: missing.iter().collect(),
+        fonts: loaded.over(base),
+        fallbacks,
     })
+}
+
+fn has_family(fonts: &Fonts, family: &str) -> bool {
+    fonts.book.contains_family(&family.to_lowercase())
+}
+
+/// Those that need a font.
+fn characters(texts: &[impl AsRef<str>]) -> BTreeSet<char> {
+    let all = texts.iter().flat_map(|text| text.as_ref().chars());
+    all.filter(|c| !c.is_whitespace() && !c.is_control() && !is_invisible(*c))
+        .collect()
+}
+
+/// Those of `characters` that no font of `infos` has.
+fn lacking<'a>(
+    infos: impl Iterator<Item = &'a FontInfo>,
+    mut characters: BTreeSet<char>,
+) -> BTreeSet<char> {
+    for info in infos {
+        if characters.is_empty() {
+            break;
+        }
+        characters.retain(|c| !info.coverage.contains((*c).into()));
+    }
+    characters
+}
+
+/// Named fonts that a document needs.
+#[derive(Default)]
+struct Loaded {
+    fonts: Vec<(FontInfo, Font)>,
+}
+
+impl Loaded {
+    fn add<'a>(&mut self, fonts: impl Iterator<Item = &'a Named>) -> Result<(), NoChoice> {
+        let fonts: Result<Vec<_>, _> = fonts.map(Named::load).collect();
+        self.fonts.extend(fonts.map_err(NoChoice::Broken)?);
+        Ok(())
+    }
+
+    fn infos(&self) -> impl Iterator<Item = &FontInfo> {
+        self.fonts.iter().map(|(info, _)| info)
+    }
+
+    /// These and the fonts of `base`, apart from any of the same name.
+    fn over(self, base: &'static Fonts) -> &'static Fonts {
+        if self.fonts.is_empty() {
+            return base;
+        }
+        let is_new = |info: &FontInfo| {
+            let mut own = self.infos();
+            !own.any(|own| own.family.eq_ignore_ascii_case(&info.family))
+        };
+        let kept = infos(base).zip(&base.sources);
+        let kept = kept.filter(|(info, _)| is_new(info));
+        let kept: Vec<_> = kept
+            .map(|(info, source)| (info.clone(), source.clone()))
+            .collect();
+        let own = self.fonts.into_iter();
+        let own = own.map(|(info, font)| (info, Source::Loaded(font)));
+        let (infos, sources): (Vec<_>, Vec<_>) = own.chain(kept).unzip();
+        // For as long as the program runs, which is one document.
+        Box::leak(Box::new(Fonts {
+            book: LazyHash::new(FontBook::from_infos(infos)),
+            shapers: shapers(sources.len()),
+            sources,
+        }))
+    }
 }
 
 fn infos(fonts: &Fonts) -> impl Iterator<Item = &FontInfo> {
@@ -280,7 +407,8 @@ fn cover(cluster: &str, main: &str, variant: FontVariant) -> Option<(&'static Fo
         return Some(found);
     }
     // The renderer has the system's fonts only if a character needs them.
-    if !choose([cluster].into_iter()).from_system.is_empty() {
+    let lacked = lacking(infos(&EMBEDDED), characters(&[cluster]));
+    if !lacked.is_empty() && lacking(infos(&WITH_SYSTEM), lacked.clone()) != lacked {
         let fonts = &*WITH_SYSTEM;
         if let Some(index) = fonts.book.select_fallback(None, variant, cluster) {
             return Some((fonts, index));

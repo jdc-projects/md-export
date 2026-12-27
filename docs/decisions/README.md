@@ -26,3 +26,4 @@ Format: **State** (`open`, `decided` or `superseded`), **Context**, **Decision**
 | [0016](0016-trust-a-project-once.md)       | Trust a project before running its plugins   | decided                                              |
 | [0017](0017-copy-button.md)                | Our own button to copy a page of the website | decided                                              |
 | [0018](0018-html-in-markdown.md)           | `html5ever` for the HTML in Markdown         | decided                                              |
+| [0019](0019-font-subsets.md)               | Our own font subsets for HTML                | decided                                              |

@@ -67,6 +67,7 @@ fn error(text: &str) -> String {
 
 const YAML: &str = r#"version: 1  # my file
 on_error: "fail"  # default
+fonts: []  # default
 plugins:
   print:
     enabled: true  # default
@@ -100,6 +101,7 @@ jobs:
 
 const TOML: &str = r#"version = 1  # my file
 on_error = "fail"  # default
+fonts = []  # default
 plugins.print.enabled = true  # default
 plugins.print.options.paper = "a5"  # my file
 plugins.print.options.page_numbers = true  # default

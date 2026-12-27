@@ -1,0 +1,10 @@
+# Only a config names fonts, as they come from the network.
+args = ["convert", "page.md", "-o", "-", "--format", "html"]
+
+[files]
+"page.md" = "---\nfonts: [Inter]\nfont: Inter\n---\n\nText"
+
+[expect]
+code = 0
+stdout = ["system-ui"]
+stderr = []

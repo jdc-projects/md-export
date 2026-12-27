@@ -37,7 +37,7 @@
 
 `md-export upgrade` installs the newest full release as the [install script](../architecture/overview.md#install-scripts)
 would, but starts no program except md-export. Only this and
-[installing plugins](../architecture/configuration.md#plugins-from-git) use the network.
+[installing what a config uses](../architecture/configuration.md#plugins-from-git) use the network.
 
 - **The version** comes from that release's `SHA256SUMS`. A copy that is as new or newer, such as a pre-release, is up to date.
 - **Only the install script's own copies change**, which it knows by their mark. For Homebrew and Scoop, known by the
