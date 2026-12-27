@@ -7,7 +7,7 @@ stderr = []
 
 [pdf]
 file = "page.pdf"
-pages = 15
+pages = 18
 # The longest label of each, or another where the text extractor cannot read it.
 text = [
   "Gather sources",

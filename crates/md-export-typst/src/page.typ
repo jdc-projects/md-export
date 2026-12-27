@@ -135,14 +135,22 @@
   caution: rgb("#cf222e"),
 )
 
-// How large the document wants an image to be. A pixel is 0.75pt, as in a browser.
+// How large an image is by itself. A pixel is 0.75pt, as in a browser. Typst does the same for an SVG, but lets other images
+// say how large theirs are. As it may also turn them, only the sum of the sides is sure to be that of the file.
+#let natural(url, drawn) = {
+  let sides = doc.sides.at(url, default: none)
+  let scale = if sides != none { sides * 0.75pt / (drawn.width + drawn.height) } else { 1 }
+  (width: scale * drawn.width, height: scale * drawn.height)
+}
+
+// How large the document wants an image to be.
 #let wanted(node, own, space) = {
   let data = node.at("data", default: (:))
   let width = data.at("width", default: none)
   let width = if type(width) == dictionary { width.percent / 100 * space } else if width != none { width * 0.75pt }
   let height = data.at("height", default: none)
   let height = if height != none { height * 0.75pt }
-  if width == none and height == none { (0.75 * own.width, 0.75 * own.height) }
+  if width == none and height == none { (own.width, own.height) }
   else if height == none { (width, width / own.width * own.height) }
   else if width == none { (height / own.height * own.width, height) }
   else { (width, height) }
@@ -162,7 +170,7 @@
   }
   else {
     layout(area => {
-      let own = measure(show-at())
+      let own = natural(node.url, measure(show-at()))
       let (width, height) = wanted(node, own, area.width)
       let scale = calc.min(1, area.width / width, 0.85 * options.height * 1pt / height)
       show-at(width: scale * width, height: scale * height, fit: "stretch")
