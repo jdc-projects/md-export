@@ -46,6 +46,6 @@ done
 
 ## Validation
 
-- The release has five archives, four Linux packages with `InRelease`, `Packages` and the index for `dnf`, the JSON Schemas, `install.sh`, `install.ps1` and `SHA256SUMS`.
+- The release has five archives, four Linux packages with `InRelease`, `Packages` and the index for `dnf`, the JSON Schemas, the docs as one page, `install.sh`, `install.ps1` and `SHA256SUMS`.
 - An archive downloaded in a browser converts a document after following the website.
 - `https://md-export.jdc-projects.dev/linux/rpm/repodata/repomd.xml` is there, once the Website workflow has run.

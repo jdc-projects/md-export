@@ -17,6 +17,9 @@ your `PATH`. The install script prints the line to add.
 
 **`GLIBC_2.28' not found`** on Linux: the system is too old, or is Alpine. See [what it needs](install.md).
 
+**`md-export docs` opens a page that is not found**, on Linux: a browser that was installed as a snap, such as Ubuntu's
+Firefox, cannot read hidden or system folders. Copy the page to one of yours: `cp "$(md-export docs --path)" ~/md-export-docs.html`.
+
 ## Converting
 
 **`image …: not found`, or outside the folder:** images must be in the document's folder or those inside it. Allow another

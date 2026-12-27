@@ -22,6 +22,7 @@ Commands:
   install  Installs what the config uses, as the lock file beside it says: its plugins from Git repositories
   update   Updates what the config uses, and the lock file beside it. For md-export itself, use `upgrade`
   upgrade  Upgrades md-export itself, over the network, if the install script installed it
+  docs     Opens the documentation of this version in the browser, without a network
   help     Print this message or the help of the given subcommand(s)
 
 Options:
@@ -290,6 +291,21 @@ Usage: md-export upgrade [OPTIONS]
 
 Options:
       --check                    Only say whether there is a newer version, whatever installed this one
+      --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
+  -v, --verbose...               Show how long each stage takes; twice for more detail
+      --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
+  -h, --help                     Print help
+```
+
+## md-export docs
+
+```text
+Opens the documentation of this version in the browser, without a network
+
+Usage: md-export docs [OPTIONS]
+
+Options:
+      --path                     Only print where the page is
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]

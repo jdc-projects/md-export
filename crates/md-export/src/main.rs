@@ -2,6 +2,7 @@
 
 mod config;
 mod convert;
+mod docs;
 mod jobs;
 mod plugins;
 mod trust;
@@ -78,6 +79,12 @@ enum Command {
         #[arg(long)]
         check: bool,
     },
+    /// Opens the documentation of this version in the browser, without a network
+    Docs {
+        /// Only print where the page is
+        #[arg(long)]
+        path: bool,
+    },
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -128,6 +135,7 @@ fn main() -> ExitCode {
         )),
         Some(Command::Update { yes, .. }) => plugins::update_all(config, yes),
         Some(Command::Upgrade { check }) => upgrade::run(check),
+        Some(Command::Docs { path }) => docs::run(path),
         None => match jobs::run_all(config) {
             Ok(false) => {
                 let _ = Cli::command().write_help(&mut stderr());

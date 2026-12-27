@@ -1,7 +1,7 @@
 // Lays out what Cargo built as a release:
 // bun scripts/assemble.mjs <Cargo's output> <folder to replace> [folder of licences] [Bun, by default the one running this]
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 const [built, to, licences, bun = process.execPath] = process.argv.slice(2);
 if (!to) throw new Error("needs the folder of Cargo's output, and the one to replace");
@@ -97,3 +97,16 @@ for (const [name, from] of Object.entries(files)) {
 }
 writeFileSync(join(to, "runtimes/bunfig.toml"), "");
 if (licences) cpSync(licences, join(to, "licences"), { recursive: true });
+
+// Its own docs, by the md-export that it now holds. The job stops at any warning.
+// Their date is the commit's, so that every platform makes the same file. If Git cannot say, as in a container, it is now.
+const commit =
+  Bun.which("git") && Bun.spawnSync(["git", "log", "-1", "--format=%ct"], { cwd: root });
+const date = commit?.success && { SOURCE_DATE_EPOCH: commit.stdout.toString().trim() };
+const { success } = Bun.spawnSync([resolve(to, `md-export${exe}`), "run", "website"], {
+  cwd: root,
+  env: { ...process.env, ...date, MD_EXPORT_CONFIG: "md-export.yaml" },
+  stdio: ["ignore", "inherit", "inherit"],
+});
+if (!success) throw new Error("the new md-export could not convert its own docs");
+cpSync(join(root, "target/docs/website.html"), join(to, "docs.html"));
