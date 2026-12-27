@@ -9,7 +9,7 @@ function source(target) {
 const manifest = {
   "##": "Written by md-export's release workflow. Change scripts/scoop.mjs there instead.",
   version,
-  description: "Convert Markdown to PDF, with Mermaid diagrams",
+  description: "Convert Markdown to PDF, HTML or PNG, with Mermaid diagrams",
   homepage: "https://md-export.jdc-projects.dev/",
   license: "MIT|Apache-2.0",
   architecture: {
