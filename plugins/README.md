@@ -3,11 +3,12 @@
 The [architecture overview](../docs/specs/architecture/overview.md#components) says what is here and in each crate, and the
 [plugin spec](../docs/specs/architecture/plugins.md) how plugins work.
 
-`pdf/` and `html/` have no code, only a manifest and a sample, because their programs are ordinary Rust crates:
-[`crates/md-export-pdf/`](../crates/md-export-pdf) and [`crates/md-export-html/`](../crates/md-export-html). Mermaid's JavaScript is here, with a small Rust add-on for text in
-[`mermaid/native/`](mermaid/native). It shares [`crates/md-export-text/`](../crates/md-export-text) with the PDF renderer. `callouts/`,
+`html/`, `pdf/` and `png/` have no code, only a manifest and a sample, because their programs are ordinary Rust crates:
+[`crates/md-export-html/`](../crates/md-export-html), and [`crates/md-export-typst/`](../crates/md-export-typst) for the
+other two. Mermaid's JavaScript is here, with a small Rust add-on for text in
+[`mermaid/native/`](mermaid/native). It shares [`crates/md-export-text/`](../crates/md-export-text) with `md-export-typst`. `callouts/`,
 `includes/` and `tables/` are scripts alone, and `maths/` is one with MathJax. `charts/` has a script for Vega-Lite,
-and `shared/` is not a plugin, but holds what several of them use. The add-on for text ends up there too.
+and `shared/` is not a plugin, but holds what several of them use. The add-on for text and `md-export-typst` end up there too.
 
 None runs from here. `mise run dist` puts the built programs, manifests and Mermaid's own bundle together in
 `target/dist/plugins/`, which is what `target/dist/md-export` uses.

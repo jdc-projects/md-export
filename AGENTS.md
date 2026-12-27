@@ -1,6 +1,6 @@
 # AGENTS.md
 
-md-export: Markdown in, other formats out (PDF and HTML), through one CLI. Start with the
+md-export: Markdown in, other formats out (PDF, HTML and PNG), through one CLI. Start with the
 [product overview](docs/specs/product/overview.md) and [architecture](docs/specs/architecture/overview.md).
 
 ## Must not break

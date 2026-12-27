@@ -7,6 +7,7 @@ flowchart LR
   transform <--> ext[Other transforms]
   render <--> html[HTML]
   render <--> pdf[PDF]
+  render <--> png[PNG]
   render <--> extr[Other renderers]
 ```
 
@@ -27,14 +28,14 @@ A Cargo workspace, and `plugins/`:
 | `md-export-text`     | The embedded fonts, and measuring and placing text, for our plugins                        |
 | `md-export-render`   | What our renderers share: their messages, and where links lead                             |
 | `md-export-html`     | The HTML renderer                                                                          |
-| `md-export-pdf`      | The PDF renderer                                                                           |
+| `md-export-typst`    | The PDF and PNG renderers, which share the layout                                          |
 | `plugins/`           | The default config, each of our manifests, and the plugins in JavaScript                   |
 | `md-export-tests`    | Black-box tests of the binary; depends on none of the others                               |
 
 The core takes a document, a config, a date and a way to load files, and returns bytes and warnings.
 It never prints, exits or reads arguments. It uses the environment only to pass it on to plugins, and the clock only
 to enforce time limits, so a server can call it as the CLI does.
-The PDF renderer closes stdout to everything but its response, as Typst's SVG library prints there for some emoji.
+`md-export-typst` closes stdout to everything but its response, as Typst's SVG library prints there for some emoji.
 
 ## Installation
 
@@ -56,6 +57,7 @@ plugins/includes/
 plugins/maths/
 plugins/mermaid/
 plugins/pdf/
+plugins/png/
 plugins/shared/
 plugins/tables/
 ```
@@ -107,7 +109,7 @@ this layout. It never holds config, trust or the user's plugins.
 | ------------- | ------------------------------------------------------------------ |
 | Language      | Rust, latest stable                                                |
 | Markdown      | `comrak`, converted to mdast                                       |
-| PDF           | Typst, as a library, in a program of its own                       |
+| PDF and PNG   | Typst, as a library, in a program of its own that both share       |
 | HTML          | Our own, with the syntaxes that Typst uses (`syntect`, `two-face`) |
 | Mermaid       | Official Mermaid in Bun, with a Rust add-on (`napi`) for text      |
 | CLI           | `clap`                                                             |

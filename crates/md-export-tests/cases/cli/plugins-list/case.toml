@@ -26,6 +26,7 @@ tables    transform  no       0         replaces table code
 shapes    transform  no       -1        replaces shape code, root
 html      renderer   yes      0         writes html
 pdf       renderer   yes      0         writes pdf
+png       renderer   yes      0         writes png
 words     renderer   yes      0         writes txt
 """]
 stderr = []

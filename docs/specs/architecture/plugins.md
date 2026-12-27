@@ -3,7 +3,7 @@
 | Kind          | Receives                             | Returns                      | Ours                                               |
 | ------------- | ------------------------------------ | ---------------------------- | -------------------------------------------------- |
 | **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid, callouts, charts, maths, includes, tables |
-| **Renderer**  | The finished document and its images | The output file              | HTML, PDF                                          |
+| **Renderer**  | The finished document and its images | The output file              | HTML, PDF, PNG                                     |
 
 Every plugin is a separate program, in any language, that exchanges JSON with the core. Ours have no special route:
 the [default config](configuration.md#default-config) lists them.
@@ -206,6 +206,17 @@ A Rust program. Its `timeout` is 10 minutes by default, for very long documents.
 | `contents_depth` | `3`                  | How many levels of headings the contents of a combined document list, from 1 to 6  |
 
 Lengths are in `mm`, `cm`, `in` or `pt`.
+
+### PNG
+
+The PDF renderer's program and layout, on one page as wide as `paper` and as tall as what is in it. It has the same options
+but `page_numbers`, and `scale`: how many pixels for each of CSS's, from 0.5 to 8, by default 2.
+
+- **An image over 32,767 pixels on a side, or 100 million in all, is an error** that says what to do. Many programs open nothing
+  longer, and each pixel takes 4 bytes of memory.
+- **A line separates combined documents**, and their contents have no page numbers.
+- **It has no transparency**, so it looks the same on any background, and it records its resolution, so programs show it at the
+  size of the page.
 
 ### Mermaid
 

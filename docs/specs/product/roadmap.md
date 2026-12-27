@@ -30,6 +30,7 @@ Renderers added after version 1. They only run when asked for their format, so t
 | Renderer | Does                                         | Tests                                           |
 | -------- | -------------------------------------------- | ----------------------------------------------- |
 | **HTML** | Writes one file that a browser shows offline | A second renderer; a target that could run code |
+| **PNG**  | Writes one image of the whole document       | Two renderers in one program; no pages          |
 
 ## Ideas
 

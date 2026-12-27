@@ -29,9 +29,11 @@ use typst_layout::PagedDocument;
 use typst_pdf::PdfOptions;
 use unicode_segmentation::UnicodeSegmentation;
 
+use crate::image;
+
 type Assets = BTreeMap<String, Asset>;
 
-const TEMPLATE: &str = include_str!("pdf.typ");
+const TEMPLATE: &str = include_str!("page.typ");
 
 /// The same as in the template.
 const TAB_SIZE: usize = 4;
@@ -52,14 +54,18 @@ struct Options {
     margin: String,
     font: String,
     font_size: String,
+    /// Only of PDFs.
+    #[serde(default)]
     page_numbers: bool,
+    /// Only of images.
+    scale: Option<Number>,
     code_theme: String,
     contents_depth: Number,
 }
 
 impl Options {
-    /// What the template reads, with lengths in points.
-    fn view(&self) -> Result<Value, Problem> {
+    /// What the template reads, with lengths in points. An image is as tall as what is in it.
+    fn view(&self, is_image: bool) -> Result<Value, Problem> {
         let paper = Paper::from_str(&self.paper)
             .map_err(|_| wrong("paper", format!("unknown paper {:?}", self.paper)))?;
         let margin = length("margin", &self.margin)?;
@@ -85,9 +91,11 @@ impl Options {
         }
         Ok(json!({
             "paper": self.paper.to_lowercase(),
+            "width": paper.width().to_pt(),
             "margin": margin.to_pt(),
             "line": (paper.width() - margin * 2.0).to_pt(),
             "height": (paper.height() - margin * 2.0).to_pt(),
+            "is_image": is_image,
             "font": self.font,
             "font_size": size,
             "page_numbers": self.page_numbers,
@@ -116,7 +124,7 @@ fn length(option: &str, text: &str) -> Result<Abs, Problem> {
     })
 }
 
-/// Draws the document as a PDF.
+/// Draws the document as a PDF or an image.
 pub(crate) fn render(
     request: &RenderRequest,
     warnings: &mut Vec<Problem>,
@@ -124,7 +132,11 @@ pub(crate) fn render(
     let date = request.date.parse().map_err(|_| problem("bad date"))?;
     let options =
         Options::deserialize(&request.options).map_err(|error| problem(error.to_string()))?;
-    let view = options.view()?;
+    let scale = match request.format.as_str() {
+        "png" => Some(image::scale(options.scale.as_ref())?),
+        _ => None,
+    };
+    let view = options.view(scale.is_some())?;
     let fonts = choose_fonts(&options.font, request, warnings)?;
 
     let inline = inline_images(request);
@@ -151,11 +163,11 @@ pub(crate) fn render(
         "options": view,
         "inline": inline,
     });
-    draw(
-        &Sources::new(&input, &request.assets, fonts),
-        date,
-        warnings,
-    )
+    let document = compile(&Sources::new(&input, &request.assets, fonts), warnings)?;
+    match scale {
+        Some(scale) => image::png(&document, scale),
+        None => pdf(&document, date),
+    }
 }
 
 fn choose_fonts(
@@ -185,18 +197,21 @@ fn choose_fonts(
     Ok(choice.fonts)
 }
 
-fn draw(world: &Sources, date: Timestamp, warnings: &mut Vec<Problem>) -> Result<Vec<u8>, Problem> {
+fn compile(world: &Sources, warnings: &mut Vec<Problem>) -> Result<PagedDocument, Problem> {
     let compiled = typst::compile::<PagedDocument>(world);
     let found = compiled.warnings.iter();
     warnings.extend(found.map(|warning| problem(warning.message.as_str())));
-    let pages = compiled.output.map_err(|errors| failure(&errors))?;
+    compiled.output.map_err(|errors| failure(&errors))
+}
+
+fn pdf(document: &PagedDocument, date: Timestamp) -> Result<Vec<u8>, Problem> {
     let options = PdfOptions {
         creator: Smart::Custom(Some("md-export".into())),
         timestamp: datetime(date).map(typst_pdf::Timestamp::new_utc),
         tagged: true,
         ..PdfOptions::default()
     };
-    typst_pdf::pdf(&pages, &options).map_err(|errors| failure(&errors))
+    typst_pdf::pdf(document, &options).map_err(|errors| failure(&errors))
 }
 
 fn failure(errors: &[SourceDiagnostic]) -> Problem {
@@ -566,7 +581,7 @@ impl Sources {
         Self {
             library: LazyHash::new(Library::default()),
             fonts,
-            template: Source::new(id("pdf.typ"), TEMPLATE.into()),
+            template: Source::new(id("page.typ"), TEMPLATE.into()),
             files,
         }
     }
