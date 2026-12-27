@@ -1,5 +1,5 @@
 // Stops the clock, in UTC.
-import { type DateParts, UtcDate } from "../shared/utc.ts";
+import { type DateParts, UtcDate } from "./utc.ts";
 
 let now = 0;
 export const setNow = (time: number) => {

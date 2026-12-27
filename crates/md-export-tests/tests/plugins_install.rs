@@ -15,7 +15,7 @@ use flate2::{Compression, write::GzEncoder};
 use md_export_tests::described;
 use sha2::{Digest, Sha256};
 use tempfile::TempDir;
-use zip::{ZipWriter, write::SimpleFileOptions};
+use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
 
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 

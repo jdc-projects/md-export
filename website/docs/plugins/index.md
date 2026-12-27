@@ -9,7 +9,7 @@ Everything md-export does to a document, or writes, is done by a plugin. There a
 | Kind          | Does                                                             | Comes with md-export                                                                                                                                             |
 | ------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Transform** | Changes parts of a document, such as code blocks in one language | [Mermaid](mermaid.md) and, turned off at first, [callouts](callouts.md), [charts](charts.md), [includes](includes.md), [maths](maths.md) and [tables](tables.md) |
-| **Renderer**  | Writes the finished document in a format                         | [HTML](html.md), [PDF](pdf.md) and [PNG](png.md)                                                                                                                 |
+| **Renderer**  | Writes the finished document in a format                         | [HTML](html.md), [PDF](pdf.md), [PNG](png.md) and [Word](docx.md)                                                                                                |
 
 ```bash
 md-export plugins list    # what there is, and what is enabled

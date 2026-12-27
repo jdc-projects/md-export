@@ -1,0 +1,527 @@
+// Turns the nodes of a document into what Word has for them.
+import {
+  Bookmark,
+  CheckBox,
+  ExternalHyperlink,
+  type HeadingLevel,
+  InternalHyperlink,
+  type IParagraphOptions,
+  type ParagraphChild,
+  TableCell,
+  TableRow,
+  Tab,
+  TextRun,
+} from "docx";
+import type { Problem } from "../../crates/md-export-contract/types/1/render-response.ts";
+import { type Block, finish } from "./blocks.ts";
+import { addressOf, bookmarkOf } from "./links.ts";
+import { Lists } from "./lists.ts";
+import { isKeyAt, styled, stylesOf } from "./look.ts";
+import { Notes } from "./notes.ts";
+import { Pictures } from "./pictures.ts";
+import { type Look, type Place, roomIn } from "./place.ts";
+import type { Prepared, View } from "./prepared.ts";
+import {
+  boxOf,
+  cellPadding,
+  CODE_PADDING,
+  codeSize,
+  halves,
+  headingSize,
+  LINK_LOOK,
+  points,
+  QUOTE_INDENT,
+} from "./styles.ts";
+import { columnsOf, stretched } from "./tables.ts";
+import { clean, textRuns } from "./text.ts";
+
+type Of<Type extends View["type"]> = Extract<View, { type: Type }>;
+
+/** Longer ones make Word say that the file is broken. */
+const LONGEST_TIP = 260;
+const HEADINGS = ["Heading1", "Heading2", "Heading3", "Heading4", "Heading5", "Heading6"] as const;
+const TASK_INDENT = 1.6;
+/** What is always shown is for what a reader could open elsewhere. */
+const OPEN = "▼";
+/** Between keys, as Word would draw one box around both. */
+const THIN_SPACE = "\u2009";
+
+export class Writer {
+  readonly lists;
+  readonly notes;
+  readonly warnings: Problem[] = [];
+  readonly #prepared;
+  readonly #pictures;
+  readonly #isRightToLeft;
+  /** The names that Word has for the headings, by ID. */
+  readonly #bookmarks = new Map<string, string>();
+  /** In the contents, headings have neither links nor notes, nor pictures of any size. */
+  #isBrief = false;
+  #isInLink = false;
+  #isInNote = false;
+
+  constructor(prepared: Prepared, name: string, isRightToLeft: boolean) {
+    this.#prepared = prepared;
+    this.#pictures = new Pictures(prepared);
+    this.#isRightToLeft = isRightToLeft;
+    this.lists = new Lists(prepared.options.font_size, name);
+    this.notes = new Notes(prepared);
+  }
+
+  get page(): Place {
+    const { line, font_size: size } = this.#prepared.options;
+    return { indent: 0, width: points(line), depth: 0, isTight: false, size };
+  }
+
+  blocks(nodes: View[], place: Place): Block[] {
+    return nodes.flatMap((node) => this.#block(node, place));
+  }
+
+  /** The notes by number, in the order that the text refers to them. */
+  footnotes() {
+    this.#isInNote = true;
+    const notes = this.notes.names.map((name, index) => {
+      const nodes = this.#prepared.notes[name]?.children ?? [];
+      const [first, ...more] = this.blocks(nodes, this.page).map(asNote);
+      // The library puts the number in the first paragraph.
+      const start: Block[] =
+        first && "paragraph" in first
+          ? [withSpace(first.paragraph)]
+          : [withSpace(NOTE), ...(first ? [first] : [])];
+      return [index + 1, { children: finish([...start, ...more]) }] as const;
+    });
+    this.#isInNote = false;
+    return Object.fromEntries(notes);
+  }
+
+  bookmark(id: string) {
+    const known = this.#bookmarks.get(id);
+    if (known) return known;
+    const name = bookmarkOf(id, this.#bookmarks.size + 1);
+    this.#bookmarks.set(id, name);
+    return name;
+  }
+
+  /** A heading for the contents. */
+  brief(heading: Of<"heading">) {
+    this.#isBrief = true;
+    const runs = this.#runs(heading.children, this.page);
+    this.#isBrief = false;
+    return runs;
+  }
+
+  #block(node: View, place: Place): Block[] {
+    switch (node.type) {
+      case "root":
+      case "part":
+        return this.blocks(node.children, place);
+      case "paragraph":
+        return this.#paragraph(node, place);
+      case "heading":
+        return [this.#heading(node, place)];
+      case "thematicBreak":
+        return [{ paragraph: { style: "HorizontalLine", ...indented(place) } }];
+      case "blockquote":
+        return [this.#quote(node, place)].flat();
+      case "list":
+        return this.#list(node, place);
+      case "code":
+        return [this.#code(node, place)];
+      case "table":
+        return [this.#table(node, place)];
+      case "containerDirective":
+        return node.name === "details" ? this.#details(node, place) : [this.#callout(node, place)];
+      // Their parents draw these.
+      case "listItem":
+      case "tableRow":
+      case "tableCell":
+      case "footnoteDefinition":
+      case "notes":
+        return [];
+      default:
+        return [{ paragraph: { children: this.#inline(node, place, {}), ...indented(place) } }];
+    }
+  }
+
+  /** What a paragraph has by where it is. */
+  #lines(node: View, place: Place) {
+    return { ...indented(place), alignment: this.#side(node.data?.align) };
+  }
+
+  #paragraph(node: Of<"paragraph">, place: Place): Block[] {
+    const [first, ...more] = node.children;
+    const children = this.#runs(node.children, place);
+    const lines = this.#lines(node, place);
+    if (first?.type !== "image" || more.length) return [{ paragraph: { children, ...lines } }];
+    if (this.#pictures.isInline(first.url))
+      return [
+        { paragraph: { style: lines.alignment ? undefined : "Formula", children, ...lines } },
+      ];
+    const picture = {
+      paragraph: { children, keepNext: Boolean(first.title) || undefined, ...lines },
+    };
+    if (!first.title) return [picture];
+    const caption = { style: "Caption", children: textRuns(first.title), ...lines };
+    return [picture, { paragraph: caption }];
+  }
+
+  #heading(node: Of<"heading">, place: Place): Block {
+    const size = headingSize(node.depth, place.size);
+    const children = this.#runs(node.children, { ...place, size });
+    const heading: (typeof HeadingLevel)[keyof typeof HeadingLevel] =
+      HEADINGS[node.depth - 1] ?? "Heading6";
+    const id = this.bookmark(node.id);
+    return {
+      paragraph: {
+        heading,
+        children: [new Bookmark({ id, children })],
+        ...this.#lines(node, place),
+      },
+    };
+  }
+
+  /** Word has no paragraph in another, so only quotes of plain text are paragraphs, and others boxes. */
+  #quote(node: Of<"blockquote">, place: Place): Block | Block[] {
+    const isPlain = node.children.every(
+      (child) =>
+        child.type === "paragraph" &&
+        !(child.children.length === 1 && child.children[0]?.type === "image"),
+    );
+    if (!isPlain) return this.#box(node, "QuoteBox", place);
+    const room = roomIn(place.width, points(QUOTE_INDENT));
+    const indent = { left: place.indent + room };
+    const inside = { ...place, width: place.width - room };
+    return node.children.map((child, index) => ({
+      isOpen: index < node.children.length - 1,
+      paragraph: {
+        style: "Quote",
+        children: this.#runs("children" in child ? child.children : [], inside),
+        alignment: this.#side(child.data?.align),
+        ...((place.indent || room < points(QUOTE_INDENT)) && { indent }),
+      },
+    }));
+  }
+
+  /** Always open, as Word can only fold headings. */
+  #details(node: Of<"containerDirective">, place: Place): Block[] {
+    const { hanging, numbering } = this.lists.add({
+      ordered: false,
+      start: 1,
+      count: 1,
+      mark: OPEN,
+      depth: place.depth,
+      indent: place.indent,
+      width: place.width,
+    });
+    const inside: Place = {
+      ...place,
+      indent: place.indent + hanging,
+      width: place.width - hanging,
+      isTight: false,
+    };
+    const value = node.attributes.title ?? "Details";
+    const label: View[] = node.children[0]?.data?.directiveLabel
+      ? []
+      : [{ type: "paragraph", children: [{ type: "text", value }] }];
+    const children = [...label, ...node.children];
+    const first = { style: "DetailsLabel", numbering };
+    return this.#item({ type: "listItem", checked: null, children }, inside, first);
+  }
+
+  #callout(node: Of<"containerDirective">, place: Place): Block {
+    const { style, colour } = boxOf(node.name);
+    const title = node.attributes.title;
+    const heading: Block[] = title
+      ? [{ paragraph: { style: "CalloutTitle", children: textRuns(title, { color: colour }) } }]
+      : [];
+    return this.#box(node, style, place, heading);
+  }
+
+  /** A table of one cell, which can hold anything. */
+  #box(
+    node: Extract<View, { children: View[] }>,
+    style: string,
+    place: Place,
+    title: Block[] = [],
+  ): Block {
+    const width = { size: place.width, type: "dxa" } as const;
+    // Boxes in this one need room too.
+    const padding = Math.min(cellPadding("box"), Math.floor(place.width / 4 / boxesIn(node)));
+    const inside = { ...place, indent: 0, width: place.width - 2 * padding, isTight: false };
+    const blocks = [...title, ...this.blocks(node.children, inside)];
+    const cell = new TableCell({ width, children: finish(blocks, 0) });
+    return {
+      table: {
+        style,
+        width,
+        columnWidths: [place.width],
+        layout: "fixed",
+        ...(padding < cellPadding("box") && { margins: { left: padding, right: padding } }),
+        rows: [new TableRow({ children: [cell] })],
+        ...this.#tablePlace(place),
+      },
+    };
+  }
+
+  #tablePlace(place: Place) {
+    return {
+      ...(place.indent && { indent: { size: place.indent, type: "dxa" } as const }),
+      visuallyRightToLeft: this.#isRightToLeft || undefined,
+    };
+  }
+
+  #code(node: Of<"code">, place: Place): Block {
+    const children = node.lines.flatMap((line, index) => [
+      ...(index ? [new TextRun({ break: 1 })] : []),
+      ...line.flatMap(({ text, colour, bold, italic, underline }) =>
+        textRuns(text, {
+          color: colour?.slice(1).toUpperCase(),
+          bold: bold || undefined,
+          italics: italic || undefined,
+          underline: underline ? {} : undefined,
+        }),
+      ),
+    ]);
+    const room = roomIn(place.width, points(CODE_PADDING));
+    const indent = { left: place.indent + room, right: room };
+    return {
+      paragraph: {
+        style: "CodeBlock",
+        bidirectional: this.#isRightToLeft ? false : undefined,
+        children,
+        ...((place.indent || room < points(CODE_PADDING)) && { indent }),
+      },
+    };
+  }
+
+  #list(node: Of<"list">, place: Place): Block[] {
+    const items = node.children.filter((item) => item.type === "listItem");
+    const list = this.lists.add({
+      ordered: node.ordered,
+      start: node.start ?? 1,
+      count: items.length,
+      depth: place.depth,
+      indent: place.indent,
+      width: place.width,
+    });
+    const blocks = items.flatMap((item) => {
+      const isTask = item.checked !== null && !node.ordered;
+      const room = isTask ? roomIn(place.width, points(place.size * TASK_INDENT)) : list.hanging;
+      const inside: Place = {
+        ...place,
+        indent: place.indent + room,
+        width: place.width - room,
+        depth: place.depth + 1,
+        isTight: !node.spread,
+      };
+      const first: IParagraphOptions = isTask
+        ? { style: "TaskList", indent: { left: inside.indent, hanging: room } }
+        : { style: node.ordered ? "ListNumber" : "ListBullet", numbering: list.numbering };
+      return this.#item(item, inside, {
+        ...first,
+        contextualSpacing: node.spread ? false : undefined,
+      });
+    });
+    const last = blocks.at(-1);
+    if (last && "paragraph" in last) last.isTight = place.isTight;
+    return blocks;
+  }
+
+  /** `first` is what the paragraph with the bullet or number has. */
+  #item(item: Of<"listItem">, place: Place, first: IParagraphOptions): Block[] {
+    const [start, ...rest] = item.children;
+    const box =
+      item.checked === null
+        ? []
+        : [
+            new CheckBox({ checked: item.checked, alias: "Task" }),
+            new TextRun({ children: [new Tab()] }),
+          ];
+    const isTight = place.isTight;
+    const [head, ...more] = start ? this.#block(start, place) : [];
+    // The bullet or number is on the first line, if there is text there.
+    const hasText =
+      head && "paragraph" in head && (start?.type === "paragraph" || start?.type === "heading");
+    const blocks: Block[] = hasText
+      ? [
+          {
+            paragraph: {
+              ...head.paragraph,
+              ...first,
+              style: head.paragraph.heading ? undefined : first.style,
+              indent: first.indent,
+              children: [...box, ...(head.paragraph.children ?? [])],
+            },
+            isTight,
+          },
+          ...more,
+        ]
+      : [
+          { paragraph: { ...first, children: box, keepNext: true }, isTight: true },
+          ...(head ? [head] : []),
+          ...more,
+        ];
+    const others = this.blocks(rest, place).map((block): Block =>
+      "table" in block || block.paragraph.style || block.paragraph.heading
+        ? block
+        : { paragraph: { style: "ListContinue", ...block.paragraph }, isTight },
+    );
+    return [...blocks, ...others];
+  }
+
+  #table(node: Of<"table">, place: Place): Block {
+    const rows = node.children.map((row) => ("children" in row ? row.children : []));
+    const { columns: own, padding, size } = columnsOf(rows, place, this.#pictures);
+    const look = size < place.size ? { size: halves(size) } : {};
+    const align = node.data?.align ?? undefined;
+    // Programs do not agree on which side a narrow one is, where text runs from right to left.
+    const isStretched = this.#isRightToLeft && align !== "center";
+    const widths = isStretched ? stretched(own, place.width) : own;
+    const hasHeader = !node.data?.headless;
+    const cells = (row: View[]) =>
+      widths.map((width, index) => {
+        const cell = row[index];
+        const inside = { ...place, indent: 0, size, width: width - 2 * padding };
+        const children = cell && "children" in cell ? this.#runs(cell.children, inside, look) : [];
+        const paragraph = {
+          style: "TableText",
+          alignment: this.#side(cell?.data?.align ?? node.align[index]),
+          children,
+        };
+        return new TableCell({
+          width: { size: width, type: "dxa" },
+          children: finish([{ paragraph }]),
+        });
+      });
+    return {
+      table: {
+        style: "DocumentTable",
+        tableLook: { firstRow: hasHeader, noHBand: true, noVBand: true },
+        width: { size: widths.reduce((all, width) => all + width, 0), type: "dxa" },
+        columnWidths: widths,
+        ...(padding < cellPadding("table") && { margins: { left: padding, right: padding } }),
+        rows: rows.map((row, index) => {
+          const isTall = this.#pictures.isIn(row);
+          const isHeader = index === 0 && hasHeader;
+          return new TableRow({
+            children: cells(row),
+            // It is there again on each page, so one with a picture would leave no room.
+            tableHeader: (isHeader && !isTall) || undefined,
+            cantSplit: isHeader || isTall || undefined,
+          });
+        }),
+        alignment: isStretched ? undefined : align,
+        ...this.#tablePlace(place),
+      },
+    };
+  }
+
+  /** In text from right to left, Word takes `left` as where a line starts. */
+  #side(align: "left" | "center" | "right" | null | undefined) {
+    if (!align || align === "center" || !this.#isRightToLeft) return align ?? undefined;
+    return align === "left" ? "right" : "left";
+  }
+
+  #runs(nodes: View[], place: Place, look: Look = {}): ParagraphChild[] {
+    return nodes.flatMap((node, index) => {
+      const runs = this.#inline(node, place, look);
+      const isApart = isKeyAt(nodes[index - 1], -1) && isKeyAt(node, 0);
+      return isApart ? [new TextRun(THIN_SPACE), ...runs] : runs;
+    });
+  }
+
+  #inline(node: View, place: Place, look: Look): ParagraphChild[] {
+    switch (node.type) {
+      case "text":
+        return this.#text(node, place, look);
+      case "inlineCode":
+      case "inlineMath":
+      case "math":
+        return this.#text(node, place, look, "Code");
+      case "emphasis":
+        return this.#runs(node.children, place, { ...look, italics: true });
+      case "strong":
+        return this.#runs(node.children, place, { ...look, bold: true });
+      case "delete":
+        return this.#runs(node.children, place, { ...look, strike: true });
+      case "break":
+        return [this.#isBrief ? new TextRun(" ") : new TextRun({ break: 1 })];
+      case "link":
+        return this.#link(node, place, look);
+      case "image":
+        return this.#image(node, place, look);
+      case "footnoteReference":
+        if (this.#isBrief) return [];
+        return this.#isInNote
+          ? this.notes.again(node.identifier)
+          : this.notes.refer(node.identifier);
+      default:
+        return "children" in node ? this.#runs(node.children, place, look) : [];
+    }
+  }
+
+  #text(
+    node: Of<"text" | "inlineCode" | "inlineMath" | "math">,
+    place: Place,
+    look: Look,
+    own = look.style,
+  ) {
+    const styles = stylesOf(node);
+    const style = styles.includes("kbd") ? "HTMLKeyboard" : own;
+    // Text can only have one style.
+    const link = look.style === "Hyperlink" && style !== look.style ? LINK_LOOK : {};
+    const isOther = place.size !== this.#prepared.options.font_size;
+    const isCode = style === "HTMLKeyboard" || style === "Code";
+    const size = isCode && isOther ? codeSize(place.size) : look.size;
+    return textRuns(node.value, styled({ ...look, ...link, style, size }, styles, place.size));
+  }
+
+  #image(node: Of<"image">, place: Place, look: Look): ParagraphChild[] {
+    const isShown = !this.#isBrief || this.#pictures.isInline(node.url);
+    const picture = isShown && this.#pictures.draw(node, place);
+    return picture ? [picture] : textRuns(node.alt ?? "", look);
+  }
+
+  #link(node: Of<"link">, place: Place, look: Look): ParagraphChild[] {
+    if (this.#isBrief || this.#isInLink) return this.#runs(node.children, place, look);
+    let link: string | undefined;
+    try {
+      link = node.target === null ? addressOf(node.url) : undefined;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.warnings.push({ message, line: node.line, file: node.file });
+      return this.#runs(node.children, place, look);
+    }
+    this.#isInLink = true;
+    const children = this.#runs(node.children, place, { ...look, style: "Hyperlink" });
+    this.#isInLink = false;
+    if (link === undefined)
+      return [new InternalHyperlink({ anchor: this.bookmark(node.target ?? ""), children })];
+    const tip = clean(node.title ?? "");
+    const tooltip = tip && tip.length <= LONGEST_TIP ? tip : undefined;
+    return [new ExternalHyperlink({ link, children, tooltip })];
+  }
+}
+
+const indented = ({ indent }: Place) => (indent ? { indent: { left: indent } } : {});
+
+const NOTE: IParagraphOptions = { style: "FootnoteText" };
+const asNote = (block: Block): Block =>
+  "table" in block || block.paragraph.style || block.paragraph.heading
+    ? block
+    : { ...block, paragraph: { ...block.paragraph, ...NOTE } };
+/** Between the number of a note and its text. */
+const withSpace = (paragraph: IParagraphOptions): Block => ({
+  paragraph: {
+    ...paragraph,
+    children: [new TextRun({ text: " " }), ...(paragraph.children ?? [])],
+  },
+});
+
+/** How many are in each other, with this one. */
+const boxesIn = (node: View): number => {
+  const inside = "children" in node ? Math.max(0, ...node.children.map(boxesIn)) : 0;
+  return inside + (isBox(node) ? 1 : 0);
+};
+const isBox = (node: View) =>
+  node.type === "blockquote" || (node.type === "containerDirective" && node.name !== "details");

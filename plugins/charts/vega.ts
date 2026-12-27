@@ -1,5 +1,5 @@
 // Sets Vega-Lite up to draw without a browser, the network, or running code from a document.
-import "./clock.ts"; // first, as Vega keeps the clock that it finds
+import "../shared/clock.ts"; // first, as Vega keeps the clock that it finds
 import type { Loader, LoggerInterface, Scene, View } from "vega";
 import { expressionInterpreter } from "vega-interpreter";
 import type { TopLevelSpec } from "vega-lite";

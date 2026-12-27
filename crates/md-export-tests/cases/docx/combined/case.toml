@@ -1,0 +1,24 @@
+args = ["run", "book"]
+
+[files]
+"a.md" = "# First[^1]\n\nTo [b](b.md).\n\n[^1]: Note a."
+"b.md" = "| Only |\n| - |\n| A table[^1] |\n\n[^1]: Note b."
+"md-export.yaml" = "{ version: 1, jobs: { book: { files: [a.md, b.md], output: book.docx, mode: combined, title: The book } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "book.docx"
+has = [
+  '<w:pStyle w:val="Title"/></w:pPr><w:r><w:t xml:space="preserve">The book<',
+  '<w:docPartGallery w:val="Table of Contents"/>',
+  ' TOC \o &quot;1-3&quot; \h \z \u ',
+  '<w:hyperlink w:history="1" w:anchor="heading_1_first"><w:r><w:t xml:space="preserve">First</w:t></w:r></w:hyperlink></w:p>',
+  '<w:pStyle w:val="Heading1"/><w:pageBreakBefore/></w:pPr><w:bookmarkStart w:name="heading_1_first"',
+  '<w:pStyle w:val="Heading1"/><w:pageBreakBefore/></w:pPr><w:bookmarkStart w:name="heading_2_b"',
+  'Note a.',
+  'Note b.',
+]

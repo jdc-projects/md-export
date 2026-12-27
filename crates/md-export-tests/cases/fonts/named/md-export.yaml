@@ -5,7 +5,9 @@ plugins:
   pdf: { options: { font: Rambla } }
   png: { options: { font: rambla, page_numbers: false } }
   html: { options: { font: Rambla } }
+  docx: { options: { font: rambla } }
 jobs:
   pdf: { files: [page.md], output: out-pdf, mode: files, format: pdf }
   png: { files: [page.md], output: out-png, mode: files, format: png }
   html: { files: [page.md], output: out-html, mode: files, format: html }
+  docx: { files: [page.md], output: out-docx, mode: files, format: docx }

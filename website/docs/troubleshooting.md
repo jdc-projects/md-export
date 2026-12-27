@@ -33,7 +33,7 @@ broken diagram instead, set `on_error: warn` in the [config](config.md#settings)
 **Characters in a PDF come out as boxes, or there is a warning about fonts:** no font that comes with md-export has them. Name
 one that does in your config, such as `fonts: [Noto Sans JP]`. See [other languages](fonts.md#other-languages).
 
-**`cannot write .docx`:** only PDF, HTML and PNG come with md-export. Another format needs a [plugin](plugins/index.md).
+**`cannot write .epub`:** only PDF, Word, HTML and PNG come with md-export. Another format needs a [plugin](plugins/index.md).
 
 ## Config and plugins
 

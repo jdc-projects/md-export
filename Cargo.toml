@@ -22,7 +22,7 @@ gix = { version = "0.91", default-features = false, features = ["blocking-http-t
 glob = "0.3"
 harfrust = "0.16"
 html5ever = "0.40"
-image = { version = "0.25", default-features = false, features = ["gif", "png", "webp"] }
+image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 hayro = "0.7"
 icu_segmenter = "2"
 junction = "2"
@@ -39,6 +39,7 @@ quick-xml = "0.42"
 read-fonts = "0.47" # the version that harfrust uses
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls", "system-proxy"] }
+resvg = { version = "0.47", default-features = false, features = ["raster-images", "text"] } # the version that Typst uses
 rustix = "1"
 schemars = "1"
 semver = "1"

@@ -14,7 +14,7 @@ import {
 } from "../shared/messages.ts";
 import { jsonMistake, pathFrom } from "../shared/settings.ts";
 import { label } from "../shared/text.ts";
-import { setNow } from "./clock.ts";
+import { setNow } from "../shared/clock.ts";
 import { type Chart, draw } from "./vega.ts";
 
 const request = await readRequest<"code", { config: Record<string, unknown> }>();

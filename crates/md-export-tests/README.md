@@ -31,6 +31,9 @@ file = "page.html"
 has = ["<h1 id="]                       # as they are, with `…` for data in base64
 ```
 
+`[docx]` with a `file` checks a Word file in the same way: `has` is what must appear in its XML, and the file has nothing
+that Word would repair, refuse or load. The rules are in [`docx/`](tests/cases/docx/mod.rs).
+
 A `user/` directory in the case fills its user config directory, which is empty otherwise. In the output, `USER/` stands
 for the path of that directory, and `HERE` for the current one. The tests fail on a computer with a global config, as every case would use it.
 
@@ -38,7 +41,7 @@ The other `[pdf]` checks are in [`pdf.rs`](tests/cases/pdf.rs).
 
 `[png]` with a `file` compares it with `image.png`.
 
-Every page in `corpus/` is also converted to HTML, which must be safe and well formed, and to PNG.
+Every page in `corpus/` is also converted to HTML, which must be safe and well formed, to a Word file and to PNG.
 
 The `mermaid-examples` cases hold every example in the documentation of Mermaid 13.0.0, which is under the MIT
 licence. Those that give warnings, such as for layouts it publishes separately, are in a case of their own.

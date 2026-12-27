@@ -9,7 +9,7 @@ const root = join(import.meta.dirname, "..");
 const copy = (from: string, name: string) => cpSync(join(root, from), join(to, name));
 
 rmSync(to, { recursive: true, force: true });
-for (const folder of ["bun", "fonts", "mathjax", "mermaid", "rust", "vega", "yaml"])
+for (const folder of ["bun", "docx", "fonts", "mathjax", "mermaid", "rust", "vega", "yaml"])
   mkdirSync(join(to, folder), { recursive: true });
 
 const run = (command: string, ...args: string[]) => {
@@ -117,6 +117,11 @@ for (const name of ["LICENSE", "THIRD_PARTY_NOTICES"])
   copy(`node_modules/mermaid/${name}`, `mermaid/${name}`);
 copy("node_modules/mathjax/LICENSE", "mathjax/LICENSE"); // of its fonts too
 copy("node_modules/yaml/LICENSE", "yaml/LICENSE");
+// The bundle of docx holds the others, two of which are not packages here.
+for (const name of ["docx", "fflate", "nanoid"])
+  copy(`node_modules/${name}/LICENSE`, `docx/${name}.txt`);
+for (const [name, tag] of Object.entries({ events: "v3.3.0", "stream-browserify": "v3.0.0" }))
+  writeFileSync(join(to, `docx/${name}.txt`), await download(`browserify/${name}`, tag, "LICENSE"));
 
 // Vega's bundle holds the libraries that it needs, and those that they need.
 const inVega = new Set(["vega", "vega-lite", "vega-interpreter"]);

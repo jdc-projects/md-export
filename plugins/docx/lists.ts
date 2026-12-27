@@ -1,0 +1,65 @@
+// The numbering of lists. Word keeps it apart from their paragraphs.
+import type { ILevelsOptions, INumberingOptions } from "docx";
+import { type Place, roomIn } from "./place.ts";
+import { points } from "./styles.ts";
+import { widthOf } from "./text.ts";
+
+const BULLETS = ["•", "◦", "▪"];
+/** Word has no more. */
+const LEVELS = 9;
+
+type List = Pick<Place, "depth" | "indent" | "width"> & {
+  ordered: boolean;
+  start: number;
+  count: number;
+  /** Instead of a bullet. */
+  mark?: string;
+};
+
+export class Lists {
+  readonly #shapes = new Map<string, ILevelsOptions[]>();
+  readonly #size;
+  readonly #name;
+  #count = 0;
+  /** The library finds lists by names in the text, so no text may hold `name`. */
+  constructor(size: number, name: string) {
+    this.#size = size;
+    this.#name = name;
+  }
+
+  /** What the paragraphs of a list have in common, and how much its marks take. */
+  add({ ordered, start, count, mark, depth, indent, width }: List) {
+    const digits = ordered ? widthOf(`${start + Math.max(0, count - 1)}.`) + 0.5 : 0;
+    const hanging = roomIn(width, points(this.#size * Math.max(1.6, digits)));
+    const level = Math.min(depth, LEVELS - 1);
+    const shape = [ordered ? start : (mark ?? "bullet"), level, indent, hanging].join("-");
+    const reference = `${this.#name}-${shape}`;
+    if (!this.#shapes.has(reference))
+      this.#shapes.set(reference, this.#levels({ ordered, start, mark, level, indent, hanging }));
+    if (ordered) this.#count++;
+    return { numbering: { reference, level, instance: ordered ? this.#count : 0 }, hanging };
+  }
+
+  /** The level that the list is on, and others for whoever moves an item in or out. */
+  #levels(list: Omit<List, "count" | "depth" | "width"> & { level: number; hanging: number }) {
+    return Array.from({ length: LEVELS }, (_, level): ILevelsOptions => {
+      const left = Math.max(0, list.indent + (level - list.level) * list.hanging) + list.hanging;
+      return {
+        level,
+        format: list.ordered ? "decimal" : "bullet",
+        text: list.ordered
+          ? `%${level + 1}.`
+          : (list.mark ?? BULLETS[level % BULLETS.length] ?? "•"),
+        alignment: "left",
+        start: list.ordered && level === list.level ? list.start : 1,
+        style: { paragraph: { indent: { left, hanging: list.hanging } } },
+      };
+    });
+  }
+
+  get options(): INumberingOptions {
+    return {
+      config: [...this.#shapes].map(([reference, levels]) => ({ reference, levels })),
+    };
+  }
+}

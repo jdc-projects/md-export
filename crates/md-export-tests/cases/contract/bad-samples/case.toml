@@ -60,6 +60,6 @@ stderr = [
   "missing: none.md: not found",
   "outside: ../secret.md: outside the plugin's directory",
   "unused: sample.md: holds nothing that the plugin matches",
-  "ERROR 4 of 10 enabled plugins failed",
+  "ERROR 4 of 11 enabled plugins failed",
 ]
 stderr_lines = 5

@@ -1,0 +1,38 @@
+# The checks of every page find anything that could run or load.
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[files]
+"image.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' onload='alert(1)'><script>alert(1)</script><rect width='20' height='20'/></svg>"
+"page.md" = '''
+---
+title: "</title><script>alert(1)</script>"
+author: '"><script>alert(1)</script>'
+---
+
+# "><script>alert(1)</script>
+
+[a](javascript:alert(1)) [b](<JaVa&#9;ScRiPt:alert(1)>) [c](data:text/html,x) [d](<&#1;vbscript:x>) [e](file:///etc/passwd)
+[f](https://example.com/"onclick="alert(1)) [g](# "a\" onclick=\"alert(1)") [h](notes:today) [i](a/b:c)
+
+`</code><script>alert(1)</script>`
+
+![" onerror="alert(1)](image.svg "\" onerror=\"alert(1)")
+
+```"><script>alert(1)</script>
+</code></pre><script>alert(1)</script>
+```
+'''
+
+
+[expect]
+code = 0
+stdout = []
+stderr = ["neither to the web nor to an email address: javascript:", "address: data:", "address: file:", "address: notes:"]
+
+[docx]
+file = "page.docx"
+has = [
+  'Target="a/b:c"',
+  'descr="&quot; onerror=&quot;alert(1)"',
+]
+absent = ['onload']

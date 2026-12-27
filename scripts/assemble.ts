@@ -46,6 +46,8 @@ for (const name of [
 for (const name of ["vega-interpreter", "vega-util"])
   for (const part of ["package.json", "build"])
     files[`plugins/charts/node_modules/${name}/${part}`] = join(root, "node_modules", name, part);
+for (const name of ["package.json", "dist/index.mjs"])
+  files[`plugins/docx/node_modules/docx/${name}`] = join(root, "node_modules/docx", name);
 for (const name of ["package.json", "dist"])
   files[`plugins/shared/node_modules/yaml/${name}`] = join(root, "node_modules/yaml", name);
 for (const name of [
@@ -55,11 +57,28 @@ for (const name of [
   "plugins/callouts/md-export-plugin.yaml",
   "plugins/callouts/plugin.ts",
   "plugins/callouts/sample.md",
-  "plugins/charts/clock.ts",
   "plugins/charts/md-export-plugin.yaml",
   "plugins/charts/plugin.ts",
   "plugins/charts/sample.md",
   "plugins/charts/vega.ts",
+  "plugins/docx/blocks.ts",
+  "plugins/docx/contents.ts",
+  "plugins/docx/fonts.ts",
+  "plugins/docx/links.ts",
+  "plugins/docx/lists.ts",
+  "plugins/docx/look.ts",
+  "plugins/docx/md-export-plugin.yaml",
+  "plugins/docx/notes.ts",
+  "plugins/docx/pictures.ts",
+  "plugins/docx/place.ts",
+  "plugins/docx/plugin.ts",
+  "plugins/docx/prepared.ts",
+  "plugins/docx/sample.md",
+  "plugins/docx/styles.ts",
+  "plugins/docx/tables.ts",
+  "plugins/docx/text.ts",
+  "plugins/docx/write.ts",
+  "plugins/docx/xml.ts",
   "plugins/html/md-export-plugin.yaml",
   "plugins/html/sample.md",
   "plugins/includes/md-export-plugin.yaml",
@@ -77,6 +96,7 @@ for (const name of [
   "plugins/mermaid/sample.md",
   "plugins/mermaid/plugin.ts",
   "plugins/mermaid/host.ts",
+  "plugins/shared/clock.ts",
   "plugins/shared/messages.ts",
   "plugins/shared/settings.ts",
   "plugins/shared/text.ts",

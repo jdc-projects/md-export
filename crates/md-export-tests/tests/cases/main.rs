@@ -1,3 +1,4 @@
+mod docx;
 mod html;
 mod look;
 mod made;
@@ -42,6 +43,7 @@ struct Case {
     expect: Expect,
     pdf: Option<pdf::Expect>,
     html: Option<html::Expect>,
+    docx: Option<docx::Expect>,
     png: Option<look::Expect>,
 }
 
@@ -121,6 +123,12 @@ fn check_documents(
             return Err("a second run gave a different page".into());
         }
     }
+    if let Some(expected) = &case.docx {
+        let (again, _) = start(case, source, home)?;
+        if expected.check(folder)? != expected.check(again.path())? {
+            return Err("a second run gave a different file".into());
+        }
+    }
     if let Some(expected) = &case.png {
         let (again, _) = start(case, source, home)?;
         if expected.check(folder, source)? != expected.check(again.path(), source)? {
@@ -134,8 +142,9 @@ fn check_documents(
         .parent()
         .is_some_and(|suite| suite.ends_with("corpus"))
     {
-        check_as_html(case, source, home)?;
+        let page = check_as_html(case, source, home)?;
         check_as_png(case, source, home)?;
+        check_as_docx(case, source, home, &page)?;
     }
     Ok(())
 }
@@ -160,15 +169,24 @@ fn check_pdf(
 }
 
 /// Every page of the corpus must also work as HTML, whatever that looks like.
-fn check_as_html(case: &Case, source: &Path, home: &Path) -> Result<()> {
+fn check_as_html(case: &Case, source: &Path, home: &Path) -> Result<String> {
     let page = String::from_utf8(convert_to("as.html", case, source, home)?)?;
     html::check(&page)?;
     // Notes that only notes refer to come last, as on GitHub.
     if source.ends_with("footnote-loops") {
-        return Ok(());
+        return Ok(page);
     }
     let expected = case.pdf.as_ref().map(|pdf| pdf.text.as_slice());
-    html::check_text(&page, expected.unwrap_or_default())
+    html::check_text(&page, expected.unwrap_or_default())?;
+    Ok(page)
+}
+
+/// And in Word, whose pictures hold the shapes of their text, so what `page` has in pictures is not looked for.
+fn check_as_docx(case: &Case, source: &Path, home: &Path, page: &str) -> Result<()> {
+    let file = convert_to("as.docx", case, source, home)?;
+    let expected = case.pdf.as_ref().map(|pdf| pdf.text.as_slice());
+    let expected = html::outside_pictures(page, expected.unwrap_or_default())?;
+    docx::check(&file, &expected)
 }
 
 /// And as an image, unless it is too long for one.

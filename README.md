@@ -1,12 +1,12 @@
 # md-export
 
-Converts Markdown, including Mermaid diagrams, to PDF, HTML or PNG.
+Converts Markdown, including Mermaid diagrams, to PDF, Word, HTML or PNG.
 
 ```bash
 md-export convert document.md
 ```
 
-It writes `document.pdf` beside the document, or `document.html` with `--format html`. **[The documentation](https://md-export.jdc-projects.dev)** has the rest:
+It writes `document.pdf` beside the document, or `document.docx` with `--format docx`. **[The documentation](https://md-export.jdc-projects.dev)** has the rest:
 options, converting many files at once, plugins, and what is new in each version. For AI agents, [`llms.txt`](https://md-export.jdc-projects.dev/llms.txt)
 lists its pages in Markdown.
 
@@ -56,4 +56,4 @@ Start with [local development](docs/runbooks/local-development.md) and [how it i
 [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. md-export comes with
 others' work under its own terms: fonts under [several licences](crates/md-export-text/fonts), Mermaid under the MIT
 licence, and Bun under the MIT licence with parts under the [LGPL and others](https://bun.sh/docs/project/license). A release has
-these, and those of the Rust libraries, in its `licences` folder.
+these, and those of the libraries it uses, in its `licences` folder.

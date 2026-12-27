@@ -1,6 +1,6 @@
-args = ["convert", "page.md", "-o", "page.docx"]
+args = ["convert", "page.md", "-o", "page.epub"]
 
 [expect]
 code = 2
 stdout = []
-stderr = [".docx", "--format"]
+stderr = [".epub", "--format"]

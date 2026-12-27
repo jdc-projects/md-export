@@ -119,6 +119,17 @@ pub(crate) fn check_text(html: &str, expected: &[String]) -> Result<()> {
     }
 }
 
+/// Those of the texts that are in the page itself.
+pub(crate) fn outside_pictures<'a>(html: &str, texts: &'a [String]) -> Result<Vec<&'a String>> {
+    let body = html
+        .split_once("<body")
+        .and_then(|(_, body)| body.split_once("</body>"));
+    let (body, _) = body.ok_or("the page has no body")?;
+    let all = text_of(&format!("<body{body}</body>"))?;
+    let is_there = |text: &&String| all.contains(&words(text));
+    Ok(texts.iter().filter(is_there).collect())
+}
+
 /// Without whitespace, or the numbers of lists, notes and pages, which a browser draws or has not.
 fn words(text: &str) -> String {
     let is_number =

@@ -126,7 +126,7 @@ const flat = (options: Options, before = ""): string[][] =>
     return Object.keys(value).length ? flat(value, `${before}${name}.`) : [[before + name, "{}"]];
   });
 
-test.each(["html", "pdf", "png", "mermaid", "callouts", "charts", "maths"])(
+test.each(["html", "pdf", "png", "docx", "mermaid", "callouts", "charts", "maths"])(
   "the page on %s lists its options and their defaults",
   (name) => {
     const manifest = read(repository, `plugins/${name}/md-export-plugin.yaml`);

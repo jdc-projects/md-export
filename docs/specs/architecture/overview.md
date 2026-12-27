@@ -8,6 +8,7 @@ flowchart LR
   render <--> html[HTML]
   render <--> pdf[PDF]
   render <--> png[PNG]
+  render <--> word[Word]
   render <--> extr[Other renderers]
 ```
 
@@ -26,9 +27,9 @@ A Cargo workspace, and `plugins/`:
 | `md-export-install`  | Installing plugins from Git repositories, and fonts from Google Fonts; as only this and updates do, it uses the network |
 | `md-export`          | CLI: arguments, files, finding the config, terminal output and exit codes only                                          |
 | `md-export-text`     | The embedded fonts, and measuring and placing text, for our plugins                                                     |
-| `md-export-render`   | What our renderers share: their messages, and where links lead                                                          |
+| `md-export-render`   | What our renderers share: their messages, where links lead, and the colours of code                                     |
 | `md-export-html`     | The HTML renderer                                                                                                       |
-| `md-export-typst`    | The PDF and PNG renderers, which share the layout                                                                       |
+| `md-export-typst`    | The PDF and PNG renderers, which share the layout, and what the Word renderer needs before it writes                    |
 | `plugins/`           | The default config, each of our manifests, and the plugins in TypeScript                                                |
 | `md-export-tests`    | Black-box tests of the binary; depends on none of the others                                                            |
 
@@ -53,6 +54,7 @@ runtimes/bunfig.toml
 plugins/defaults.yaml
 plugins/callouts/
 plugins/charts/
+plugins/docx/
 plugins/html/
 plugins/includes/
 plugins/maths/
@@ -107,22 +109,23 @@ this layout. It never holds config, trust or the user's plugins.
 
 ## Technology
 
-| Concern             | Choice                                                                                       |
-| ------------------- | -------------------------------------------------------------------------------------------- |
-| Language            | Rust, latest stable; TypeScript for our plugins that run in Bun, the scripts and the website |
-| Markdown            | `comrak`, converted to mdast                                                                 |
-| GIF and WebP images | `image`, as Typst uses, and `gif`, as `image` uses                                           |
-| HTML in Markdown    | `html5ever`, which follows the HTML standard                                                 |
-| PDF and PNG         | Typst, as a library, in a program of its own that both share                                 |
-| HTML                | Our own, with the syntaxes that Typst uses (`syntect`, `two-face`)                           |
-| Mermaid             | Official Mermaid in Bun, with a Rust add-on (`napi`) for text                                |
-| CLI                 | `clap`                                                                                       |
-| Config              | YAML (`serde-saphyr`) or TOML (`toml`)                                                       |
-| Jobs                | `glob` for patterns, `zip` for archives                                                      |
-| JSON, schemas       | `serde`, `schemars`                                                                          |
-| Logs                | `tracing`                                                                                    |
-| Git                 | `gix`, so that no `git` is needed                                                            |
-| HTTPS               | `reqwest` with `rustls`, and the system's certificates                                       |
+| Concern             | Choice                                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Language            | Rust, latest stable; TypeScript for our plugins that run in Bun, the scripts and the website                   |
+| Markdown            | `comrak`, converted to mdast                                                                                   |
+| GIF and WebP images | `image`, as Typst uses, and `gif`, as `image` uses                                                             |
+| HTML in Markdown    | `html5ever`, which follows the HTML standard                                                                   |
+| PDF and PNG         | Typst, as a library, in a program of its own that both share                                                   |
+| HTML                | Our own, with the syntaxes that Typst uses (`syntect`, `two-face`)                                             |
+| Word                | `docx` in Bun, on what `md-export-typst` prepares: checked options, coloured code, and pictures as SVG and PNG |
+| Mermaid             | Official Mermaid in Bun, with a Rust add-on (`napi`) for text                                                  |
+| CLI                 | `clap`                                                                                                         |
+| Config              | YAML (`serde-saphyr`) or TOML (`toml`)                                                                         |
+| Jobs                | `glob` for patterns, `zip` for archives                                                                        |
+| JSON, schemas       | `serde`, `schemars`                                                                                            |
+| Logs                | `tracing`                                                                                                      |
+| Git                 | `gix`, so that no `git` is needed                                                                              |
+| HTTPS               | `reqwest` with `rustls`, and the system's certificates                                                         |
 
 ## Document handling
 
@@ -149,19 +152,19 @@ HTML is read as GitHub reads it: the elements of the document and those that its
 follows the HTML standard. So an element may start in one piece of HTML and end in another, with Markdown between, and broken HTML gives
 what a browser shows. The result is ordinary [nodes](plugins.md#nodes), made before any transform runs.
 
-| HTML                                                                                                                                             | Becomes                                                                                                                                                     |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `h1` to `h6`, `p`, `br`, `hr`, `blockquote`, `ul`, `ol`, `li`, `pre`, `table`, `a`, `b`, `strong`, `i`, `em`, `s`, `strike`, `del`, `code`, `tt` | What Markdown makes. `start` of a list and `lang` of `pre` count. `cite`, `dfn` and `var` are italic, and `samp` is code                                    |
-| `sub`, `sup`, `kbd`, `mark`                                                                                                                      | Text lower, higher, as a key, or marked. A key has no other styles in it                                                                                    |
-| `details`, `summary`                                                                                                                             | A part that a reader can open and close in HTML, first as `open` says, and that prints whole. In a PDF or image it is always open. A link into one opens it |
-| `align` of `p`, `div`, headings, `table`, `tr`, `td` and `th`                                                                                    | Text and images at the left, centre or right, in Markdown inside too, but not in lists. For a `table`, where it goes                                        |
-| `div`, `span`, `section`, `figure` and others that look no different                                                                             | What is in them                                                                                                                                             |
-| `img`                                                                                                                                            | An image, of the `width` and `height` it asks for, in pixels, or for the width in per cent. With one of them it keeps its shape                             |
-| `picture`                                                                                                                                        | Its `img`                                                                                                                                                   |
-| `script`, `style`, `iframe`, `noembed`, `noframes`, `template`                                                                                   | Nothing, with a warning                                                                                                                                     |
-| Comments                                                                                                                                         | Nothing                                                                                                                                                     |
-| `<?php …?>`, `<![CDATA[…]]>` and `<!…>`                                                                                                          | Nothing, with a warning                                                                                                                                     |
-| Any other                                                                                                                                        | What is in it, with a warning                                                                                                                               |
+| HTML                                                                                                                                             | Becomes                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `h1` to `h6`, `p`, `br`, `hr`, `blockquote`, `ul`, `ol`, `li`, `pre`, `table`, `a`, `b`, `strong`, `i`, `em`, `s`, `strike`, `del`, `code`, `tt` | What Markdown makes. `start` of a list and `lang` of `pre` count. `cite`, `dfn` and `var` are italic, and `samp` is code                                               |
+| `sub`, `sup`, `kbd`, `mark`                                                                                                                      | Text lower, higher, as a key, or marked. A key has no other styles in it                                                                                               |
+| `details`, `summary`                                                                                                                             | A part that a reader can open and close in HTML, first as `open` says, and that prints whole. In a PDF, Word file or image it is always open. A link into one opens it |
+| `align` of `p`, `div`, headings, `table`, `tr`, `td` and `th`                                                                                    | Text and images at the left, centre or right, in Markdown inside too, but not in lists. For a `table`, where it goes                                                   |
+| `div`, `span`, `section`, `figure` and others that look no different                                                                             | What is in them                                                                                                                                                        |
+| `img`                                                                                                                                            | An image, of the `width` and `height` it asks for, in pixels, or for the width in per cent. With one of them it keeps its shape                                        |
+| `picture`                                                                                                                                        | Its `img`                                                                                                                                                              |
+| `script`, `style`, `iframe`, `noembed`, `noframes`, `template`                                                                                   | Nothing, with a warning                                                                                                                                                |
+| Comments                                                                                                                                         | Nothing                                                                                                                                                                |
+| `<?php …?>`, `<![CDATA[…]]>` and `<!…>`                                                                                                          | Nothing, with a warning                                                                                                                                                |
+| Any other                                                                                                                                        | What is in it, with a warning                                                                                                                                          |
 
 - **No words are lost without a warning.** What is hidden, such as a script that never ends, takes nothing after the block it is in.
 - **Nothing of the HTML is passed on as it is**, and any attribute that is not above, or a link's or image's, is ignored. Links and images follow the same rules as Markdown's.

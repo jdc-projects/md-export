@@ -22,7 +22,7 @@ One file in the plugin's folder: `md-export-plugin.yaml`, `md-export-plugin.yml`
 | `command`                        | Or a program and its arguments, such as `[python3, plugin.py]`. One with a `/` is relative to the plugin                                          |
 | `match`                          | For a transform: a list of node types, each a `type` and, for code, a `lang`                                                                      |
 | `syntax`                         | For a transform: `[math]` also reads `$…$` and `$$…$$` as `inlineMath` and `math` nodes                                                           |
-| `format`                         | For a renderer: its format and file extension, such as `docx`                                                                                     |
+| `format`                         | For a renderer: its format and file extension, such as `epub`                                                                                     |
 | `combined`                       | For a renderer: `false` if it cannot [combine documents](../jobs.md#combined-documents)                                                           |
 | `images`                         | For a renderer: `[image/gif, image/webp]`, or one of them, to get those as they are. Otherwise they become PNG. Needs an md-export newer than 2.0 |
 | `defaults`                       | The options it accepts, with their defaults. An empty table accepts anything                                                                      |

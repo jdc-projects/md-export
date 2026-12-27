@@ -1,0 +1,19 @@
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[files]
+"page.md" = "[a](mailto:a@b.c) [b](<mailto:a@b.c,d@e.f>) [c](<mailto:a%20b@@c>) [d](https://a..b/) [e](https://é.x/é) [f](/g.md) [h](//host/file)"
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "link to an email address that cannot be read: a@b.c,d@e.f",
+  "link to an email address that cannot be read: a%20b@@c",
+  "link to an address that cannot be read: https://a..b/",
+  "link to another computer",
+]
+stderr_lines = 4
+
+[docx]
+file = "page.docx"
+has = ['Target="mailto:a@b.c"', 'Target="https://xn--9ca.x/%C3%A9"', 'Target="/g.md"', '>d<']

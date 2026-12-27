@@ -1,0 +1,46 @@
+args = ["convert", "page.md", "--format", "docx"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = [
+  '<dc:title>A &lt;title&gt;</dc:title><dc:creator>Ann &amp; Bo</dc:creator><dc:language>en-GB</dc:language>',
+  '<dcterms:created xsi:type="dcterms:W3CDTF">2026-01-31T09:00:00Z',
+  '<w:lang w:val="en-GB"',
+  '<w:pStyle w:val="Heading1"/></w:pPr><w:bookmarkStart w:name="heading_1_all_of_it"',
+  '<w:rPr><w:b/><w:bCs/></w:rPr><w:t xml:space="preserve">bold<',
+  '<w:rPr><w:i/><w:iCs/></w:rPr><w:t xml:space="preserve">italic<',
+  '<w:rPr><w:strike/></w:rPr><w:t xml:space="preserve">gone<',
+  '<w:rPr><w:rStyle w:val="Code"/></w:rPr><w:t xml:space="preserve">a &lt; b<',
+  'Target="https://example.com/?a=1&amp;b=2" TargetMode="External"',
+  'w:tooltip="A &quot;tip&quot;"',
+  'w:anchor="heading_2_a_table"',
+  '<w:footnoteReference w:id="1"/>',
+  '<w:pStyle w:val="FootnoteText"/>',
+  '<w:br/></w:r><w:r><w:t xml:space="preserve">here.<',
+  '<w:pStyle w:val="ListBullet"/><w:numPr><w:ilvl w:val="0"/>',
+  '<w:pStyle w:val="ListBullet"/><w:numPr><w:ilvl w:val="1"/>',
+  '<w14:checked w14:val="1"/>',
+  '<w14:checked w14:val="0"/>',
+  '<w:startOverride w:val="3"/>',
+  '<w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>',
+  '<w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">3<',
+  '<w:jc w:val="right"/></w:pPr><w:r><w:t xml:space="preserve">4<',
+  '<w:pStyle w:val="Quote"/></w:pPr><w:r><w:t xml:space="preserve">Quoted<',
+  '<w:pStyle w:val="HorizontalLine"/>',
+  #  Coloured as a PDF is, with its empty line.
+  '<w:color w:val="C12B3A"/></w:rPr><w:t xml:space="preserve">let<',
+  '<w:r><w:br/></w:r><w:r><w:br/></w:r><w:r><w:rPr><w:color w:val="6A6A72"/></w:rPr><w:t xml:space="preserve">// &lt;end&gt;<',
+  '<w:t xml:space="preserve">  &lt;b&gt; as it is<',
+  'descr="A &quot;square&quot;" title="Its title"',
+  '<w:pStyle w:val="Caption"/></w:pPr><w:r><w:t xml:space="preserve">Its title<',
+  'descr="Diagram (flowchart)"',
+  '<asvg:svgBlip',
+  'PAGE<',
+  'NUMPAGES<',
+]
+absent = ['never used']

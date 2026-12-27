@@ -1,0 +1,20 @@
+# Text has one style, so a key or code in a link gets the look of a link by itself. Elsewhere they do not.
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[files]
+"page.md" = "[<kbd>K</kbd> `c` t](https://example.com) <kbd>L</kbd> `d`"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = [
+  '<w:rStyle w:val="HTMLKeyboard"/><w:color w:val="0550AE"/><w:u w:val="single"/></w:rPr><w:t xml:space="preserve">K<',
+  '<w:rStyle w:val="Code"/><w:color w:val="0550AE"/><w:u w:val="single"/></w:rPr><w:t xml:space="preserve">c<',
+  '<w:rStyle w:val="Hyperlink"/></w:rPr><w:t xml:space="preserve"> t<',
+  '<w:rStyle w:val="HTMLKeyboard"/></w:rPr><w:t xml:space="preserve">L<',
+  '<w:rStyle w:val="Code"/></w:rPr><w:t xml:space="preserve">d<',
+]

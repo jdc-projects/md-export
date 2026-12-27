@@ -23,7 +23,7 @@ lang: en-GB
 # Annual report
 ```
 
-They become the title, authors, creation date and language of the PDF or page. They cannot change how md-export works, so a document
+They become the title, authors, creation date and language of the PDF, Word file or page. They cannot change how md-export works, so a document
 can't turn on a plugin.
 
 ## Images
@@ -31,8 +31,8 @@ can't turn on a plugin.
 - **SVG, PNG, JPEG, GIF and WebP files** work, from the document's folder or those inside it. `--image-root` allows another folder.
 - **Images on the web are never fetched.** A link takes their place, with a warning. The same goes for other types of file, such
   as TIFF.
-- **GIF and WebP images that move** do so in HTML. A PDF or image shows their first picture.
-- **For photos in a small PDF, use JPEG.** WebP images become PNG in a PDF, which takes more space.
+- **GIF and WebP images that move** do so in HTML. A PDF, Word file or image shows their first picture.
+- **For photos in a small PDF or Word file, use JPEG.** WebP images become PNG in a PDF or Word file, which takes more space.
 - An image is as large as in a browser, unless it has to shrink to fit the page.
 - What an SVG would load from elsewhere is removed, with a warning.
 
@@ -44,16 +44,16 @@ A link to a heading works as on GitHub: `[Images](#images)`. One that leads nowh
 
 The HTML that GitHub allows in Markdown works the same way here, in every format:
 
-| HTML                                                                       | Becomes                                                               |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `<h1>` to `<h6>`, `<p>`, `<br>`, `<hr>`, `<blockquote>`                    | Headings, paragraphs, line breaks, lines and quotes                   |
-| `<ul>`, `<ol>`, `<li>`, `<table>`                                          | Lists and tables                                                      |
-| `<b>`, `<strong>`, `<i>`, `<em>`, `<s>`, `<del>`, `<code>`, `<pre>`, `<a>` | Bold, italic, struck out, code and links                              |
-| `<img>`                                                                    | An image. `width` and `height` set its size                           |
-| `<picture>`                                                                | The `<img>` in it                                                     |
-| `<sub>`, `<sup>`, `<kbd>`, `<mark>`                                        | H₂O, x², a key and marked text                                        |
-| `<details>` and `<summary>`                                                | A part to open and close in HTML. In a PDF or image it is always open |
-| `<div>`, `<span>`, `<section>` and the like                                | What is in them, Markdown included                                    |
+| HTML                                                                       | Becomes                                                                          |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `<h1>` to `<h6>`, `<p>`, `<br>`, `<hr>`, `<blockquote>`                    | Headings, paragraphs, line breaks, lines and quotes                              |
+| `<ul>`, `<ol>`, `<li>`, `<table>`                                          | Lists and tables                                                                 |
+| `<b>`, `<strong>`, `<i>`, `<em>`, `<s>`, `<del>`, `<code>`, `<pre>`, `<a>` | Bold, italic, struck out, code and links                                         |
+| `<img>`                                                                    | An image. `width` and `height` set its size                                      |
+| `<picture>`                                                                | The `<img>` in it                                                                |
+| `<sub>`, `<sup>`, `<kbd>`, `<mark>`                                        | H₂O, x², a key and marked text                                                   |
+| `<details>` and `<summary>`                                                | A part to open and close in HTML. In a PDF, Word file or image it is always open |
+| `<div>`, `<span>`, `<section>` and the like                                | What is in them, Markdown included                                               |
 
 ```html title="sizes.html"
 <img src="images/logo.png" alt="Logo" width="200" />
@@ -98,5 +98,5 @@ Fonts for text, code, diagrams and emoji are built in. For a language that they 
 - **Callouts** (`> [!NOTE]`) are ordinary quotes, and **maths** (`$x^2$`) is ordinary text, until you turn on their plugins:
   [callouts](plugins/callouts.md) and [maths](plugins/maths.md).
 - **Other files** are not brought in until you turn on [includes](plugins/includes.md), or [tables](plugins/tables.md) for data.
-- **Style sheets and page breaks.** The options of [PDF](plugins/pdf.md), [HTML](plugins/html.md) and [PNG](plugins/png.md) cover paper, width and fonts.
-- **Tables** with more than 100 columns, lists nested more than 13 deep and quotes more than 26 deep are errors.
+- **Style sheets and page breaks.** The options of [PDF](plugins/pdf.md), [Word](plugins/docx.md), [HTML](plugins/html.md) and [PNG](plugins/png.md) cover paper, width and fonts.
+- **Tables** with more than 100 columns (63 in [Word](plugins/docx.md)), lists nested more than 13 deep and quotes more than 26 deep are errors.

@@ -31,9 +31,9 @@ use typst_layout::PagedDocument;
 use typst_pdf::PdfOptions;
 use unicode_segmentation::UnicodeSegmentation;
 
-use crate::image;
+use crate::{image, word};
 
-type Assets = BTreeMap<String, Asset>;
+pub(crate) type Assets = BTreeMap<String, Asset>;
 
 const DEFAULT_FONT: &str = "Libertinus Serif";
 const TEMPLATE: &str = include_str!("page.typ");
@@ -52,23 +52,23 @@ const LEAST_FOOTER: f64 = 5.0;
 const FONT_SIZES: RangeInclusive<f64> = 1.0..=100.0;
 
 #[derive(Deserialize)]
-struct Options {
-    paper: String,
+pub(crate) struct Options {
+    pub(crate) paper: String,
     margin: String,
-    font: String,
+    pub(crate) font: String,
     font_size: String,
     page_numbers: bool,
     /// Only of images, as is `scale`.
     #[serde(default)]
     pages: String,
     scale: Option<Number>,
-    code_theme: String,
+    pub(crate) code_theme: String,
     contents_depth: Number,
 }
 
 impl Options {
     /// What the template reads, with lengths in points. With `is_whole`, there is one page, as tall as what is in it.
-    fn view(&self, is_whole: bool) -> Result<Value, Problem> {
+    pub(crate) fn view(&self, is_whole: bool) -> Result<Value, Problem> {
         let paper = Paper::from_str(&self.paper)
             .map_err(|_| wrong("paper", format!("unknown paper {:?}", self.paper)))?;
         let margin = length("margin", &self.margin)?;
@@ -140,6 +140,7 @@ pub(crate) fn render(
         options.font = DEFAULT_FONT.into();
     }
     let image = match request.format.as_str() {
+        "docx" => return word::prepare(request, &options, warnings).map(Drawn::File),
         "png" => {
             let is_separate = image::is_separate(&options.pages)?;
             Some((image::scale(options.scale.as_ref())?, is_separate))
@@ -147,17 +148,19 @@ pub(crate) fn render(
         _ => None,
     };
     let mut view = options.view(image.is_some_and(|(_, is_separate)| !is_separate))?;
+    let mut texts = vec![];
+    collect_text(&request.document, &HashMap::new(), &mut texts);
     let Choice {
         fonts, fallbacks, ..
-    } = choose_fonts(&options.font, request, warnings)?;
+    } = choose_fonts(&options.font, &texts, request, warnings)?;
     view["fallbacks"] = fallbacks.into();
 
     let inline = inline_images(request);
-    let mut links = Links(Headings::new(inline.clone()));
-    let mut root = links.view(&request.document);
-    split(&mut root, &request.parts);
-    let (mut notes, leads) = take_notes(&mut root);
-    links.follow(&mut root, &mut notes, warnings);
+    let Tree {
+        mut root,
+        mut notes,
+        leads,
+    } = Tree::of(request, &inline, warnings);
     place_text(&mut root);
     notes.values_mut().for_each(place_text);
     let mut contents = Map::new();
@@ -189,13 +192,36 @@ fn is_only_named(family: &str, fonts: &[FontFile]) -> bool {
     fonts.any(|font| font.path.is_none() && font.family.eq_ignore_ascii_case(family))
 }
 
-fn choose_fonts(
+/// The document, and what is known of where its links and notes lead.
+pub(crate) struct Tree {
+    pub(crate) root: Value,
+    pub(crate) notes: BTreeMap<String, Value>,
+    /// For each note that the text refers to, those to draw there.
+    pub(crate) leads: BTreeMap<String, Vec<String>>,
+}
+
+impl Tree {
+    pub(crate) fn of(
+        request: &RenderRequest,
+        inline: &HashMap<String, Inline>,
+        warnings: &mut Vec<Problem>,
+    ) -> Self {
+        let mut links = Links(Headings::new(inline.clone()));
+        let mut root = links.view(&request.document);
+        split(&mut root, &request.parts);
+        let (mut notes, leads) = take_notes(&mut root);
+        links.follow(&mut root, &mut notes, warnings);
+        Self { root, notes, leads }
+    }
+}
+
+/// The fonts for `texts`, and for those in the drawings of the document.
+pub(crate) fn choose_fonts(
     family: &str,
+    texts: &[&str],
     request: &RenderRequest,
     warnings: &mut Vec<Problem>,
 ) -> Result<Choice, Problem> {
-    let mut texts = vec![];
-    collect_text(&request.document, &HashMap::new(), &mut texts);
     let drawings: Vec<_> = request
         .assets
         .values()
@@ -211,7 +237,7 @@ fn choose_fonts(
         })
     });
     let named: Vec<_> = named.collect();
-    let choice = fonts::choose_for(family, &named, &texts, &drawings);
+    let choice = fonts::choose_for(family, &named, texts, &drawings);
     let choice = choice.map_err(|error| match error {
         NoChoice::Unknown => wrong(
             "font",
@@ -415,7 +441,7 @@ fn place_lines(view: &mut Value) {
 }
 
 /// As Typst does.
-fn expand_tabs(line: &str) -> String {
+pub(crate) fn expand_tabs(line: &str) -> String {
     let mut expanded = String::new();
     let mut column = 0;
     for character in line.graphemes(true) {
@@ -595,7 +621,7 @@ impl References {
 }
 
 /// The only files Typst can see. The document is data, never Typst source.
-struct Sources {
+pub(crate) struct Sources {
     library: LazyHash<Library>,
     fonts: &'static Fonts,
     template: Source,
@@ -603,7 +629,7 @@ struct Sources {
 }
 
 impl Sources {
-    fn new(data: &Value, assets: &Assets, fonts: &'static Fonts) -> Self {
+    pub(crate) fn new(data: &Value, assets: &Assets, fonts: &'static Fonts) -> Self {
         let id = |name: &str| {
             let path = VirtualPath::new(name).expect("names have no unusual characters");
             RootedPath::new(VirtualRoot::Project, path).intern()
