@@ -557,3 +557,30 @@ jobs:
       GH_REPO: ${{ github.repository }}
     steps:
       - run: gh workflow run website.yml --ref trunk
+
+  published:
+    name: Check that every way to install leads to it
+    needs: [publish, homebrew, scoop, website]
+    # Also if one of those failed, to say what users now get.
+    if: ${{ !cancelled() && needs.publish.result == 'success' && !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.16
+          install_args: bun
+          cache: false
+      - name: Stop if a newer version is out, as everything leads to that
+        run: |
+          latest=$(gh release view --json tagName --jq .tagName)
+          [ "$latest" = "$GITHUB_REF_NAME" ] || { echo "::error::The latest release is $latest"; exit 1; }
+      - run: gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS --dir target
+      - run: bun scripts/check-published.ts "${GITHUB_REF_NAME#v}" target/SHA256SUMS

@@ -12,7 +12,7 @@ only administrators add or delete version tags, and nobody change a published re
    - In `CHANGELOG.md`, turn "Unreleased" into that version with the date, put an empty "Unreleased" above it, and update
      the addresses at the end.
    - For a new minor or major version, name it in the addresses in `website/docs`, then run `mise run website-version 1.2`, which gives it its own docs on the
-     [website](../specs/operations/website.md). They become the default as soon as this is merged, so tag it at once. For a patch, bring what changed into its minor version's copy.
+     [website](../specs/operations/website.md). They become the default as soon as this is merged, so tag it at once. For a patch, name it in the addresses in `website/docs` and in its minor version's copy, and bring what changed into that copy.
    - For a new major version, the one before is no longer supported: say so in `SECURITY.md`, and
      [move its docs](../specs/operations/website.md) off the website.
 2. Merge it once its Release run has passed too, which is not a required check. Then tag it:
@@ -48,4 +48,5 @@ done
 
 - The release has five archives, four Linux packages with `InRelease`, `Packages` and the index for `dnf`, the JSON Schemas, the docs as one page, `install.sh`, `install.ps1` and `SHA256SUMS`.
 - An archive downloaded in a browser converts a document after following the website.
-- `https://md-export.jdc-projects.dev/linux/rpm/repodata/repomd.xml` is there, once the Website workflow has run.
+- The Release run has passed. Its last job checks that every way to install leads to the new version, so there is no need to install it by hand. If that job
+  fails, it names what is wrong: put that right, such as by running the Website workflow, then re-run the job.

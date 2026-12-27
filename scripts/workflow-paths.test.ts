@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 // A change to these cannot break a release.
-const others = ["check-diagrams.ts", "code-changed.sh"];
+const others = ["check-diagrams.ts", "check-published.ts", "code-changed.sh"];
 const repository = join(import.meta.dirname, "..");
 
 test("the Release workflow starts for each script that a release may run, and only names files that exist", () => {
