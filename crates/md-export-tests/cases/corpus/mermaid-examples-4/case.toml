@@ -7,7 +7,7 @@ stderr = []
 
 [pdf]
 file = "page.pdf"
-pages = 48
+pages = 58
 # The longest label of each, or another where the text extractor cannot read it.
 text = [
   "Another Composite",

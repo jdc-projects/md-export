@@ -92,7 +92,7 @@ stderr = []
 
 [pdf]
 file = "docs/page.pdf"
-pages = 1
+pages = 2
 text = ["Its note", "Main note", "Included", "The rest"]
 absent = ["ANCHOR", "Not used"]
 headings = ["main", "main-1"]

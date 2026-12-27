@@ -1,9 +1,11 @@
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
+    io::Cursor,
     ops::RangeInclusive,
     str::FromStr,
 };
 
+use ::image::ImageReader;
 use icu_segmenter::{LineSegmenter, options::LineBreakOptions};
 use jiff::{Timestamp, tz::TimeZone};
 use md_export_contract::{
@@ -178,12 +180,29 @@ pub(crate) fn render(
         "lang": request.metadata.lang,
         "options": view,
         "inline": inline,
+        "sides": sides(&request.assets),
     });
     let document = compile(&Sources::new(&input, &request.assets, fonts), warnings)?;
     match image {
         Some((scale, is_separate)) => image::draw(&document, scale, is_separate),
         None => pdf(&document, date).map(Drawn::File),
     }
+}
+
+/// The width and height together, in pixels, of each image that is not an SVG, by address.
+fn sides(assets: &Assets) -> BTreeMap<String, u32> {
+    let sides = assets.iter().filter_map(|(name, asset)| {
+        let format = match asset.format {
+            ImageFormat::Png => ::image::ImageFormat::Png,
+            ImageFormat::Jpeg => ::image::ImageFormat::Jpeg,
+            _ => return None,
+        };
+        // Typst says what is wrong with a file that cannot be read.
+        let size = ImageReader::with_format(Cursor::new(&asset.data), format).into_dimensions();
+        let (width, height) = size.ok()?;
+        Some((format!("asset:{name}"), width.saturating_add(height)))
+    });
+    sides.collect()
 }
 
 /// Whether the config names the font, but it is not installed.

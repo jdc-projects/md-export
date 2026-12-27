@@ -1,0 +1,13 @@
+# All are as wide as in a browser, whatever a file says of how many pixels it has to the inch.
+args = ["convert", "page.md", "--strict"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["All of them are 200 pixels wide."]
+alts = ["Drawing", "Plain", "Dense PNG", "Dense JPEG", "Turned"]

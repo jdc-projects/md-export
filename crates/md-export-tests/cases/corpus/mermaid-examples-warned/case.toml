@@ -13,7 +13,7 @@ stderr_lines = 52
 
 [pdf]
 file = "page.pdf"
-pages = 10
+pages = 12
 # The longest label of each, or another where the text extractor cannot read it.
 text = [
   "Tools",
