@@ -13,9 +13,11 @@ Commands:
   convert  Converts one document
   run      Runs one of the config's jobs, each of which converts several documents
   config   Works with the config file
-  plugins  Shows the plugins, and tries them out
-  trust    Says which projects may bring plugins, which are programs, in their own config
-  update   Updates a copy that the install script installed, over the network
+  plugins  Shows, tries out and installs plugins
+  trust    Says which projects and owners of Git repositories may bring plugins, which are programs
+  install  Installs what the config uses, as the lock file beside it says: its plugins from Git repositories
+  update   Updates what the config uses, and the lock file beside it. For md-export itself, use `upgrade`
+  upgrade  Upgrades md-export itself, over the network, if the install script installed it
   help     Print this message or the help of the given subcommand(s)
 
 Options:
@@ -101,14 +103,16 @@ Options:
 ## md-export plugins
 
 ```text
-Shows the plugins, and tries them out
+Shows, tries out and installs plugins
 
 Usage: md-export plugins [OPTIONS] <COMMAND>
 
 Commands:
-  list   Lists every plugin, without starting any
-  check  Starts each enabled plugin, and converts its sample if it has one
-  help   Print this message or the help of the given subcommand(s)
+  list     Lists every plugin, without starting any
+  check    Starts each enabled plugin, and converts its sample if it has one
+  install  Downloads the plugins that the config takes from Git repositories, as they are in the lock file beside it
+  update   Downloads what each tag and branch in the config leads to now, and changes the lock file
+  help     Print this message or the help of the given subcommand(s)
 
 Options:
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
@@ -145,17 +149,47 @@ Options:
   -h, --help                     Print help
 ```
 
+## md-export plugins install
+
+```text
+Downloads the plugins that the config takes from Git repositories, as they are in the lock file beside it
+
+Usage: md-export plugins install [OPTIONS]
+
+Options:
+      --yes                      Do not ask first
+      --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
+  -v, --verbose...               Show how long each stage takes; twice for more detail
+      --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
+  -h, --help                     Print help
+```
+
+## md-export plugins update
+
+```text
+Downloads what each tag and branch in the config leads to now, and changes the lock file
+
+Usage: md-export plugins update [OPTIONS]
+
+Options:
+      --yes                      Do not ask first
+      --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
+  -v, --verbose...               Show how long each stage takes; twice for more detail
+      --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
+  -h, --help                     Print help
+```
+
 ## md-export trust
 
 ```text
-Says which projects may bring plugins, which are programs, in their own config
+Says which projects and owners of Git repositories may bring plugins, which are programs
 
 Usage: md-export trust [OPTIONS] <COMMAND>
 
 Commands:
-  add     Lets the config in a directory, but not in those inside it, add plugins
-  list    Shows each trusted directory
-  remove  Stops trusting a directory
+  add     Lets the config in a directory, but not in those inside it, add plugins; or any config, from an owner of repositories
+  list    Shows each trusted directory and owner
+  remove  Stops trusting a directory or owner
   help    Print this message or the help of the given subcommand(s)
 
 Options:
@@ -168,12 +202,12 @@ Options:
 ## md-export trust add
 
 ```text
-Lets the config in a directory, but not in those inside it, add plugins
+Lets the config in a directory, but not in those inside it, add plugins; or any config, from an owner of repositories
 
-Usage: md-export trust add [OPTIONS] <DIRECTORY>
+Usage: md-export trust add [OPTIONS] <PLACE>
 
 Arguments:
-  <DIRECTORY>
+  <PLACE>  A directory, or an owner such as `github.com/someone`
 
 Options:
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
@@ -185,7 +219,7 @@ Options:
 ## md-export trust list
 
 ```text
-Shows each trusted directory
+Shows each trusted directory and owner
 
 Usage: md-export trust list [OPTIONS]
 
@@ -199,14 +233,29 @@ Options:
 ## md-export trust remove
 
 ```text
-Stops trusting a directory
+Stops trusting a directory or owner
 
-Usage: md-export trust remove [OPTIONS] <DIRECTORY>
+Usage: md-export trust remove [OPTIONS] <PLACE>
 
 Arguments:
-  <DIRECTORY>
+  <PLACE>  A directory, or an owner such as `github.com/someone`
 
 Options:
+      --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
+  -v, --verbose...               Show how long each stage takes; twice for more detail
+      --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
+  -h, --help                     Print help
+```
+
+## md-export install
+
+```text
+Installs what the config uses, as the lock file beside it says: its plugins from Git repositories
+
+Usage: md-export install [OPTIONS]
+
+Options:
+      --yes                      Do not ask first
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
@@ -216,9 +265,24 @@ Options:
 ## md-export update
 
 ```text
-Updates a copy that the install script installed, over the network
+Updates what the config uses, and the lock file beside it. For md-export itself, use `upgrade`
 
 Usage: md-export update [OPTIONS]
+
+Options:
+      --yes                      Do not ask first
+      --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
+  -v, --verbose...               Show how long each stage takes; twice for more detail
+      --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
+  -h, --help                     Print help
+```
+
+## md-export upgrade
+
+```text
+Upgrades md-export itself, over the network, if the install script installed it
+
+Usage: md-export upgrade [OPTIONS]
 
 Options:
       --check                    Only say whether there is a newer version, whatever installed this one

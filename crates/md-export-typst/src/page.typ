@@ -30,7 +30,8 @@
   { set block(spacing: 1.2em); it.body }, // Typst spaces what is in a quote further apart
 )
 #show table.cell.where(y: 0): strong
-// Typst loses a line of a block that crosses a page if notes make the next page too short to keep two lines together.
+// Typst loses a line of a block that crosses a page if notes make the next page too short to keep two lines together:
+// https://github.com/typst/typst/issues/8890. Remove this once that is fixed (#132).
 #show block: set text(costs: if doc.notes.len() > 0 { (widow: 0%, orphan: 0%) } else { (:) })
 #set table(stroke: 0.5pt + luma(200), inset: 6pt)
 

@@ -45,7 +45,7 @@ Then say that you trust its owner, and install it:
 
 ```bash
 md-export trust add github.com/someone
-md-export plugins install
+md-export install
 ```
 
 This lists what it will install, and asks first. You don't need Git.
@@ -53,7 +53,7 @@ This lists what it will install, and asks first. You don't need Git.
 - **`ref` is a commit, tag or branch.** A full commit is safest, as nobody can change what it leads to.
 - **`md-export.lock`**, beside your config, records the exact commit, so that everybody gets the same. Keep it with the config, such
   as in version control.
-- **`md-export plugins update`** moves to where each tag or branch leads now.
+- **`md-export update`** moves to where each tag or branch leads now.
 - **`path`** is the plugin's folder in the repository, if it is not at the top.
 - **For a private repository**, put an access token that can read it in `MD_EXPORT_TOKEN_github_com`. For another host, use its name,
   with `_` for each `.` or `:` and `__` for each `-`, such as `MD_EXPORT_TOKEN_gitlab_com`. md-export doesn't use the logins of your Git.

@@ -465,6 +465,22 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
         expect(readFileSync(join(settings, name), "utf8")).toBe(text);
     });
 
+    // The last ones whose command for this was `update`, from GitHub.
+    test.skipIf(!real || alpine || shell === "pwsh.exe").each(["1.2.0", "1.3.0"])(
+      "a real %s gets here with update",
+      async (from) => {
+        const github = { MD_EXPORT_RELEASES: "", MD_EXPORT_VERSION: from };
+        await made(command(join(temporary, script)), { env: github });
+        await works(from);
+        makeLatest(version);
+        const { out } = await made([installed, "update"]);
+        expect(out).toEndWith(`Updated md-export to ${version}\n`);
+        // Windows may hold the old version for a moment after it ends. The next run deletes it then.
+        if (windows && existsSync(join(root, from))) await madeInstall(version);
+        await works(version);
+      },
+    );
+
     test("does not mind what a good program writes to stderr", async () => {
       const file = join(releaseFolder("6.0.0"), script);
       await made(windows ? inShell(`& '${file}' 2>&1 | Out-String`) : command(file));

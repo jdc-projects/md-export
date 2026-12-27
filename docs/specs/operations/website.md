@@ -10,6 +10,9 @@ who work on it.
 - **What it says is [tested](../testing/strategy.md#website)**, for `trunk` only: a release's docs are a copy of what was
   tested with it.
 - **The [changelog](releases.md#changelog)** is a page of it.
+- **Only the latest major version is supported.** The docs of others are removed, as search engines went on showing them. Their addresses
+  lead to the same page of the latest, and a page on older versions links to them on GitHub.
+- **Search engines are asked to leave out `trunk`.**
 - **Old versions go in time.** GitHub Pages allows 1 GB for a site and 10 minutes to publish it.
 
 ## Released versions

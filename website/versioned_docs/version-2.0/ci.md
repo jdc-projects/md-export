@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Install md-export
         run: |
-          curl -fsSL https://github.com/jdc-projects/md-export/releases/download/v1.2.0/install.sh | sh
+          curl -fsSL https://github.com/jdc-projects/md-export/releases/download/v2.0.0/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Make the documents
         run: |
@@ -31,7 +31,7 @@ jobs:
 - **`SOURCE_DATE_EPOCH`** makes the [same commit give the same file](command-line.md#the-same-file-every-time).
 - **`strict: true`** in a job, or `--strict`, fails on warnings, such as a link that leads nowhere.
 - **If the config takes plugins from Git**, run `md-export trust add github.com/someone` for each owner, then
-  `md-export plugins install --yes`. Keep `md-export.lock` in the repository, so that each run gets the same ones.
+  `md-export install --yes`. Keep `md-export.lock` in the repository, so that each run gets the same ones.
 - **If the config adds plugins from a folder**, run `md-export trust add .` first. On pull requests from people you don't know, that runs
   their code.
 
