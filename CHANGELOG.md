@@ -9,11 +9,11 @@ What changed for those who use md-export or write plugins for it, in the format 
 ### Added
 
 - Links to places that HTML names, such as "Back to top" to `<a id="readme-top"></a>`, work in every format. They were plain text, with a warning.
-- For plugin authors: optional `names` in the [`data` of a node](https://md-export.jdc-projects.dev/plugins/contract/#transforms), the places that start there.
+- For plugin authors: optional `names` in the [`data` of a node](https://md-export.jdc-projects.dev/plugins/contract/#transforms), the places that start there, and `endNames`, those after code.
 
 ### Changed
 
-- A link to a heading works whatever the case of its letters, as on GitHub: `#Images` leads to `## Images` too.
+- A link to a heading works whatever the case of its letters, as on GitHub: `#Images` leads to `## Images` too, in the same document or a combined one.
 
 ### Fixed
 

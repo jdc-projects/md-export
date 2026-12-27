@@ -12,7 +12,9 @@ use serde_json::Value;
 use tracing::Span;
 
 use crate::{
-    Assets, At, Error, Files, Warning, images,
+    Assets, At, Error, Files, Warning,
+    html::{add, add_end, is_note, only_names, settle_all},
+    images,
     limits::{self, Notes},
     one_line,
     parts::Parts,
@@ -122,6 +124,7 @@ pub fn apply(
     }
     swap_root(root, transform.matches(), swaps);
     check_result(name, root)?;
+    settle_all(root);
     Ok(true)
 }
 
@@ -403,28 +406,43 @@ fn prepare(
     Ok((id, nodes))
 }
 
-/// Links still lead to what replaces a node, also if the plugin does not know of places. They lead to its start, unless it
-/// says where the places in the original now are.
-fn keep_places(nodes: &mut [Node], original: &Node) {
-    let mut names = vec![];
-    add_names(original, &mut names);
-    let mut kept = vec![];
+/// Links still lead to what replaces a node, also if the plugin does not know of places. They lead to its start, or its end
+/// for those after code, unless it says where the places in the original now are.
+fn keep_places(nodes: &mut Vec<Node>, original: &Node) {
+    let mut kept = Names::default();
     for node in &*nodes {
-        add_names(node, &mut kept);
+        kept.add(node);
     }
-    let kept: HashSet<_> = kept.into_iter().collect();
-    names.retain(|name| !kept.contains(name));
-    if let Some(first) = nodes.first_mut().filter(|_| !names.is_empty()) {
-        let own = &mut first.data.get_or_insert_default().names;
-        names.append(own);
-        *own = names;
+    let kept: HashSet<_> = kept.starts.into_iter().chain(kept.ends).collect();
+    let mut names = Names::default();
+    names.add(original);
+    names.starts.retain(|name| !kept.contains(name));
+    names.ends.retain(|name| !kept.contains(name));
+    if names.starts.is_empty() && names.ends.is_empty() {
+        return;
+    }
+    if let Some(first) = nodes.iter_mut().find(|node| !is_note(node)) {
+        add(first, names.starts);
+    } else {
+        nodes.push(only_names(names.starts));
+    }
+    if let Some(last) = nodes.iter_mut().rfind(|node| !is_note(node)) {
+        add_end(last, names.ends);
     }
 }
 
-fn add_names(node: &Node, names: &mut Vec<String>) {
-    names.extend_from_slice(node.names());
-    for child in node.children() {
-        add_names(child, names);
+/// Those in a node and all that is in it.
+#[derive(Default)]
+struct Names {
+    starts: Vec<String>,
+    ends: Vec<String>,
+}
+
+impl Names {
+    fn add(&mut self, node: &Node) {
+        self.starts.extend_from_slice(node.names());
+        self.ends.extend_from_slice(node.end_names());
+        node.children().iter().for_each(|child| self.add(child));
     }
 }
 
@@ -577,7 +595,7 @@ fn check_place(node: &Node, place: Option<Place>) -> Result<(), String> {
         return Err("gave an image an unusable size".into());
     }
     let is_usable = |name: &String| (1..=limits::NAME).contains(&name.len());
-    if !node.names().iter().all(is_usable) {
+    if !node.names().iter().chain(node.end_names()).all(is_usable) {
         return Err("gave a place an unusable name".into());
     }
     match &node.kind {

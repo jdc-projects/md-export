@@ -197,7 +197,7 @@ fn places(markdown: &str) -> Vec<(String, String)> {
     fn find(node: &Node, found: &mut Vec<(String, String)>) {
         let text = words(node).unwrap_or_else(|| node.kind.name().into());
         let place = format!("{}: {text}", node.kind.name());
-        let names = node.names().iter();
+        let names = node.names().iter().chain(node.end_names());
         found.extend(names.map(|name| (name.clone(), place.clone())));
         node.children().iter().for_each(|child| find(child, found));
     }
@@ -224,7 +224,7 @@ fn a_place_is_where_the_next_thing_is_drawn() {
         ("a <b><a id=x></a></b><br>*b*", &["x emphasis: b"]),
         ("a <a id=x></a>\n\nb", &["x text: a"]),
         ("a<br><a id=x></a>\n\nb", &["x text: a"]),
-        ("a\n\n<a id=x></a>", &["x paragraph: a"]),
+        ("a\n\n<a id=x></a>", &["x text: a"]),
         ("# b <a id=x></a>", &["x heading: b"]),
         (
             "<h2 id=x><a id=y></a>b</h2>",
@@ -298,6 +298,35 @@ fn a_block_starts_the_places_around_and_in_it() {
     ]);
     let long = |length: usize| places(&format!("<b id={}>a</b>", "x".repeat(length)));
     assert_eq!((long(7999).len(), long(8000).len()), (1, 0));
+}
+
+#[test]
+fn a_place_at_the_end_is_the_last_thing_drawn() {
+    let end = "\n\n<a id=x></a>";
+    for (markdown, expected) in [
+        ("- a\n- b\n\n  - c **d**", "x text: d"),
+        ("- a\n-", "x listItem: listItem"),
+        ("> a\n> 1. b", "x text: b"),
+        ("|a|b|\n|-|-|\n|c|d|", "x text: d"),
+        ("|a|b|\n|-|-|\n|c||", "x tableCell: tableCell"),
+        ("a\n# b *c*", "x heading: b "),
+        (
+            "<details><summary>a</summary>\n\nb\n\n</details>",
+            "x text: b",
+        ),
+        ("a\n***", "x thematicBreak: thematicBreak"),
+        ("b[^1] c\n\n[^1]: a", "x text:  c"),
+        ("- a\n\n  ```\n  b\n  ```", "x code: b"),
+    ] {
+        check_places(&[(&format!("{markdown}{end}"), &[expected])]);
+    }
+    let root = parse(&format!("```\na\n```{end}"), &[], &mut vec![]).unwrap();
+    let code = &root.root.children()[0];
+    assert_eq!((code.names().len(), code.end_names().len()), (0, 1));
+    check_places(&[(
+        "<table><tr><td>a<ul><li>b</ul><a id=x></a></table>c",
+        &["x text: \u{2022} b"],
+    )]);
 }
 
 #[test]
@@ -521,6 +550,7 @@ fn too_much_html_is_an_error_or_soon_read() {
         part(50_000, "<li>"),
         String::from("<h1>") + &part(100_000, "<br>") + "a",
         part(100_000, "<a id=a></a>"),
+        String::from("<table>") + &part(50_000, "<tr id=a></tr>") + "<tr><td>a",
         String::from("a") + &part(50_000, "<b><a id=a></a></b>"),
         String::from("<div title=\"") + &part(50_000, "<a>\n"),
     ] {

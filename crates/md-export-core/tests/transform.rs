@@ -362,9 +362,10 @@ fn links_lead_to_what_replaces_a_node() {
             names.collect::<Vec<_>>()
         })
     };
-    let line = json!({"type": "paragraph", "children": []});
+    let text = json!([{"type": "text", "value": "a"}]);
+    let line = json!({"type": "paragraph", "children": text});
     let line_of =
-        |names: Value| json!({"type": "paragraph", "children": [], "data": {"names": names}});
+        |names: Value| json!({"type": "paragraph", "children": text, "data": {"names": names}});
     let code = "<a id=a></a>\n\n```\nx\n```";
     let quote = "<blockquote id=a><p id=b>x</p><p id=c>y</p></blockquote>";
     assert_eq!(
@@ -384,6 +385,45 @@ fn links_lead_to_what_replaces_a_node() {
     }
     let new = json!([line_of(json!(["x".repeat(7999)]))]);
     assert!(names(code, "code", new).is_ok());
+}
+
+#[test]
+fn links_lead_to_what_is_beside_a_removed_node() {
+    let note = json!({"type": "footnoteDefinition", "identifier": "a", "children": []});
+    let empty = json!({"type": "paragraph", "children": [], "data": {"names": ["y"]}});
+    let (code, end) = ("<a id=a></a>\n\n```\nx\n```", "\n\n<a id=b></a>");
+    let after = |new: &Value, markdown: &str| {
+        let root = with_first(markdown, "code", new.clone()).unwrap().root;
+        json!(root)["children"].clone()
+    };
+    for new in [json!([]), json!([note])] {
+        let next = after(&new, &format!("{code}\n\n[^1]: n\n\n- c"));
+        let list = next.as_array().unwrap().iter();
+        let list: Vec<_> = list.filter(|node| node["type"] == "list").collect();
+        assert_eq!(list[0]["data"]["names"], json!(["a"]));
+        let before = after(&new, &format!("- c\n\n{code}{end}"));
+        let item = &before[0]["children"][0]["children"][0]["children"][0];
+        assert_eq!(item["data"]["names"], json!(["a", "b"]), "{before}");
+        let inside = after(&new, &format!("> c\n>\n> ```\n> x\n> ```{end}\n\nd"));
+        assert_eq!(inside[1]["data"]["names"], json!(["b"]), "{inside}");
+    }
+    // As a file that has nothing but places.
+    let next = after(&json!([empty]), &format!("{code}\n\nc"));
+    assert_eq!(next[0]["data"]["names"], json!(["a", "y"]));
+    assert_eq!(after(&json!([]), code), json!([]));
+    // What is after code stays after what replaces it.
+    let text = json!([{"type": "text", "value": "a"}]);
+    let line = json!({"type": "paragraph", "children": text});
+    let last = after(&json!([line, line, note]), &format!("{code}{end}"));
+    assert_eq!(last[0]["data"]["names"], json!(["a"]));
+    assert_eq!(last[1]["children"][0]["data"]["names"], json!(["b"]));
+    let own = json!({"type": "code", "value": "a", "data": {"endNames": ["b"]}});
+    let last = after(&json!([own, line]), &format!("{code}{end}"));
+    assert_eq!(last[0]["data"]["endNames"], json!(["b"]));
+    assert_eq!(last[1]["children"][0]["data"], Value::Null);
+    let bad = json!([{"type": "code", "value": "a", "data": {"endNames": [""]}}]);
+    let error = with_first(code, "code", bad).map(|_| ()).unwrap_err();
+    assert!(error.to_string().contains("an unusable name"), "{error}");
 }
 
 #[test]

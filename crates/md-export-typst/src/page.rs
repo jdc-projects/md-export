@@ -393,7 +393,7 @@ impl Links {
     }
 
     fn add_ids(&mut self, view: &mut Value) {
-        let mut names = take_names(view);
+        let mut names = take_names(view, "names");
         if view["type"] == "table"
             && let Some(header) = view.pointer_mut("/children/0")
         {
@@ -404,17 +404,12 @@ impl Links {
         if let Some(id) = &id {
             view["id"] = id.as_str().into();
         }
-        for name in names {
-            let is_new = if let Some(id) = &id {
-                self.places.add_name(&name, id)
-            } else {
-                id = self.places.add(&name);
-                view["place"] = id.clone().into();
-                id.is_some()
-            };
-            if let Some(id) = id.as_ref().filter(|_| is_new) {
-                self.names.push((name, id.clone()));
-            }
+        if self.name(names, &mut id) {
+            view["place"] = id.into();
+        }
+        let mut end = None;
+        if self.name(take_names(view, "endNames"), &mut end) {
+            view["end"] = end.into();
         }
         for child in view
             .get_mut("children")
@@ -424,6 +419,23 @@ impl Links {
         {
             self.add_ids(child);
         }
+    }
+
+    /// Lets links lead to a place by these names, and says whether it is a new one, which had no `id`.
+    fn name(&mut self, names: Vec<String>, id: &mut Option<String>) -> bool {
+        let had_id = id.is_some();
+        for name in names {
+            let is_new = if let Some(id) = &*id {
+                self.places.add_name(&name, id)
+            } else {
+                *id = self.places.add(&name);
+                id.is_some()
+            };
+            if let Some(id) = id.as_ref().filter(|_| is_new) {
+                self.names.push((name, id.clone()));
+            }
+        }
+        !had_id && id.is_some()
     }
 
     /// Turns links that lead nowhere into plain text, and gives a warning for each.
@@ -451,14 +463,15 @@ impl Links {
     }
 }
 
-fn take_names(view: &mut Value) -> Vec<String> {
-    let names = view.pointer_mut("/data/names").map(Value::take);
+fn take_names(view: &mut Value, key: &str) -> Vec<String> {
+    let data = view.get_mut("data");
+    let names = data.and_then(|data| data.get_mut(key)).map(Value::take);
     let names = names.and_then(|names| serde_json::from_value(names).ok());
     names.unwrap_or_default()
 }
 
 fn take_all_names(view: &mut Value, names: &mut Vec<String>) {
-    names.append(&mut take_names(view));
+    names.append(&mut take_names(view, "names"));
     for child in view
         .get_mut("children")
         .and_then(Value::as_array_mut)

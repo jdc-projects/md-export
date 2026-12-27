@@ -318,7 +318,9 @@ export class Writer {
         }),
       ),
     ]);
-    const children = [...this.#starts(), ...lines];
+    const starts = this.#starts();
+    if (node.end) this.#places.push(node.end);
+    const children = [...starts, ...lines, ...this.#starts()];
     const room = roomIn(place.width, points(CODE_PADDING));
     const indent = { left: place.indent + room, right: room };
     return {

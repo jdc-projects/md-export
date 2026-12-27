@@ -143,7 +143,7 @@ impl Place {
         {
             self.names.entry(alone).or_insert(whole);
         }
-        for name in node.names() {
+        for name in node.names().iter().chain(node.end_names()) {
             let new = self.others.entry(name.clone());
             let new = new.or_insert_with(|| new_name(part, name, used));
             self.names
@@ -257,7 +257,7 @@ impl Mover<'_> {
             Some(file) => format!("{}{file}", self.folder),
             None => self.name.into(),
         });
-        for name in &mut data.names {
+        for name in data.names.iter_mut().chain(&mut data.end_names) {
             if let Some(new) = self.names.and_then(|names| names.get(name)) {
                 name.clone_from(new);
             }

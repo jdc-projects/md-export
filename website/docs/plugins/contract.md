@@ -92,7 +92,7 @@ Each has a `url`, and optionally the archive's `sha256`. The names are `linux-ar
 - **`data`** on a node holds what Markdown can't say. You can ignore all of it, but keep it on a node that you change:
   `width` and `height` of an image, in pixels, or `{ "percent": 50 }` for the width; `headless` on a table whose first row is not a header;
   `align` on a paragraph, heading, table or cell; `style` on text, a list of `sub`, `sup`, `kbd` and `mark`; and
-  `names`, a list of the places that start at the node, which links can lead to as they do to headings.
+  `names`, a list of the places that start at the node, which links can lead to as they do to headings, or `endNames` for those after the last line of `code`.
 
 ### Pictures
 

@@ -47,7 +47,7 @@ stderr = [
 [html]
 file = "page.html"
 has = [
-  "<p><span id=\"taken&quot; onclick=&quot;alert(1)\"></span>Paragraph</p>",
+  "<p id=\"taken&quot; onclick=&quot;alert(1)\">Paragraph</p>",
   "Drawing",
   "Object",
   "Button",

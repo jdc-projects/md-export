@@ -230,6 +230,10 @@ img.inline {
 .formula {
   text-align: center;
 }
+/* A link to the end of code does not scroll it sideways. */
+pre > code ~ span {
+  float: left;
+}
 .task {
   list-style: none;
 }

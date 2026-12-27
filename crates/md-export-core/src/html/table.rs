@@ -147,8 +147,13 @@ impl Reader<'_> {
         let first = aligns.next().flatten();
         let align = first.filter(|_| aligns.all(|align| align == first));
         let align = align.or(self.align);
-        let children = self.lines(blocks);
-        let names = [cell.names.clone(), std::mem::take(&mut self.waiting)].concat();
+        let mut children = self.lines(blocks);
+        let mut names = cell.names.clone();
+        let left = std::mem::take(&mut self.waiting);
+        match children.last_mut() {
+            Some(last) => places::add_end(last, left),
+            None => names.extend(left),
+        }
         let data = Data {
             align,
             names,
@@ -263,10 +268,10 @@ fn span(cell: &Element, name: &str) -> usize {
 /// Drops rows that have no cells. Their names, and `waiting`, go to the next row. Gives those that no row is left for.
 fn drop_empty(rows: &mut Vec<Row>, mut waiting: Vec<String>) -> Vec<String> {
     rows.retain_mut(|row| {
-        row.names.splice(0..0, waiting.drain(..));
+        waiting.append(&mut row.names);
         let is_drawn = !row.cells.is_empty();
-        if !is_drawn {
-            waiting.append(&mut row.names);
+        if is_drawn {
+            row.names = std::mem::take(&mut waiting);
         }
         is_drawn
     });

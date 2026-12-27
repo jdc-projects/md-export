@@ -60,8 +60,12 @@ impl<'a> Reader<'a> {
         let root = self.element(0).children.first();
         let root = root.map_or(&[][..], |root| &self.element(*root).children);
         let mut blocks = self.blocks(root);
-        if let Some(last) = blocks.last_mut() {
-            places::add_last(last, mem::take(&mut self.waiting));
+        let names = mem::take(&mut self.waiting);
+        match blocks.last_mut() {
+            Some(last) => places::add_end(last, names),
+            None if names.is_empty() => {}
+            // For a file that becomes part of another.
+            None => blocks.push(places::only_names(names)),
         }
         self.failed.map_or(Ok(blocks), Err)
     }

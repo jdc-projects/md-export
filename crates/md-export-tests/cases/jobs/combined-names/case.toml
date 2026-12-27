@@ -33,7 +33,7 @@ file = "book.html"
 has = [
   "<h1 id=\"a\"><span id=\"a.md:top\"></span>A</h1>",
   "<a href=\"#a.md:top\">Top</a>, <a href=\"#b.md:top\">theirs</a>, <a href=\"#a-1\">their heading</a>, <a href=\"#a.md:two\">first</a>, none.",
-  "<em><span id=\"a.md:two\"></span>Not the heading</em>",
+  "<em id=\"a.md:two\">Not the heading</em>",
   "<h2 id=\"two\">Two</h2>",
-  "<em><span id=\"b.md:top\"></span>Top</em> <a href=\"#b.md:top\">up</a> <a href=\"#a-1\">mine</a> <a href=\"#a.md:top\">theirs</a>",
+  "<em id=\"b.md:top\">Top</em> <a href=\"#b.md:top\">up</a> <a href=\"#a-1\">mine</a> <a href=\"#a.md:top\">theirs</a>",
 ]

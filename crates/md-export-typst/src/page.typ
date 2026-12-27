@@ -238,7 +238,7 @@
 }
 
 // Where links can lead, other than headings.
-#let anchor(node) = if node.at("place", default: none) != none [#metadata(none)#label(node.place)]
+#let anchor(node, key: "place") = if node.at(key, default: none) != none [#metadata(none)#label(node.at(key))]
 
 #let is-combined = doc.root.at("children", default: ()).any(node => node.type == "part")
 
@@ -300,7 +300,7 @@
     else { (luma(246), show-code()) }
     let lines = node.lines
     show raw.line: it => fit-line(width - 16pt, it, lines)
-    block(fill: fill, inset: 8pt, radius: 3pt, width: 100%, code)
+    block(fill: fill, inset: 8pt, radius: 3pt, width: 100%, { code; anchor(node, key: "end") })
   }
   else if kind == "break" { [ ]; linebreak() }
   else if kind == "thematicBreak" { line(length: 100%, stroke: 0.5pt + luma(180)) }

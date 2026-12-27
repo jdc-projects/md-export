@@ -70,6 +70,9 @@ pub struct Data {
     /// The places that start here, which links lead to as they do to headings. Of two with the same name, the first counts.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub names: Vec<String>,
+    /// Those that start after the last line of a `code`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub end_names: Vec<String>,
 }
 
 /// Named after its element in HTML.
@@ -326,6 +329,12 @@ impl Node {
         self.data.as_ref().map_or(&[], |data| &data.names)
     }
 
+    /// Those of the places after its last line, if it is code.
+    #[must_use]
+    pub fn end_names(&self) -> &[String] {
+        self.data.as_ref().map_or(&[], |data| &data.end_names)
+    }
+
     /// The file it is from, if not the main document.
     #[must_use]
     pub fn file(&self) -> Option<&str> {
@@ -338,6 +347,7 @@ impl Node {
         let data = Data {
             file: self.file().map(Into::into),
             names: self.names().to_vec(),
+            end_names: self.end_names().to_vec(),
             ..Data::default()
         };
         (data != Data::default()).then_some(data)

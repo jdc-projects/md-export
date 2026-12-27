@@ -1,0 +1,56 @@
+# The CSS goes by what is the first or last in something, so a place must not change that.
+args = ["convert", "page.md", "--format", "html"]
+
+[files]
+"page.md" = """
+<a id="one"></a><a id="two"></a>
+
+***
+
+<a id="tasks"></a><a id="more"></a>
+
+- [x] <a id="done"></a>Loose
+
+- [ ] Two
+
+<a id="tight"></a><a id="also"></a>
+
+1. <a id="last"></a><a id="empty"></a>
+
+<details><summary>Label</summary>
+
+<a id="inside"></a><a id="line"></a>
+
+***
+
+</details>
+
+<a id="table"></a><a id="first"></a>
+
+| A |
+| - |
+| B |
+
+<a id="code"></a><a id="start"></a>
+
+```
+code
+```
+
+<a id="end"></a><a id="bottom"></a>
+"""
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  "<main>\n<hr id=\"one\"/>\n<ul id=\"tasks\">\n<li class=\"task\"><p><input type=\"checkbox\" disabled=\"\" aria-label=\"Done\" checked=\"\"/> <span id=\"two\"></span><span id=\"more\"></span><span id=\"done\"></span>Loose</p>",
+  "<ol id=\"tight\">\n<li id=\"last\"><span id=\"also\"></span><span id=\"empty\"></span></li>",
+  "<summary>Label</summary>\n<hr id=\"inside\"/>\n</details>\n<div class=\"table\" tabindex=\"0\">\n<table id=\"table\">\n<thead>\n<tr><th><span id=\"line\"></span><span id=\"first\"></span>A</th>",
+  "<pre tabindex=\"0\" id=\"code\"><span id=\"start\"></span><code>code",
+  "</code><span id=\"end\"></span><span id=\"bottom\"></span></pre>",
+]

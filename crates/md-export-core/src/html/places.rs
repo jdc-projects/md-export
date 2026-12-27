@@ -27,7 +27,7 @@ fn is_mark(node: &Node) -> bool {
 }
 
 /// Puts names before those that the node has.
-pub(super) fn add(node: &mut Node, mut names: Vec<String>) {
+pub(crate) fn add(node: &mut Node, mut names: Vec<String>) {
     if !names.is_empty() {
         let own = &mut node.data.get_or_insert_default().names;
         names.append(own);
@@ -40,6 +40,79 @@ pub(super) fn add_last(node: &mut Node, names: Vec<String>) {
     if !names.is_empty() {
         node.data.get_or_insert_default().names.extend(names);
     }
+}
+
+/// Adds the names of a place after a node to the last thing that is drawn in it.
+pub(crate) fn add_end(node: &mut Node, names: Vec<String>) {
+    if names.is_empty() {
+        return;
+    }
+    if let Kind::Code { .. } = node.kind {
+        let data = node.data.get_or_insert_default();
+        return data.end_names.extend(names);
+    }
+    let is_root = matches!(node.kind, Kind::Root { .. });
+    let is_whole = matches!(node.kind, Kind::Heading { .. });
+    let has_last = !is_whole && node.children().iter().any(is_last);
+    let children = node.children_mut().filter(|_| has_last);
+    let last = children.and_then(|children| children.iter_mut().rev().find(|child| is_last(child)));
+    match last {
+        Some(last) => add_end(last, names),
+        None if is_root => {}
+        None => add_last(node, names),
+    }
+}
+
+fn is_last(node: &Node) -> bool {
+    node.kind != Kind::Break && !is_note(node)
+}
+
+/// Notes are drawn elsewhere.
+pub(crate) fn is_note(node: &Node) -> bool {
+    matches!(node.kind, Kind::FootnoteDefinition { .. })
+}
+
+/// Stands for places after which nothing is drawn, until what is around it is known.
+pub(crate) fn only_names(names: Vec<String>) -> Node {
+    Node {
+        kind: Kind::Paragraph { children: vec![] },
+        position: None,
+        data: Some(Data {
+            names,
+            ..Data::default()
+        }),
+    }
+}
+
+/// Whether nothing is drawn for a node, which is there only for its names.
+fn is_only_names(node: &Node) -> bool {
+    let is_empty = match &node.kind {
+        Kind::Paragraph { children } => children.is_empty() && !node.is_label(),
+        Kind::Text { value } => value.is_empty(),
+        _ => false,
+    };
+    is_empty && is_named(node)
+}
+
+/// Gives the names of what is not drawn to what comes next in the document, or at the end of what it is in, to what is
+/// before.
+pub(crate) fn settle_all(node: &mut Node) {
+    let Some(children) = node.children_mut() else {
+        return;
+    };
+    let mut waiting = vec![];
+    for mut child in mem::take(children) {
+        settle_all(&mut child);
+        if is_only_names(&child) {
+            waiting.append(&mut take(&mut child));
+            continue;
+        }
+        if !is_note(&child) {
+            add(&mut child, mem::take(&mut waiting));
+        }
+        children.push(child);
+    }
+    add_end(node, waiting);
 }
 
 pub(super) fn take(node: &mut Node) -> Vec<String> {

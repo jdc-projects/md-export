@@ -149,6 +149,8 @@ export type Data = {
   directiveLabel?: boolean;
   /** The places that start here, which links lead to as they do to headings. Of two with the same name, the first counts. */
   names?: Array<string>;
+  /** Those that start after the last line of a `code`. */
+  endNames?: Array<string>;
 };
 
 /** In pixels, or as a part of the space there is. */

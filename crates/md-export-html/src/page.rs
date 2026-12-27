@@ -29,7 +29,7 @@ pub(crate) fn render(
     let inline = inline_images(request);
     let notes = Notes::of(document);
     let mut places = Places::new(inline.clone());
-    let mut ids = HashMap::new();
+    let mut ids = Ids::default();
     name_all(document, &mut places, &mut ids);
     let mut listed = vec![];
     draw_all(document, &mut ids, &mut places, &mut listed);
@@ -77,12 +77,19 @@ pub(crate) fn render(
     Ok(Drawn::File(html.into_bytes()))
 }
 
-/// The IDs of what each node starts. A heading has its own first.
-pub(crate) type Ids = HashMap<*const Node, Vec<String>>;
+/// What links can lead to, by the node.
+#[derive(Default)]
+pub(crate) struct Ids {
+    /// The IDs of what each node starts. A heading has its own first.
+    pub(crate) starts: HashMap<*const Node, Vec<String>>,
+    /// Those of what is after its last line.
+    pub(crate) ends: HashMap<*const Node, Vec<String>>,
+}
 
 fn name_all(node: &Node, places: &mut Places, ids: &mut Ids) {
     if let Kind::Heading { .. } = node.kind {
-        ids.insert(ptr::from_ref(node), vec![places.name(node)]);
+        ids.starts
+            .insert(ptr::from_ref(node), vec![places.name(node)]);
     }
     for child in node.children() {
         name_all(child, places, ids);
@@ -99,18 +106,26 @@ fn draw_all<'a>(
     match node.kind {
         Kind::FootnoteDefinition { .. } => return,
         Kind::Heading { depth, .. } => {
-            for id in ids.get_mut(&ptr::from_ref(node)).into_iter().flatten() {
+            for id in ids
+                .starts
+                .get_mut(&ptr::from_ref(node))
+                .into_iter()
+                .flatten()
+            {
                 *id = places.add_heading(id);
             }
             listed.push((depth, node));
         }
         _ => {}
     }
-    let mut others = node.names().iter().filter_map(|name| places.add(name));
-    if let Some(first) = others.next() {
-        let ids = ids.entry(ptr::from_ref(node)).or_default();
-        ids.push(first);
-        ids.extend(others);
+    for (names, ids) in [
+        (node.names(), &mut ids.starts),
+        (node.end_names(), &mut ids.ends),
+    ] {
+        let new: Vec<_> = names.iter().filter_map(|name| places.add(name)).collect();
+        if !new.is_empty() {
+            ids.entry(ptr::from_ref(node)).or_default().extend(new);
+        }
     }
     for child in node.children() {
         draw_all(child, ids, places, listed);
@@ -197,9 +212,7 @@ fn parts<'a>(document: &'a Node, starts: &[usize], writer: &mut Writer<'a>) {
     let first = starts.first().copied().unwrap_or(children.len());
     let ends = starts.iter().skip(1).copied().chain([children.len()]);
     let slice = |start: usize, end: usize| children.get(start..end).unwrap_or_default();
-    for node in slice(0, first) {
-        writer.draw(node);
-    }
+    writer.all(slice(0, first));
     for (start, end) in starts.iter().copied().zip(ends) {
         writer.part(slice(start, end));
     }
@@ -231,6 +244,7 @@ fn contents<'a>(headings: &[(u8, &'a Node)], ids: &Ids, writer: &mut Writer<'a>)
         writer.brief(heading);
         let text = writer.take();
         let id = ids
+            .starts
             .get(&ptr::from_ref(*heading))
             .and_then(|ids| ids.first());
         let _ = write!(

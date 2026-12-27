@@ -43,12 +43,12 @@ stderr = []
 [html]
 file = "page.html"
 has = [
-  "<main>\n<p><span id=\"top\"></span>To <a href=\"#top\">top</a>, <a href=\"#usage\">the first</a>, <a href=\"#at:note:1\">a note</a>, <a href=\"#50%25%20off\">a sign</a>",
-  "<strong><span id=\"usage\"></span>Usage</strong>",
+  "<main>\n<p id=\"top\">To <a href=\"#top\">top</a>, <a href=\"#usage\">the first</a>, <a href=\"#at:note:1\">a note</a>, <a href=\"#50%25%20off\">a sign</a>",
+  "<strong id=\"usage\">Usage</strong>",
   "<h2 id=\"at:usage\">Usage</h2>",
   "<h2 id=\"also-here\"><span id=\"also\"></span><span id=\"at:note:1\"></span>Also here</h2>",
-  "<em><span id=\"50% off\"></span>Cheap</em> <em>not here</em>",
-  "<div class=\"box tip\">\n<span id=\"box\"></span><p class=\"box-title\">",
-  "<p><span id=\"chart\"></span><img ",
+  "<em id=\"50% off\">Cheap</em> <em>not here</em>",
+  "<div class=\"box tip\" id=\"box\">\n<p class=\"box-title\">",
+  "<p id=\"chart\"><img ",
   "aria-label=\"Done\" checked=\"\"/> <span id=\"task\"></span>Done",
 ]
