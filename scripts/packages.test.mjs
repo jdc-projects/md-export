@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -46,4 +46,12 @@ test.each([
   const { success, err } = run(script, archives.toSpliced(missing, 1));
   expect(success).toBe(false);
   expect(err).toContain(`no ${archives[missing].name}`);
+});
+
+test("apt and dnf users are given the same key", () => {
+  const read = (name) =>
+    readFileSync(join(import.meta.dirname, "../website/static/linux", name), "utf8");
+  const [, key] = read("md-export.sources").split("Signed-By:\n");
+  const plain = key.replace(/^ /gm, "").replace(/^[.]$/gm, "");
+  expect(plain).toBe(read("md-export.asc"));
 });

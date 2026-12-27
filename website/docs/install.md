@@ -116,7 +116,8 @@ sudo dnf remove md-export
 sudo rm /etc/yum.repos.d/md-export.repo
 ```
 
-Use one of these or the script, not both.
+Use one of these or the script, not both. The packages are also files of each
+[release](https://github.com/jdc-projects/md-export/releases), but are not signed one by one: `apt` and `dnf` check them against our signed list.
 
 ## Update
 

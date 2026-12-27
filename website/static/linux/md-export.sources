@@ -1,6 +1,6 @@
 Types: deb
-URIs: https://github.com/jdc-projects/md-export/releases/latest/download/
-Suites: ./
+URIs: https://github.com/jdc-projects/md-export/releases/
+Suites: latest/download/
 Signed-By:
  -----BEGIN PGP PUBLIC KEY BLOCK-----
  .

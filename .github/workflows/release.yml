@@ -277,6 +277,7 @@ jobs:
           cache: false
       - name: Make the Linux packages
         env:
+          MISE_EXEC_AUTO_INSTALL: "false"
           VERSION: ${{ needs.prepare.outputs.version }}
         run: mise exec -- scripts/linux-packages.sh release "$VERSION"
       - name: Add the install scripts and checksums
@@ -329,6 +330,7 @@ jobs:
       - run: sudo apt-get -qq update && sudo apt-get -qq install --yes apt-utils createrepo-c
       - name: Test the Linux packages
         env:
+          MISE_EXEC_AUTO_INSTALL: "false"
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           mise exec -- scripts/test-linux-packages.sh "$MD_EXPORT_RELEASE_FILES" "$VERSION" \
@@ -363,7 +365,7 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           gpg --batch --quiet --import <<< "$KEY"
-          scripts/linux-index.sh release "$VERSION" "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+          scripts/linux-index.sh release "$VERSION" "https://github.com/$GITHUB_REPOSITORY/releases"
           gpg --batch --yes --dearmor --output trusted.gpg website/static/linux/md-export.asc
           gpgv --keyring ./trusted.gpg release/InRelease
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

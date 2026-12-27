@@ -40,7 +40,7 @@ oldest and newest supported Linux systems. They also update a real md-export wit
 `target/dist`, or that of the real archive.
 
 `scripts/test-linux-packages.sh` runs the website's own commands for `apt` and `dnf` in containers of the oldest and newest systems
-supported: it installs, updates from an older version, converts a document and removes. An index that somebody changed must be refused.
+supported: it installs, updates from an older version, converts a document and removes. An index that somebody else signed must be refused.
 
 ## Website
 

@@ -13,22 +13,28 @@ export GNUPGHOME
 trap 'gpgconf --kill gpg-agent; rm -rf "$work" "$GNUPGHOME"' EXIT
 gpg --batch --quiet --passphrase '' --quick-gen-key trial rsa4096 sign never
 
-mkdir "$work/new" "$work/old" "$work/linux"
-cp "$release"/*-linux-gnu.deb "$release"/*-linux-gnu.rpm "$work/new"
-for package in "$release"/*-linux-gnu.deb; do
+new=$work/download/v$version old=$work/download/v0.0.1
+mkdir -p "$new" "$old" "$work/linux"
+cp "$release"/*-linux-gnu.deb "$release"/*-linux-gnu.rpm "$new"
+for package in "$new"/*.deb; do
   name=$(basename "$package" .deb | sed "s/-$version-/-0.0.1-/")
   mkdir "$work/$name"
   printf '#!/bin/sh\necho md-export 0.0.1\n' > "$work/$name/md-export"
   chmod +x "$work/$name/md-export"
-  tar -C "$work" -czf "$work/old/$name.tar.gz" "$name"
+  tar -C "$work" -czf "$old/$name.tar.gz" "$name"
 done
-"$scripts/linux-packages.sh" "$work/old" 0.0.1
-"$scripts/linux-index.sh" "$work/old" 0.0.1 file:///release
-"$scripts/linux-index.sh" "$work/new" "$version" file:///release
-for age in old new; do tar -C "$work/$age" -xzf "$work/$age"/*-rpm-index.tar.gz; done
-
+"$scripts/linux-packages.sh" "$old" 0.0.1
+cp -R "$new" "$work/forged"
+"$scripts/linux-index.sh" "$old" 0.0.1 file:///releases
+"$scripts/linux-index.sh" "$new" "$version" file:///releases
 gpg --armor --export > "$work/linux/md-export.asc"
-local='s|https://github.com/jdc-projects/md-export/releases/latest/download|file:/release|; s|https://md-export.jdc-projects.dev/linux|file:///linux|'
+# The same release, but signed by somebody else.
+gpg --batch --quiet --passphrase '' --quick-gen-key forger rsa4096 sign never
+echo "default-key forger" > "$GNUPGHOME/gpg.conf"
+"$scripts/linux-index.sh" "$work/forged" "$version" file:///releases
+for folder in "$old" "$new" "$work/forged"; do tar -C "$folder" -xzf "$folder"/*-rpm-index.tar.gz; done
+
+local='s|https://github.com/jdc-projects/md-export/releases|file:/releases|; s|https://md-export.jdc-projects.dev/linux|file:///linux|'
 sed "$local" "$site/static/linux/md-export.repo" > "$work/linux/md-export.repo"
 {
   sed "$local; /^Signed-By:/q" "$site/static/linux/md-export.sources"
@@ -55,13 +61,17 @@ else
 fi
 printf '#!/bin/sh\nexec "$@"\n' > /usr/local/bin/sudo
 chmod +x /usr/local/bin/sudo
-ln -s /w/linux /linux
-use() { rm -f /release /w/linux/rpm && ln -s "/w/$1" /release && ln -s "/w/$1/rpm" /w/linux/rpm; }
+mkdir -p /releases/latest
+cp -R /w/linux /linux
+ln -s /w/download /releases/download
+use() { rm -f /releases/latest/download /linux/rpm && ln -s "$1" /releases/latest/download && ln -s "$1/rpm" /linux/rpm; }
 
-use old
+use /w/download/v0.0.1
 sh -eux "/w/$system-1"
 [ "$(md-export --version)" = "md-export 0.0.1" ]
-use new
+use "/w/download/v$1"
+$system reinstall md-export # with a list from before the newer release
+[ "$(md-export --version)" = "md-export 0.0.1" ]
 sh -eux "/w/$system-2"
 [ "$(md-export --version)" = "md-export $1" ]
 [ "$(cat /usr/lib/md-export/installed-by-package)" = "$system" ]
@@ -72,16 +82,13 @@ sh -eux "/w/$system-3"
 [ ! -e /usr/lib/md-export ]
 [ ! -e /usr/bin/md-export ]
 
-# An index that somebody else changed.
-cp -r /w/new /tmp/changed
-echo >> /tmp/changed/Packages
-echo >> /tmp/changed/rpm/repodata/repomd.xml
-rm /release /w/linux/rpm
-ln -s /tmp/changed /release
-ln -s /tmp/changed/rpm /w/linux/rpm
+# It has the right checksums, so that only the signature is wrong.
+use /w/forged
 rm -rf /var/lib/apt/lists/*
 [ $system = apt ] || dnf clean all
-if sh -eux "/w/$system-1"; then exit 1; fi
+if sh -eux "/w/$system-1" > /tmp/log 2>&1; then exit 1; fi
+cat /tmp/log
+grep -E 'is not signed|signature verification error' /tmp/log
 [ ! -e /usr/lib/md-export ]
 EOF
 
