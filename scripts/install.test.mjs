@@ -458,6 +458,8 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
       if (windows) expect(files()).toEqual(before);
       else expect(existsSync(join(root, from))).toBe(false);
       await madeInstall(newer);
+      // Windows may hold the old version for a moment after it ends. The next run deletes it then.
+      if (windows && existsSync(join(root, from))) await madeInstall(newer);
       await works(newer);
       for (const [name, text] of Object.entries(own))
         expect(readFileSync(join(settings, name), "utf8")).toBe(text);
