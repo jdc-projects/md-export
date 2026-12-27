@@ -40,9 +40,28 @@ A link to a heading works as on GitHub: `[Images](#images)`. One that leads nowh
 
 ## HTML
 
-`<br>` is a line break, and comments are dropped. Other tags are left out, with a warning. Text between tags within a line
-stays, but a block of HTML, such as a `<div>` on a line of its own, goes with everything up to the next
-blank line.
+The HTML that GitHub allows in Markdown works the same way here, in every format:
+
+| HTML                                                                       | Becomes                                             |
+| -------------------------------------------------------------------------- | --------------------------------------------------- |
+| `<h1>` to `<h6>`, `<p>`, `<br>`, `<hr>`, `<blockquote>`                    | Headings, paragraphs, line breaks, lines and quotes |
+| `<ul>`, `<ol>`, `<li>`, `<table>`                                          | Lists and tables                                    |
+| `<b>`, `<strong>`, `<i>`, `<em>`, `<s>`, `<del>`, `<code>`, `<pre>`, `<a>` | Bold, italic, struck out, code and links            |
+| `<img>`                                                                    | An image. `width` and `height` set its size         |
+| `<picture>`                                                                | The `<img>` in it                                   |
+| `<div>`, `<span>`, `<section>` and the like                                | What is in them, Markdown included                  |
+
+```html title="sizes.html"
+<img src="images/logo.png" alt="Logo" width="200" />
+<img src="images/wide.png" alt="Wide" width="50%" />
+```
+
+- **Sizes are in pixels**, or for the width in per cent of the space. With only one of the two, the image keeps its shape.
+- **Other tags are left out**, with a warning, but the words in them stay. `<script>`, `<style>`, `<iframe>` and `<template>` go with all that is in them.
+- **Merged cells** of a table become single ones, and a list in a cell becomes lines of text, both with a warning.
+- **Code in a cell of an HTML table** stays code, so a diagram or an included file does not work there.
+- **Other attributes are ignored**, such as `style`, `class` and `id`. Comments are left out.
+- **Links and images follow the same rules** as in Markdown, so nothing comes from the web.
 
 ## Fonts and languages
 

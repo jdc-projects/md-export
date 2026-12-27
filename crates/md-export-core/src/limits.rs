@@ -13,7 +13,7 @@ pub(crate) const DEPTH: usize = 28;
 pub(crate) const TRANSFORMED_DEPTH: usize = DEPTH + 1;
 
 /// More could not fit on a page, and every short row is filled up to its table's width.
-const COLUMNS: usize = 100;
+pub(crate) const COLUMNS: usize = 100;
 
 pub(crate) fn too_deep(most: usize) -> String {
     format!("nested more than {most} levels deep")

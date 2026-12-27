@@ -29,7 +29,6 @@
   inset: ((side): 10pt, y: 2pt), stroke: ((side): 2pt + luma(200)),
   { set block(spacing: 1.2em); it.body }, // Typst spaces what is in a quote further apart
 )
-#show table.cell.where(y: 0): strong
 // Typst loses a line of a block that crosses a page if notes make the next page too short to keep two lines together:
 // https://github.com/typst/typst/issues/8890. Remove this once that is fixed (#132).
 #show block: set text(costs: if doc.notes.len() > 0 { (widow: 0%, orphan: 0%) } else { (:) })
@@ -131,7 +130,20 @@
   caution: rgb("#cf222e"),
 )
 
-// A pixel is 0.75pt, as in a browser. Never wider than the page, nor so tall that a heading cannot fit above.
+// How large the document wants an image to be. A pixel is 0.75pt, as in a browser.
+#let wanted(node, own, space) = {
+  let data = node.at("data", default: (:))
+  let width = data.at("width", default: none)
+  let width = if type(width) == dictionary { width.percent / 100 * space } else if width != none { width * 0.75pt }
+  let height = data.at("height", default: none)
+  let height = if height != none { height * 0.75pt }
+  if width == none and height == none { (0.75 * own.width, 0.75 * own.height) }
+  else if height == none { (width, width / own.width * own.height) }
+  else if width == none { (height / own.height * own.width, height) }
+  else { (width, height) }
+}
+
+// Never wider than the page, nor so tall that a heading cannot fit above.
 #let picture(node, width: 0pt) = {
   let show-at = image.with(node.url.trim("asset:", at: start), alt: node.alt, width: auto)
   let inline = doc.inline.at(node.url, default: none)
@@ -146,7 +158,9 @@
   else {
     layout(area => {
       let own = measure(show-at())
-      show-at(width: own.width * calc.min(0.75, area.width / own.width, 0.85 * options.height * 1pt / own.height))
+      let (width, height) = wanted(node, own, area.width)
+      let scale = calc.min(1, area.width / width, 0.85 * options.height * 1pt / height)
+      show-at(width: scale * width, height: scale * height, fit: "stretch")
     })
   }
 }
@@ -257,6 +271,7 @@
       })
     }
     let cells = row => row.children.map(cell)
+    let has-header = not node.at("data", default: (:)).at("headless", default: false)
     let (head, ..rows) = node.children
     let head = cells(head)
     let columns = head.len()
@@ -265,8 +280,9 @@
     let header() = {
       let height = calc.max(..head.map(cell => measure(block(width: width / columns, cell)).height)) / (options.height * 1pt)
       // Typst cuts off a header longer than a page.
-      if height > 0.9 { head } else { (table.header(repeat: height < most, ..head),) }
+      if not has-header or height > 0.9 { head } else { (table.header(repeat: height < most, ..head),) }
     }
+    show table.cell.where(y: 0): it => if has-header { strong(it) } else { it }
     context table(
       columns: columns,
       align: node.align.map(side => if side == "right" { right } else if side == "center" { center } else if side == "left" { left } else { start }),

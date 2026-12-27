@@ -127,10 +127,21 @@ export type Point = {
   column: number;
 };
 
-/** What mdast has no place for. */
+/** What mdast has no place for. A plugin that does not know one can ignore it. */
 export type Data = {
   /** The file a node is from, if not the main document. */
   file?: string | null;
+  /** For an image, how wide it is, instead of its own size. With only one of these, it keeps its shape. */
+  width?: Width | null;
+  /** For an image, how tall it is, in pixels. */
+  height?: number | null;
+  /** For a table, whether its first row is like the others, and not a header. */
+  headless?: boolean;
+};
+
+/** In pixels, or as a part of the space there is. */
+export type Width = number | {
+  percent: number;
 };
 
 /** A file a transform asked for, in the forms it asked for, or why it cannot have it. */

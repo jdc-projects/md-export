@@ -72,6 +72,8 @@ fn everything() -> Node {
     let paragraph = json!({"type": "paragraph", "children": [
         text, {"type": "break"}, {"type": "inlineMath", "value": "a"},
         {"type": "image", "url": "asset:a", "title": null, "alt": "b"},
+        {"type": "image", "url": "asset:a", "data": {"width": 1.5, "height": 2.0}},
+        {"type": "image", "url": "asset:a", "data": {"width": {"percent": 50.0}}},
         {"type": "footnoteReference", "identifier": "a"},
     ]});
     let cell = json!({"type": "tableCell", "children": [text]});
@@ -85,7 +87,7 @@ fn everything() -> Node {
             ]},
             {"type": "table", "align": ["left", null], "children": [
                 {"type": "tableRow", "children": [cell, cell]},
-            ]},
+            ], "data": {"headless": true}},
             {"type": "containerDirective", "name": "note", "attributes": {"title": "a"}, "children": []},
             {"type": "code", "lang": "a", "meta": null, "value": "b"},
         ],

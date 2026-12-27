@@ -1,0 +1,121 @@
+//! Fits blocks where only lines of text can be, as in the cell of a table.
+
+use md_export_contract::{Kind, Node};
+
+use super::{read::Reader, tidy::join};
+
+impl Reader<'_> {
+    /// Each block starts on a line of its own.
+    pub(super) fn lines(&mut self, blocks: Vec<Node>) -> Vec<Node> {
+        let mut lines = vec![];
+        for block in blocks {
+            let position = block.position;
+            let line = self.line(block);
+            if line.is_empty() {
+                continue;
+            }
+            if !lines.is_empty() {
+                lines.push(Node {
+                    kind: Kind::Break,
+                    position,
+                    data: None,
+                });
+            }
+            lines.extend(line);
+        }
+        lines
+    }
+
+    fn line(&mut self, mut block: Node) -> Vec<Node> {
+        let new = |kind| Node {
+            kind,
+            position: block.position,
+            data: None,
+        };
+        let what = match &mut block.kind {
+            Kind::Paragraph { children } => return std::mem::take(children),
+            Kind::Heading { children, .. } => {
+                let children = std::mem::take(children);
+                return vec![new(Kind::Strong { children })];
+            }
+            Kind::ThematicBreak => return vec![],
+            Kind::Math { value } => {
+                let value = std::mem::take(value);
+                return vec![new(Kind::InlineMath { value })];
+            }
+            Kind::List { .. } => "a list",
+            Kind::Blockquote { .. } => "a quote",
+            Kind::Code { .. } => "a code block",
+            Kind::Table { .. } => "a table",
+            _ => return vec![block],
+        };
+        let message =
+            format!("{what} becomes lines of text, as nothing else fits in a cell or heading");
+        self.warn(block.position, message);
+        match block.kind {
+            Kind::List {
+                start, children, ..
+            } => self.items(start, children),
+            Kind::Blockquote { children } => self.lines(children),
+            Kind::Code { value, .. } => {
+                let lines = value.lines().map(|line| {
+                    let value = line.to_owned();
+                    new(Kind::Paragraph {
+                        children: vec![new(Kind::InlineCode { value })],
+                    })
+                });
+                self.lines(lines.collect())
+            }
+            Kind::Table { children, .. } => self.rows(children),
+            _ => vec![],
+        }
+    }
+
+    fn items(&mut self, start: Option<usize>, items: Vec<Node>) -> Vec<Node> {
+        let items = items.into_iter().enumerate().map(|(index, mut item)| {
+            let marker = match start {
+                Some(start) => format!("{}. ", start.saturating_add(index)),
+                None => "\u{2022} ".into(),
+            };
+            let blocks = item.children_mut().map(std::mem::take);
+            let mut line = vec![Node {
+                kind: Kind::Text { value: marker },
+                position: item.position,
+                data: None,
+            }];
+            line.extend(self.lines(blocks.unwrap_or_default()));
+            join(&mut line);
+            paragraph(line)
+        });
+        let items = items.collect();
+        self.lines(items)
+    }
+
+    fn rows(&mut self, rows: Vec<Node>) -> Vec<Node> {
+        let rows = rows.into_iter().map(|mut row| {
+            let mut line = vec![];
+            for mut cell in row.children_mut().map_or_default(std::mem::take) {
+                let between = (!line.is_empty()).then(|| Node {
+                    kind: Kind::Text {
+                        value: " | ".into(),
+                    },
+                    position: cell.position,
+                    data: None,
+                });
+                line.extend(between);
+                line.extend(cell.children_mut().map_or_default(std::mem::take));
+            }
+            join(&mut line);
+            paragraph(line)
+        });
+        self.lines(rows.collect())
+    }
+}
+
+fn paragraph(children: Vec<Node>) -> Node {
+    Node {
+        position: children.first().and_then(|child| child.position),
+        kind: Kind::Paragraph { children },
+        data: None,
+    }
+}

@@ -5,7 +5,7 @@ args = []
 "bad.md" = "![](gone.png)\n"
 "good.md" = "Good\n"
 "worse.md" = "---\ndate: soon\n---\n"
-"html.md" = "<b>x\n"
+"html.md" = "<u>x\n"
 "out/broken.zip" = "earlier"
 "md-export.yaml" = '''
 version: 1

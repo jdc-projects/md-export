@@ -41,12 +41,34 @@ pub struct Node {
     pub data: Option<Data>,
 }
 
-/// What mdast has no place for.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+/// What mdast has no place for. A plugin that does not know one can ignore it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Data {
     /// The file a node is from, if not the main document.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
+    /// For an image, how wide it is, instead of its own size. With only one of these, it keeps its shape.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<Width>,
+    /// For an image, how tall it is, in pixels.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<f64>,
+    /// For a table, whether its first row is like the others, and not a header.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub headless: bool,
+}
+
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "what serde asks for")]
+fn is_false(value: &bool) -> bool {
+    !value
+}
+
+/// In pixels, or as a part of the space there is.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Width {
+    Pixels(f64),
+    Percent { percent: f64 },
 }
 
 /// Where a node is in its source file.
@@ -252,6 +274,15 @@ impl Node {
     #[must_use]
     pub fn file(&self) -> Option<&str> {
         self.data.as_ref()?.file.as_deref()
+    }
+
+    /// What another node in its place keeps of its data.
+    #[must_use]
+    pub fn source(&self) -> Option<Data> {
+        self.file().map(|file| Data {
+            file: Some(file.into()),
+            ..Data::default()
+        })
     }
 
     #[must_use]

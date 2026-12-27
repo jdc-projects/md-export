@@ -679,9 +679,53 @@
             "null"
           ],
           "description": "The file a node is from, if not the main document."
+        },
+        "width": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Width"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For an image, how wide it is, instead of its own size. With only one of these, it keeps its shape."
+        },
+        "height": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "For an image, how tall it is, in pixels."
+        },
+        "headless": {
+          "type": "boolean",
+          "description": "For a table, whether its first row is like the others, and not a header."
         }
       },
-      "description": "What mdast has no place for."
+      "description": "What mdast has no place for. A plugin that does not know one can ignore it."
+    },
+    "Width": {
+      "anyOf": [
+        {
+          "type": "number",
+          "format": "double"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "percent": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "required": [
+            "percent"
+          ]
+        }
+      ],
+      "description": "In pixels, or as a part of the space there is."
     },
     "File": {
       "type": "object",

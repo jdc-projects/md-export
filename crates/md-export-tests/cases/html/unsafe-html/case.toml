@@ -1,0 +1,59 @@
+# The checks of every page find anything that could run or load.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"dot.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><rect width='9' height='9'/></svg>"
+"page.md" = '''
+<script>alert(1)</script><script src="https://example.com/a.js"></script>
+
+<p onclick="alert(1)" style="background: url(https://example.com/a.png)" id="taken" class="notes">Paragraph</p>
+
+<iframe src="https://example.com"></iframe>
+<svg onload="alert(1)"><a xlink:href="javascript:alert(1)"><text>Drawing</text></a><script>alert(1)</script></svg>
+<base href="https://example.com/"><meta http-equiv="refresh" content="0;url=https://example.com"><link rel="stylesheet" href="https://example.com/a.css">
+<object data="a.swf"><embed src="a.swf">Object</object>
+<form action="https://example.com"><input name="a" value="b"><button formaction="javascript:alert(1)">Button</button></form>
+<math><mtext><table><mglyph><style><img src=x onerror=alert(1)></style></table></mtext></math>
+<video src="https://example.com/a.mp4" autoplay>Video</video>
+
+<a href="javascript:alert(1)">One</a> <a href=" JaVa&#9;ScRiPt:alert(1)">Two</a> <a href="data:text/html,x">Three</a>
+<a href="https://example.com/&quot; onclick=&quot;alert(1)" title="&quot;><script>" onclick="alert(1)">Four</a>
+
+<img src="dot.svg" onerror="alert(1)" alt="&quot; onerror=&quot;alert(1)" width="9; background: url(https://example.com)" style="width: 1px">
+<img src="https://example.com/a.png" alt="Remote"> <img src="//example.com/a.png" alt="Without a scheme"> <img src="data:image/png;base64,AAAA" alt="Data">
+<img src="javascript:alert(1)" alt="Code">
+
+&lt;script&gt;alert(2)&lt;/script&gt;
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "line 1: HTML is left out, with what is in it: <script>",
+  "HTML is left out, with what is in it: <iframe>",
+  "HTML is left out: <svg>",
+  "HTML is left out: <base>",
+  "HTML is left out: <meta>",
+  "HTML is left out: <link>",
+  "HTML is left out: <form>",
+  "HTML is left out, with what is in it: <style>",
+  "link that a browser may run or not know: javascript:",
+  "not know: data:",
+  "remote image is not fetched: https://example.com/a.png",
+  "remote image is not fetched: //example.com/a.png",
+]
+
+[html]
+file = "page.html"
+has = [
+  "<p>Paragraph</p>",
+  "Drawing",
+  "Object",
+  "Button",
+  "Video",
+  "One Two Three\n<a href=\"https://example.com/&quot; onclick=&quot;alert(1)\" title=\"&quot;&gt;&lt;script&gt;\">Four</a>",
+  "alt=\"&quot; onerror=&quot;alert(1)\" style=\"width:9px\"/>",
+  "&lt;script&gt;alert(2)&lt;/script&gt;",
+]
+absent = ["alert(1)</", "id=\"taken\"", "example.com/a.js", "a.css", "a.mp4", "a.swf", "refresh"]

@@ -7,7 +7,7 @@ use jiff::{Timestamp, civil, tz::TimeZone};
 use md_export_contract::{Align, Kind, Node, Point, Position, Syntax};
 use serde::{Deserialize, de::DeserializeOwned};
 
-use crate::{At, Error, Warning, limits};
+use crate::{At, Error, Warning, html, limits};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Document {
@@ -54,13 +54,14 @@ fn read(
     let root = parse_document(&arena, markdown, &options(syntax));
     check_depth(root)?;
     let mut parser = Parser { metadata, warnings };
-    let root = Node {
+    let mut root = Node {
         kind: Kind::Root {
             children: parser.children(root)?,
         },
         position: Some(position(root)),
         data: None,
     };
+    html::read(&mut root, parser.warnings)?;
     limits::check(&root, limits::DEPTH).map_err(|(at, message)| Error::Document { at, message })?;
     Ok(Document {
         root,
@@ -181,8 +182,8 @@ impl Parser<'_> {
                 }
                 return Ok(None);
             }
-            NodeValue::HtmlBlock(html) => return Ok(self.html(&html.literal, line)),
-            NodeValue::HtmlInline(html) => return Ok(self.html(html, line)),
+            NodeValue::HtmlBlock(html) => return Ok(html_kind(&html.literal)),
+            NodeValue::HtmlInline(html) => return Ok(html_kind(html)),
             NodeValue::MathBlock(math) if !math.closed => {
                 self.warn(line, "`$$` without another to end it".into());
             }
@@ -205,19 +206,6 @@ impl Parser<'_> {
             })
     }
 
-    fn html(&mut self, html: &str, line: usize) -> Option<Kind> {
-        let html = html.trim();
-        let tag = html.to_ascii_lowercase().replace([' ', '/'], "");
-        if tag == "<br>" {
-            return Some(Kind::Break);
-        }
-        let only_comment = html.starts_with("<!--") && html.find("-->") == Some(html.len() - 3);
-        if !only_comment {
-            self.warn(line, format!("HTML is left out: {}", tag_name(html)));
-        }
-        None
-    }
-
     fn warn(&mut self, line: usize, message: String) {
         self.warnings.push(Warning {
             at: At::line(line),
@@ -226,11 +214,18 @@ impl Parser<'_> {
     }
 }
 
-/// Only the name, as the rest is the document's content.
-fn tag_name(html: &str) -> String {
-    let is_name = |c: &char| c.is_ascii_alphanumeric() || "</!-".contains(*c);
-    let name: String = html.chars().take_while(is_name).take(30).collect();
-    name + ">"
+/// Nothing for only a comment. What is not a line break either is read with the rest of the document.
+fn html_kind(html: &str) -> Option<Kind> {
+    let trimmed = html.trim();
+    if trimmed.starts_with("<!--") && trimmed.find("-->") == Some(trimmed.len() - 3) {
+        return None;
+    }
+    let tag = trimmed.to_ascii_lowercase().replace([' ', '/'], "");
+    Some(if tag == "<br>" {
+        Kind::Break
+    } else {
+        Kind::Html { value: html.into() }
+    })
 }
 
 /// What `$$...$$` holds when it is a paragraph of its own, as it then stands apart from any text.

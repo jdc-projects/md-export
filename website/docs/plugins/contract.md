@@ -87,6 +87,8 @@ Each has a `url`, and optionally the archive's `sha256`. The names are `linux-ar
 - **`match: [{ type: root }]`** gives the whole document, to be replaced by one `root`.
 - **Boxes** are `containerDirective` nodes, named `note`, `tip`, `important`, `warning` or `caution`, with an optional
   `title` in their `attributes`. Every renderer draws them.
+- **`data`** on a node holds what Markdown can't say. You can ignore all of it, but keep it on a node that you change:
+  `width` and `height` of an image, in pixels, or `{ "percent": 50 }` for the width; and `headless` on a table whose first row is not a header.
 
 ### Pictures
 

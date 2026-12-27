@@ -245,7 +245,7 @@ impl Links {
                 other => other.clone(),
             },
             position: None,
-            data: None,
+            data: node.data.clone(),
         });
         if let Kind::Heading { .. } = node.kind {
             view["id"] = self.0.name(node).into();

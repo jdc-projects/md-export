@@ -5,8 +5,8 @@ use std::{
 
 use jiff::Timestamp;
 use md_export_contract::{
-    Align, Asset, ImageFormat, Inline, Kind, Match, Matched, Node, Problem, Replacement, Request,
-    Response, Syntax,
+    Align, Asset, Data, ImageFormat, Inline, Kind, Match, Matched, Node, Problem, Replacement,
+    Request, Response, Syntax, Width,
 };
 use serde_json::Value;
 use tracing::Span;
@@ -23,8 +23,10 @@ use crate::{
 const MOST_ASKS: usize = 10;
 /// In ems, for an image in a line of text. No page is as tall.
 const LARGEST_INLINE: f64 = 1000.0;
+/// In pixels, or per cent. More is a mistake.
+pub(crate) const LARGEST_IMAGE: f64 = 100_000.0;
 /// The most that Markdown can say.
-const LARGEST_START: usize = 999_999_999;
+pub(crate) const LARGEST_START: usize = 999_999_999;
 
 /// What to do about an error a transform reports for a node.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -400,7 +402,9 @@ fn finish(node: &mut Node, original: &Node, names: &HashMap<String, String>) -> 
     // Together, as a line means nothing in another file.
     if node.position.is_none() {
         node.position = original.position;
-        node.data.clone_from(&original.data);
+        let data = node.data.take().unwrap_or_default();
+        let file = original.file().map(Into::into);
+        node.data = Some(Data { file, ..data }).filter(|data| *data != Data::default());
     }
     if let Kind::List {
         ordered: true,
@@ -429,7 +433,7 @@ fn finish(node: &mut Node, original: &Node, names: &HashMap<String, String>) -> 
 }
 
 /// Gives every row as many cells as the longest.
-fn fill_rows(align: &mut Vec<Option<Align>>, rows: &mut [Node]) {
+pub(crate) fn fill_rows(align: &mut Vec<Option<Align>>, rows: &mut [Node]) {
     let width = rows.iter().map(|row| row.children().len()).max();
     let width = width.unwrap_or_default();
     align.resize(width, None);
@@ -506,6 +510,9 @@ fn check_place(node: &Node, place: Option<Place>) -> Result<(), String> {
         let kind = node.kind.name();
         return Err(format!("put a node of type {kind:?} where it cannot be"));
     }
+    if !node.data.as_ref().is_none_or(has_usual_size) {
+        return Err("gave an image an unusable size".into());
+    }
     match &node.kind {
         Kind::Heading { depth, .. } if !(1..=6).contains(depth) => {
             return Err(format!("made a heading of depth {depth}, not 1 to 6"));
@@ -526,6 +533,14 @@ fn check_place(node: &Node, place: Option<Place>) -> Result<(), String> {
     let inside = Some(Place::inside(&node.kind));
     let mut children = node.children().iter();
     children.try_for_each(|child| check_place(child, inside))
+}
+
+fn has_usual_size(data: &Data) -> bool {
+    let width = data.width.map(|width| match width {
+        Width::Pixels(size) | Width::Percent { percent: size } => size,
+    });
+    let mut sizes = width.into_iter().chain(data.height);
+    sizes.all(|size| size > 0.0 && size <= LARGEST_IMAGE)
 }
 
 fn swap_root(root: &mut Node, matches: &[Match], mut swaps: Swaps) {

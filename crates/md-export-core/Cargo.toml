@@ -11,6 +11,7 @@ publish.workspace = true
 base64.workspace = true
 comrak.workspace = true
 glob.workspace = true
+html5ever.workspace = true
 jiff.workspace = true
 md-export-contract = { path = "../md-export-contract" }
 percent-encoding.workspace = true

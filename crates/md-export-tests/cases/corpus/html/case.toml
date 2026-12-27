@@ -3,10 +3,33 @@ args = ["convert", "page.md"]
 [expect]
 code = 0
 stdout = []
-stderr = ["page.md: line 1: ", "page.md: line 3: "]
+stderr = [
+  "line 3: HTML is left out: <u>",
+  "line 28: merged cells of a table become single ones",
+  "line 29: a list becomes lines of text",
+  "line 48: HTML is left out: <details>",
+  "line 54: HTML is left out, with what is in it: <script>",
+  "line 57: HTML is left out, with what is in it: <style>",
+]
 
 [pdf]
 file = "page.pdf"
 pages = 1
-text = ["Text with Ctrl in it.", "After."]
-absent = ["<kbd>", "Left out"]
+text = [
+  "A heading",
+  "Text with bold, both, struck, a < b, a link in bold and others.",
+  "A paragraph Words between Another",
+  "Markdown inside",
+  "4. Four 5. Five",
+  "What the table is Name Holds Row A link Merged List • One",
+  "No header at all",
+  "Quote in a quote",
+  "let words = \"are <kept>\";",
+  "Linked heading",
+  "Summary Under it",
+  "A bold note.",
+]
+absent = ["Never", "color", "comment", "<b>"]
+tags = ["H1", "Table", "TH", "BlockQuote", "Code", "Link"]
+urls = ["https://example.com", "https://example.org"]
+headings = ["a-heading"]

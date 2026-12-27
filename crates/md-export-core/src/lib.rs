@@ -7,6 +7,7 @@ mod config;
 mod files;
 mod find;
 mod format;
+mod html;
 mod images;
 mod jobs;
 mod limits;

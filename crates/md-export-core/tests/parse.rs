@@ -1,5 +1,6 @@
-use md_export_contract::{Kind, Syntax};
+use md_export_contract::{Kind, Node, Syntax};
 use md_export_core::{Document, Metadata, parse};
+use serde_json::{Value, json};
 
 const MAX_DEPTH: usize = 28;
 
@@ -43,25 +44,259 @@ fn bad_front_matter_is_an_error() {
     }
 }
 
+/// The tree without where each node is.
+fn tree(markdown: &str) -> (Value, Vec<String>) {
+    fn clean(node: &mut Value) {
+        node.as_object_mut().unwrap().remove("position");
+        let children = node.get_mut("children").and_then(Value::as_array_mut);
+        children.into_iter().flatten().for_each(clean);
+    }
+    let (document, warnings) = read(markdown);
+    let mut tree = serde_json::to_value(document.root).unwrap();
+    clean(&mut tree);
+    (tree, warnings)
+}
+
 #[test]
-fn html_is_left_out_with_a_warning_unless_harmless() {
+fn html_makes_what_markdown_does() {
+    for (html, markdown) in [
+        ("<h2>A <i>b</i></h2>", "## A *b*"),
+        (
+            "a <strong>b</strong> <s>c</s> <tt>d</tt>",
+            "a **b** ~~c~~ `d`",
+        ),
+        ("<p>a</p><p>b<br>c", "a\n\nb<br>c"),
+        ("<div>\n  a   b\n  c\n</div>", "a b\nc"),
+        ("<a href=' b ' title=c>a</a>", "[a](b 'c')"),
+        ("<a href=b><img src=c alt=d></a>", "[![d](c)](b)"),
+        ("<picture><source srcset=e><img src=c></picture>", "![](c)"),
+        ("<ul><li>a<li>b<ol><li>c</ol></ul>", "- a\n- b\n  1. c"),
+        ("<ol start=3><li>a</ol>", "3. a"),
+        ("<ul><li><p>a</p><li><p>b</p></ul>", "- a\n\n- b"),
+        ("<ul><li>a</li><ul><li>b</ul></ul>", "- a\n  - b"),
+        ("<blockquote>a<hr>b</blockquote>", "> a\n>\n> ---\n>\n> b"),
+        ("<pre lang=c>\na\n\n b\n</pre>", "```c\na\n\n b\n```"),
+        (
+            "<table><tr><th>a<th>b<tr><td>c</table>",
+            "| a | b |\n| - | - |\n| c | |",
+        ),
+        // One element goes around what cannot be in it.
+        ("<a href=b><h2>a</h2><p>c</p></a>", "## [a](b)\n\n[c](b)"),
+        ("<b><ul><li>a</ul></b>", "- **a**"),
+        ("<code>a <b>b</b><i></i></code>", "`a `**`b`**"),
+        // It may start in one piece of HTML and end in another, with Markdown between.
+        ("<div>\n\n# a\n\n- b\n\n</div>\n\nc", "# a\n\n- b\n\nc"),
+        ("- a <b>b *c*</b>\n- d", "- a **b *c***\n- d"),
+        ("a <a href=b>*c* `d`</a>", "a [*c* `d`](b)"),
+        ("| a |\n| :-: |\n| <b>b</b> |", "| a |\n| :-: |\n| **b** |"),
+        // Those that are broken, as a browser reads them.
+        ("<b>a <i>b</b></i> c", "**a *b*** c"),
+        ("<b>a\n\nb</b> c", "**a**\n\n**b** c"),
+        ("<b><b><b>a</b> b", "**a b**"),
+        ("a</b></div></table> b", "a b"),
+        ("<table>a<tr><th>b</table>", "a\n\n| b |\n| - |"),
+        ("> <div>a\n\nb", "> a\n\nb"),
+        ("a <!-- b --> c</p>d", "a c\n\nd"),
+        (
+            "a &lt;b&gt; <span>&amp;amp; \u{a0}&copy;</span>",
+            "a \\<b> &amp;amp; \u{a0}\u{a9}",
+        ),
+    ] {
+        let (found, warnings) = tree(html);
+        assert_eq!(found, tree(markdown).0, "{html}");
+        assert_eq!(warnings, Vec::<String>::new(), "{html}");
+    }
+}
+
+#[test]
+fn what_html_cannot_be_is_left_out_with_a_warning() {
+    for (html, markdown, expected) in [
+        ("a <u>b</u>", "a b", "line 1: HTML is left out: <u>"),
+        (
+            "a\n\n<dl><dt>b<dd>c</dl>",
+            "a\n\nb\n\nc",
+            "line 3: HTML is left out: <dl>",
+        ),
+        (
+            "a <script>b **c**</script> d",
+            "a d",
+            "line 1: HTML is left out, with what is in it: <script>",
+        ),
+        (
+            "<style>\n\nb <i>\n</style>\n\nc",
+            "c",
+            "line 1: HTML is left out, with what is in it: <style>",
+        ),
+        // It does not take what is after it.
+        (
+            "a <script> b\n\nc",
+            "a\n\nc",
+            "line 1: HTML is left out, with what is in it: <script>",
+        ),
+        (
+            "<div\nid=a\n\nb",
+            "b",
+            "line 1: HTML that does not end is left out",
+        ),
+        (
+            "a <img alt=b>",
+            "a b",
+            "line 1: HTML is left out: <img> without `src`",
+        ),
+        (
+            "<pre>\n<b>a</b></pre>",
+            "```\na\n```",
+            "line 2: HTML is left out: <b> in <pre>",
+        ),
+        (
+            "<h2>a<ol><li>b<li>c</ol></h2>",
+            "## a<br>1\\. b<br>2\\. c",
+            "line 1: a list becomes lines of text, as nothing else fits in a cell or heading",
+        ),
+    ] {
+        let (found, warnings) = tree(html);
+        assert_eq!(found, tree(markdown).0, "{html}");
+        assert_eq!(
+            warnings.first().map(String::as_str),
+            Some(expected),
+            "{html}"
+        );
+    }
+}
+
+#[test]
+fn what_only_a_browser_takes_for_a_comment_gives_a_warning() {
+    for (html, name, line) in [
+        ("a <?php b ?><!-- d -->", "<?php>", 1),
+        ("a\n\n<!foo b>", "<!foo>", 3),
+        ("<div>\n<![CDATA[ b\nc ]]>\n</div>\n\na", "<![CDATA[>", 2),
+    ] {
+        let (found, warnings) = tree(html);
+        assert_eq!(found, tree("a").0, "{html}");
+        let expected = format!("line {line}: HTML is left out, with what is in it: {name}");
+        assert_eq!(warnings, [expected], "{html}");
+    }
+}
+
+#[test]
+fn merged_cells_become_single_ones() {
+    for (html, markdown) in [
+        (
+            "<tr><th colspan=2>a<th>b<tr><td>c<td>d<td>e",
+            "| a | | b |\n| - | - | - |\n| c | d | e |",
+        ),
+        (
+            "<tr><th>a<th>b<tr><td rowspan=2>c<td>d<tr><td>e",
+            "| a | b |\n| - | - |\n| c | d |\n| | e |",
+        ),
+        (
+            "<tr><th>a<th>b<tr><td>c<td rowspan=0>d<tr><td>e<tr>",
+            "| a | b |\n| - | - |\n| c | d |\n| e | |",
+        ),
+        (
+            "<tr><th>a<th>b<tr><td colspan=100>c",
+            "| a | b |\n| - | - |\n| c | |",
+        ),
+    ] {
+        let (found, warnings) = tree(&format!("<table>{html}</table>"));
+        assert_eq!(found, tree(markdown).0, "{html}");
+        let expected = "line 1: merged cells of a table become single ones";
+        assert_eq!(warnings, [expected], "{html}");
+    }
+    // Nothing is beside or below them.
+    let (_, warnings) = tree("<table><tr><td colspan=9 rowspan=9>a</table>");
+    assert_eq!(warnings, Vec::<String>::new());
+}
+
+#[test]
+fn comments_go_without_a_warning() {
+    let text = "a<br>b<BR />c <!-- note -->\n\n<!-- a\nb -->\n";
+    let (document, warnings) = read(text);
+    assert_eq!(document.root.children().len(), 1);
+    assert_eq!(warnings, Vec::<String>::new());
+    // Beside other HTML too.
+    let (_, warnings) = tree("<div>a<!-- <b> > c --><!doctype html><!></div>");
+    assert_eq!(warnings, Vec::<String>::new());
+}
+
+#[test]
+fn what_html_makes_has_its_place_in_the_source() {
     let (document, warnings) =
-        read("a<br>b<BR />c <!-- note --> <b>d</b>\n\n<!-- a\nb -->\n\n<div>\nx\n</div>\n");
-    let breaks = document.root.children()[0]
-        .children()
-        .iter()
-        .filter(|node| node.kind == Kind::Break);
-    assert_eq!(breaks.count(), 2);
-    assert_eq!(
-        warnings,
-        [
-            "line 1: HTML is left out: <b>",
-            "line 1: HTML is left out: </b>",
-            "line 6: HTML is left out: <div>",
-        ]
-    );
-    let (_, warnings) = read("<!-- a --><script>x</script><!-- b -->\n");
-    assert_eq!(warnings.len(), 1);
+        read("a\n\n<div>\n  <h2>é</h2><p>b\n</div>\n\n> x\n>\n> <p>c\n> <u>d</u></p>\n");
+    let place = |node: &Node| {
+        let position = node.position.unwrap();
+        let (start, end) = (position.start, position.end);
+        [start.line, start.column, end.line, end.column]
+    };
+    let blocks = document.root.children();
+    assert_eq!(place(&blocks[1]), [4, 3, 4, 8]);
+    assert_eq!(place(&blocks[1].children()[0]), [4, 7, 4, 8]);
+    assert_eq!(place(&blocks[2]), [4, 16, 5, 1]);
+    assert_eq!(place(&blocks[3].children()[1]), [9, 6, 10, 7]);
+    assert_eq!(warnings, ["line 10: HTML is left out: <u>"]);
+}
+
+#[test]
+fn too_much_html_is_an_error_or_soon_read() {
+    let part = |parts: usize, text: &str| text.repeat(parts);
+    for (html, error) in [
+        (
+            part(100_000, "<div>"),
+            "too many elements inside each other",
+        ),
+        (part(100_000, "<b>"), "too many elements inside each other"),
+        (
+            part(100, "<blockquote>") + "a",
+            "nested more than 28 levels",
+        ),
+        (
+            part(20_000, "<table><tr><td>"),
+            "too many elements inside each other",
+        ),
+        (
+            String::from("<table>") + &part(200, "<td>") + "</table>",
+            "more than 100 columns",
+        ),
+        (
+            String::from("<table>") + &part(20_000, "<tr><td colspan=90>a<td>b"),
+            "more than 500000 empty cells",
+        ),
+    ] {
+        let start: String = html.chars().take(40).collect();
+        let found = parse(&html, &[], &mut vec![]).unwrap_err().to_string();
+        assert!(found.contains(error), "{start}: {found}");
+    }
+    // Each would take minutes, or all memory, if the time grew with the square of the length.
+    for html in [
+        part(20_000, "<b title=a><i>b\n\n"),
+        part(20_000, "*a<table>*\n\n"),
+        part(20_000, "<a href=b><p>c</a>"),
+        String::from("<table>") + &part(50_000, "<b>c</b>"),
+        part(50_000, "<li>"),
+        String::from("<h1>") + &part(100_000, "<br>") + "a",
+        String::from("<div title=\"") + &part(50_000, "<a>\n"),
+    ] {
+        parse(&html, &[], &mut vec![]).unwrap();
+    }
+}
+
+#[test]
+fn an_image_has_the_size_that_html_gives() {
+    for (size, expected) in [
+        ("width=200", json!({"width": 200.0})),
+        ("width=50%", json!({"width": {"percent": 50.0}})),
+        (
+            "width='200px' height=' 12.5'",
+            json!({"width": 200.0, "height": 12.5}),
+        ),
+        ("height=50% width=auto", Value::Null),
+        ("width=0 height=-5", Value::Null),
+        ("width=99999999999", json!({"width": 100_000.0})),
+    ] {
+        let (found, _) = tree(&format!("<img src=a {size}>"));
+        let image = &found["children"][0]["children"][0];
+        assert_eq!(image["data"], expected, "{size}");
+    }
 }
 
 #[test]

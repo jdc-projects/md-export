@@ -10,6 +10,13 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 - The website for AI agents: [`llms.txt`](https://md-export.jdc-projects.dev/llms.txt) lists its pages, and each is there in Markdown, with a button that copies it.
 - `md-export docs` opens the documentation of the version that you have in your browser, without a network. `--path` only prints where it is. Each release also has that page as a file.
+- [HTML in Markdown](https://md-export.jdc-projects.dev/markdown/#html), as GitHub allows it: headings, lists, tables, links, bold and more become what Markdown makes, in every format. Before, a block of HTML was left out with the words in it.
+- Images with a size: `<img src="logo.png" width="200">`, in pixels or per cent. As in Markdown, a local image that is missing is an error, where the tag was only left out before.
+- For plugin authors: optional `width`, `height` and `headless` in the [`data` of a node](https://md-export.jdc-projects.dev/plugins/contract/#transforms).
+
+### Changed
+
+- The words in `<script>`, `<style>`, `<iframe>` and `<template>` are always left out, with a warning. Within a line, they used to stay.
 
 ## [2.0.0] - 2026-12-27
 

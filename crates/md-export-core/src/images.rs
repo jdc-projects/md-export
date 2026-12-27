@@ -82,7 +82,7 @@ impl Loader<'_> {
                     children: vec![Node {
                         kind: text,
                         position: node.position,
-                        data: node.data.clone(),
+                        data: node.source(),
                     }],
                 }
             };
