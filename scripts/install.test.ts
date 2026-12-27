@@ -52,24 +52,28 @@ const system32 = `${process.env.SystemRoot}\\System32`;
 const old = "0.0.1";
 const newer = "99.0.0-rc.1";
 const damaged = "98.0.0";
-const version = real ? /md-export-(.+)-schemas/.exec(readdirSync(real).join("\n"))[1] : "0.1.0";
+const version = real ? /md-export-(.+)-schemas/.exec(readdirSync(real).join("\n"))?.[1] : "0.1.0";
+if (!version) throw new Error("the release has no schemas");
 const targets = windows
   ? ["x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"]
   : ["x86_64", "aarch64"].flatMap((cpu) => [`${cpu}-apple-darwin`, `${cpu}-unknown-linux-gnu`]);
 
-const isHere = (target) =>
+const isHere = (target: string) =>
   target.startsWith(process.arch === "arm64" ? "aarch64" : "x86_64") &&
   (windows || target.includes(mac ? "apple" : "linux"));
 
 const temporary = realpathSync.native(mkdtempSync(join(tmpdir(), "md-export install ")));
 const releases = join(temporary, "releases");
-const releaseFolder = (name) => join(releases, "download", `v${name}`);
+const releaseFolder = (name: string) => join(releases, "download", `v${name}`);
 // What `mise run dist` made, to be updated; with the real release, that is.
 const built = join(repository, "target/dist", program);
-let home, root, bin, installed, environment;
+let home: string, root: string, bin: string, installed: string;
+type Environment = Record<string, string | undefined>;
+let environment: Environment;
+type Options = { input?: string; env?: Environment; extraPath?: string[] };
 
-async function run(command, { input = "", env = {}, extraPath = [] } = {}) {
-  const variables = { ...environment, ...env };
+async function run(command: string[], { input = "", env = {}, extraPath = [] }: Options = {}) {
+  const variables: Environment = { ...environment, ...env };
   variables.PATH = [...extraPath, variables.PATH].join(delimiter);
   let everything = command;
   if (image) {
@@ -80,7 +84,7 @@ async function run(command, { input = "", env = {}, extraPath = [] } = {}) {
       "--rm",
       "--interactive",
       "--user",
-      `${process.getuid()}:${process.getgid()}`,
+      `${process.getuid?.()}:${process.getgid?.()}`,
     ];
     everything.push(...mounts.flatMap((path) => ["--volume", `${path}:${path}`]));
     everything.push(
@@ -102,16 +106,23 @@ async function run(command, { input = "", env = {}, extraPath = [] } = {}) {
   return { code, out, err: err.replace(/\s+/g, " ") };
 }
 
-async function made(command, options) {
+async function made(command: string[], options?: Options) {
   const result = await run(command, options);
   expect(result).toMatchObject({ code: 0 });
   return result;
 }
 
 // Each has a program that only gives its version, or with `wait` waits.
+type Release = {
+  says?: string;
+  damaged?: boolean;
+  noisy?: boolean;
+  only?: string[];
+  copyOf?: string;
+};
 async function makeRelease(
-  name,
-  { says = name, damaged = false, noisy = false, only = targets, copyOf } = {},
+  name: string,
+  { says = name, damaged = false, noisy = false, only = targets, copyOf }: Release = {},
 ) {
   const to = releaseFolder(name);
   mkdirSync(to, { recursive: true });
@@ -150,39 +161,35 @@ async function makeRelease(
   writeFileSync(join(to, "SHA256SUMS"), sums);
 }
 
-function makeLatest(name) {
+function makeLatest(name: string) {
   const to = join(releases, "latest/download");
   mkdirSync(to, { recursive: true });
   cpSync(join(releaseFolder(name), "SHA256SUMS"), join(to, "SHA256SUMS"));
 }
 
-const registry = (...rest) =>
-  Bun.spawnSync([
-    `${system32}\\reg.exe`,
-    rest[0],
-    "HKCU\\Environment",
-    "/v",
-    "Path",
-    ...rest.slice(1),
-  ]);
-function userPath() {
+type UserPath = { kind?: string; value?: string };
+const registry = (action: string, ...rest: string[]) =>
+  Bun.spawnSync([`${system32}\\reg.exe`, action, "HKCU\\Environment", "/v", "Path", ...rest]);
+function userPath(): UserPath {
   const [, kind, value] =
     /Path\s+(REG_\w+)\s+(.*?)\r?\n/.exec(registry("query").stdout.toString()) ?? [];
   return { kind, value };
 }
-const setUserPath = ({ kind, value }) =>
+const setUserPath = ({ kind, value = "" }: UserPath) =>
   kind ? registry("add", "/t", kind, "/d", value, "/f") : registry("delete", "/f");
-const pathBefore = windows ? userPath() : {};
+const pathBefore: UserPath = windows ? userPath() : {};
 
 // The command that the website gives.
 function removal() {
   const page = readFileSync(join(repository, "website/docs/install.md"), "utf8");
-  return (windows ? /^cmd .*rmdir.*$/m : /^rm -r .*$/m).exec(page)[0];
+  const [line] = (windows ? /^cmd .*rmdir.*$/m : /^rm -r .*$/m).exec(page) ?? [];
+  if (!line) throw new Error("the website has no command to remove it");
+  return line;
 }
 
 // What an install may change, without the folders above it.
 function state() {
-  const found = {};
+  const found: Record<string, string | number> = {};
   for (const place of windows ? [root] : [join(home, ".local")]) {
     if (!existsSync(place)) continue;
     for (const entry of readdirSync(place, { recursive: true, withFileTypes: true })) {
@@ -247,22 +254,24 @@ afterAll(() => {
 });
 
 describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (shell) => {
-  const command = (file) =>
+  const command = (file: string) =>
     windows ? [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", file] : [shell, file];
-  const inShell = (line) =>
+  const inShell = (line: string) =>
     windows
       ? [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", line]
       : [shell, "-c", line];
-  const install = (name, options) => run(command(join(releaseFolder(name), script)), options);
+  const install = (name: string, options?: Options) =>
+    run(command(join(releaseFolder(name), script)), options);
 
-  async function madeInstall(name, options) {
+  async function madeInstall(name: string, options?: Options) {
     return made(command(join(releaseFolder(name), script)), options);
   }
 
   // In the container if there is one, as Podman on macOS may be slow to notice what is gone.
-  const remove = (path) => (windows ? rmSync(path, { recursive: true }) : made(["rm", "-r", path]));
+  const remove = (path: string) =>
+    windows ? rmSync(path, { recursive: true }) : made(["rm", "-r", path]);
 
-  async function works(name) {
+  async function works(name: string) {
     expect((await made([installed, "--version"])).out.trim()).toBe(`md-export ${name}`);
     const inside = readdirSync(root).sort();
     expect(inside).toEqual([name, ...(windows ? ["current"] : []), "installed-by-script"].sort());
@@ -270,7 +279,7 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
     if (!windows) expect(readdirSync(bin)).toEqual([program]);
   }
 
-  async function changesNothing(message, action) {
+  async function changesNothing(message: string, action: () => ReturnType<typeof run>) {
     const before = state();
     const { code, err } = await action();
     expect(err).toContain(message);
@@ -587,7 +596,7 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
     });
 
     describe.skipIf(windows)("on macOS and Linux", () => {
-      const tools = (scripts) => {
+      const tools = (scripts: Record<string, string>) => {
         const folder = mkdtempSync(join(home, "tools "));
         for (const [name, text] of Object.entries(scripts))
           writeFileSync(join(folder, name), `#!/bin/sh\n${text}\n`, { mode: 0o755 });
@@ -637,7 +646,7 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
       );
 
       test("stops on systems it does not support", async () => {
-        const stops = (message, scripts) =>
+        const stops = (message: string, scripts: Record<string, string>) =>
           changesNothing(message, () => install(version, tools(scripts)));
         const linux = 'if [ "$1" = -m ]; then echo x86_64; else echo Linux; fi';
         await stops("needs glibc", { uname: linux, getconf: "exit 1" });
@@ -674,8 +683,8 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
       });
 
       describe.each(["curl", "wget"])("from a server, with only %s", (downloader) => {
-        const servers = [];
-        let env;
+        const servers: Array<Bun.Server<undefined>> = [];
+        let env: Environment;
 
         beforeEach(async () => {
           const folder = mkdtempSync(join(home, "tools "));
@@ -685,9 +694,9 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
             const path = Bun.which(name);
             if (path) symlinkSync(path, join(folder, name));
           }
-          const [key, cert, settings] = ["key.pem", "cert.pem", "wgetrc"].map((name) =>
-            join(folder, name),
-          );
+          const key = join(folder, "key.pem");
+          const cert = join(folder, "cert.pem");
+          const settings = join(folder, "wgetrc");
           const request =
             "req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost";
           expect(
@@ -695,12 +704,12 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
           ).toBe(true);
           writeFileSync(settings, `ca_certificate = ${cert}\n`);
 
-          const file = ({ pathname }) => new Response(Bun.file(join(releases, pathname)));
+          const file = ({ pathname }: URL) => new Response(Bun.file(join(releases, pathname)));
           const plain = Bun.serve({ port: 0, fetch: (request) => file(new URL(request.url)) });
           const secure = Bun.serve({
             port: 0,
             tls: { key: Bun.file(key), cert: Bun.file(cert) },
-            fetch(request) {
+            fetch(request: Request) {
               const url = new URL(request.url);
               if (!url.pathname.startsWith("/plain/")) return file(url);
               return Response.redirect(
@@ -715,7 +724,7 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
 
         afterEach(() => Promise.all(servers.splice(0).map((server) => server.stop(true))));
 
-        test.skipIf(image || !Bun.which(downloader))(
+        test.skipIf(Boolean(image) || !Bun.which(downloader))(
           "installs, but not from plain HTTP",
           async () => {
             const plain = { ...env, MD_EXPORT_RELEASES: `${env.MD_EXPORT_RELEASES}/plain` };

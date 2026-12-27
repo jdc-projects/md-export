@@ -1,5 +1,5 @@
 // Prints what the changelog says of a version, and fails if that is nothing:
-// bun scripts/release-notes.mjs <version> [changelog]
+// bun scripts/release-notes.ts <version> [changelog]
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 

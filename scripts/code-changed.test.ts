@@ -4,11 +4,11 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 const folder = mkdtempSync(join(tmpdir(), "changes-"));
-const write = (name) => {
+const write = (name: string) => {
   mkdirSync(dirname(join(folder, name)), { recursive: true });
   writeFileSync(join(folder, name), `${Math.random()}\n`);
 };
-function git(...args) {
+function git(...args: string[]) {
   const who = ["-c", "user.name=Test", "-c", "user.email=test@example.com"];
   const settings = [...who, "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgSign=false"];
   expect(Bun.spawnSync(["git", "-C", folder, ...settings, ...args]).success).toBe(true);
@@ -97,7 +97,7 @@ onUnix.each([
   git("reset", "--quiet", "--hard", "base");
   change();
   commit();
-  const compare = (commit, target) =>
+  const compare = (commit: string, target: string) =>
     Bun.spawnSync(["sh", join(import.meta.dirname, "code-changed.sh"), commit], {
       cwd: folder,
       env: { ...process.env, GITHUB_BASE_REF: target },
@@ -108,13 +108,16 @@ onUnix.each([
 });
 
 const workflow = readFileSync(join(import.meta.dirname, "../.github/workflows/ci.yml"), "utf8");
-const { required } = Bun.YAML.parse(workflow).jobs;
+type Workflow = { jobs: { required: { needs: string[]; steps: Array<{ run: string }> } } };
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- our own file
+const { required } = (Bun.YAML.parse(workflow) as Workflow).jobs;
+type Results = Record<string, string>;
 
 const skipped = "skipped";
 const docsOnly = { changed: "documentation", tests: skipped, mutation: skipped };
 const websiteOnly = { changed: "website", tests: skipped, mutation: skipped };
 
-onUnix.each([
+onUnix.each<[string, Results, boolean]>([
   ["everything for code passed", { website: skipped }, true],
   ["only documentation", { ...docsOnly, website: skipped }, true],
   ["only the website's docs", websiteOnly, true],
@@ -136,9 +139,13 @@ onUnix.each([
   ["it failed late", { ...docsOnly, website: skipped, changes: "failure" }, false],
 ])("Required, when %s", (_, { changed = "code", ...results }, passes) => {
   const needs = Object.fromEntries(
-    required.needs.map((job) => [job, { result: results[job] ?? "success", outputs: {} }]),
+    required.needs.map((job) => [
+      job,
+      { result: results[job] ?? "success", outputs: job === "changes" ? { changed } : {} },
+    ]),
   );
-  needs.changes.outputs = { changed };
   const env = { ...process.env, NEEDS: JSON.stringify(needs) };
-  expect(Bun.spawnSync(["bash", "-e", "-c", required.steps[0].run], { env }).success).toBe(passes);
+  expect(Bun.spawnSync(["bash", "-e", "-c", required.steps[0]?.run ?? ""], { env }).success).toBe(
+    passes,
+  );
 });

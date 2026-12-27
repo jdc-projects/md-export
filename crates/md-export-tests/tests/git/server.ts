@@ -1,12 +1,16 @@
-// Serves Git repositories and files over HTTPS, as GitHub does: `bun server.mjs <folder> <certificate> <key>`.
+// Serves Git repositories and files over HTTPS, as GitHub does: `bun server.ts <folder> <certificate> <key>`.
 // It says its ports on standard output, and stops once standard input ends: that of the server, of another over HTTPS that
 // notes in the file `logins` who logs in, and of one over plain HTTP. All have the same files.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const [folder, certificate, key] = process.argv.slice(2);
+if (!folder || !certificate || !key) throw new Error("needs a folder, a certificate and its key");
 
-async function git(request, repository, isAsking) {
+/** Where each owner that has moved is now. */
+const places = new Map<string, string>();
+
+async function git(request: Request, repository: string, isAsking: boolean) {
   const token = join(repository, "token");
   if (existsSync(token)) {
     const expected = btoa(`x-access-token:${readFileSync(token, "utf8")}`);
@@ -27,38 +31,37 @@ async function git(request, repository, isAsking) {
   });
 }
 
-async function answer(request) {
+const answer = async (request: Request) => {
   const { pathname, search } = new URL(request.url);
-  // Each of these owners has moved.
-  const moved = /^\/(moved|elsewhere|insecure)(\/.*)/.exec(pathname);
-  if (moved) return Response.redirect(`${places[moved[1]]}/someone${moved[2]}${search}`);
-  const asked = /^(\/.+?)(?:\.git)?\/(info\/refs|git-upload-pack)$/.exec(pathname);
-  if (asked) {
-    const repository = join(folder, asked[1]);
+  const [, owner = "", rest = ""] = /^\/(moved|elsewhere|insecure)(\/.*)/.exec(pathname) ?? [];
+  const place = places.get(owner);
+  if (place) return Response.redirect(`${place}/someone${rest}${search}`);
+  const [, path, asked] = /^(\/.+?)(?:\.git)?\/(info\/refs|git-upload-pack)$/.exec(pathname) ?? [];
+  if (path) {
+    const repository = join(folder, path);
     if (!existsSync(repository)) return new Response("", { status: 401 });
-    return git(request, repository, asked[2] === "info/refs");
+    return git(request, repository, asked === "info/refs");
   }
   const file = Bun.file(join(folder, pathname));
   return (await file.exists()) ? new Response(file) : new Response("", { status: 404 });
-}
+};
 
 const tls = { cert: Bun.file(certificate), key: Bun.file(key) };
-const start = (options) => Bun.serve({ port: 0, hostname: "localhost", fetch: answer, ...options });
-const server = start({ tls });
-const other = start({
+const local = { port: 0, hostname: "localhost" };
+const server = Bun.serve({ ...local, tls, fetch: answer });
+const other = Bun.serve({
+  ...local,
   tls,
-  fetch(request) {
+  fetch(request: Request) {
     const login = request.headers.get("authorization");
     appendFileSync(join(folder, "logins"), `${request.url} ${login}\n`);
     return answer(request);
   },
 });
-const plain = start({});
-const places = {
-  moved: `https://localhost:${server.port}`,
-  elsewhere: `https://localhost:${other.port}`,
-  insecure: `http://localhost:${plain.port}`,
-};
+const plain = Bun.serve({ ...local, fetch: answer });
+places.set("moved", `https://localhost:${server.port}`);
+places.set("elsewhere", `https://localhost:${other.port}`);
+places.set("insecure", `http://localhost:${plain.port}`);
 console.log(server.port);
 for await (const _ of process.stdin);
 process.exit(0);

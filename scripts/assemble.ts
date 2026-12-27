@@ -1,20 +1,22 @@
 // Lays out what Cargo built as a release:
-// bun scripts/assemble.mjs <Cargo's output> <folder to replace> [folder of licences] [Bun, by default the one running this]
+// bun scripts/assemble.ts <Cargo's output> <folder to replace> [folder of licences] [Bun, by default the one running this]
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const [built, to, licences, bun = process.execPath] = process.argv.slice(2);
-if (!to) throw new Error("needs the folder of Cargo's output, and the one to replace");
+if (!built || !to) throw new Error("needs the folder of Cargo's output, and the one to replace");
 
 const root = join(import.meta.dirname, "..");
 const exe = process.platform === "win32" ? ".exe" : "";
-const library = {
+const libraries: Partial<Record<NodeJS.Platform, string>> = {
   win32: "md_export_mermaid_text.dll",
   darwin: "libmd_export_mermaid_text.dylib",
   linux: "libmd_export_mermaid_text.so",
-}[process.platform];
+};
+const library = libraries[process.platform];
+if (!library) throw new Error(`no add-on is built for ${process.platform}`);
 
-const files = {
+const files: Record<string, string> = {
   [`md-export${exe}`]: join(built, `md-export${exe}`),
   [`runtimes/bun${exe}`]: bun,
   [`plugins/html/md-export-html${exe}`]: join(built, `md-export-html${exe}`),
@@ -100,8 +102,9 @@ if (licences) cpSync(licences, join(to, "licences"), { recursive: true });
 
 // Its own docs, by the md-export that it now holds. The job stops at any warning.
 // Their date is the commit's, so that every platform makes the same file. If Git cannot say, as in a container, it is now.
-const commit =
-  Bun.which("git") && Bun.spawnSync(["git", "log", "-1", "--format=%ct"], { cwd: root });
+const commit = Bun.which("git")
+  ? Bun.spawnSync(["git", "log", "-1", "--format=%ct"], { cwd: root })
+  : undefined;
 const date = commit?.success && { SOURCE_DATE_EPOCH: commit.stdout.toString().trim() };
 const { success } = Bun.spawnSync([resolve(to, `md-export${exe}`), "run", "website"], {
   cwd: root,

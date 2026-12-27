@@ -1,13 +1,16 @@
 // Checks the job that makes one document of these pages, which every release has.
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import sidebars from "../sidebars.js";
+import sidebars from "../sidebars.ts";
 
+type Job = { files: string[]; strict: boolean };
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- our own file
 const { jobs, plugins } = Bun.YAML.parse(
   await Bun.file(join(import.meta.dir, "../../md-export.yaml")).text(),
-);
+) as { jobs: { website: Job; design: Job }; plugins?: unknown };
 
-const pages = (item) => {
+type Item = string | { link?: { type: string; id?: string }; items: Item[] };
+const pages = (item: Item): string[] => {
   if (typeof item === "string") return [item];
   return [item.link?.id ?? [], item.items.flatMap(pages)].flat();
 };

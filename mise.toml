@@ -97,7 +97,7 @@ depends = ["packages"]
 # Building everything at once keeps Cargo from compiling dependencies again with the tests' features.
 run = [
   "cargo build --locked --workspace --all-targets",
-  "bun scripts/assemble.mjs target/debug target/dist",
+  "bun scripts/assemble.ts target/debug target/dist",
 ]
 env = { CARGO_TARGET_DIR = "{{config_root}}/target" }
 
@@ -110,7 +110,7 @@ env = { MD_EXPORT_CONFIG = "md-export.yaml" }
 [tasks.licences]
 description = "Gather the licences of what a release holds in target/licences"
 depends = ["packages"]
-run = "bun scripts/licences.mjs target/licences"
+run = "bun scripts/licences.ts target/licences"
 
 [tasks.test]
 description = "Build md-export and its plugins, then run every test"
@@ -169,9 +169,10 @@ run = "cargo clippy --locked --workspace --all-targets -- --deny warnings"
 
 [tasks.types]
 description = "Check the types of our TypeScript, that nothing goes around them, and that each exception says why"
-depends = ["packages"]
+depends = ["packages", "website-packages"]
 run = [
   "npx --no-install tsc",
+  "npx --no-install tsc --project website",
   "npx --no-install oxlint",
   '''
 found=0
@@ -202,7 +203,7 @@ run = 'lychee --hidden --offline --include-fragments --no-progress --exclude-pat
 
 [tasks.diagrams]
 depends = ["packages"]
-run = "node scripts/check-diagrams.mjs"
+run = "node scripts/check-diagrams.ts"
 
 [tasks.scripts]
 run = "shellcheck scripts/*.sh"

@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 
 const folder = mkdtempSync(join(tmpdir(), "tested-run-"));
-const write = (name, text) => writeFileSync(join(folder, name), text, { mode: 0o755 });
+const write = (name: string, text: string) =>
+  writeFileSync(join(folder, name), text, { mode: 0o755 });
 
 beforeAll(() => {
   write("git", "#!/bin/sh\ncase $2 in HEAD) echo tagged ;; *) echo tree ;; esac\n");
@@ -26,13 +27,24 @@ exec jq --raw-output "$4" "${folder}/$file"
 
 afterAll(() => rmSync(folder, { recursive: true }));
 
+type Given = {
+  merge?: string;
+  merged?: string | null;
+  from?: string;
+  tree?: string;
+  runFrom?: string;
+  artifacts?: Array<{ expired: boolean }>;
+  runs?: Array<{ id: number }>;
+  started?: string;
+  broken?: string;
+};
 function find({
   merge = "tagged",
   merged = "2026-01-02T00:00:00Z",
   from = "us/it",
   tree = "tree",
   ...run
-}) {
+}: Given) {
   const { runFrom = "us/it", artifacts = [{ expired: false }], runs = [{ id: 7 }] } = run;
   const created_at = run.started ?? "2026-01-01T00:00:00Z";
   const head = { sha: "last", repo: { full_name: from } };
@@ -68,7 +80,7 @@ test.skipIf(process.platform === "win32").each(["pulls", "commit", "runs", "arti
   },
 );
 
-test.skipIf(process.platform === "win32").each([
+test.skipIf(process.platform === "win32").each<[string, Given]>([
   ["another commit", { merge: "other" }],
   ["an unmerged pull request", { merged: null }],
   ["a fork", { from: "them/it" }],

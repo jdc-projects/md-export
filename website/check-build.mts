@@ -5,12 +5,13 @@ import { join } from "node:path";
 
 const root = import.meta.dirname;
 const site = "https://md-export.jdc-projects.dev/";
-const read = (...path) => readFileSync(join(root, ...path), "utf8").replaceAll("\r\n", "\n");
-const withoutLinks = (text) => text.replace(/\]\([^)]*\)/g, "]").trim();
+const read = (...path: string[]) =>
+  readFileSync(join(root, ...path), "utf8").replaceAll("\r\n", "\n");
+const withoutLinks = (text: string) => text.replace(/\]\([^)]*\)/g, "]").trim();
 
 /** Each page in the folder `docs`, with where its Markdown and HTML are in the build. */
-const pages = (docs, prefix) =>
-  readdirSync(join(root, docs), { recursive: true })
+const pages = (docs: string, prefix: string) =>
+  readdirSync(join(root, docs), { recursive: true, encoding: "utf8" })
     .map((source) => source.replaceAll("\\", "/"))
     .filter((source) => source.endsWith(".md"))
     .map((source) => ({
@@ -19,10 +20,12 @@ const pages = (docs, prefix) =>
       html: `${prefix}${source.replace(/(index)?\.md$/, "")}/index.html`,
     }));
 
-const [latest, ...older] = JSON.parse(read("versions.json"));
-const versions = [
+// oxlint-disable-next-line typescript/no-unsafe-assignment -- our own file
+const released: string[] = JSON.parse(read("versions.json"));
+const [latest, ...older] = released;
+const versions: Array<[docs: string, prefix: string]> = [
   [`versioned_docs/version-${latest}`, ""],
-  ...older.map((version) => [`versioned_docs/version-${version}`, `${version}/`]),
+  ...older.map((version): [string, string] => [`versioned_docs/version-${version}`, `${version}/`]),
   ["docs", "trunk/"],
 ];
 
@@ -37,9 +40,9 @@ for (const [docs, prefix] of versions) {
   );
 
   for (const { source, markdown, html } of expected) {
-    const [, description, text] = /^---\n[^]*?^description: (.+)\n[^]*?^---\n([^]*)/m.exec(
-      read(source),
-    );
+    const [, description, text] =
+      /^---\n[^]*?^description: (.+)\n[^]*?^---\n([^]*)/m.exec(read(source)) ?? [];
+    assert(description && text, `${source} has a description and text`);
     assert(
       listed.some((page) => page[1] === site + markdown && page[2] === description),
       `${prefix}llms.txt has the description of ${source}`,
@@ -50,7 +53,7 @@ for (const [docs, prefix] of versions) {
       `${markdown} says what ${source} does`,
     );
     assert.doesNotMatch(built, /\]\((?!https?:|#)/, `${markdown} has a relative link`);
-    for (const [, address] of built.matchAll(
+    for (const [, address = ""] of built.matchAll(
       /\]\(https:\/\/md-export\.jdc-projects\.dev\/([^)#]*)/g,
     ))
       assert(

@@ -1,13 +1,13 @@
-// Writes the Scoop manifest of a release: bun scripts/scoop.mjs <version> <its SHA256SUMS> > md-export.json
-import { archive, version } from "./released.mjs";
+// Writes the Scoop manifest of a release: bun scripts/scoop.ts <version> <its SHA256SUMS> > md-export.json
+import { archive, version } from "./released.ts";
 
-function source(target) {
+function source(target: string) {
   const { folder, url, sum } = archive(target, "zip");
   return { url, hash: sum, extract_dir: folder };
 }
 
 const manifest = {
-  "##": "Written by md-export's release workflow. Change scripts/scoop.mjs there instead.",
+  "##": "Written by md-export's release workflow. Change scripts/scoop.ts there instead.",
   version,
   description: "Convert Markdown to PDF, HTML or PNG, with Mermaid diagrams",
   homepage: "https://md-export.jdc-projects.dev/",

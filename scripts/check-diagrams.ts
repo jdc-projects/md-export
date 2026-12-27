@@ -18,14 +18,14 @@ const files = execFileSync("git", [
 
 let count = 0;
 for (const file of files) {
-  for (const [, , source] of readFileSync(file, "utf8").matchAll(
+  for (const [, , source = ""] of readFileSync(file, "utf8").matchAll(
     /^[ \t]*(`{3,}|~{3,})[ \t]*mermaid\b.*\n([\s\S]*?)^[ \t]*\1/gm,
   )) {
     count++;
     try {
       await mermaid.render(`diagram${count}`, source);
     } catch (error) {
-      console.error(`${file}: ${error.message}`);
+      console.error(`${file}: ${error instanceof Error ? error.message : String(error)}`);
       process.exitCode = 1;
     }
   }

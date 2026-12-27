@@ -1,13 +1,13 @@
-// Writes the Homebrew formula of a release: bun scripts/homebrew.mjs <version> <its SHA256SUMS> > md-export.rb
-import { archive } from "./released.mjs";
+// Writes the Homebrew formula of a release: bun scripts/homebrew.ts <version> <its SHA256SUMS> > md-export.rb
+import { archive } from "./released.ts";
 
-function source(target, indent) {
+function source(target: string, indent: number) {
   const { url, sum } = archive(target, "tar.gz");
   return [`url "${url}"`, `sha256 "${sum}"`].join(`\n${" ".repeat(indent)}`);
 }
 
 process.stdout
-  .write(`# Written by md-export's release workflow. Change scripts/homebrew.mjs there instead.
+  .write(`# Written by md-export's release workflow. Change scripts/homebrew.ts there instead.
 class MdExport < Formula
   desc "Convert Markdown to PDF, HTML or PNG, with Mermaid diagrams"
   homepage "https://md-export.jdc-projects.dev/"

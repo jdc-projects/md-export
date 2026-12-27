@@ -79,7 +79,7 @@ impl Computer {
             "bun"
         });
         let mut server = Command::new(bun)
-            .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/git/server.mjs"))
+            .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/git/server.ts"))
             .args([&home.path().join("server"), &certificate, &key])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

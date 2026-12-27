@@ -34,7 +34,7 @@ built binary and know only its arguments, config, plugin messages and output fil
 
 ## Install scripts
 
-`scripts/install.test.mjs` runs each script as a user would, with small made-up releases read from disk. The release
+`scripts/install.test.ts` runs each script as a user would, with small made-up releases read from disk. The release
 workflow runs the same tests with the real archives: on macOS, on Windows with both PowerShells, and in containers of the
 oldest and newest supported Linux systems. They also upgrade a real md-export with `md-export upgrade`: the one built in
 `target/dist`, or that of the real archive.

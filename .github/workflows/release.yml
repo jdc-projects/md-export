@@ -14,17 +14,17 @@ on:
       - about.*
       - licences/**
       - rust-toolchain.toml
-      - scripts/assemble.mjs
-      - scripts/baseline-bun.mjs
+      - scripts/assemble.ts
+      - scripts/baseline-bun.ts
       - scripts/gather-release.sh
-      - scripts/homebrew.mjs
+      - scripts/homebrew.ts
       - scripts/install.*
-      - scripts/licences.mjs
+      - scripts/licences.ts
       - scripts/linux-*
-      - scripts/release-notes.mjs
+      - scripts/release-notes.ts
       - scripts/release-platforms.sh
-      - scripts/released.mjs
-      - scripts/scoop.mjs
+      - scripts/released.ts
+      - scripts/scoop.ts
       - scripts/test-install-in.sh
       - scripts/test-linux-packages.sh
       - scripts/tested-run.sh
@@ -99,7 +99,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           mkdir -p target
-          bun scripts/release-notes.mjs "$VERSION" > target/changes.md # not a pipe, which would hide a failure
+          bun scripts/release-notes.ts "$VERSION" > target/changes.md # not a pipe, which would hide a failure
           cat target/changes.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -189,12 +189,12 @@ jobs:
       - name: Fetch the Bun that every x86-64 processor can run
         if: startsWith(matrix.target, 'x86_64')
         run: |
-          bun scripts/baseline-bun.mjs target/bun
+          bun scripts/baseline-bun.ts target/bun
           if [ "$RUNNER_OS" = Windows ]; then 7z e target/bun/bun.zip -otarget/bun; else unzip -j target/bun/bun.zip -d target/bun; fi
       - name: Pack
         run: |
           bun=$(find target -path 'target/bun/bun*' -type f ! -name '*.zip')
-          bun scripts/assemble.mjs target/release "target/packed/$NAME" target/licences ${bun:+"$bun"}
+          bun scripts/assemble.ts target/release "target/packed/$NAME" target/licences ${bun:+"$bun"}
           cd target/packed
           if grep -rliE 'vcruntime[0-9]+[.]dll' "$NAME" --include='*.exe' --include='*.node'; then
             echo "::error::These need a C runtime that Windows does not come with"
@@ -490,7 +490,7 @@ jobs:
           latest=$(gh release view --json tagName --jq .tagName)
           [ "$latest" = "$GITHUB_REF_NAME" ] || { echo "::error::The latest release is $latest"; exit 1; }
       - run: gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS --dir target
-      - run: bun scripts/homebrew.mjs "${GITHUB_REF_NAME#v}" target/SHA256SUMS > target/tap/Formula/md-export.rb
+      - run: bun scripts/homebrew.ts "${GITHUB_REF_NAME#v}" target/SHA256SUMS > target/tap/Formula/md-export.rb
       - name: Push it, unless an earlier try has
         working-directory: target/tap
         run: |
@@ -533,7 +533,7 @@ jobs:
           latest=$(gh release view --json tagName --jq .tagName)
           [ "$latest" = "$GITHUB_REF_NAME" ] || { echo "::error::The latest release is $latest"; exit 1; }
       - run: gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS --dir target
-      - run: bun scripts/scoop.mjs "${GITHUB_REF_NAME#v}" target/SHA256SUMS > target/bucket/bucket/md-export.json
+      - run: bun scripts/scoop.ts "${GITHUB_REF_NAME#v}" target/SHA256SUMS > target/bucket/bucket/md-export.json
       - name: Push it, unless an earlier try has
         working-directory: target/bucket
         run: |

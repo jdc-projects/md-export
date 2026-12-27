@@ -107,20 +107,20 @@ this layout. It never holds config, trust or the user's plugins.
 
 ## Technology
 
-| Concern       | Choice                                                             |
-| ------------- | ------------------------------------------------------------------ |
-| Language      | Rust, latest stable; TypeScript for our plugins that run in Bun    |
-| Markdown      | `comrak`, converted to mdast                                       |
-| PDF and PNG   | Typst, as a library, in a program of its own that both share       |
-| HTML          | Our own, with the syntaxes that Typst uses (`syntect`, `two-face`) |
-| Mermaid       | Official Mermaid in Bun, with a Rust add-on (`napi`) for text      |
-| CLI           | `clap`                                                             |
-| Config        | YAML (`serde-saphyr`) or TOML (`toml`)                             |
-| Jobs          | `glob` for patterns, `zip` for archives                            |
-| JSON, schemas | `serde`, `schemars`                                                |
-| Logs          | `tracing`                                                          |
-| Git           | `gix`, so that no `git` is needed                                  |
-| HTTPS         | `reqwest` with `rustls`, and the system's certificates             |
+| Concern       | Choice                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| Language      | Rust, latest stable; TypeScript for our plugins that run in Bun, the scripts and the website |
+| Markdown      | `comrak`, converted to mdast                                                                 |
+| PDF and PNG   | Typst, as a library, in a program of its own that both share                                 |
+| HTML          | Our own, with the syntaxes that Typst uses (`syntect`, `two-face`)                           |
+| Mermaid       | Official Mermaid in Bun, with a Rust add-on (`napi`) for text                                |
+| CLI           | `clap`                                                                                       |
+| Config        | YAML (`serde-saphyr`) or TOML (`toml`)                                                       |
+| Jobs          | `glob` for patterns, `zip` for archives                                                      |
+| JSON, schemas | `serde`, `schemars`                                                                          |
+| Logs          | `tracing`                                                                                    |
+| Git           | `gix`, so that no `git` is needed                                                            |
+| HTTPS         | `reqwest` with `rustls`, and the system's certificates                                       |
 
 ## Document handling
 

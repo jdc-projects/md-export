@@ -2,17 +2,20 @@
 import { readFileSync } from "node:fs";
 
 const [given, sums] = process.argv.slice(2);
-if (!sums) throw new Error("needs a version and the release's SHA256SUMS");
+if (!given || !sums) throw new Error("needs a version and the release's SHA256SUMS");
 const known = new Map(
   readFileSync(sums, "utf8")
     .trim()
     .split("\n")
-    .map((line) => line.split("  ").reverse()),
+    .map((line) => {
+      const [sum = "", name = ""] = line.split("  ");
+      return [name, sum] as const;
+    }),
 );
 
 export const version = given;
 
-export function archive(target, ending) {
+export function archive(target: string, ending: string) {
   const folder = `md-export-${version}-${target}`;
   const name = `${folder}.${ending}`;
   const sum = known.get(name);

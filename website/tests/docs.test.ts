@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 setDefaultTimeout(60_000); // some start the program many times, which is slow on Windows
 
 const program = process.env.MD_EXPORT_BIN;
+if (!program) throw new Error("needs $MD_EXPORT_BIN");
 const docs = join(import.meta.dir, "../docs");
 const repository = join(import.meta.dir, "../..");
 const example = join(repository, "crates/md-export-tests/cases/pdf/website");
@@ -14,9 +15,9 @@ const example = join(repository, "crates/md-export-tests/cases/pdf/website");
 const scratch = mkdtempSync(join(tmpdir(), "md-export-docs-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
-const read = (...path) => readFileSync(join(...path), "utf8").replaceAll("\r\n", "\n");
+const read = (...path: string[]) => readFileSync(join(...path), "utf8").replaceAll("\r\n", "\n");
 
-const run = (args, cwd = scratch) => {
+const run = (args: string[], cwd = scratch) => {
   const { exitCode, stdout, stderr } = Bun.spawnSync([program, ...args], {
     cwd,
     env: {
@@ -30,28 +31,30 @@ const run = (args, cwd = scratch) => {
 };
 
 /** The file at `path` must hold `expected`. */
-const approve = (path, expected) => {
+const approve = (path: string, expected: string | Buffer) => {
   if (process.env.MD_EXPORT_APPROVE) writeFileSync(path, expected);
-  expect(readFileSync(path).equals(Buffer.from(expected))).toBe(true);
+  expect(
+    readFileSync(path).equals(typeof expected === "string" ? Buffer.from(expected) : expected),
+  ).toBe(true);
 };
 
-const pagesIn = (folder) =>
-  readdirSync(folder, { recursive: true })
+const pagesIn = (folder: string) =>
+  readdirSync(folder, { recursive: true, encoding: "utf8" })
     .map((page) => page.replaceAll("\\", "/"))
     .filter((page) => page.endsWith(".md"));
 const pages = pagesIn(docs);
 
 /** The code blocks of a page that have a title, which is the name of a file. */
-const files = (page) =>
+const files = (page: string) =>
   [...read(docs, page).matchAll(/^(`{3,})\w+ title="([^"]+)"\n([\s\S]*?)^\1$/gm)].map(
-    ([, , name, text]) => ({ name, text }),
+    ([, , name = "", text = ""]) => ({ name, text }),
   );
 
 test.each(pages.filter((page) => files(page).length))(
   "the files on %s work, in the order it gives them",
   async (page) => {
     const folder = mkdtempSync(join(scratch, "page-"));
-    let config = [];
+    let config: string[] = [];
     for (const { name, text } of files(page)) {
       mkdirSync(dirname(join(folder, name)), { recursive: true });
       writeFileSync(join(folder, name), text);
@@ -80,7 +83,9 @@ test.each(["docs", `versioned_docs/version-${latest}`])(
     const seen = new Set();
     const wrong = pagesIn(folder).filter((page) => {
       const [, matter = ""] = /^---\n([\s\S]*?\n)---\n/.exec(read(folder, page)) ?? [];
-      const description = Bun.YAML.parse(matter)?.description ?? "";
+      const description =
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- our own file
+        (Bun.YAML.parse(matter) as { description?: string } | null)?.description ?? "";
       const fine = /^\S.{29,158}\.$/.test(description) && !seen.has(description);
       seen.add(description);
       return !fine;
@@ -90,7 +95,7 @@ test.each(["docs", `versioned_docs/version-${latest}`])(
 );
 
 test("the versions to install are of the minor version that this will be", () => {
-  const minor = /^version = "(\d+\.\d+)\./m.exec(read(repository, "Cargo.toml"))[1];
+  const minor = /^version = "(\d+\.\d+)\./m.exec(read(repository, "Cargo.toml"))?.[1];
   const named = pages.flatMap((page) => [
     ...read(docs, page).matchAll(/jdc-projects\/md-export\/releases\/download\/v(\d+\.\d+)\./g),
   ]);
@@ -98,13 +103,13 @@ test("the versions to install are of the minor version that this will be", () =>
 });
 
 test("the first page shows the example that the tests convert", () => {
-  const [{ text }] = files("index.md");
-  expect(text).toBe(read(example, "report.md"));
+  expect(files("index.md")[0]?.text).toBe(read(example, "report.md"));
   approve(join(docs, "images/report.png"), readFileSync(join(example, "page-1.png")));
 });
 
 /** Each option and its default, such as `titles.note` for one in a table. */
-const flat = (options, before = "") =>
+type Options = { [name: string]: string | number | boolean | Options };
+const flat = (options: Options, before = ""): string[][] =>
   Object.entries(options).flatMap(([name, value]) => {
     if (typeof value !== "object") return [[before + name, String(value)]];
     return Object.keys(value).length ? flat(value, `${before}${name}.`) : [[before + name, "{}"]];
@@ -113,17 +118,19 @@ const flat = (options, before = "") =>
 test.each(["html", "pdf", "png", "mermaid", "callouts", "charts", "maths"])(
   "the page on %s lists its options and their defaults",
   (name) => {
-    const { defaults } = Bun.YAML.parse(read(repository, `plugins/${name}/md-export-plugin.yaml`));
+    const manifest = read(repository, `plugins/${name}/md-export-plugin.yaml`);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- our own file
+    const { defaults } = Bun.YAML.parse(manifest) as { defaults: Options };
     const rows = read(docs, `plugins/${name}.md`).matchAll(/^\| `([\w.]+)` +\| `([^`]+)` +\|/gm);
     expect([...rows].map(([, option, value]) => [option, value])).toEqual(flat(defaults));
   },
 );
 
 /** The help of a command, then that of each command inside it. */
-const help = (...command) => {
+const help = (...command: string[]): Array<{ command: string; text: string }> => {
   const { output } = run([...command, "--help"]);
   const listed = /^Commands:\n((?: .*\n)+)/m.exec(output)?.[1] ?? "";
-  const inside = [...listed.matchAll(/^  (\w+)/gm)].map(([, name]) => name);
+  const inside = [...listed.matchAll(/^  (\w+)/gm)].map(([, name = ""]) => name);
   return [
     {
       command: ["md-export", ...command].join(" "),
