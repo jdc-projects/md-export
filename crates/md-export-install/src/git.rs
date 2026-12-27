@@ -74,7 +74,7 @@ pub(crate) fn export(folder: &Path, wanted: &Wanted, to: &Folder) -> Result<(), 
     }
     let found = connection.repository.find_object(id);
     let found = found.map_err(|_| {
-        format!("{address} has no commit {commit} on a branch or tag; `md-export plugins update` finds the current one")
+        format!("{address} has no commit {commit} on a branch or tag; `md-export update` finds the current one")
     })?;
     write_tree(&connection.repository, found, to)
 }

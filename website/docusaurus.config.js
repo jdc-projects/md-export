@@ -1,5 +1,8 @@
 import { themes } from "prism-react-renderer";
 
+// Their docs are gone, as search engines went on showing them.
+const removed = ["1.1", "1.2", "1.3"];
+
 const repository = "https://github.com/jdc-projects/md-export";
 
 /** @type {import("@docusaurus/types").Config} */
@@ -25,6 +28,17 @@ export default {
       { docsRouteBasePath: "/", indexBlog: false, hashed: true },
     ],
   ],
+  plugins: [
+    [
+      "@docusaurus/plugin-client-redirects",
+      {
+        createRedirects: (path) =>
+          /^\/(trunk|older-versions|changelog|search)\//.test(path)
+            ? []
+            : removed.map((version) => `/${version}${path}`),
+      },
+    ],
+  ],
   presets: [
     [
       "classic",
@@ -33,7 +47,7 @@ export default {
           routeBasePath: "/",
           sidebarPath: "./sidebars.js",
           editUrl: `${repository}/edit/trunk/website/`,
-          versions: { current: { label: "trunk", path: "trunk" } },
+          versions: { current: { label: "trunk", path: "trunk", noIndex: true } },
         },
         blog: false,
         theme: { customCss: "./src/css/custom.css" },
@@ -47,7 +61,11 @@ export default {
       items: [
         { type: "docSidebar", sidebarId: "docs", label: "Docs", position: "left" },
         { to: "/changelog/", label: "Changelog", position: "left" },
-        { type: "docsVersionDropdown", position: "right" },
+        {
+          type: "docsVersionDropdown",
+          position: "right",
+          dropdownItemsAfter: [{ to: "/older-versions/", label: "Older versions" }],
+        },
         { href: repository, label: "GitHub", position: "right" },
       ],
     },

@@ -13,6 +13,8 @@ only administrators add or delete version tags, and nobody change a published re
      the addresses at the end.
    - For a new minor or major version, name it in the addresses in `website/docs`, then run `mise run website-version 1.2`, which gives it its own docs on the
      [website](../specs/operations/website.md). They become the default as soon as this is merged, so tag it at once. For a patch, bring what changed into its minor version's copy.
+   - For a new major version, the one before is no longer supported: say so in `SECURITY.md`, and
+     [move its docs](../specs/operations/website.md) off the website.
 2. Merge it once its Release run has passed too, which is not a required check. Then tag it:
 
    ```bash
@@ -28,6 +30,18 @@ keeps the version is tested on every platform only by the new tag, so raise the 
 ```bash
 git push --delete origin "v$version"
 git tag --delete "v$version"
+```
+
+After a new major version is out, and not before, put this at the top of the notes of each release of the one before, which GitHub allows for
+immutable releases too. For 1.x:
+
+```bash
+for tag in $(gh release list --limit 100 --json tagName --jq '.[].tagName | select(startswith("v1."))'); do
+  notes=$(gh release view "$tag" --json body --jq .body)
+  case $notes in "> [!WARNING]"*) continue ;; esac
+  printf '> [!WARNING]\n> **Not supported.** [Install the latest version](https://md-export.jdc-projects.dev/install/) instead.\n\n%s\n' "$notes" |
+    gh release edit "$tag" --notes-file -
+done
 ```
 
 ## Validation

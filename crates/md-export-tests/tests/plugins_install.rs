@@ -720,6 +720,12 @@ fn one_that_fails_does_not_undo_the_others() -> Result {
     let address = &computer.address;
     let more = format!("  wrong:\n    git: {address}/someone/shout\n    ref: main\n");
     computer.config_with("someone/shout", "main", &more)?;
+    for command in ["install", "update"] {
+        computer.fails(
+            &[command, "--yes"],
+            "plugins.wrong.git: the plugin there is \"shout\"",
+        )?;
+    }
     computer.fails(&INSTALL, "plugins.wrong.git: the plugin there is \"shout\"")?;
     let lock = computer.lock()?;
     assert!(

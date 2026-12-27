@@ -3,7 +3,7 @@ members = ["crates/*", "plugins/mermaid/native"]
 resolver = "3"
 
 [workspace.package]
-version = "1.3.0"
+version = "2.0.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jdc-projects/md-export"
@@ -51,7 +51,7 @@ toml = { version = "1", features = ["preserve_order"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 two-face = { version = "0.4", default-features = false, features = ["syntect-fancy"] } # the version that Typst uses
-typst = "0.15"
+typst = "0.15" # at each upgrade, see whether #132 can be done
 typst-layout = "0.15"
 typst-pdf = "0.15"
 typst-render = "0.15"

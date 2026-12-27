@@ -30,7 +30,7 @@ This installs the latest version for you alone, and needs no administrator:
 Use md-export only through these, as an update deletes the folder of the old version. The script stops if md-export is
 already installed another way.
 
-**For a certain version**, put it in the address: `releases/download/v1.1.0/install.sh` instead of
+**For a certain version**, put it in the address: `releases/download/v2.0.0/install.sh` instead of
 `releases/latest/download/install.sh`.
 
 ### Read the script first
@@ -47,17 +47,89 @@ notepad install.ps1
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-## Update
+## With Homebrew
+
+On macOS and Linux, if you have [Homebrew](https://brew.sh):
 
 ```bash
-md-export update
+brew install jdc-projects/tap/md-export
 ```
 
-It leaves your config, trusted folders and plugins alone. Versions before 1.1.0 cannot do this: run the install command
-again.
+Use this full name, as it also tells Homebrew to trust this formula. `brew update`, then `brew upgrade md-export` updates it, and
+`brew uninstall md-export` removes it. Use Homebrew or the script, not both.
 
-`md-export update --check` only says whether there is a newer version, however you installed md-export. These are the
-only commands that use the network.
+## With Scoop
+
+On Windows, if you have [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add jdc-projects https://github.com/jdc-projects/scoop-bucket
+scoop install jdc-projects/md-export
+```
+
+`scoop update`, then `scoop update md-export` updates it, and `scoop uninstall md-export` removes it. Use Scoop or the script, not both.
+
+## With apt
+
+On Debian 12, Ubuntu 22.04 or later, and systems made from them:
+
+```bash
+sudo curl -fsSLo /etc/apt/sources.list.d/md-export.sources https://md-export.jdc-projects.dev/linux/md-export.sources
+sudo apt update
+sudo apt install md-export
+```
+
+It then updates with the rest of your system, or alone with:
+
+```bash
+sudo apt update
+sudo apt install md-export
+```
+
+This removes it, and where it came from:
+
+```bash
+sudo apt remove md-export
+sudo rm /etc/apt/sources.list.d/md-export.sources
+```
+
+## With dnf
+
+On Fedora, and Red Hat Enterprise Linux 8 or later and systems like it:
+
+```bash
+sudo curl -fsSLo /etc/yum.repos.d/md-export.repo https://md-export.jdc-projects.dev/linux/md-export.repo
+sudo dnf install md-export
+```
+
+The first time, it asks whether to trust our key, which ends in `8CD9 FE9C F5DC C457`. It then updates with the rest of your system, or
+alone with:
+
+```bash
+sudo dnf upgrade --refresh md-export
+```
+
+This removes it, and where it came from:
+
+```bash
+sudo dnf remove md-export
+sudo rm /etc/yum.repos.d/md-export.repo
+```
+
+Use one of these or the script, not both. The packages are also files of each
+[release](https://github.com/jdc-projects/md-export/releases), but are not signed one by one: `apt` and `dnf` check them against our signed list.
+
+## Upgrade
+
+```bash
+md-export upgrade
+```
+
+It leaves your config, trusted folders and plugins alone. Before 2.0, this command was
+`md-export update`, which now updates [what your config uses](plugins/index.md#from-git). Version 1.0.0 has neither: run the install command again.
+
+`md-export upgrade --check` only says whether there is a newer version, however you installed md-export. Neither needs any
+other program.
 
 ## Remove
 

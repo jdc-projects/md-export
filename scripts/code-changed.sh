@@ -8,7 +8,7 @@ code=false
 files=$(git -c core.quotePath=false diff --no-renames --ignore-submodules=none --name-only "$1" HEAD)
 while IFS= read -r file; do
   case $file in
-    docs/*.md | README.md | AGENTS.md | CHANGELOG.md | plugins/README.md | crates/md-export-tests/README.md) ;;
+    docs/*.md | README.md | SECURITY.md | AGENTS.md | CHANGELOG.md | plugins/README.md | crates/md-export-tests/README.md) ;;
     website/docs/* | website/tests/*) code=true ;; # the tests try what these say
     website/*) ;; # the static gates build it
     *) code=true ;;

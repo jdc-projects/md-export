@@ -23,16 +23,21 @@ with `--image-root`.
 **A diagram stops the conversion.** The message gives the line in your document. To carry on, and show the source of a
 broken diagram instead, set `on_error: warn` in the [config](config.md#settings).
 
-**Characters come out as boxes, or there is a warning about fonts:** no font that comes with md-export has them. Install one
+**Characters in a PDF come out as boxes, or there is a warning about fonts:** no font that comes with md-export has them. Install one
 that does, such as from [Noto](https://fonts.google.com/noto), or name one with the [`font`](plugins/pdf.md) option.
 
-**`cannot write .docx`:** only PDF comes with md-export. Another format needs a [plugin](plugins/index.md).
+**`cannot write .docx`:** only PDF, HTML and PNG come with md-export. Another format needs a [plugin](plugins/index.md).
 
 ## Config and plugins
 
 **`unknown; expected one of`:** a misspelt setting. `md-export config check` checks the rest too.
 
 **`this directory is not trusted`:** the project's config adds a plugin. See [safety](safety.md#trust-a-folder).
+
+**`… is not trusted; if you trust its programs`:** the config takes a plugin from Git. See [safety](safety.md#trust-an-owner).
+
+**`not installed; run md-export install`:** the plugin was never downloaded on this computer, or its `git` or `ref` has
+changed. See [plugins from Git](plugins/index.md#from-git).
 
 **A plugin ran out of time:** give it a longer `timeout` in the [config](config.md#settings).
 
