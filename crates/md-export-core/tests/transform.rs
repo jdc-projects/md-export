@@ -235,6 +235,35 @@ fn puts_replacements_where_the_nodes_were() {
 }
 
 #[test]
+fn an_image_needs_a_usual_size() {
+    let sized = |data: Value| {
+        let image = json!({"type": "image", "url": "a.png", "data": data});
+        let line = nodes(json!([{"type": "paragraph", "children": [image]}]));
+        let response = Response {
+            replacements: vec![replace("n1", line)],
+            ..Response::default()
+        };
+        answer("```x\n```", &response).map(|_| ())
+    };
+    for data in [
+        json!({"width": 0.5}),
+        json!({"width": 100_000, "height": 100_000}),
+        json!({"width": {"percent": 50}}),
+    ] {
+        assert_eq!(sized(data.clone()), Ok(()), "{data}");
+    }
+    for data in [
+        json!({"width": 0}),
+        json!({"width": 100_001}),
+        json!({"width": {"percent": 0}}),
+        json!({"width": 1, "height": -1}),
+    ] {
+        let error = sized(data.clone()).unwrap_err();
+        assert_eq!(error, "fake: gave an image an unusable size", "{data}");
+    }
+}
+
+#[test]
 fn replaces_inline_nodes_and_the_whole_document() {
     let once = |kind: &str, new: Value| {
         let response = Response {
@@ -713,7 +742,7 @@ fn gives_files_in_the_forms_asked_for() {
 #[test]
 fn a_part_means_the_same_in_the_main_document() {
     let part = "---\ndate: never\n---\n[a](b.md) [c][d] ![e](f%20g.png) [h](#i) [j](https://k.l/m) \
-                [n](/o) [p](mailto:q@r.s) [t](uv%3Aw)\n\nSee[^1] $x$ <b>\n\n[^1]: Note\n\n[d]: ../t.md\n";
+                [n](/o) [p](mailto:q@r.s) [t](uv%3Aw)\n\nSee[^1] $x$ <u>\n\n[^1]: Note\n\n[d]: ../t.md\n";
     let path = "sub #1/part.md";
     let main = "Main[^1]\n\n```x\n```\n\n[^1]: Own\n";
     let (files, done) = ask_for(&[(path, part.as_bytes())], main, &[(path, Form::Mdast)]);
@@ -749,7 +778,7 @@ fn a_part_means_the_same_in_the_main_document() {
     // Counted in the file, front matter included.
     assert_eq!(
         done.warnings,
-        [format!("{path} line 6: HTML is left out: <b>")]
+        [format!("{path} line 6: HTML is left out: <u>")]
     );
     assert_eq!(done.root.children()[0].file(), None);
 }

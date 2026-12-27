@@ -4,7 +4,7 @@ trust = ["."]
 
 [files]
 "docs/page.md" = "Main[^1]\n\n```include\nparts/one.md\n```\n\n[^1]: Main note\n"
-"docs/parts/one.md" = "---\ntitle: Unused\n---\n\nFirst[^1] <i>\n\n```include\ndeep/two.md\n```\n\n[^1]: First note\n"
+"docs/parts/one.md" = "---\ntitle: Unused\n---\n\nFirst[^1] <u>\n\n```include\ndeep/two.md\n```\n\n[^1]: First note\n"
 "docs/parts/deep/two.md" = "Second ![](../dot.svg)\n\n```mermaid\npie\n  \"Included\": 1\n```\n\n[away](#nowhere)\n"
 "docs/parts/dot.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><rect width='9' height='9'/></svg>"
 "md-export.yaml" = "{ version: 1, plugins: { include: { path: include } } }"
@@ -37,7 +37,7 @@ console.log(JSON.stringify(needs.length ? { contract: 1, needs } : { contract: 1
 code = 0
 stdout = []
 stderr = [
-  "WARN docs/page.md: parts/one.md line 5: HTML is left out: <i>",
+  "WARN docs/page.md: parts/one.md line 5: HTML is left out: <u>",
   "WARN docs/page.md: parts/deep/two.md line 8: link to a heading that does not exist: #nowhere",
 ]
 stderr_lines = 2

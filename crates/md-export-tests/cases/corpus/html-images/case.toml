@@ -1,0 +1,14 @@
+args = ["convert", "page.md", "--strict"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["in a line"]
+tags = ["Figure"]
+urls = ["https://example.com"]
+alts = ["Its own size", "Wide", "Tall", "Both", "Half", "Linked", "Too wide", "In a list", "In a cell"]

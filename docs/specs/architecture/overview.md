@@ -107,20 +107,21 @@ this layout. It never holds config, trust or the user's plugins.
 
 ## Technology
 
-| Concern       | Choice                                                                                       |
-| ------------- | -------------------------------------------------------------------------------------------- |
-| Language      | Rust, latest stable; TypeScript for our plugins that run in Bun, the scripts and the website |
-| Markdown      | `comrak`, converted to mdast                                                                 |
-| PDF and PNG   | Typst, as a library, in a program of its own that both share                                 |
-| HTML          | Our own, with the syntaxes that Typst uses (`syntect`, `two-face`)                           |
-| Mermaid       | Official Mermaid in Bun, with a Rust add-on (`napi`) for text                                |
-| CLI           | `clap`                                                                                       |
-| Config        | YAML (`serde-saphyr`) or TOML (`toml`)                                                       |
-| Jobs          | `glob` for patterns, `zip` for archives                                                      |
-| JSON, schemas | `serde`, `schemars`                                                                          |
-| Logs          | `tracing`                                                                                    |
-| Git           | `gix`, so that no `git` is needed                                                            |
-| HTTPS         | `reqwest` with `rustls`, and the system's certificates                                       |
+| Concern          | Choice                                                                                       |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| Language         | Rust, latest stable; TypeScript for our plugins that run in Bun, the scripts and the website |
+| Markdown         | `comrak`, converted to mdast                                                                 |
+| HTML in Markdown | `html5ever`, which follows the HTML standard                                                 |
+| PDF and PNG      | Typst, as a library, in a program of its own that both share                                 |
+| HTML             | Our own, with the syntaxes that Typst uses (`syntect`, `two-face`)                           |
+| Mermaid          | Official Mermaid in Bun, with a Rust add-on (`napi`) for text                                |
+| CLI              | `clap`                                                                                       |
+| Config           | YAML (`serde-saphyr`) or TOML (`toml`)                                                       |
+| Jobs             | `glob` for patterns, `zip` for archives                                                      |
+| JSON, schemas    | `serde`, `schemars`                                                                          |
+| Logs             | `tracing`                                                                                    |
+| Git              | `gix`, so that no `git` is needed                                                            |
+| HTTPS            | `reqwest` with `rustls`, and the system's certificates                                       |
 
 ## Document handling
 
@@ -129,13 +130,37 @@ this layout. It never holds config, trust or the user's plugins.
 | Local images             | SVG, PNG or JPEG inside the image root: the document's directory (the current one for stdin), or `--image-root`. [Files that plugins ask for](plugins.md#files) follow the same rule. Symbolic links are resolved before checking. Missing or outside is an error                                                                             |
 | Remote images            | Never fetched; replaced by a link, with a warning. Includes any URL and Windows network paths. Other local image types are treated the same                                                                                                                                                                                                   |
 | References inside an SVG | Never loaded; removed by the core, with a warning                                                                                                                                                                                                                                                                                             |
-| Raw HTML                 | `<br>` is a line break; comments are dropped; anything else is left out, with a warning                                                                                                                                                                                                                                                       |
+| HTML                     | Becomes the nodes that Markdown makes, by the [rules below](#html-in-markdown)                                                                                                                                                                                                                                                                |
 | Links                    | A `#heading` link matches GitHub's heading names. One that leads nowhere, is empty or is over 8,000 bytes becomes plain text, with a warning                                                                                                                                                                                                  |
 | Tables                   | More than 100 columns is an error                                                                                                                                                                                                                                                                                                             |
 | Long words               | Anything too wide for its column or page is broken wherever it must be, without adding characters to copied text                                                                                                                                                                                                                              |
-| Image size               | A pixel is 0.75pt, as in a browser, shrunk to fit the page width and 85% of its height                                                                                                                                                                                                                                                        |
+| Image size               | A pixel is 0.75pt, as in a browser, shrunk to fit the page width and 85% of its height. HTML may ask for [another](#html-in-markdown)                                                                                                                                                                                                         |
 | Nesting                  | More than 28 levels is an error, or 29 once transformed. A list and its items count as two, and a footnote adds to the depth of its reference                                                                                                                                                                                                 |
 | Front matter             | `title`, `author`, `date` and `lang` become document metadata                                                                                                                                                                                                                                                                                 |
 | Fonts                    | In a PDF, embedded for text (Libertinus Serif), code (DejaVu Sans Mono), diagrams (Arimo) and emoji (Noto Color Emoji). System fonts fill in missing characters, with a warning, or are used when the config names one. A character no font has is drawn as a box, with a warning naming it. Placeholder fonts that draw boxes are never used |
 | Creation date            | Front matter `date`, then `SOURCE_DATE_EPOCH`, then now; the front end passes the last two to the core                                                                                                                                                                                                                                        |
 | Text in the document     | Always passed to Typst as data, never as Typst source, and escaped in HTML                                                                                                                                                                                                                                                                    |
+
+### HTML in Markdown
+
+HTML is read as GitHub reads it: the elements of the document and those that its Markdown becomes go through one parser, which
+follows the HTML standard. So an element may start in one piece of HTML and end in another, with Markdown between, and broken HTML gives
+what a browser shows. The result is ordinary [nodes](plugins.md#nodes), made before any transform runs.
+
+| HTML                                                                                                                                             | Becomes                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `h1` to `h6`, `p`, `br`, `hr`, `blockquote`, `ul`, `ol`, `li`, `pre`, `table`, `a`, `b`, `strong`, `i`, `em`, `s`, `strike`, `del`, `code`, `tt` | What Markdown makes. `start` of a list and `lang` of `pre` count. `cite`, `dfn` and `var` are italic, and `samp` is code        |
+| `div`, `span`, `section`, `figure` and others that look no different                                                                             | What is in them                                                                                                                 |
+| `img`                                                                                                                                            | An image, of the `width` and `height` it asks for, in pixels, or for the width in per cent. With one of them it keeps its shape |
+| `picture`                                                                                                                                        | Its `img`                                                                                                                       |
+| `script`, `style`, `iframe`, `noembed`, `noframes`, `template`                                                                                   | Nothing, with a warning                                                                                                         |
+| Comments                                                                                                                                         | Nothing                                                                                                                         |
+| `<?php …?>`, `<![CDATA[…]]>` and `<!…>`                                                                                                          | Nothing, with a warning                                                                                                         |
+| Any other                                                                                                                                        | What is in it, with a warning                                                                                                   |
+
+- **No words are lost without a warning.** What is hidden, such as a script that never ends, takes nothing after the block it is in.
+- **Nothing of the HTML is passed on as it is**, and any other attribute is ignored. Links and images follow the same rules as Markdown's.
+- **A cell or heading holds only text in lines**, as in Markdown. A list, quote, code block or table in one becomes lines of text, with a warning. That is before any transform, so a diagram in one stays code.
+- **A table without a header** has none. Merged cells become single ones, with a warning, and leave the others empty.
+- **Limits:** more than 200 elements inside each other, or 500,000 empty cells in a table, is an error. Both could otherwise take
+  hours or all memory.

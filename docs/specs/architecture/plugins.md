@@ -46,6 +46,18 @@ directive extension, for boxed content. Its `name` is `note`, `tip`, `important`
 and `attributes.title` its heading, as plain text (not the extension's
 `directiveLabel` paragraph); without one, none is drawn. A renderer draws any other name as a plain box.
 
+What mdast has no place for is in a node's `data`. All of it is optional, and a plugin may ignore what it does not know: the words are
+the same without it. It never holds words, so nothing is lost. New parts of a document are added there, not as new types of node, which would need a new
+version of the contract.
+
+| `data`            | On     | Means                                                                                                                    |
+| ----------------- | ------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `file`            | Any    | The [file](#files) it is from, if not the main document                                                                  |
+| `width`, `height` | Images | The size to draw it at, in pixels. A width may be `{ "percent": 50 }` of the space. With one of them, it keeps its shape |
+| `headless`        | Tables | The first row is not a header                                                                                            |
+
+A transform that changes a node should keep its `data`. One that returns a node without a position gets the original's `file`, and nothing else.
+
 A transform can ask the parser for optional syntax with `syntax: [math]` in its manifest. While it is
 enabled, `$...$` and `$$...$$` become mdast's `inlineMath` and `math` nodes, for it to match and
 replace. `$$...$$` within a line of text is `inlineMath` too, and one never closed gives a warning. After the last transform the core turns any left, such as those with errors, into `inlineCode` and

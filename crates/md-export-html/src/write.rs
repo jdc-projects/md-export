@@ -4,7 +4,7 @@ use std::{
     ptr,
 };
 
-use md_export_contract::{Align, Kind, Node, Problem};
+use md_export_contract::{Align, Data, Kind, Node, Problem, Width};
 use md_export_render::{Headings, problem_at};
 
 use crate::{code::highlight, notes::Notes};
@@ -132,7 +132,8 @@ impl<'a> Writer<'a> {
             Kind::Break => self.put(if self.is_brief { " " } else { "<br/>\n" }),
             Kind::Link { url, title, .. } => self.link(node, url, title.as_deref()),
             Kind::Image { url, title, alt } => {
-                self.image(url, title.as_deref(), alt.as_deref().unwrap_or_default());
+                let alt = alt.as_deref().unwrap_or_default();
+                self.image(url, title.as_deref(), alt, node.data.as_ref());
             }
             Kind::FootnoteReference { identifier } => self.reference(identifier),
             Kind::Table { align, .. } => self.table(node, align),
@@ -265,7 +266,7 @@ impl<'a> Writer<'a> {
         }
     }
 
-    fn image(&mut self, url: &str, title: Option<&str>, alt: &str) {
+    fn image(&mut self, url: &str, title: Option<&str>, alt: &str, data: Option<&Data>) {
         let alt = escape(alt);
         let Some(picture) = self.pictures.get(url) else {
             return self.put(&alt);
@@ -275,6 +276,11 @@ impl<'a> Writer<'a> {
         }
         let _ = write!(self.html, "<img {picture} alt=\"{alt}\"");
         self.title(title);
+        if let Some(size) = data.and_then(size)
+            && !picture.contains(" class=\"inline\"")
+        {
+            let _ = write!(self.html, " style=\"{size}\"");
+        }
         self.put("/>");
     }
 
@@ -326,13 +332,17 @@ impl<'a> Writer<'a> {
     fn table(&mut self, node: &'a Node, align: &[Option<Align>]) {
         // So that the keyboard can scroll one that is too wide.
         self.put("<div class=\"table\" tabindex=\"0\">\n<table>\n");
+        let is_headless = node.data.as_ref().is_some_and(|data| data.headless);
         for (index, row) in node.children().iter().enumerate() {
-            self.put(match index {
-                0 => "<thead>\n<tr>",
-                1 => "<tbody>\n<tr>",
-                _ => "<tr>",
+            let is_header = index == 0 && !is_headless;
+            self.put(if is_header {
+                "<thead>\n<tr>"
+            } else if index == usize::from(!is_headless) {
+                "<tbody>\n<tr>"
+            } else {
+                "<tr>"
             });
-            let tag = if index == 0 { "th" } else { "td" };
+            let tag = if is_header { "th" } else { "td" };
             let sides = align.iter().copied().chain(std::iter::repeat(None));
             for (cell, side) in row.children().iter().zip(sides) {
                 let class = match side {
@@ -345,13 +355,13 @@ impl<'a> Writer<'a> {
                 self.inside(cell);
                 let _ = write!(self.html, "</{tag}>");
             }
-            self.put(if index == 0 {
+            self.put(if is_header {
                 "</tr>\n</thead>\n"
             } else {
                 "</tr>\n"
             });
         }
-        if node.children().len() > 1 {
+        if node.children().len() > usize::from(!is_headless) {
             self.put("</tbody>\n");
         }
         self.put("</table>\n</div>\n");
@@ -367,6 +377,23 @@ impl<'a> Writer<'a> {
         }
         self.inside(node);
         self.put("</div>\n");
+    }
+}
+
+/// The style that gives an image the size that the document asks for. One too wide for the page keeps its shape.
+fn size(data: &Data) -> Option<String> {
+    let width = data.width.map(|width| match width {
+        Width::Pixels(width) => format!("{width}px"),
+        Width::Percent { percent } => format!("{percent}%"),
+    });
+    match (data.width, width, data.height) {
+        (Some(Width::Pixels(across)), Some(width), Some(height)) => {
+            Some(format!("width:{width};aspect-ratio:{across}/{height}"))
+        }
+        (_, Some(width), Some(height)) => Some(format!("width:{width};height:{height}px")),
+        (_, Some(width), None) => Some(format!("width:{width}")),
+        (_, None, Some(height)) => Some(format!("height:{height}px;object-fit:contain")),
+        (_, None, None) => None,
     }
 }
 

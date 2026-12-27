@@ -1,0 +1,25 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = ["line 25: HTML that does not end is left out"]
+stderr_lines = 1
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = [
+  "Not closed: bold and still, until here. Never opened.",
+  "Closed in the wrong order.",
+  "Text in a table Cell one Cell two",
+  "No item",
+  "Three",
+  "An item that does not close After the list.",
+  "A heading and a paragraph in it",
+  "A paragraph with a heading and more",
+  "A cell without a table &nosuch; & <3",
+  "One link in another",
+  "Two tags at once",
+]
+urls = ["https://example.com", "https://example.org"]

@@ -1,0 +1,34 @@
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"dot.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><rect width='9' height='9'/></svg>"
+"page.md" = '''
+<h1><a href="#rows">A</a> <i>title</i></h1>
+
+<img src="dot.svg" width="20"> <img src="dot.svg" height="30"> <img src="dot.svg" width="40" height="50"> <img src="dot.svg" width="60%" height="70">
+
+<a href="https://example.com"><b><img src="dot.svg" alt="Dot"></b></a>
+
+<h2>Rows</h2>
+<table><tr><td>a</td><td>b</td></tr><tr><th>c</th></tr></table>
+<table><tr><th>d</th></tr></table>
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  "<title>A title</title>",
+  "<h1 id=\"a-title\"><a href=\"#rows\">A</a> <em>title</em></h1>",
+  "alt=\"\" style=\"width:20px\"/>",
+  "alt=\"\" style=\"height:30px;object-fit:contain\"/>",
+  "alt=\"\" style=\"width:40px;aspect-ratio:40/50\"/>",
+  "alt=\"\" style=\"width:60%;height:70px\"/>",
+  "<a href=\"https://example.com\"><strong><img src=\"data:image/svg+xml;base64,…\" alt=\"Dot\"/></strong></a>",
+  "<table>\n<tbody>\n<tr><td>a</td><td>b</td></tr>\n<tr><td><strong>c</strong></td><td></td></tr>\n</tbody>\n</table>",
+  "<table>\n<thead>\n<tr><th>d</th></tr>\n</thead>\n</table>",
+]
