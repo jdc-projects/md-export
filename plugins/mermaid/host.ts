@@ -68,7 +68,7 @@ const configErrors = async (config: Config) => {
     .map(({ path }) => path);
   // Reserved too, but Mermaid only calls it unknown there.
   if (names.includes("fontTables")) reserved.push("fontTables");
-  const errors: Problem[] = reserved.map((path) => ({
+  const errors: Problem[] = reserved.map((path): Problem => ({
     option: `config.${path}`,
     message: "cannot be changed",
   }));
@@ -109,8 +109,12 @@ export const setUp = async ({ theme, shadows, config }: Options) => {
 const shortMessage = (error: unknown) =>
   String((isObject(error) ? error.shortMessage : undefined) ?? error);
 
-/** Gives the SVG and Mermaid's warnings, or an error. Lines count from the diagram's first. */
-export const draw = async (source: string, now: number) => {
+/** A warning or error. Lines count from the diagram's first. */
+export type Found = { message: string; line?: number };
+type Drawing = { svg: string; warnings: Found[]; error?: undefined } | { error: Found };
+
+/** Gives the SVG and Mermaid's warnings, or an error. */
+export const draw = async (source: string, now: number): Promise<Drawing> => {
   try {
     const { svg, warnings } = await mermaid.render("m", source, { now });
     const line = (range?: { start: number }) =>
@@ -120,7 +124,7 @@ export const draw = async (source: string, now: number) => {
       warnings: warnings
         // Old names of warnings that are also given under their new ones.
         .filter(({ code, message }) => !message.startsWith(`${code} is deprecated`))
-        .map(({ message, range }) => ({ message, line: line(range) })),
+        .map(({ message, range }): Found => ({ message, line: line(range) })),
     };
   } catch (error) {
     const message =

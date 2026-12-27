@@ -163,6 +163,8 @@ const chooseColumns = (columns: unknown[] | undefined, names: string[]) =>
     return { name, heading };
   });
 
+const words = (value: string): NewNode[] => (value ? [{ type: "text", value }] : []);
+
 // Text cut off in the middle of a character would not be valid JSON.
 const cell = (text: string): NewNode => ({
   type: "tableCell",
@@ -170,17 +172,16 @@ const cell = (text: string): NewNode => ({
     .toWellFormed()
     .trim()
     .split("\n")
-    .flatMap((value, index) => [
-      ...(index ? [{ type: "break" as const }] : []),
-      ...(value ? [{ type: "text" as const, value }] : []),
-    ]),
+    .flatMap((value, index): NewNode[] =>
+      index ? [{ type: "break" }, ...words(value)] : words(value),
+    ),
 });
 const AMOUNT = String.raw`(?:\d{1,3}(?:[. '’]\d{3})+|\d{1,3}(?:,\d{2,3})+|\d+)(?:[.,]\d+)?|[.,]\d+`;
 const SIGNED = String.raw`[-+−]? ?(?:\p{Sc}|[A-Z]{3} )? ?[-−]?(?:${AMOUNT})(?:[eE][-+]?\d+)?(?: ?%| ?\p{Sc}| [A-Z]{3})?`;
 const NUMBER = new RegExp(String.raw`^(?:${SIGNED}|\(${SIGNED}\))$`, "u");
 const isNumber = (text: string) => NUMBER.test(text.trim().replace(/\s+/g, " "));
 
-type Settings = { columns?: unknown[]; separator?: string };
+type Settings = ReturnType<typeof readSettings<typeof SETTINGS>>;
 
 const table = (source: string, { columns, separator }: Settings, path: string): NewNode => {
   const extension = posix.extname(path).toLowerCase();
@@ -224,11 +225,12 @@ for (const { id, node } of nodes) {
     else if (file.error) throw new Error(`${path}: ${file.error}`);
     else replacements.push({ id, nodes: [table(file.text ?? "", settings, path)] });
   } catch (error) {
-    errors.push({
-      id,
-      message: messageOf(error).toWellFormed(),
-      ...(error instanceof AtLine && { file: path, line: error.lineInFile }),
-    });
+    const message = messageOf(error).toWellFormed();
+    errors.push(
+      error instanceof AtLine
+        ? { id, message, file: path, line: error.lineInFile }
+        : { id, message },
+    );
   }
 }
-await answer({ contract: 1, ...(needs.length ? { needs } : { replacements, errors }) });
+await answer(needs.length ? { contract: 1, needs } : { contract: 1, replacements, errors });

@@ -7,7 +7,7 @@ pre-commit:
       glob: "*.rs"
       run: rustfmt --check --edition 2024 {staged_files}
     - name: prettier
-      glob: "*.{md,yml,yaml,json,js,mjs,ts}"
+      glob: "*.{md,yml,yaml,json,js,mjs,ts,mts,cts,tsx}"
       run: npx --no-install prettier --check {staged_files}
     - name: typos
       run: typos --force-exclude {staged_files}

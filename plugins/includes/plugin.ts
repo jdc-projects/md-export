@@ -11,6 +11,7 @@ import {
   problemOf,
   readRequest,
   type Replacement,
+  withFields,
 } from "../shared/messages.ts";
 import { pathFrom, readSettings } from "../shared/settings.ts";
 
@@ -123,12 +124,15 @@ const walk = (node: Node, within: string[]): NewNode[] => {
     } catch (error) {
       // The first place that found it is where the mistake is.
       if (error instanceof PlacedError) throw error;
-      const place = { line: node.position?.start.line, file: node.data?.file };
-      throw new PlacedError(messageOf(error), place);
+      throw new PlacedError(messageOf(error), {
+        line: node.position?.start.line,
+        file: node.data?.file,
+      });
     }
   }
   if (!("children" in node)) return [node];
-  return [{ ...node, children: node.children.flatMap((child) => walk(child, within)) }];
+  const children = node.children.flatMap((child) => walk(child, within));
+  return [withFields<NewNode>(node, { children })];
 };
 
 const replacements: Replacement[] = [];
@@ -142,7 +146,6 @@ for (const { id, node } of nodes) {
     errors.push(problemOf(id, error));
   }
 }
-await answer({
-  contract: 1,
-  ...(needs.size ? { needs: [...needs.values()] } : { replacements, errors }),
-});
+await answer(
+  needs.size ? { contract: 1, needs: [...needs.values()] } : { contract: 1, replacements, errors },
+);

@@ -4,6 +4,7 @@ import {
   type Asset,
   isObject,
   type Need,
+  type NewNode,
   type Node,
   PlacedError,
   type Problem,
@@ -66,15 +67,16 @@ for (const { id, node } of nodes) {
     const data = Buffer.from(labelled.svg).toString("base64");
     assets[id] = { type: "image/svg+xml", data };
     const alt = describe(chart, labelled.alt);
-    const children = [{ type: "image" as const, url: `asset:${id}`, alt }];
-    replacements.push({ id, nodes: [{ type: "paragraph", children }] });
-    warnings.push(...drawn.warnings.map((message) => ({ id, message })));
+    const image: NewNode = { type: "image", url: `asset:${id}`, alt };
+    replacements.push({ id, nodes: [{ type: "paragraph", children: [image] }] });
+    warnings.push(...drawn.warnings.map((message): Problem => ({ id, message })));
   } catch (error) {
     errors.push(problemOf(id, error));
   }
 }
 // Without its data, a chart may have had errors of its own.
-await answer({
-  contract: 1,
-  ...(needs.size ? { needs: [...needs.values()] } : { replacements, assets, errors, warnings }),
-});
+await answer(
+  needs.size
+    ? { contract: 1, needs: [...needs.values()] }
+    : { contract: 1, replacements, assets, errors, warnings },
+);

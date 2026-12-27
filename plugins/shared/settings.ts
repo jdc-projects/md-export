@@ -51,8 +51,10 @@ export const readSettings = <Known extends Record<string, keyof Kinds>>(
 export const jsonMistake = (text: string, error: unknown) => {
   // JSON is YAML too, and only this says where.
   const lines = new LineCounter();
-  const settings = { lineCounter: lines, prettyErrors: false };
-  const [problem] = text.length < 1_000_000 ? parseDocument(text, settings).errors : [];
+  const [problem] =
+    text.length < 1_000_000
+      ? parseDocument(text, { lineCounter: lines, prettyErrors: false }).errors
+      : [];
   return {
     message: `is not JSON: ${messageOf(error).replace("JSON Parse error: ", "")}`,
     line: problem && lines.linePos(problem.pos[0]).line,

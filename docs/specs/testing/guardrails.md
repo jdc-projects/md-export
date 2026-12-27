@@ -33,8 +33,13 @@ Our plugins are TypeScript that Bun runs as it is. Bun removes the types without
 
 - **`tsc`** checks every folder that `tsconfig.json` includes.
 - **`oxlint`** has only the rules that forbid what `tsc` lets through: `any`, written or from a library, `!`, assertions that
-  narrow a type, and comments that silence `tsc`. An exception names its rule and says why, after `--`, or the task fails. Tests may compare
-  with an `any`, as the matchers of `bun:test` are.
+  narrow a type, and comments that silence `tsc`. An exception names its rule and says why, right after it and `--`, or the task fails.
+- **Tests have two of these rules less**, as the matchers of `bun:test` are `any`. In a `*.test.ts`, an `any` may be assigned to a
+  variable of any type or passed to a function, so what `JSON.parse` gives is taken to be what the test says it is. A wrong one fails when the test runs.
+- **A misspelt optional field** is only an error in an object written where its type is declared. `tsc` does not notice one next to
+  a spread, in a variable without a type, or in what a callback without a return type gives. So the parts of an answer are whole objects with a
+  declared type, and `withFields` changes a node. Nothing enforces this, so look for it in review.
+- **Settings for MathJax and Mermaid** are not checked for names: MathJax has no types, and Mermaid's hold what the user gives.
 - **Types end where the program starts.** What comes from outside, such as options and data files, is still checked as it runs.
 
 The plugins of the test suites stay JavaScript, as users may write theirs in it.

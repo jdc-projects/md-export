@@ -2,12 +2,13 @@
 import {
   answer,
   type Asset,
+  type NewNode,
   type Problem,
   readRequest,
   type Replacement,
 } from "../shared/messages.ts";
 import { label } from "../shared/text.ts";
-import { draw, type Options, setUp } from "./host.ts";
+import { draw, type Found, type Options, setUp } from "./host.ts";
 
 const LONGEST_MESSAGE = 300; // longer ones may quote much of the diagram
 
@@ -35,7 +36,7 @@ const now = Date.parse(date);
 for (const { id, node } of errors.length ? [] : nodes) {
   const first = node.position?.start.line ?? 1;
   console.error(`diagram on line ${first}`); // shown if md-export has to stop this, or it crashes
-  const problem = ({ message, line }: { message: string; line?: number }) => ({
+  const problem = ({ message, line }: Found): Problem => ({
     id,
     message,
     line: line && first + line,
@@ -47,8 +48,8 @@ for (const { id, node } of errors.length ? [] : nodes) {
   }
   const { svg, alt } = label(drawing.svg);
   assets[id] = { type: "image/svg+xml", data: Buffer.from(svg).toString("base64") };
-  const children = [{ type: "image" as const, url: `asset:${id}`, alt }];
-  replacements.push({ id, nodes: [{ type: "paragraph", children }] });
+  const image: NewNode = { type: "image", url: `asset:${id}`, alt };
+  replacements.push({ id, nodes: [{ type: "paragraph", children: [image] }] });
 
   const fresh = drawing.warnings.filter(({ message }) => !seen.has(message));
   warnings.push(...fresh.map(problem));

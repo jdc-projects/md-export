@@ -167,7 +167,11 @@ depends = ["packages"]
 run = [
   "npx --no-install tsc",
   "npx --no-install oxlint",
-  "! git grep --line-number --extended-regexp -e '(ox|es)lint-disable' --and --not -e ' -- .' -- '*.ts'",
+  '''
+found=0
+git grep --untracked --line-number --perl-regexp '(ox|es)lint-disable(?!(-next-line|-line)? [\w/@-]+(, ?[\w/@-]+)* -- \w)' -- '*.ts' '*.mts' '*.cts' '*.tsx' || found=$?
+[ "$found" -eq 1 ] # it finds none; anything else is one, or git failed
+''',
 ]
 
 [tasks.rustdoc]

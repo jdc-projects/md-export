@@ -18,7 +18,7 @@ const errors: Problem[] = Object.entries(options.macros)
     const [text, count = 0, first = ""] = [macro].flat();
     return typeof text !== "string" || !Number.isInteger(count) || typeof first !== "string";
   })
-  .map(([name]) => ({
+  .map(([name]): Problem => ({
     option: `macros.${name}`,
     message:
       "must be text, or a list of the text, how many arguments it takes, and the default of the first",

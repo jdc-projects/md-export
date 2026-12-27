@@ -11,34 +11,51 @@ use serde_json::{Value, json};
 /// They are committed, so that a change to the contract shows in review.
 #[test]
 fn the_committed_schemas_are_current() {
-    for (name, schema) in schemas() {
-        let current = serde_json::to_string_pretty(&schema).unwrap() + "\n";
-        compare_or_replace(&format!("schemas/{CONTRACT}/{name}.json"), &current);
-    }
+    let current = schemas().map(|(name, schema)| {
+        let text = serde_json::to_string_pretty(&schema).unwrap() + "\n";
+        (format!("{name}.json"), text)
+    });
+    compare_or_replace("schemas", current.into());
 }
 
 /// Our own plugins are checked against these, so that a change to the contract that they do not follow is an error.
 #[test]
 fn the_committed_types_are_current() {
-    for (name, schema) in schemas() {
-        let path = format!("types/{CONTRACT}/{name}.ts");
-        compare_or_replace(&path, &typescript::module(&schema));
-    }
+    let current =
+        schemas().map(|(name, schema)| (format!("{name}.ts"), typescript::module(&schema)));
+    compare_or_replace("types", current.into());
 }
 
-fn compare_or_replace(path: &str, current: &str) {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+/// `current` has every file of this version's folder, so that one which is no longer made is noticed too.
+fn compare_or_replace(folder: &str, current: BTreeMap<String, String>) {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("{folder}/{CONTRACT}"));
     if env::var_os("MD_EXPORT_APPROVE").is_some() {
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(&path, current).unwrap();
+        let _ = fs::remove_dir_all(&folder);
+        fs::create_dir_all(&folder).unwrap();
+        for (name, text) in &current {
+            fs::write(folder.join(name), text).unwrap();
+        }
     }
-    let committed = fs::read_to_string(&path)
-        .unwrap_or_default()
-        .replace("\r\n", "\n");
+    let files = fs::read_dir(&folder).unwrap().map(|file| {
+        let name = file.unwrap().file_name().into_string().unwrap();
+        let text = fs::read_to_string(folder.join(&name)).unwrap();
+        (name, text.replace("\r\n", "\n"))
+    });
+    let mut committed: BTreeMap<_, _> = files.collect();
+    for (name, text) in current {
+        let is_current = committed.remove(&name) == Some(text);
+        let path = folder.join(name);
+        assert!(
+            is_current,
+            "{} is out of date; run `mise run approve`",
+            path.display()
+        );
+    }
+    let left: Vec<_> = committed.keys().collect();
     assert!(
-        committed == current,
-        "{} is out of date; run `mise run approve`",
-        path.display()
+        left.is_empty(),
+        "{left:?} in {} should not be there; run `mise run approve`",
+        folder.display()
     );
 }
 

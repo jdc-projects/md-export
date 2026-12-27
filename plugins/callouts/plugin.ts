@@ -1,5 +1,13 @@
 // Turns quotes that start with a line such as [!NOTE] into boxes, as GitHub does.
-import { answer, type NewNode, type Node, type Problem, readRequest } from "../shared/messages.ts";
+import {
+  answer,
+  type NewNode,
+  type Node,
+  type Problem,
+  readRequest,
+  type Replacement,
+  withFields,
+} from "../shared/messages.ts";
 
 const { options, nodes } = await readRequest<"blockquote", { titles: Record<string, string> }>();
 const { titles } = options;
@@ -16,8 +24,8 @@ const read = ([first, ...rest]: Node[]): { type?: string; content?: Node[] } => 
   if (!after && others.length && others.shift()?.type !== "break") return {};
 
   const value = text.value.slice(line.length);
-  const children = value ? [{ ...text, value }, ...others] : others;
-  return { type, content: children.length ? [{ ...first, children }, ...rest] : rest };
+  const children = value ? [withFields(text, { value }), ...others] : others;
+  return { type, content: children.length ? [withFields(first, { children }), ...rest] : rest };
 };
 
 // Only the outermost quote is sent, with those inside it.
@@ -28,12 +36,11 @@ const draw = (node: Node, id: string): NewNode => {
   const name = type?.toLowerCase();
   const title = name && Object.hasOwn(titles, name) ? titles[name] : undefined;
   if (name && title !== undefined && content?.length) {
-    const attributes = { title: title.trim() || undefined };
     const { position, data } = node;
     return {
       type: "containerDirective",
       name,
-      attributes,
+      attributes: { title: title.trim() || undefined },
       children: children(content),
       position,
       data,
@@ -44,8 +51,8 @@ const draw = (node: Node, id: string): NewNode => {
     const message = `unknown type of callout [!${type}] is left as a quote`;
     warnings.push({ id, message, line: position?.start.line, file: data?.file });
   }
-  return { ...node, children: children(node.children) };
+  return withFields<NewNode>(node, { children: children(node.children) });
 };
 
-const replacements = nodes.map(({ id, node }) => ({ id, nodes: [draw(node, id)] }));
+const replacements = nodes.map(({ id, node }): Replacement => ({ id, nodes: [draw(node, id)] }));
 await answer({ contract: 1, replacements, warnings });
