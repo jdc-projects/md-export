@@ -1,3 +1,4 @@
+mod html;
 mod look;
 mod made;
 mod pdf;
@@ -40,6 +41,7 @@ struct Case {
     unix_only: bool,
     expect: Expect,
     pdf: Option<pdf::Expect>,
+    html: Option<html::Expect>,
 }
 
 #[derive(Deserialize)]
@@ -103,13 +105,43 @@ fn run(path: &Path) -> datatest_stable::Result<()> {
             return Err("a second run made something else".into());
         }
     }
-    let Some(expected) = &case.pdf else {
-        return Ok(());
-    };
+    check_documents(case, source, home.path(), (folder.path(), &output))
+}
 
-    let pdf = expected.read(folder.path(), &output)?;
+fn check_documents(
+    case: Case,
+    source: &Path,
+    home: &Path,
+    (folder, output): (&Path, &Output),
+) -> datatest_stable::Result<()> {
+    if let Some(expected) = &case.html {
+        let (again, _) = start(&case, source, home)?;
+        if expected.check(folder)? != expected.check(again.path())? {
+            return Err("a second run gave a different page".into());
+        }
+    }
+    if let Some(expected) = &case.pdf {
+        check_pdf(&case, expected, source, home, (folder, output))?;
+    }
+    if source
+        .parent()
+        .is_some_and(|suite| suite.ends_with("corpus"))
+    {
+        check_as_html(case, source, home)?;
+    }
+    Ok(())
+}
+
+fn check_pdf(
+    case: &Case,
+    expected: &pdf::Expect,
+    source: &Path,
+    home: &Path,
+    (folder, output): (&Path, &Output),
+) -> Result<()> {
+    let pdf = expected.read(folder, output)?;
     expected.check(&pdf)?;
-    let (folder, output) = start(&case, source, home.path())?;
+    let (folder, output) = start(case, source, home)?;
     if pdf != expected.read(folder.path(), &output)? {
         return Err("a second run gave different bytes".into());
     }
@@ -117,6 +149,23 @@ fn run(path: &Path) -> datatest_stable::Result<()> {
         look::check(&pdf, source)?;
     }
     Ok(())
+}
+
+/// Every page of the corpus must also work as HTML, whatever that looks like.
+fn check_as_html(mut case: Case, source: &Path, home: &Path) -> Result<()> {
+    let end = case.args.iter().position(|arg| arg == "-o");
+    case.args.truncate(end.unwrap_or(case.args.len()));
+    case.args.extend(["-o", "as.html"].map(Into::into));
+    let (folder, output) = start(&case, source, home)?;
+    let page = fs::read_to_string(folder.path().join("as.html"))
+        .map_err(|error| format!("{error}: {}", String::from_utf8_lossy(&output.stderr)))?;
+    html::check(&page)?;
+    // Notes that only notes refer to come last, as on GitHub.
+    if source.ends_with("footnote-loops") {
+        return Ok(());
+    }
+    let expected = case.pdf.as_ref().map(|pdf| pdf.text.as_slice());
+    html::check_text(&page, expected.unwrap_or_default())
 }
 
 /// Makes the user config directory, with what the case has for it.

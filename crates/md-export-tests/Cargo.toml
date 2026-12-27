@@ -8,10 +8,12 @@ repository.workspace = true
 publish.workspace = true
 
 [dev-dependencies]
+base64.workspace = true
 datatest-stable.workspace = true
 hayro.workspace = true
 pdf-extract.workspace = true
 png.workspace = true
+quick-xml.workspace = true
 rcgen.workspace = true
 serde.workspace = true
 sha2.workspace = true

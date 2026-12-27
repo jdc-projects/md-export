@@ -5,7 +5,7 @@ sidebar_label: Introduction
 
 # md-export
 
-md-export turns Markdown into a polished PDF, Mermaid diagrams included. It is one download, with no browser, LaTeX or
+md-export turns Markdown into a polished PDF or web page, Mermaid diagrams included. It is one download, with no browser, LaTeX or
 anything else to install, and it needs no network.
 
 ```bash
@@ -56,6 +56,7 @@ becomes this page:
 - **Markdown as GitHub has it:** tables, task lists, footnotes and highlighted code. See [what is supported](markdown.md).
 - **[Mermaid diagrams](plugins/mermaid.md)**, drawn by Mermaid itself.
 - **PDFs that are good to read:** page numbers, bookmarks, links that work and tags for screen readers.
+- **[HTML in one file](plugins/html.md):** light or dark, for any screen, with everything it needs inside.
 - **[Many files at once](jobs.md)**, each on its own or combined into one document with a list of contents.
 - **[Plugins](plugins/index.md) in any language**, to change a document or write another format.
 - **[Safe with files from others](safety.md):** a document never runs code.

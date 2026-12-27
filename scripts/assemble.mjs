@@ -17,6 +17,7 @@ const library = {
 const files = {
   [`md-export${exe}`]: join(built, `md-export${exe}`),
   [`runtimes/bun${exe}`]: bun,
+  [`plugins/html/md-export-html${exe}`]: join(built, `md-export-html${exe}`),
   [`plugins/pdf/md-export-pdf${exe}`]: join(built, `md-export-pdf${exe}`),
   "plugins/shared/text.node": join(built, library),
   "plugins/mermaid/mermaid.min.js": join(root, "node_modules/mermaid/dist/mermaid.min.js"),
@@ -57,6 +58,8 @@ for (const name of [
   "plugins/charts/plugin.js",
   "plugins/charts/sample.md",
   "plugins/charts/vega.js",
+  "plugins/html/md-export-plugin.yaml",
+  "plugins/html/sample.md",
   "plugins/includes/md-export-plugin.yaml",
   "plugins/includes/plugin.js",
   "plugins/includes/sample.md",

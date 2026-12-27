@@ -1,0 +1,36 @@
+args = ["convert", "page.md", "--format", "html"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  "<!DOCTYPE html>\n<html lang=\"en-GB\">",
+  "<meta name=\"author\" content=\"Ann &amp; Bo\"/>",
+  "<title>A &lt;title&gt;</title>",
+  "@media screen and (prefers-color-scheme:dark)",
+  "<h1 id=\"all-of-it\">All of <em>it</em></h1>",
+  "<strong>bold</strong>, <em>italic</em>, <del>gone</del>, <code>a &lt; b</code>",
+  "<a href=\"https://example.com/?a=1&amp;b=2\" title=\"A &quot;tip&quot;\">link</a>",
+  "<a href=\"#a-table\">inside</a>",
+  "a break<br/>",
+  "<ul>\n<li>One\n<ul>\n<li>Two\n</li>\n</ul>\n</li>",
+  "<ol start=\"3\">\n<li>Three\n</li>\n</ol>",
+  "<li class=\"task\"><input type=\"checkbox\" disabled=\"\" aria-label=\"Done\" checked=\"\"/> Did\n",
+  "<li class=\"task\"><p><input type=\"checkbox\" disabled=\"\" aria-label=\"Not done\"/> Spaced</p>",
+  "<th>Any</th><th class=\"left\">Left</th><th class=\"center\">Centre</th><th class=\"right\">Right</th>",
+  "<blockquote><p>Quoted</p>\n</blockquote>",
+  "<hr/>",
+  # Coloured as a PDF is, and no text is lost.
+  "<pre tabindex=\"0\"><code><span class=\"c8\">let</span> x <span class=\"c7\">=</span> <span class=\"c9\">1</span>;\n\n<span class=\"c1\">// &lt;end&gt;</span></code></pre>",
+  "<pre tabindex=\"0\"><code>  &lt;b&gt; as it is</code></pre>",
+  "<img src=\"data:image/svg+xml;base64,…\" alt=\"A &quot;square&quot;\" title=\"Its title\"/>",
+  # A diagram only has a shape, so the page gives it a size.
+  "width=\"370\" height=\"57\"",
+  "<sup id=\"from:1\"><a href=\"#note:1\" role=\"doc-noteref\">1</a></sup>",
+  "<li id=\"note:1\"><p>A note. <a href=\"#from:1\" role=\"doc-backlink\" aria-label=\"Back to 1\">",
+]
+absent = ["<nav", "never used"]

@@ -4,6 +4,8 @@ plugins:
     path: ./callouts
   charts:
     path: ./charts
+  html:
+    path: ./html
   includes:
     path: ./includes
   maths:

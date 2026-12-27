@@ -1,12 +1,12 @@
 # md-export
 
-Converts Markdown, including Mermaid diagrams, to other formats, starting with PDF.
+Converts Markdown, including Mermaid diagrams, to PDF or HTML.
 
 ```bash
 md-export convert document.md
 ```
 
-It writes `document.pdf` beside the document. **[The documentation](https://md-export.jdc-projects.dev)** has the rest:
+It writes `document.pdf` beside the document, or `document.html` with `--format html`. **[The documentation](https://md-export.jdc-projects.dev)** has the rest:
 options, converting many files at once, plugins, and what is new in each version.
 
 ## Install

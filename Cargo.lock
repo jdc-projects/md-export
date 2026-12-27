@@ -3446,6 +3446,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "md-export-html"
+version = "1.2.0"
+dependencies = [
+ "base64 0.23.1",
+ "md-export-contract",
+ "md-export-render",
+ "quick-xml 0.42.0",
+ "serde",
+ "serde_json",
+ "syntect",
+ "two-face",
+]
+
+[[package]]
 name = "md-export-install"
 version = "1.2.0"
 dependencies = [
@@ -3478,14 +3492,13 @@ name = "md-export-pdf"
 version = "1.2.0"
 dependencies = [
  "base64 0.23.1",
- "comrak",
  "filedescriptor",
  "icu_segmenter",
  "jiff",
  "md-export-contract",
+ "md-export-render",
  "md-export-text",
  "pdf-extract",
- "percent-encoding",
  "serde",
  "serde_json",
  "typst",
@@ -3495,14 +3508,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "md-export-render"
+version = "1.2.0"
+dependencies = [
+ "comrak",
+ "md-export-contract",
+ "percent-encoding",
+ "serde_json",
+]
+
+[[package]]
 name = "md-export-tests"
 version = "1.2.0"
 dependencies = [
+ "base64 0.23.1",
  "datatest-stable",
  "flate2",
  "hayro",
  "pdf-extract",
  "png",
+ "quick-xml 0.42.0",
  "rcgen",
  "serde",
  "sha2",

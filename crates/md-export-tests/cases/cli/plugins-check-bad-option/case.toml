@@ -1,7 +1,7 @@
 args = ["plugins", "check"]
 
 [files]
-"md-export.yaml" = "{ version: 1, plugins: { pdf: { options: { paper: a99 } } } }"
+"md-export.yaml" = "{ version: 1, plugins: { html: { enabled: false }, pdf: { options: { paper: a99 } } } }"
 
 [expect]
 code = 2

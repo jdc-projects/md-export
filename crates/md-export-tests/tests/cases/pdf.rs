@@ -12,7 +12,7 @@ pub(crate) struct Expect {
     pub(crate) file: String,
     pages: usize,
     /// Each must appear, whatever the whitespace.
-    text: Vec<String>,
+    pub(crate) text: Vec<String>,
     /// None may appear.
     #[serde(default)]
     absent: Vec<String>,
@@ -106,7 +106,7 @@ fn has_all(name: &str, actual: &BTreeSet<String>, expected: &[String]) -> Result
     }
 }
 
-fn squeeze(text: &str) -> String {
+pub(crate) fn squeeze(text: &str) -> String {
     text.split_whitespace().collect()
 }
 

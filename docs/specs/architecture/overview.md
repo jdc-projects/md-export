@@ -5,6 +5,7 @@ flowchart LR
   md([Markdown]) --> parse[Parse] --> transform[Transforms, in order] --> render[Renderer] --> out([PDF or other])
   transform <--> mermaid[Mermaid]
   transform <--> ext[Other transforms]
+  render <--> html[HTML]
   render <--> pdf[PDF]
   render <--> extr[Other renderers]
 ```
@@ -24,6 +25,8 @@ A Cargo workspace, and `plugins/`:
 | `md-export-install`  | Installing plugins from Git repositories; as only this and updates do, it uses the network |
 | `md-export`          | CLI: arguments, files, finding the config, terminal output and exit codes only             |
 | `md-export-text`     | The embedded fonts, and measuring and placing text, for our plugins                        |
+| `md-export-render`   | What our renderers share: their messages, and where links lead                             |
+| `md-export-html`     | The HTML renderer                                                                          |
 | `md-export-pdf`      | The PDF renderer                                                                           |
 | `plugins/`           | The default config, each of our manifests, and the plugins in JavaScript                   |
 | `md-export-tests`    | Black-box tests of the binary; depends on none of the others                               |
@@ -48,6 +51,7 @@ runtimes/bunfig.toml
 plugins/defaults.yaml
 plugins/callouts/
 plugins/charts/
+plugins/html/
 plugins/includes/
 plugins/maths/
 plugins/mermaid/
@@ -99,34 +103,35 @@ this layout. It never holds config, trust or the user's plugins.
 
 ## Technology
 
-| Concern       | Choice                                                        |
-| ------------- | ------------------------------------------------------------- |
-| Language      | Rust, latest stable                                           |
-| Markdown      | `comrak`, converted to mdast                                  |
-| PDF           | Typst, as a library, in a program of its own                  |
-| Mermaid       | Official Mermaid in Bun, with a Rust add-on (`napi`) for text |
-| CLI           | `clap`                                                        |
-| Config        | YAML (`serde-saphyr`) or TOML (`toml`)                        |
-| Jobs          | `glob` for patterns, `zip` for archives                       |
-| JSON, schemas | `serde`, `schemars`                                           |
-| Logs          | `tracing`                                                     |
-| Git           | `gix`, so that no `git` is needed                             |
-| HTTPS         | `reqwest` with `rustls`, and the system's certificates        |
+| Concern       | Choice                                                             |
+| ------------- | ------------------------------------------------------------------ |
+| Language      | Rust, latest stable                                                |
+| Markdown      | `comrak`, converted to mdast                                       |
+| PDF           | Typst, as a library, in a program of its own                       |
+| HTML          | Our own, with the syntaxes that Typst uses (`syntect`, `two-face`) |
+| Mermaid       | Official Mermaid in Bun, with a Rust add-on (`napi`) for text      |
+| CLI           | `clap`                                                             |
+| Config        | YAML (`serde-saphyr`) or TOML (`toml`)                             |
+| Jobs          | `glob` for patterns, `zip` for archives                            |
+| JSON, schemas | `serde`, `schemars`                                                |
+| Logs          | `tracing`                                                          |
+| Git           | `gix`, so that no `git` is needed                                  |
+| HTTPS         | `reqwest` with `rustls`, and the system's certificates             |
 
 ## Document handling
 
-| Case                     | Behaviour                                                                                                                                                                                                                                                                                                                           |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local images             | SVG, PNG or JPEG inside the image root: the document's directory (the current one for stdin), or `--image-root`. [Files that plugins ask for](plugins.md#files) follow the same rule. Symbolic links are resolved before checking. Missing or outside is an error                                                                   |
-| Remote images            | Never fetched; replaced by a link, with a warning. Includes any URL and Windows network paths. Other local image types are treated the same                                                                                                                                                                                         |
-| References inside an SVG | Never loaded; removed by the core, with a warning                                                                                                                                                                                                                                                                                   |
-| Raw HTML                 | `<br>` is a line break; comments are dropped; anything else is left out, with a warning                                                                                                                                                                                                                                             |
-| Links                    | A `#heading` link matches GitHub's heading names. One that leads nowhere, is empty or is over 8,000 bytes becomes plain text, with a warning                                                                                                                                                                                        |
-| Tables                   | More than 100 columns is an error                                                                                                                                                                                                                                                                                                   |
-| Long words               | Anything too wide for its column or page is broken wherever it must be, without adding characters to copied text                                                                                                                                                                                                                    |
-| Image size               | A pixel is 0.75pt, as in a browser, shrunk to fit the page width and 85% of its height                                                                                                                                                                                                                                              |
-| Nesting                  | More than 28 levels is an error, or 29 once transformed. A list and its items count as two, and a footnote adds to the depth of its reference                                                                                                                                                                                       |
-| Front matter             | `title`, `author`, `date` and `lang` become document metadata                                                                                                                                                                                                                                                                       |
-| Fonts                    | Embedded for text (Libertinus Serif), code (DejaVu Sans Mono), diagrams (Arimo) and emoji (Noto Color Emoji). System fonts fill in missing characters, with a warning, or are used when the config names one. A character no font has is drawn as a box, with a warning naming it. Placeholder fonts that draw boxes are never used |
-| Creation date            | Front matter `date`, then `SOURCE_DATE_EPOCH`, then now; the front end passes the last two to the core                                                                                                                                                                                                                              |
-| Text in the document     | Always passed to Typst as data, never as Typst source                                                                                                                                                                                                                                                                               |
+| Case                     | Behaviour                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local images             | SVG, PNG or JPEG inside the image root: the document's directory (the current one for stdin), or `--image-root`. [Files that plugins ask for](plugins.md#files) follow the same rule. Symbolic links are resolved before checking. Missing or outside is an error                                                                             |
+| Remote images            | Never fetched; replaced by a link, with a warning. Includes any URL and Windows network paths. Other local image types are treated the same                                                                                                                                                                                                   |
+| References inside an SVG | Never loaded; removed by the core, with a warning                                                                                                                                                                                                                                                                                             |
+| Raw HTML                 | `<br>` is a line break; comments are dropped; anything else is left out, with a warning                                                                                                                                                                                                                                                       |
+| Links                    | A `#heading` link matches GitHub's heading names. One that leads nowhere, is empty or is over 8,000 bytes becomes plain text, with a warning                                                                                                                                                                                                  |
+| Tables                   | More than 100 columns is an error                                                                                                                                                                                                                                                                                                             |
+| Long words               | Anything too wide for its column or page is broken wherever it must be, without adding characters to copied text                                                                                                                                                                                                                              |
+| Image size               | A pixel is 0.75pt, as in a browser, shrunk to fit the page width and 85% of its height                                                                                                                                                                                                                                                        |
+| Nesting                  | More than 28 levels is an error, or 29 once transformed. A list and its items count as two, and a footnote adds to the depth of its reference                                                                                                                                                                                                 |
+| Front matter             | `title`, `author`, `date` and `lang` become document metadata                                                                                                                                                                                                                                                                                 |
+| Fonts                    | In a PDF, embedded for text (Libertinus Serif), code (DejaVu Sans Mono), diagrams (Arimo) and emoji (Noto Color Emoji). System fonts fill in missing characters, with a warning, or are used when the config names one. A character no font has is drawn as a box, with a warning naming it. Placeholder fonts that draw boxes are never used |
+| Creation date            | Front matter `date`, then `SOURCE_DATE_EPOCH`, then now; the front end passes the last two to the core                                                                                                                                                                                                                                        |
+| Text in the document     | Always passed to Typst as data, never as Typst source, and escaped in HTML                                                                                                                                                                                                                                                                    |

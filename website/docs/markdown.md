@@ -19,7 +19,7 @@ lang: en-GB
 # Annual report
 ```
 
-They become the PDF's title, authors, creation date and language. They cannot change how md-export works, so a document
+They become the title, authors, creation date and language of the PDF or page. They cannot change how md-export works, so a document
 can't turn on a plugin.
 
 ## Images
@@ -42,14 +42,14 @@ blank line.
 
 ## Fonts and languages
 
-Fonts for text, code, diagrams and emoji are built in, so the result looks the same everywhere. For characters they lack,
+In a PDF, fonts for text, code, diagrams and emoji are built in, so it looks the same everywhere. For characters they lack,
 such as Chinese, md-export uses your computer's fonts, with a warning. A character that no font has is drawn as a box, also
-with a warning.
+with a warning. An [HTML page](plugins/html.md) uses the fonts of whoever reads it.
 
 ## Not supported
 
 - **Callouts** (`> [!NOTE]`) are ordinary quotes, and **maths** (`$x^2$`) is ordinary text, until you turn on their plugins:
   [callouts](plugins/callouts.md) and [maths](plugins/maths.md).
 - **Other files** are not brought in until you turn on [includes](plugins/includes.md), or [tables](plugins/tables.md) for data.
-- **Style sheets and page breaks.** The [PDF options](plugins/pdf.md) cover paper, margins and fonts.
+- **Style sheets and page breaks.** The options of [PDF](plugins/pdf.md) and [HTML](plugins/html.md) cover paper, width and fonts.
 - **Tables** with more than 100 columns, lists nested more than 13 deep and quotes more than 26 deep are errors.

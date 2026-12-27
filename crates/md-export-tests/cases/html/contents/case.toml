@@ -1,0 +1,43 @@
+# The levels that a document leaves out do not break the lists, and only a heading's own text is listed.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { html: { options: { contents: true, contents_depth: 4 } } } }"
+"page.md" = '''
+### Deep
+
+# Top[^1] with a [link](https://example.com)
+
+#### Skips
+
+## Back
+
+##### Too deep
+
+# Top[^1]
+
+[^1]: A note
+
+    # In a note
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ['''
+<nav aria-label="Contents">
+<ul>
+<li><a href="#deep">Deep</a></li>
+<li><a href="#top-with-a-link">Top with a link</a><ul>
+<li><a href="#skips">Skips</a></li>
+<li><a href="#back">Back</a></li>
+</ul>
+</li>
+<li><a href="#top">Top</a></li>
+</ul>
+</nav>
+''', "<title>Deep</title>"]

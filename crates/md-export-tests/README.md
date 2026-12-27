@@ -25,12 +25,18 @@ absent = ["started"]                    # optional: files that must not exist af
 file = "page.pdf"                       # or "-" for stdout
 pages = 1
 text = ["Each must appear"]             # whitespace is ignored
+
+[html]                                  # optional: checks that the page is safe and well formed, and the same again
+file = "page.html"
+has = ["<h1 id="]                       # as they are, with `…` for data in base64
 ```
 
 A `user/` directory in the case fills its user config directory, which is empty otherwise. In the output, `USER/` stands
 for the path of that directory, and `HERE` for the current one. The tests fail on a computer with a global config, as every case would use it.
 
 The other `[pdf]` checks are in [`pdf.rs`](tests/cases/pdf.rs).
+
+Every page in `corpus/` is also converted to HTML, and must be safe and well formed.
 
 The `mermaid-examples` cases hold every example in the documentation of Mermaid 13.0.0, which is under the MIT
 licence. Those that give warnings, such as for layouts it publishes separately, are in a case of their own.

@@ -25,6 +25,12 @@ does, its ticket says why. Each starts disabled, so an upgrade changes no existi
 | **Data tables** | Turns a CSV or JSON file into a table                  | Reading files; producing tables           |
 | **Charts**      | Draws Vega-Lite code blocks                            | A second JavaScript plugin                |
 
+Renderers added after version 1. They only run when asked for their format, so they are on from the start:
+
+| Renderer | Does                                         | Tests                                           |
+| -------- | -------------------------------------------- | ----------------------------------------------- |
+| **HTML** | Writes one file that a browser shows offline | A second renderer; a target that could run code |
+
 ## Ideas
 
 Not committed to: other diagram languages (Graphviz, PlantUML, D2, WaveDrom), variables, filtering
