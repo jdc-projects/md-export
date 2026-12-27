@@ -21,7 +21,7 @@ name: md-export
 arch: $arch
 version: $version
 maintainer: md-export <https://github.com/jdc-projects/md-export/issues>
-description: Converts Markdown to PDF, HTML and other formats, with Mermaid diagrams
+description: Converts Markdown to PDF, HTML or PNG, with Mermaid diagrams
 homepage: https://md-export.jdc-projects.dev
 license: MIT OR Apache-2.0
 section: text

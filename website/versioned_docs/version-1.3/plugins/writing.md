@@ -1,0 +1,110 @@
+# Writing a plugin
+
+A plugin is a folder with a manifest and a program. md-export starts the program, sends it one JSON request on standard
+input, and reads one JSON response from standard output. Any language will do.
+
+This one turns code blocks marked `shout` into bold capitals.
+
+## The manifest
+
+It says what the plugin is, which parts of a document it wants, and its options with their defaults:
+
+```yaml title="plugins/shout/md-export-plugin.yaml"
+contract: 1
+name: shout
+kind: transform
+runtime: bun
+main: plugin.js
+sample: sample.md
+match:
+  - type: code
+    lang: shout
+defaults:
+  ending: "!"
+```
+
+`runtime: bun` runs JavaScript or TypeScript in the [Bun](https://bun.sh) that comes with md-export, so nobody has to install
+anything. For another language, use [`command`](contract.md#the-manifest) instead.
+
+## The program
+
+```js title="plugins/shout/plugin.js"
+const { nodes, options } = await Bun.stdin.json();
+
+const replacements = nodes.map(({ id, node }) => {
+  const text = { type: "text", value: node.value.toUpperCase() + options.ending };
+  const bold = { type: "strong", children: [text] };
+  return { id, nodes: [{ type: "paragraph", children: [bold] }] };
+});
+
+await Bun.write(Bun.stdout, JSON.stringify({ contract: 1, replacements }));
+```
+
+The nodes are [mdast](https://github.com/syntax-tree/mdast), a common way to describe Markdown.
+
+## A sample
+
+````md title="plugins/shout/sample.md"
+```shout
+hello
+```
+````
+
+`md-export plugins check` converts it, to show that the plugin works.
+
+## Try it
+
+Add the plugin to a config:
+
+```yaml title="md-export.yaml"
+version: 1
+plugins:
+  shout:
+    path: ./plugins/shout
+```
+
+Then trust the folder, as [plugins are programs](../safety.md), and check it:
+
+```bash
+md-export trust add .
+md-export plugins check
+```
+
+Now it works in any document there:
+
+````md title="document.md"
+# Greetings
+
+```shout
+good morning
+```
+````
+
+## Share it
+
+Put the folder in a Git repository, and anyone can [install it from there](index.md#from-git).
+
+If it needs files that don't belong in the repository, such as compiled programs, publish them as archives and list
+them in the manifest:
+
+```yaml
+command: [./shout]
+downloads:
+  macos-arm64:
+    url: https://github.com/someone/md-export-shout/releases/download/v1.2.0/macos-arm64.tar.gz
+  linux-x64:
+    url: https://github.com/someone/md-export-shout/releases/download/v1.2.0/linux-x64.tar.gz
+```
+
+[The contract](contract.md#downloads) has the rules.
+
+## Tips
+
+- **Write logs to standard error.** `-vv` shows them, and so does a failure.
+- **Report a problem with one node as an error** for its `id`, rather than by failing. The user then sees the line, and
+  can choose to carry on.
+- **Never read the clock.** Use the request's `date`, so that the same document gives the same result.
+- **Bring your dependencies**, ideally bundled into one file. Nothing is installed for you.
+- **Return pictures** as `assets`, and point an image at each with `asset:<name>`.
+
+[The contract](contract.md) has every detail.
