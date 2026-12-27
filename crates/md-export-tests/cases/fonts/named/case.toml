@@ -24,3 +24,12 @@ has = [
   "font-style:italic;font-weight:700;",
   "\"md-export text\"",
 ]
+
+[docx]
+file = "out-docx/page.docx"
+has = [
+  '<w:rFonts w:ascii="Rambla" w:cs="Rambla" w:eastAsia="Rambla" w:hAnsi="Rambla"/>',
+  '<w:font w:name="Rambla">',
+  '<w:embedRegular r:id="rId1"',
+  '<w:embedBoldItalic r:id="rId4"',
+]

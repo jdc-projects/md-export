@@ -16,6 +16,7 @@ import type { Problem } from "../../crates/md-export-contract/types/1/render-res
 import { type Block, finish } from "./blocks.ts";
 import { addressOf, bookmarkOf } from "./links.ts";
 import { Lists } from "./lists.ts";
+import { isKeyAt, styled, stylesOf } from "./look.ts";
 import { Notes } from "./notes.ts";
 import { Pictures } from "./pictures.ts";
 import { type Look, type Place, roomIn } from "./place.ts";
@@ -39,6 +40,10 @@ type Of<Type extends View["type"]> = Extract<View, { type: Type }>;
 const LONGEST_TIP = 260;
 const HEADINGS = ["Heading1", "Heading2", "Heading3", "Heading4", "Heading5", "Heading6"] as const;
 const TASK_INDENT = 1.6;
+/** What is always shown is for what a reader could open elsewhere. */
+const OPEN = "▼";
+/** Between keys, as Word would draw one box around both. */
+const THIN_SPACE = "\u2009";
 
 export class Writer {
   readonly lists;
@@ -124,7 +129,7 @@ export class Writer {
       case "table":
         return [this.#table(node, place)];
       case "containerDirective":
-        return [this.#callout(node, place)];
+        return node.name === "details" ? this.#details(node, place) : [this.#callout(node, place)];
       // Their parents draw these.
       case "listItem":
       case "tableRow":
@@ -137,18 +142,25 @@ export class Writer {
     }
   }
 
+  /** What a paragraph has by where it is. */
+  #lines(node: View, place: Place) {
+    return { ...indented(place), alignment: this.#side(node.data?.align) };
+  }
+
   #paragraph(node: Of<"paragraph">, place: Place): Block[] {
     const [first, ...more] = node.children;
     const children = this.#runs(node.children, place);
-    if (first?.type !== "image" || more.length)
-      return [{ paragraph: { children, ...indented(place) } }];
+    const lines = this.#lines(node, place);
+    if (first?.type !== "image" || more.length) return [{ paragraph: { children, ...lines } }];
     if (this.#pictures.isInline(first.url))
-      return [{ paragraph: { style: "Formula", children, ...indented(place) } }];
+      return [
+        { paragraph: { style: lines.alignment ? undefined : "Formula", children, ...lines } },
+      ];
     const picture = {
-      paragraph: { children, keepNext: Boolean(first.title) || undefined, ...indented(place) },
+      paragraph: { children, keepNext: Boolean(first.title) || undefined, ...lines },
     };
     if (!first.title) return [picture];
-    const caption = { style: "Caption", children: textRuns(first.title), ...indented(place) };
+    const caption = { style: "Caption", children: textRuns(first.title), ...lines };
     return [picture, { paragraph: caption }];
   }
 
@@ -159,7 +171,11 @@ export class Writer {
       HEADINGS[node.depth - 1] ?? "Heading6";
     const id = this.bookmark(node.id);
     return {
-      paragraph: { heading, children: [new Bookmark({ id, children })], ...indented(place) },
+      paragraph: {
+        heading,
+        children: [new Bookmark({ id, children })],
+        ...this.#lines(node, place),
+      },
     };
   }
 
@@ -179,9 +195,36 @@ export class Writer {
       paragraph: {
         style: "Quote",
         children: this.#runs("children" in child ? child.children : [], inside),
+        alignment: this.#side(child.data?.align),
         ...((place.indent || room < points(QUOTE_INDENT)) && { indent }),
       },
     }));
+  }
+
+  /** Always open, as Word can only fold headings. */
+  #details(node: Of<"containerDirective">, place: Place): Block[] {
+    const { hanging, numbering } = this.lists.add({
+      ordered: false,
+      start: 1,
+      count: 1,
+      mark: OPEN,
+      depth: place.depth,
+      indent: place.indent,
+      width: place.width,
+    });
+    const inside: Place = {
+      ...place,
+      indent: place.indent + hanging,
+      width: place.width - hanging,
+      isTight: false,
+    };
+    const value = node.attributes.title ?? "Details";
+    const label: View[] = node.children[0]?.data?.directiveLabel
+      ? []
+      : [{ type: "paragraph", children: [{ type: "text", value }] }];
+    const children = [...label, ...node.children];
+    const first = { style: "DetailsLabel", numbering };
+    return this.#item({ type: "listItem", checked: null, children }, inside, first);
   }
 
   #callout(node: Of<"containerDirective">, place: Place): Block {
@@ -329,8 +372,11 @@ export class Writer {
     const rows = node.children.map((row) => ("children" in row ? row.children : []));
     const { columns: own, padding, size } = columnsOf(rows, place, this.#pictures);
     const look = size < place.size ? { size: halves(size) } : {};
+    const align = node.data?.align ?? undefined;
     // Programs do not agree on which side a narrow one is, where text runs from right to left.
-    const widths = this.#isRightToLeft ? stretched(own, place.width) : own;
+    const isStretched = this.#isRightToLeft && align !== "center";
+    const widths = isStretched ? stretched(own, place.width) : own;
+    const hasHeader = !node.data?.headless;
     const cells = (row: View[]) =>
       widths.map((width, index) => {
         const cell = row[index];
@@ -338,7 +384,7 @@ export class Writer {
         const children = cell && "children" in cell ? this.#runs(cell.children, inside, look) : [];
         const paragraph = {
           style: "TableText",
-          alignment: this.#side(node.align[index]),
+          alignment: this.#side(cell?.data?.align ?? node.align[index]),
           children,
         };
         return new TableCell({
@@ -349,19 +395,21 @@ export class Writer {
     return {
       table: {
         style: "DocumentTable",
-        tableLook: { firstRow: true, noHBand: true, noVBand: true },
+        tableLook: { firstRow: hasHeader, noHBand: true, noVBand: true },
         width: { size: widths.reduce((all, width) => all + width, 0), type: "dxa" },
         columnWidths: widths,
         ...(padding < cellPadding("table") && { margins: { left: padding, right: padding } }),
         rows: rows.map((row, index) => {
           const isTall = this.#pictures.isIn(row);
+          const isHeader = index === 0 && hasHeader;
           return new TableRow({
             children: cells(row),
             // It is there again on each page, so one with a picture would leave no room.
-            tableHeader: (index === 0 && !isTall) || undefined,
-            cantSplit: index === 0 || isTall || undefined,
+            tableHeader: (isHeader && !isTall) || undefined,
+            cantSplit: isHeader || isTall || undefined,
           });
         }),
+        alignment: isStretched ? undefined : align,
         ...this.#tablePlace(place),
       },
     };
@@ -374,20 +422,21 @@ export class Writer {
   }
 
   #runs(nodes: View[], place: Place, look: Look = {}): ParagraphChild[] {
-    return nodes.flatMap((node) => this.#inline(node, place, look));
+    return nodes.flatMap((node, index) => {
+      const runs = this.#inline(node, place, look);
+      const isApart = isKeyAt(nodes[index - 1], -1) && isKeyAt(node, 0);
+      return isApart ? [new TextRun(THIN_SPACE), ...runs] : runs;
+    });
   }
 
   #inline(node: View, place: Place, look: Look): ParagraphChild[] {
     switch (node.type) {
       case "text":
-        return textRuns(node.value, look);
+        return this.#text(node, place, look);
       case "inlineCode":
       case "inlineMath":
-      case "math": {
-        const isOther = place.size !== this.#prepared.options.font_size;
-        const size = isOther ? codeSize(place.size) : undefined;
-        return textRuns(node.value, { ...look, style: "Code", size });
-      }
+      case "math":
+        return this.#text(node, place, { ...look, style: "Code" });
       case "emphasis":
         return this.#runs(node.children, place, { ...look, italics: true });
       case "strong":
@@ -410,9 +459,18 @@ export class Writer {
     }
   }
 
+  #text(node: Of<"text" | "inlineCode" | "inlineMath" | "math">, place: Place, look: Look) {
+    const styles = stylesOf(node);
+    const style = styles.includes("kbd") ? "HTMLKeyboard" : look.style;
+    const isOther = place.size !== this.#prepared.options.font_size;
+    const isCode = style === "HTMLKeyboard" || style === "Code";
+    const size = isCode && isOther ? codeSize(place.size) : look.size;
+    return textRuns(node.value, styled({ ...look, style, size }, styles, place.size));
+  }
+
   #image(node: Of<"image">, place: Place, look: Look): ParagraphChild[] {
     const isShown = !this.#isBrief || this.#pictures.isInline(node.url);
-    const picture = isShown && this.#pictures.draw(node.url, node.alt, node.title, place);
+    const picture = isShown && this.#pictures.draw(node, place);
     return picture ? [picture] : textRuns(node.alt ?? "", look);
   }
 
@@ -455,5 +513,7 @@ const withSpace = (paragraph: IParagraphOptions): Block => ({
 /** How many are in each other, with this one. */
 const boxesIn = (node: View): number => {
   const inside = "children" in node ? Math.max(0, ...node.children.map(boxesIn)) : 0;
-  return inside + (node.type === "blockquote" || node.type === "containerDirective" ? 1 : 0);
+  return inside + (isBox(node) ? 1 : 0);
 };
+const isBox = (node: View) =>
+  node.type === "blockquote" || (node.type === "containerDirective" && node.name !== "details");

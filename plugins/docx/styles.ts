@@ -8,9 +8,9 @@ import {
 import type { Options } from "./prepared.ts";
 import { isRightToLeft, withRegion } from "./text.ts";
 
-const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+export const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 /** Which Word has on Windows and macOS. */
-const CODE_FONT = "Consolas";
+export const CODE_FONT = "Consolas";
 /** It looks larger than others. */
 const CODE_SCALE = 0.9;
 /** As in a PDF, the sizes of headings go with that of the text. */
@@ -136,6 +136,13 @@ const paragraphStyles = (options: Options, isReversed: boolean): IParagraphStyle
     },
     { id: "ListBullet", name: "List Bullet", uiPriority: 99, paragraph: bullets },
     { id: "ListNumber", name: "List Number", uiPriority: 99, paragraph: bullets },
+    {
+      id: "DetailsLabel",
+      name: "Details Label",
+      quickFormat: true,
+      next: "Normal",
+      paragraph: { keepNext: true, spacing: { after: points(size * 0.4) } },
+    },
     { id: "ListContinue", name: "List Continue", uiPriority: 99 },
     { id: "TaskList", name: "Task List", quickFormat: true, paragraph: bullets },
     {
@@ -231,12 +238,14 @@ export const otherStyles = (language: string | null) => {
   return `<w:styles xmlns:w="${WORD}">${styles.join("")}</w:styles>`;
 };
 
-/** So that a program without the font takes another whose letters are all as wide. */
-export const FONT_TABLE = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:fonts xmlns:w="${WORD}"><w:font w:name="${CODE_FONT}"><w:panose1 w:val="020B0609020204030204"/><w:charset w:val="00"/><w:family w:val="modern"/><w:pitch w:val="fixed"/></w:font></w:fonts>`;
-
 export const stylesOf = (options: Options, language: string | null): IStylesOptions => {
   const size = options.font_size;
-  const font = { ascii: options.font, hAnsi: options.font, cs: options.font };
+  const font = {
+    ascii: options.font,
+    hAnsi: options.font,
+    cs: options.font,
+    eastAsia: options.font,
+  };
   const region = language === null ? undefined : withRegion(language);
   const [heading1, heading2, heading3, heading4, heading5, heading6] = HEADINGS.map((_, index) =>
     heading(index + 1, size),
@@ -292,6 +301,19 @@ export const stylesOf = (options: Options, language: string | null): IStylesOpti
           size: codeSize(size),
           noProof: true,
           shading: { type: "clear", color: "auto", fill: "EFF1F3" },
+        },
+      },
+      {
+        id: "HTMLKeyboard",
+        name: "HTML Keyboard",
+        basedOn: "DefaultParagraphFont",
+        uiPriority: 99,
+        run: {
+          font: CODE_FONT,
+          size: codeSize(size),
+          noProof: true,
+          border: { style: "single", size: 4, space: 0, color: "AFB8C1" },
+          shading: { type: "clear", color: "auto", fill: "F6F8FA" },
         },
       },
     ],

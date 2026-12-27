@@ -110,6 +110,7 @@ impl Word {
         self.check_relationships()?;
         self.check_ids()?;
         self.check_names()?;
+        self.check_fonts()?;
         self.check_pictures()
     }
 
@@ -259,6 +260,38 @@ impl Word {
             "a note is in another",
             notes.named("w:footnoteReference").next().map(|_| ""),
         )
+    }
+
+    /// Word hides the start of each with its key, so that nobody takes it for a font to install.
+    fn check_fonts(&self) -> Result<()> {
+        let table = self.part("word/fontTable.xml")?;
+        let links = self.part("word/_rels/fontTable.xml.rels")?;
+        let known = links.named("Relationship");
+        let files: BTreeMap<_, _> = known
+            .map(|link| (link.attribute("Id"), link.attribute("Target")))
+            .collect();
+        let names = ["Regular", "Bold", "Italic", "BoldItalic"];
+        let fonts = names.map(|name| format!("w:embed{name}"));
+        for font in fonts.iter().flat_map(|name| table.named(name)) {
+            let file = files.get(font.attribute("r:id"));
+            let file = file.ok_or("a font has no file")?;
+            let data = &self.data[&format!("word/{file}")];
+            let key = font.attribute("w:fontKey");
+            let digits: String = key.chars().filter(char::is_ascii_hexdigit).collect();
+            let key = u128::from_str_radix(&digits, 16)?.to_le_bytes();
+            let start: Vec<_> = data.iter().zip(key).map(|(byte, key)| byte ^ key).collect();
+            if !start.starts_with(&[0, 1, 0, 0]) {
+                return Err(format!("{file} is not a font").into());
+            }
+        }
+        let is_said = !self
+            .part("word/settings.xml")?
+            .values("w:embedTrueTypeFonts", "")
+            .is_empty();
+        if is_said == files.is_empty() {
+            return Err("the settings do not say whether fonts are in the file".into());
+        }
+        Ok(())
     }
 
     /// Each is of a kind that Word knows, and an SVG has a PNG for where Word cannot draw it.

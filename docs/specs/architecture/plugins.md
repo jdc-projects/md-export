@@ -253,13 +253,18 @@ A script with the `docx` library, for `format: docx`. `md-export-typst` works fi
 notes, colours code, and draws each SVG as a PNG too. So the rules and most of the work are those of the PDF, and it adds
 about 0.3 MB to a download. Its `timeout` is 10 minutes.
 
-It has the options of the [PDF](#pdf), with the same checks, except that `font` is `"Calibri"` by default and may be any font,
-as it is the reader's. `paper` can be no larger than 22 inches on a side, the most that Word takes.
+It has the options of the [PDF](#pdf), with the same checks, except that `font` is `"Calibri"` by default and may be any font. `paper` can be no larger than 22 inches on a side, the most that Word takes.
 
 - **Everything is what Word has for it:** its own heading, list, quote, caption and footnote styles, numbering, header rows,
   bookmarks, check boxes and document properties. A reader can restyle or edit any of it.
 - **An SVG is there twice**, as it is and as a PNG for programs that cannot draw one. Its text becomes shapes, so that it
   looks the same without our fonts.
+- **A font in the config's `fonts` that `font` names is in the file**, whole, as others may write more with it. The file calls it by the
+  name inside it, which is how Word finds it. One without a regular style, or whose `fsType` does not allow it in a file to edit, is
+  only named. So is any other font, and the reader's program finds one for what it lacks.
+- **HTML has Word's own means:** raised and lowered text, the highlighter, the HTML Keyboard style, and the place of paragraphs and tables.
+  Word has only one level of raised text, so deeper ones are smaller text in another place. A thin space keeps two keys apart,
+  as Word draws one box around both. `<details>` is always open, as Word folds only headings: a triangle as a bullet, and the rest indented.
 - **Boxes are tables of one cell**: callouts, and quotes with more than text in them. Word has nothing else that can hold a
   list or a table.
 - **A table with more than 63 columns is an error**, as Word opens none. In narrow columns, cells have less padding and then

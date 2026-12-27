@@ -13,11 +13,11 @@ What changed for those who use md-export or write plugins for it, in the format 
 - [HTML in Markdown](https://md-export.jdc-projects.dev/markdown/#html), as GitHub allows it: headings, lists, tables, links, bold and more become what Markdown makes, in every format. Before, a block of HTML was left out with the words in it.
 - Images with a size: `<img src="logo.png" width="200">`, in pixels or per cent. As in Markdown, a local image that is missing is an error, where the tag was only left out before.
 - `<sub>`, `<sup>`, `<kbd>` and `<mark>`, and `align` for text, images and tables at the centre or right.
-- `<details>`, which a reader can open and close in HTML. In a PDF or image it is always open.
-- GIF and WebP images, in every format. Those that move do so in HTML, and a PDF or image shows their first picture.
+- `<details>`, which a reader can open and close in HTML. In a PDF, Word file or image it is always open.
+- GIF and WebP images, in every format. Those that move do so in HTML, and a PDF, Word file or image shows their first picture.
 - For plugin authors: optional `width`, `height`, `headless`, `align`, `style` and `directiveLabel` in the [`data` of a node](https://md-export.jdc-projects.dev/plugins/contract/#transforms).
 - For renderer authors: `images` in the manifest, to get GIF and WebP files as they are. Otherwise they become PNG.
-- [Fonts from Google Fonts](https://md-export.jdc-projects.dev/fonts/#from-google-fonts): name them in `fonts` in the config, run `md-export install`, and use them in the `font` option of PDF, PNG and HTML. An HTML page then holds the characters it needs. Others in the list also draw letters that the built-in fonts lack, such as Japanese, so that they look the same everywhere.
+- [Fonts from Google Fonts](https://md-export.jdc-projects.dev/fonts/#from-google-fonts): name them in `fonts` in the config, run `md-export install`, and use them in the `font` option of any format. An HTML page then holds the characters it needs, and a Word file the whole font. Others in the list also draw letters that the built-in fonts lack, such as Japanese, so that a PDF or image looks the same everywhere.
 - `md-export install` and `md-export update` also do this for fonts, and `md-export fonts install` and `md-export fonts update` for fonts alone.
 - For plugins: a render request has `fonts`, with where the files of each are.
 - [A page about fonts](https://md-export.jdc-projects.dev/fonts/): those that are built in, how to choose another, and what to do about other languages.

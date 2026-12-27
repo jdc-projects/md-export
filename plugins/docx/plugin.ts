@@ -8,14 +8,16 @@ import type { RenderResponse } from "../../crates/md-export-contract/types/1/ren
 import { setNow } from "../shared/clock.ts";
 import { finish, onNewPage } from "./blocks.ts";
 import { frontOf } from "./contents.ts";
+import { embedded, fontTable } from "./fonts.ts";
 import { type Options, prepare, type Prepared } from "./prepared.ts";
-import { FONT_TABLE, footerPlace, otherStyles, points, stylesOf } from "./styles.ts";
-import { clean, isRightToLeft } from "./text.ts";
+import { footerPlace, otherStyles, points, stylesOf } from "./styles.ts";
+import { isRightToLeft } from "./text.ts";
 import { Writer } from "./write.ts";
+import { escape } from "./xml.ts";
 
 const input = await Bun.stdin.text();
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- md-export made it, by the contract
-const { date, metadata, parts } = JSON.parse(input) as RenderRequest;
+const { date, metadata, parts, fonts = [] } = JSON.parse(input) as RenderRequest;
 
 // The library marks files with the time, and links with random names. All it needs of those is that they differ.
 setNow(Date.UTC(1980, 0, 1));
@@ -24,9 +26,6 @@ Math.random = () => {
   last = (last * 16_807 + 11) % 2_147_483_647;
   return last / 2_147_483_647;
 };
-
-const escape = (text: string) =>
-  clean(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 /** The library has no language, nor a date of one's own. */
 const properties = ({ title, authors, lang }: Metadata) => {
@@ -65,7 +64,9 @@ const pageNumbers = () => {
 };
 
 const write = async (prepared: Prepared) => {
-  const { options, root } = prepared;
+  const { root } = prepared;
+  const font = await embedded(prepared.options.font, fonts);
+  const options = font ? { ...prepared.options, font: font.name } : prepared.options;
   const name = Bun.hash(input).toString(36);
   const isReversed = metadata.lang !== null && isRightToLeft(metadata.lang);
   const writer = new Writer(prepared, name, isReversed);
@@ -78,6 +79,7 @@ const write = async (prepared: Prepared) => {
   });
   const footnotes = writer.footnotes();
   const document = new Document({
+    fonts: font && [font],
     styles: stylesOf(options, metadata.lang),
     externalStyles: otherStyles(metadata.lang),
     numbering: writer.lists.options,
@@ -92,13 +94,19 @@ const write = async (prepared: Prepared) => {
   });
   const file = await Packer.toBuffer(document, undefined, [
     { path: "docProps/core.xml", data: properties(metadata) },
-    { path: "word/fontTable.xml", data: FONT_TABLE },
+    { path: "word/fontTable.xml", data: fontTable(document) },
   ]);
   return { output: file.toString("base64"), warnings: writer.warnings };
 };
 
 const { prepared, warnings, errors } = await prepare(input);
-const written = prepared && (await write(prepared));
+const written =
+  prepared &&
+  (await write(prepared).catch((error: unknown) => {
+    // As it is not the document's fault, the log says more.
+    console.error(error);
+    process.exit(1);
+  }));
 const response: RenderResponse = {
   contract: 1,
   ...(written && { output: written.output }),

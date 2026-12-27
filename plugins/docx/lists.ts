@@ -12,6 +12,8 @@ type List = Pick<Place, "depth" | "indent" | "width"> & {
   ordered: boolean;
   start: number;
   count: number;
+  /** Instead of a bullet. */
+  mark?: string;
 };
 
 export class Lists {
@@ -26,32 +28,28 @@ export class Lists {
   }
 
   /** What the paragraphs of a list have in common, and how much its marks take. */
-  add({ ordered, start, count, depth, indent, width }: List) {
+  add({ ordered, start, count, mark, depth, indent, width }: List) {
     const digits = ordered ? widthOf(`${start + Math.max(0, count - 1)}.`) + 0.5 : 0;
     const hanging = roomIn(width, points(this.#size * Math.max(1.6, digits)));
     const level = Math.min(depth, LEVELS - 1);
-    const shape = [ordered ? start : "bullet", level, indent, hanging].join("-");
+    const shape = [ordered ? start : (mark ?? "bullet"), level, indent, hanging].join("-");
     const reference = `${this.#name}-${shape}`;
     if (!this.#shapes.has(reference))
-      this.#shapes.set(reference, this.#levels({ ordered, start, level, indent, hanging }));
+      this.#shapes.set(reference, this.#levels({ ordered, start, mark, level, indent, hanging }));
     if (ordered) this.#count++;
     return { numbering: { reference, level, instance: ordered ? this.#count : 0 }, hanging };
   }
 
   /** The level that the list is on, and others for whoever moves an item in or out. */
-  #levels(list: {
-    ordered: boolean;
-    start: number;
-    level: number;
-    indent: number;
-    hanging: number;
-  }) {
+  #levels(list: Omit<List, "count" | "depth" | "width"> & { level: number; hanging: number }) {
     return Array.from({ length: LEVELS }, (_, level): ILevelsOptions => {
       const left = Math.max(0, list.indent + (level - list.level) * list.hanging) + list.hanging;
       return {
         level,
         format: list.ordered ? "decimal" : "bullet",
-        text: list.ordered ? `%${level + 1}.` : (BULLETS[level % BULLETS.length] ?? "•"),
+        text: list.ordered
+          ? `%${level + 1}.`
+          : (list.mark ?? BULLETS[level % BULLETS.length] ?? "•"),
         alignment: "left",
         start: list.ordered && level === list.level ? list.start : 1,
         style: { paragraph: { indent: { left, hanging: list.hanging } } },

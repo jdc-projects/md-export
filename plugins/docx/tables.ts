@@ -26,7 +26,7 @@ const linesOf = (node: View, pictures: Pictures): string[] => {
     case "footnoteReference":
       return ["00"];
     case "image":
-      return [pictures.sizeOf(node.url, UNLIMITED) ? "" : (node.alt ?? "")];
+      return [pictures.sizeOf(node, UNLIMITED) ? "" : (node.alt ?? "")];
     default:
       return "children" in node ? joined(node.children, pictures) : [""];
   }
@@ -42,7 +42,7 @@ const joined = (nodes: View[], pictures: Pictures) =>
 
 const UNLIMITED = { width: Number.POSITIVE_INFINITY, size: 11 };
 const widestPicture = (node: View, pictures: Pictures): number => {
-  if (node.type === "image") return points(pictures.sizeOf(node.url, UNLIMITED)?.width ?? 0);
+  if (node.type === "image") return points(pictures.sizeOf(node, UNLIMITED)?.width ?? 0);
   const children = "children" in node ? node.children : [];
   return Math.max(0, ...children.map((child) => widestPicture(child, pictures)));
 };

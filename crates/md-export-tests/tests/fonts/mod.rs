@@ -1,8 +1,10 @@
 //! Fonts from a server that answers as Google Fonts does. They are ones that md-export has, under another name.
 
+use std::io::Read;
+
 use base64::{Engine, prelude::BASE64_STANDARD};
 
-use super::{Computer, Path, Result, fs, sum};
+use super::{Computer, Path, Result, ZipArchive, fs, sum};
 
 const INSTALL: [&str; 3] = ["fonts", "install", "--yes"];
 const UPDATE: [&str; 3] = ["fonts", "update", "--yes"];
@@ -81,6 +83,19 @@ impl Computer {
         fs::write(self.project().join("page.md"), text)?;
         self.succeeds(&["convert", "page.md", "--format", "html"])?;
         Ok(fs::read_to_string(self.project().join("page.html"))?)
+    }
+
+    /// The names of the fonts in a Word file, and how many styles they have there.
+    fn word(&self) -> Result<(String, usize)> {
+        fs::write(self.project().join("page.md"), "Text")?;
+        self.succeeds(&["convert", "page.md", "--format", "docx"])?;
+        let mut file = ZipArchive::new(fs::File::open(self.project().join("page.docx"))?)?;
+        let mut table = String::new();
+        file.by_name("word/fontTable.xml")?
+            .read_to_string(&mut table)?;
+        let names = table.split("<w:font w:name=\"").skip(2);
+        let names: Vec<_> = names.filter_map(|font| font.split('"').next()).collect();
+        Ok((names.join(", "), table.matches("<w:embed").count()))
     }
 
     fn fonts_folder(&self) -> std::path::PathBuf {
@@ -162,6 +177,30 @@ fn a_page_holds_only_the_font_it_needs() -> Result {
     original.extend(b"v1");
     let original = BASE64_STANDARD.encode(original);
     assert!(whole.contains(&format!("data:font/ttf;base64,{original}")));
+    Ok(())
+}
+
+#[test]
+fn a_word_file_holds_the_font_if_it_may() -> Result {
+    let computer = Computer::with_fonts()?;
+    computer.names_fonts("[Brimo]", "  docx: { options: { font: brimo } }\n")?;
+    computer.succeeds(&INSTALL)?;
+    assert_eq!(computer.word()?, ("Brimo".into(), 4));
+
+    let file = "s/Brimo/v1/Regular.ttf";
+    let good = font("Regular", "Brimo")?;
+    let table = good.windows(4).position(|name| name == b"OS/2");
+    let table = table.ok_or("no OS/2")? + 8;
+    let uses = u32::from_be_bytes(good[table..table + 4].try_into()?) as usize + 8;
+    for (allowed, styles) in [(0x2, 0), (0x4, 0), (0x8, 4), (0x208, 0)] {
+        let mut other = good.clone();
+        other[uses..uses + 2].copy_from_slice(&u16::to_be_bytes(allowed));
+        computer.publish(file, &other)?;
+        fs::remove_dir_all(computer.fonts_folder())?;
+        fs::remove_file(computer.project().join("md-export.lock"))?;
+        computer.succeeds(&INSTALL)?;
+        assert_eq!(computer.word()?.1, styles, "{allowed}");
+    }
     Ok(())
 }
 
@@ -344,10 +383,11 @@ fn a_font_may_leave_out_part_of_its_name() -> Result {
     computer.publish_css("Brimo Script", &css)?;
     computer.names_fonts(
         "[Brimo Script]",
-        "  html: { options: { font: Brimo Script } }\n",
+        "  html: { options: { font: Brimo Script } }\n  docx: { options: { font: Brimo Script } }\n",
     )?;
     computer.succeeds(&INSTALL)?;
     assert!(computer.html("Text")?.contains("@font-face{"));
+    assert_eq!(computer.word()?, ("Brimo".into(), 1));
     Ok(())
 }
 

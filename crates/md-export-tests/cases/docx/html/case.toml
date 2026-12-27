@@ -1,0 +1,55 @@
+# Two keys need something between them, or Word draws them as one.
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[files]
+"flat.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='400' height='100'><rect width='400' height='100'/></svg>"
+"page.md" = """
+<h2 align="center">Centred</h2>
+
+<div align="right">
+
+```mermaid
+flowchart LR
+  A --> B
+```
+
+<img src="flat.svg" alt="Pixels" width="200">
+
+</div>
+
+<img src="flat.svg" alt="Both" width="200" height="200"> <img src="flat.svg" alt="Half" width="50%">
+
+<kbd>Ctrl</kbd><kbd>C</kbd> H<sub>2</sub>O m<sup>2</sup> x<sup>a<sub>i</sub></sup> <mark>marked</mark>
+
+<table align="center">
+<tr><td align="right">No</td><td>header</td></tr>
+</table>
+
+<details><summary>More <b>here</b></summary>Inside</details>
+
+<details>Bare</details>
+"""
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = [
+  '<w:pStyle w:val="Heading2"/><w:jc w:val="center"/>',
+  '<w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:drawing>',
+  '<wp:extent cx="1905000" cy="476250"/>',
+  '<wp:extent cx="1905000" cy="1905000"/>',
+  '<wp:extent cx="3060065" cy="765016"/>',
+  '>Ctrl</w:t></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r><w:r><w:rPr><w:rStyle w:val="HTMLKeyboard"/>',
+  '<w:vertAlign w:val="subscript"/></w:rPr><w:t xml:space="preserve">2<',
+  '<w:vertAlign w:val="superscript"/></w:rPr><w:t xml:space="preserve">2<',
+  '<w:highlight w:val="yellow"/></w:rPr><w:t xml:space="preserve">marked<',
+  '<w:jc w:val="center"/><w:tblLook w:firstRow="false"',
+  '<w:pStyle w:val="DetailsLabel"/>',
+  '<w:lvlText w:val="▼"/>',
+  '>Details<',
+]
+absent = ['<w:tblHeader/>']

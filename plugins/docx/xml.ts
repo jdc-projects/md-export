@@ -1,5 +1,13 @@
 // What the library has no words for.
 import { ImportedXmlComponent, type IRunPropertiesOptions, TextRun } from "docx";
+import { clean } from "./text.ts";
+
+export const escape = (text: string) =>
+  clean(text)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 
 /** Only for text of ours, as nothing is escaped. */
 export const xml = (text: string) => ImportedXmlComponent.fromXmlString(text);

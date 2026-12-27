@@ -1,4 +1,4 @@
-// Pictures, as large as in a PDF.
+// Pictures, as large as in a browser.
 import { ImageRun, ImportedXmlComponent, XmlComponent } from "docx";
 import type { Prepared, View } from "./prepared.ts";
 import type { Place } from "./place.ts";
@@ -19,6 +19,23 @@ class LoweredRun extends ImageRun {
       );
   }
 }
+
+type Image = Extract<View, { type: "image" }>;
+type Size = { width: number; height: number };
+
+/** As large as the document wants it, in points. */
+const wantedSize = ({ data }: Image, own: Size, space: number): Size => {
+  const wide = data?.width;
+  const part = typeof wide === "object" && wide ? (wide.percent / 100) * space : undefined;
+  // In a table, there is no width before the pictures have theirs.
+  const width =
+    typeof wide === "number" ? wide / PIXELS_PER_POINT : part === Infinity ? undefined : part;
+  const height = typeof data?.height === "number" ? data.height / PIXELS_PER_POINT : undefined;
+  return {
+    width: width ?? (height ?? own.height) * (own.width / own.height),
+    height: height ?? (width ?? own.width) * (own.height / own.width),
+  };
+};
 
 export class Pictures {
   readonly #prepared;
@@ -41,7 +58,8 @@ export class Pictures {
   }
 
   /** In points, and how much of it is below the line of text. */
-  sizeOf(url: string, place: Pick<Place, "width" | "size">) {
+  sizeOf(image: Image, place: Pick<Place, "width" | "size">) {
+    const { url } = image;
     const picture = this.#prepared.pictures[url];
     if (!picture) return undefined;
     const inline = this.#prepared.inline[url];
@@ -50,7 +68,11 @@ export class Pictures {
           width: (inline.height * place.size * picture.width) / picture.height,
           height: inline.height * place.size,
         }
-      : { width: picture.width / PIXELS_PER_POINT, height: picture.height / PIXELS_PER_POINT };
+      : wantedSize(
+          image,
+          { width: picture.width / PIXELS_PER_POINT, height: picture.height / PIXELS_PER_POINT },
+          place.width / 20,
+        );
     const scale = Math.min(
       1,
       place.width / 20 / own.width,
@@ -63,9 +85,10 @@ export class Pictures {
     };
   }
 
-  draw(url: string, alt: string | null, title: string | null, place: Place) {
+  draw(image: Image, place: Place) {
+    const { url, alt, title } = image;
     const picture = this.#prepared.pictures[url];
-    const size = this.sizeOf(url, place);
+    const size = this.sizeOf(image, place);
     if (!picture || !size) return undefined;
     this.#count++;
     const pixels = (length: number) => Math.max(1, length * PIXELS_PER_POINT);

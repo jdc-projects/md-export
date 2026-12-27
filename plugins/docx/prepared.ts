@@ -1,5 +1,5 @@
 // Has the program of the PDF renderer check the options and prepare the document, so that both agree on them.
-import type { Inline, Node } from "../../crates/md-export-contract/types/1/render-request.ts";
+import type { Data, Inline, Node } from "../../crates/md-export-contract/types/1/render-request.ts";
 import type {
   Problem,
   RenderResponse,
@@ -30,8 +30,8 @@ type Changed<Type extends Node["type"], Of = Extract<Node, { type: Type }>> = (O
 /** A node of the document. A `span` was a link that leads nowhere, and `part` is one of several combined documents. */
 export type View =
   | { [Type in Node["type"]]: Changed<Type> }[Node["type"]]
-  | { type: "part" | "span"; children: View[] }
-  | { type: "notes" };
+  | { type: "part" | "span"; children: View[]; data?: Data | null }
+  | { type: "notes"; data?: undefined };
 
 /** With the size in pixels, and files in base64. An SVG also has a bitmap. */
 export type Picture = { width: number; height: number; data: string } & (

@@ -33,7 +33,8 @@ which looks the same everywhere, or one on your computer.
 ![Emoji in colour](images/font-noto-color-emoji.png)
 
 A [PDF](plugins/pdf.md) or [PNG](plugins/png.md) uses Libertinus Serif for text. An [HTML page](plugins/html.md) uses the
-font of the reader's system, `system-ui`, and has none of these in it.
+font of the reader's system, `system-ui`, and a [Word file](plugins/docx.md) uses Calibri. Neither has any of these in it, except as shapes
+in diagrams.
 
 ## Choose the font
 
@@ -50,12 +51,13 @@ plugins:
 | Font from                          | Looks the same everywhere | For others to convert it too            |
 | ---------------------------------- | ------------------------- | --------------------------------------- |
 | [md-export](#built-in-fonts)       | Yes, in a PDF or PNG      | Nothing                                 |
-| [Google Fonts](#from-google-fonts) | Yes, in HTML too          | They run `md-export install` once       |
+| [Google Fonts](#from-google-fonts) | Yes, in every format      | They run `md-export install` once       |
 | Your computer                      | No                        | They install the font on theirs as well |
 
 - **In a PDF or PNG, a font that is nowhere to be found is an error**, so nothing changes unnoticed.
-- **In HTML, one from your computer is only named.** A reader who does not have it sees their system's font.
-- **Only the body font can change.** Code stays in DejaVu Sans Mono, or in HTML in the reader's own font for code. Diagrams,
+- **In HTML and Word, one from your computer is only named.** A reader who does not have it sees another: their system's font in HTML,
+  or one that Word picks.
+- **Only the body font can change.** Code stays in DejaVu Sans Mono, in Word in Consolas, or in HTML in the reader's own font for code. Diagrams,
   charts and formulas keep theirs, as their boxes are made to fit.
 - **Only a config chooses fonts**, never a document.
 
@@ -90,7 +92,7 @@ From then on, converting needs no network. You need no account with Google.
   [plugins](plugins/index.md#from-git).
 - **In [CI](ci.md)**, run `md-export install --yes`, which does not ask.
 - **You get regular, bold, italic and bold italic**, as far as the font has them. If it lacks one, the closest stands in:
-  Lobster has only one style, so bold text looks like the rest in a PDF or PNG. A browser may thicken or slant it instead.
+  Lobster has only one style, so bold text looks like the rest in a PDF or PNG. A browser or Word may thicken or slant it instead.
 - **Its licence is kept beside it**, in `~/.local/share/md-export-fonts`, or on Windows in `%LOCALAPPDATA%\md-export\fonts`. Those on
   Google Fonts let you use them in any document.
 
@@ -98,6 +100,14 @@ From then on, converting needs no network. You need no account with Google.
 
 The page holds the font named by its `font` option, so readers need not have it. It has only the characters that the page
 uses, often 20 to 60 KB for each style. A font under the Ubuntu licence goes in whole, which can add more than 1 MB.
+
+### In Word
+
+The file holds the font named by its `font` option, so Word shows it to readers who do not have it. It has every character, for
+those who write more. That often adds up to 1 MB, but 10 MB or more for Chinese, Japanese or Korean.
+
+A font without a regular style, such as one that is only bold, is only named. So is one whose maker does not allow it in files that others edit.
+Readers without it see one that Word picks.
 
 ## Other languages
 
@@ -118,4 +128,4 @@ version: 1
 fonts: [Noto Sans JP, Noto Sans Arabic]
 ```
 
-In HTML, the reader's browser finds a font for what yours lacks.
+In HTML and Word, the reader's browser or Word finds a font for what yours lacks.
