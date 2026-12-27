@@ -12,7 +12,7 @@ only administrators add or delete version tags, and nobody change a published re
    - In `CHANGELOG.md`, turn "Unreleased" into that version with the date, put an empty "Unreleased" above it, and update
      the addresses at the end.
    - For a new minor or major version, name it in the addresses in `website/docs`, then run `mise run website-version 1.2`, which gives it its own docs on the
-     [website](../specs/operations/website.md). They become the default as soon as this is merged, so tag it at once. For a patch, bring what changed into its minor version's copy.
+     [website](../specs/operations/website.md). They become the default as soon as this is merged, so tag it at once. For a patch, name it in the addresses in `website/docs` and in its minor version's copy, and bring what changed into that copy.
    - For a new major version, the one before is no longer supported: say so in `SECURITY.md`, and
      [move its docs](../specs/operations/website.md) off the website.
 2. Merge it once its Release run has passed too, which is not a required check. Then tag it:

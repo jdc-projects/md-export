@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 
-const TRIES = 60; // for 20 minutes, as the website is published again only after the release
+const LONGEST = 20 * 60_000; // as the website is published again only after the release
 const PAUSE = 20_000;
 const RELEASES = "https://github.com/jdc-projects/md-export/releases";
 const WEBSITE = "https://md-export.jdc-projects.dev";
@@ -26,11 +26,14 @@ export async function wrong(version: string, sums: string, get: Get): Promise<st
   const expect = (found: string, wanted: string, where: string) => {
     if (!found.includes(wanted)) throw new Error(`${where} does not have ${wanted}`);
   };
+  const filesOf = (kind: RegExp) => {
+    const found = files.filter(({ name }) => kind.test(name));
+    if (found.length === 0) throw new Error(`the release has no ${kind.source}`);
+    return found;
+  };
   /** Checks that a list has the address and checksum of each archive or package of this kind. */
   const expectFiles = (found: string, kind: RegExp, where: string) => {
-    const wanted = files.filter(({ name }) => kind.test(name));
-    if (wanted.length === 0) throw new Error(`the release has no ${kind.source}`);
-    for (const { name, sum } of wanted) {
+    for (const { name, sum } of filesOf(kind)) {
       expect(found, `download/v${version}/${name}`, where);
       expect(found, sum, where);
     }
@@ -63,12 +66,22 @@ export async function wrong(version: string, sums: string, get: Get): Promise<st
     dnf: async () => {
       const repo = await text(`${WEBSITE}/linux/md-export.repo`);
       const url = field(repo, /^baseurl=(.+)$/m, "md-export.repo");
+      await get(field(repo, /^gpgkey=(.+)$/m, "md-export.repo"));
+      // All that the release has for it, with the signature, which may arrive later than the rest.
+      const archive = `md-export-${version}-rpm-index.tar.gz`;
+      const kept = await new Bun.Archive(
+        await get(`${RELEASES}/download/v${version}/${archive}`),
+      ).files();
+      for (const [name, file] of kept) {
+        const served = await get(`${url}${name.replace(/^rpm\//, "")}`);
+        if (sha256(served) !== sha256(await file.bytes())) throw new Error(`${name} is another`);
+      }
       const index = await text(`${url}repodata/repomd.xml`);
       const list = field(index, /<location href="([^"]+-primary\.xml\.gz)"/, "repomd.xml");
       const packages = gunzipSync(await get(`${url}${list}`)).toString();
       // The address is in two parts there: that of the release, and the name.
       expect(packages, `/download/v${version}/"`, list);
-      for (const { name, sum } of files.filter((file) => file.name.endsWith(".rpm"))) {
+      for (const { name, sum } of filesOf(/\.rpm$/)) {
         expect(packages, `href="${name}"`, list);
         expect(packages, sum, list);
       }
@@ -101,10 +114,11 @@ export async function wrong(version: string, sums: string, get: Get): Promise<st
   return results.flat();
 }
 
-/** Looks again and again until nothing is wrong, and gives what still is after the last try. */
-export async function settle(look: () => Promise<string[]>, tries: number, pause: number) {
+/** Looks again and again until nothing is wrong, and gives what still is when the time is over. */
+export async function settle(look: () => Promise<string[]>, longest: number, pause: number) {
+  const end = Date.now() + longest;
   let left = await look();
-  for (let i = 1; i < tries && left.length > 0; i++) {
+  while (left.length > 0 && Date.now() < end) {
     console.log(`Not yet:\n${left.join("\n")}\n`);
     await Bun.sleep(pause);
     left = await look();
@@ -122,7 +136,7 @@ if (import.meta.main) {
   const [version, file] = process.argv.slice(2);
   if (!version || !file) throw new Error("needs a version and the release's SHA256SUMS");
   const sums = readFileSync(file, "utf8");
-  const left = await settle(() => wrong(version, sums, download), TRIES, PAUSE);
+  const left = await settle(() => wrong(version, sums, download), LONGEST, PAUSE);
   for (const problem of left) console.log(`::error::${problem}`);
   if (left.length > 0) process.exit(1);
   console.log(`Every way to install leads to ${version}`);
