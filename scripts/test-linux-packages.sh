@@ -8,6 +8,7 @@ shift 2
 scripts=$(cd "$(dirname "$0")" && pwd)
 site=$scripts/../website
 work=$(mktemp -d "$PWD/target/linux-XXXXXX")
+chmod 755 "$work" # apt reads it as a user of its own
 GNUPGHOME=$(mktemp -d /tmp/gpg-XXXXXX) # a short path, as it holds a socket
 export GNUPGHOME
 trap 'gpgconf --kill gpg-agent; rm -rf "$work" "$GNUPGHOME"' EXIT
