@@ -26,6 +26,9 @@
   - `apt` reads that index from the latest release itself.
   - `dnf` needs folders, which a release cannot have. So the release holds its index as an archive, and the website serves
     what is in it. Until the website has been published again, `dnf` goes on installing the version before.
+- **Afterwards** the run checks that every way to install leads to the new version: the install scripts and `md-export upgrade`, `apt`,
+  `dnf`, Homebrew, Scoop and the website. It compares what they serve with the release's checksums, and installs nothing, as the same files were
+  installed before. It waits up to 20 minutes for them, and then fails and names what is wrong. That does not undo the release. Pre-releases change none of these.
 - macOS archives need macOS 13 or later, as Bun does. 1.0.0 was the last version for Intel Macs, which the install script tells their users. Windows archives need nothing installed.
 - Linux archives need glibc 2.28 or later, as in Debian 10, Ubuntu 20.04 and Red Hat Enterprise Linux 8. x86-64 archives hold the Bun that needs no recent processor.
 - Each release includes the plugin JSON Schemas and third-party licences, including those of Mermaid, Bun and the

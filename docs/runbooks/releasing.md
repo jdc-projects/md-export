@@ -48,4 +48,5 @@ done
 
 - The release has five archives, four Linux packages with `InRelease`, `Packages` and the index for `dnf`, the JSON Schemas, the docs as one page, `install.sh`, `install.ps1` and `SHA256SUMS`.
 - An archive downloaded in a browser converts a document after following the website.
-- `https://md-export.jdc-projects.dev/linux/rpm/repodata/repomd.xml` is there, once the Website workflow has run.
+- The Release run has passed. Its last job checks that every way to install leads to the new version, so there is no need to install it by hand. If that job
+  fails, it names what is wrong: put that right, such as by running the Website workflow, then re-run the job.
