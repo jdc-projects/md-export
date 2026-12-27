@@ -31,6 +31,8 @@ flowchart LR
   CodeQL to keep its alerts current.
 - **The Release workflow needs a macOS or Windows runner once** for each platform, to build an archive, test it and install it, as
   macOS runners are scarce.
+- **The complete release is installed in several jobs side by side**, as each kind of Linux takes a minute or more. All must pass before
+  anything is signed or published. More jobs would gain little, as each downloads the whole release.
 - **Every platform is tested where it counts: in the pull request that releases**, whose archives are then
   [the ones published](../operations/releases.md#building-once). Others that change the packaging try only Linux x86-64, unless
   they have the label `all platforms`, for a change that concerns another. The label does nothing in one that leaves the packaging alone. The file `.github/release-platforms.yml` lists them.
@@ -39,7 +41,7 @@ flowchart LR
   [website](../operations/website.md) counts, except for its docs of `trunk`.
 - **The website's docs of `trunk` need only [their own tests](../testing/strategy.md#website)**, on Linux. The page on installing is an
   exception that runs everything, as the install script's tests use its commands on each system. Its commands for `apt` and `dnf` are
-  tried when the packaging changes and in every release's pull request, before anybody can read them.
+  tried when the packaging changes and in every release's pull request, before they are in the docs of a release.
 - **Few jobs in ordinary pull requests.** A new platform or kind of system goes into the release's pull request only. A job in every
   pull request needs a reason: that it often finds what nothing else there does.
 - **A pull request finishes within 15 minutes.** Going over is a bug, except when it also builds the release archives.
