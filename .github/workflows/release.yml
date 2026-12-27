@@ -302,12 +302,27 @@ jobs:
           compression-level: 0
 
   install:
-    name: Install the release
+    name: Install the release (${{ matrix.name }})
     needs: [prepare, gather]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix: # side by side, as each takes a minute or more; the images are in Docker's own library
+        include:
+          # The oldest and newest supported of each, with curl; Debian 10 has the oldest glibc. Alpine is to be refused.
+          - name: script, Debian and Alpine
+            script: buildpack-deps:buster-curl alpine:3.24
+          - name: script, Ubuntu
+            script: buildpack-deps:resolute-curl
+          - name: script, Fedora
+            script: fedora:45
+          - name: apt
+            packages: buildpack-deps:bookworm-curl buildpack-deps:jammy-curl buildpack-deps:resolute-curl
+          - name: dnf
+            packages: almalinux:8 fedora:45
     env:
       MD_EXPORT_RELEASE_FILES: target/release-files
       MISE_TASK_RUN_AUTO_INSTALL: "false"
@@ -325,16 +340,25 @@ jobs:
         with:
           name: ${{ needs.prepare.outputs.release }}
           path: target/release-files
-      # The oldest and newest supported of each, with curl; Debian 10 has the oldest glibc. Alpine is to be refused.
-      - run: scripts/test-install-in.sh buildpack-deps:buster-curl buildpack-deps:resolute-curl fedora:45 alpine:3.24
-      - run: sudo apt-get -qq update && sudo apt-get -qq install --yes apt-utils createrepo-c
-      - name: Test the Linux packages
+      - name: Test the install script
+        if: matrix.script
         env:
+          IMAGES: ${{ matrix.script }}
+        run: |
+          read -ra images <<< "$IMAGES"
+          scripts/test-install-in.sh "${images[@]}"
+      - name: Fetch what makes the index of the Linux packages
+        if: matrix.packages
+        run: sudo apt-get -qq update && sudo apt-get -qq install --yes apt-utils createrepo-c
+      - name: Test the Linux packages
+        if: matrix.packages
+        env:
+          IMAGES: ${{ matrix.packages }}
           MISE_EXEC_AUTO_INSTALL: "false"
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          mise exec -- scripts/test-linux-packages.sh "$MD_EXPORT_RELEASE_FILES" "$VERSION" \
-            buildpack-deps:bookworm-curl buildpack-deps:jammy-curl buildpack-deps:resolute-curl almalinux:8 fedora:45
+          read -ra images <<< "$IMAGES"
+          mise exec -- scripts/test-linux-packages.sh "$MD_EXPORT_RELEASE_FILES" "$VERSION" "${images[@]}"
 
   sign:
     name: Sign the index of the Linux packages
