@@ -15,10 +15,12 @@ if [ "$found" != "$expected" ]; then
   exit 1
 fi
 
+unzip="unzip -p"
+command -v unzip > /dev/null || unzip="$(cygpath "$SYSTEMROOT")/System32/tar -xOf" # Git's shell on Windows has none
 docs=md-export-$version-docs.html
 for target in "$@"; do
   name=md-export-$version-$target
-  if [ -f "$name.zip" ]; then read="unzip -p $name.zip"; else read="tar -xzOf $name.tar.gz"; fi
+  if [ -f "$name.zip" ]; then read="$unzip $name.zip"; else read="tar -xzOf $name.tar.gz"; fi
   if ! $read "$name/docs.html" > "$docs.new" || ! [ -s "$docs.new" ]; then
     echo "No docs.html in $name" >&2
     exit 1

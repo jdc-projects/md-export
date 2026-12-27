@@ -112,7 +112,7 @@ fn the_systems_own_command_is_next() -> Result {
     let (_, warning) = page_and_warning(&mut command)?;
     assert_eq!(
         warning,
-        " WARN cannot open a browser; the docs are in this file:\n"
+        "  WARN cannot open a browser; the docs are in this file:\n"
     );
     assert!(!folder.path().join("opened").exists(), "there is no screen");
     let (page, warning) = page_and_warning(command.env("DISPLAY", ":0"))?;
