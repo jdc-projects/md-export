@@ -1,5 +1,5 @@
 {
-  "include": ["crates/md-export-contract/types", "plugins"],
+  "include": ["crates/md-export-contract/types", "crates/md-export-tests", "plugins", "scripts"],
   "compilerOptions": {
     "allowArbitraryExtensions": true, // describes text.node
     "allowImportingTsExtensions": true,

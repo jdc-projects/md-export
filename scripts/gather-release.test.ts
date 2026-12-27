@@ -4,12 +4,12 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
 const archives = ["a.tar.gz", "b.zip", "schemas.tar.gz"].map((end) => `md-export-1.2.3-${end}`);
-let folder;
+let folder: string;
 beforeEach(() => (folder = mkdtempSync(join(tmpdir(), "gather "))));
 afterEach(() => rmSync(folder, { recursive: true }));
 
 /** Writes an archive that holds these docs. */
-function pack(name, docs = "The docs") {
+function pack(name: string, docs: string | null = "The docs") {
   const work = mkdtempSync(join(tmpdir(), "pack "));
   const inside = basename(name).replace(/\.(zip|tar\.gz)$/, "");
   mkdirSync(join(work, inside));
@@ -22,7 +22,7 @@ function pack(name, docs = "The docs") {
   rmSync(work, { recursive: true });
 }
 
-function gather(names, ...targets) {
+function gather(names: string[], ...targets: string[]) {
   for (const name of names) if (!readdirSync(folder).includes(name)) pack(name);
   // Windows has Git's sh, as the workflow does.
   const script = join(import.meta.dirname, "gather-release.sh");
@@ -37,7 +37,7 @@ test("adds the scripts, with their version, and every checksum", () => {
   expect(readdirSync(folder).sort()).toEqual(["SHA256SUMS", ...files]);
   expect(readFileSync(join(folder, "install.sh"), "utf8")).toContain("MD_EXPORT_VERSION:-1.2.3}");
   expect(readFileSync(join(folder, "install.ps1"), "utf8")).not.toContain("@VERSION@");
-  const sum = (name) =>
+  const sum = (name: string) =>
     new Bun.CryptoHasher("sha256").update(readFileSync(join(folder, name))).digest("hex");
   const lines = readFileSync(join(folder, "SHA256SUMS"), "utf8").trim().split("\n").sort();
   expect(lines).toEqual(files.map((name) => `${sum(name)}  ${name}`).sort());
@@ -55,7 +55,7 @@ test.each([
   ["none", null, "No docs.html in md-export-1.2.3-b"],
   ["empty ones", "", "No docs.html in md-export-1.2.3-b"],
 ])("stops if an archive has %s", (_, docs, message) => {
-  pack(archives[1], docs);
+  pack("md-export-1.2.3-b.zip", docs);
   const { exitCode, stderr } = gather(archives, "a", "b");
   expect(exitCode).toBe(1);
   expect(stderr.toString()).toContain(message);

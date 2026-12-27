@@ -1,4 +1,4 @@
-// Gathers the licences of what a release holds, with the Bun that runs this: bun scripts/licences.mjs <folder to replace>
+// Gathers the licences of what a release holds, with the Bun that runs this: bun scripts/licences.ts <folder to replace>
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -6,13 +6,13 @@ import { basename, dirname, join } from "node:path";
 const [to] = process.argv.slice(2);
 if (!to) throw new Error("needs the folder to replace");
 const root = join(import.meta.dirname, "..");
-const copy = (from, name) => cpSync(join(root, from), join(to, name));
+const copy = (from: string, name: string) => cpSync(join(root, from), join(to, name));
 
 rmSync(to, { recursive: true, force: true });
 for (const folder of ["bun", "fonts", "mathjax", "mermaid", "rust", "vega", "yaml"])
   mkdirSync(join(to, folder), { recursive: true });
 
-const run = (command, ...args) => {
+const run = (command: string, ...args: string[]) => {
   const { status, stdout, error } = spawnSync(command, args, {
     cwd: root,
     encoding: "utf8",
@@ -22,7 +22,7 @@ const run = (command, ...args) => {
   if (status !== 0) throw error ?? new Error(`${command} failed`);
   return stdout;
 };
-const download = async (repo, commit, path) => {
+const download = async (repo: string, commit: string, path: string) => {
   const get = () => fetch(`https://raw.githubusercontent.com/${repo}/${commit}/${path}`);
   let answer = await get();
   for (let tries = 1; answer.status >= 500 && tries < 4; tries++) {
@@ -33,14 +33,31 @@ const download = async (repo, commit, path) => {
   return answer.text();
 };
 
-const rust = JSON.parse(
+type Crate = {
+  name: string;
+  version: string;
+  authors: string[];
+  repository: string | null;
+  manifest_path: string;
+};
+type Licence = { name: string; text: string; used_by: Array<{ crate: Crate }> };
+type Rust = { crates: Array<{ package: Crate }>; licenses: Licence[] };
+
+/** What a tool or package wrote, in the form that the caller expects: nothing checks it. */
+const parse = <T>(text: string): T => {
+  // oxlint-disable-next-line typescript/no-unsafe-return -- the tool's own format
+  return JSON.parse(text);
+};
+
+const rust = parse<Rust>(
   run("cargo-about", "generate", "--locked", "--workspace", "--fail", "--format", "json"),
 );
 const crates = rust.crates.map((entry) => entry.package);
-const title = ({ name, version, authors, repository }) =>
+const title = ({ name, version, authors, repository }: Crate) =>
   `- ${name} ${version}${authors.length ? `, by ${authors.join(", ")}` : ""}${repository ? ` (${repository})` : ""}`;
 const line = "=".repeat(80);
-const section = (about, text) => `${line}\n${about.join("\n")}\n${line}\n\n${text.trim()}\n`;
+const section = (about: string[], text: string) =>
+  `${line}\n${about.join("\n")}\n${line}\n\n${text.trim()}\n`;
 
 writeFileSync(
   join(to, "rust/licences.txt"),
@@ -53,17 +70,19 @@ writeFileSync(
 );
 
 // Fonts and data in a library have notices of their own, which `cargo-about` does not look for.
-const isNotice = (path) =>
+const isNotice = (path: string) =>
   /^(licen[cs]e|copying|copyright|notice)/i.test(basename(path)) && !/\.(rs|html)$/.test(path);
-const notices = new Map();
+const notices = new Map<string, string[]>();
 for (const crate of crates) {
   const folder = dirname(crate.manifest_path);
-  for (const path of readdirSync(folder, { recursive: true }).filter(isNotice).sort()) {
-    let text;
+  for (const path of readdirSync(folder, { recursive: true, encoding: "utf8" })
+    .filter(isNotice)
+    .sort()) {
+    let text: string;
     try {
       text = readFileSync(join(folder, path), "utf8").trim();
     } catch (error) {
-      if (error.code === "EISDIR") continue;
+      if (error instanceof Error && "code" in error && error.code === "EISDIR") continue;
       throw error;
     }
     notices.set(text, [...(notices.get(text) ?? []), `- ${crate.name} ${crate.version}: ${path}`]);
@@ -81,7 +100,8 @@ cpSync(
 );
 
 const twoFace = crates.find((crate) => crate.name === "two-face");
-const { git } = JSON.parse(
+if (!twoFace) throw new Error("two-face is no longer used");
+const { git } = parse<{ git: { sha1: string } }>(
   readFileSync(join(dirname(twoFace.manifest_path), ".cargo_vcs_info.json"), "utf8"),
 );
 writeFileSync(
@@ -101,7 +121,7 @@ copy("node_modules/yaml/LICENSE", "yaml/LICENSE");
 // Vega's bundle holds the libraries that it needs, and those that they need.
 const inVega = new Set(["vega", "vega-lite", "vega-interpreter"]);
 for (const name of inVega) {
-  const { dependencies = {} } = JSON.parse(
+  const { dependencies = {} } = parse<{ dependencies?: Record<string, string> }>(
     readFileSync(join(root, "node_modules", name, "package.json"), "utf8"),
   );
   for (const other of Object.keys(dependencies)) inVega.add(other);
@@ -113,6 +133,7 @@ writeFileSync(
     .map((name) => {
       const folder = join(root, "node_modules", name);
       const file = readdirSync(folder).find(isNotice);
+      if (!file) throw new Error(`${name} has no licence`);
       return section([name], readFileSync(join(folder, file), "utf8"));
     })
     .join("\n"),

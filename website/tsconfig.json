@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["*.ts", "*.mts", "src", "tests"],
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "types": ["bun", "@docusaurus/module-type-aliases", "@docusaurus/theme-classic"]
+  }
+}

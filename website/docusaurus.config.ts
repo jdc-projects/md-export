@@ -1,3 +1,8 @@
+import type { Options as Redirects } from "@docusaurus/plugin-client-redirects";
+import type { Options, ThemeConfig } from "@docusaurus/preset-classic";
+import type { Config } from "@docusaurus/types";
+import type { PluginOptions as Search } from "@easyops-cn/docusaurus-search-local";
+import type { PluginOptions as Pages } from "docusaurus-plugin-llms";
 import { themes } from "prism-react-renderer";
 
 // Their docs are gone, as search engines went on showing them.
@@ -6,7 +11,6 @@ const removed = ["1.1", "1.2", "1.3"];
 const url = "https://md-export.jdc-projects.dev";
 const repository = "https://github.com/jdc-projects/md-export";
 
-/** @type {import("@docusaurus/types").Config} */
 export default {
   title: "md-export",
   tagline: "Turns Markdown into polished PDFs, web pages and images",
@@ -26,18 +30,18 @@ export default {
     "@docusaurus/theme-mermaid",
     [
       "@easyops-cn/docusaurus-search-local",
-      { docsRouteBasePath: "/", indexBlog: false, hashed: true },
+      { docsRouteBasePath: "/", indexBlog: false, hashed: true } satisfies Partial<Search>,
     ],
   ],
   plugins: [
     [
       "@docusaurus/plugin-client-redirects",
       {
-        createRedirects: (path) =>
+        createRedirects: (path: string) =>
           /^\/(trunk|older-versions|changelog|search)\//.test(path)
             ? []
             : removed.map((version) => `/${version}${path}`),
-      },
+      } satisfies Redirects,
     ],
     [
       "docusaurus-plugin-llms",
@@ -51,7 +55,7 @@ export default {
         rootContent:
           "Each page is in Markdown, and llms-full.txt has them all in one file. " +
           `The [changelog](${url}/changelog/) says what changed in each version.`,
-      },
+      } satisfies Pages,
     ],
   ],
   presets: [
@@ -60,13 +64,13 @@ export default {
       {
         docs: {
           routeBasePath: "/",
-          sidebarPath: "./sidebars.js",
+          sidebarPath: "./sidebars.ts",
           editUrl: `${repository}/edit/trunk/website/`,
           versions: { current: { label: "trunk", path: "trunk", noIndex: true } },
         },
         blog: false,
         theme: { customCss: "./src/css/custom.css" },
-      },
+      } satisfies Options,
     ],
   ],
   themeConfig: {
@@ -89,5 +93,5 @@ export default {
       darkTheme: themes.dracula,
       additionalLanguages: ["bash", "powershell", "toml", "json"],
     },
-  },
-};
+  } satisfies ThemeConfig,
+} satisfies Config;

@@ -34,12 +34,12 @@ Read [this](https://example.com) and [that][g].
 [1.1.0]: https://example.com/1.1.0
 `;
 
-function notes(version) {
+function notes(version: string) {
   const folder = mkdtempSync(join(tmpdir(), "notes-"));
   try {
     const file = join(folder, "CHANGELOG.md");
     writeFileSync(file, changelog);
-    const script = join(import.meta.dirname, "release-notes.mjs");
+    const script = join(import.meta.dirname, "release-notes.ts");
     const { exitCode, stdout, stderr } = Bun.spawnSync([process.execPath, script, version, file]);
     return { exitCode, stdout: stdout.toString(), stderr: stderr.toString() };
   } finally {
@@ -48,7 +48,7 @@ function notes(version) {
 }
 
 test("a release has its own part, without the addresses after it", () => {
-  const [, stdout] = /- 2026-01-01\n\n([^]*- One\.\n)/.exec(changelog);
+  const [, stdout = ""] = /- 2026-01-01\n\n([^]*- One\.\n)/.exec(changelog) ?? [];
   expect(notes("1.1.0")).toEqual({ exitCode: 0, stdout, stderr: "" });
 });
 

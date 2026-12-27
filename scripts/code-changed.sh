@@ -11,7 +11,7 @@ while IFS= read -r file; do
   case $file in
     docs/*.md | README.md | SECURITY.md | AGENTS.md | CHANGELOG.md | plugins/README.md | crates/md-export-tests/README.md) ;;
     website/docs/install.md) changed=code ;; # the install script's tests run its commands, on each system
-    website/docs/* | website/tests/*) [ "$changed" = code ] || changed=website ;;
+    website/docs/* | website/tests/* | website/sidebars.ts) [ "$changed" = code ] || changed=website ;;
     website/*) ;; # the static gates build it
     *) changed=code ;;
   esac

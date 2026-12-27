@@ -29,9 +29,10 @@ infrastructure.
 
 ## TypeScript
 
-Our plugins are TypeScript that Bun runs as it is. Bun removes the types without checking them, so `mise run types` does:
+Our plugins, scripts and website are TypeScript that Bun, Node or Docusaurus runs as it is. They remove the types without checking
+them, so `mise run types` does:
 
-- **`tsc`** checks every folder that `tsconfig.json` includes.
+- **`tsc`** checks every folder that `tsconfig.json` includes, and the website by its own `tsconfig.json`, as it runs in a browser too.
 - **`oxlint`** has only the rules that forbid what `tsc` lets through: `any`, written or from a library, `!`, assertions that
   narrow a type, and comments that silence `tsc`. An exception names its rule and says why, right after it and `--`, or the task fails.
 - **Tests have two of these rules less**, as the matchers of `bun:test` are `any`. In a `*.test.ts`, an `any` may be assigned to a
@@ -42,7 +43,8 @@ Our plugins are TypeScript that Bun runs as it is. Bun removes the types without
 - **Settings for MathJax and Mermaid** are not checked for names: MathJax has no types, and Mermaid's hold what the user gives.
 - **Types end where the program starts.** What comes from outside, such as options and data files, is still checked as it runs.
 
-The plugins of the test suites stay JavaScript, as users may write theirs in it.
+Some stays JavaScript: the plugins of the test suites, as users may write theirs in it, the examples in the docs, and the docs of
+released versions.
 
 ## Git hooks
 

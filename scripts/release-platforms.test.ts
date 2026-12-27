@@ -5,9 +5,10 @@ import { join } from "node:path";
 
 const repository = join(import.meta.dirname, "..");
 const folder = mkdtempSync(join(tmpdir(), "platforms-"));
-const git = (...args) =>
+type Platform = { target: string; install_in?: string };
+const git = (...args: string[]) =>
   expect(Bun.spawnSync(["git", "-C", folder, ...args], { stderr: "pipe" }).success).toBe(true);
-const setVersion = (version) =>
+const setVersion = (version: string) =>
   writeFileSync(join(folder, "Cargo.toml"), `version = "${version}"\n`);
 
 beforeAll(() => {
@@ -26,20 +27,26 @@ beforeAll(() => {
 afterAll(() => rmSync(folder, { recursive: true }));
 
 // Only the Release workflow uses it, on Linux, whose runners have yq.
-test.skipIf(process.platform === "win32" || !Bun.which("yq")).each([
-  ["a tag", { version: "1.0.0", env: { BASE: "" } }, true],
-  ["a pull request that releases", { version: "1.1.0-rc.1", env: { BASE: "HEAD" } }, true],
-  ["a label", { version: "1.0.0", env: { BASE: "HEAD", LABELLED: "true" } }, true],
-  ["any other pull request", { version: "1.0.0", env: { BASE: "HEAD", LABELLED: "false" } }, false],
-])("%s", (_, { version, env }, all) => {
+test
+  .skipIf(process.platform === "win32" || !Bun.which("yq"))
+  .each<[string, { version: string; env: Record<string, string> }, boolean]>([
+    ["a tag", { version: "1.0.0", env: { BASE: "" } }, true],
+    ["a pull request that releases", { version: "1.1.0-rc.1", env: { BASE: "HEAD" } }, true],
+    ["a label", { version: "1.0.0", env: { BASE: "HEAD", LABELLED: "true" } }, true],
+    [
+      "any other pull request",
+      { version: "1.0.0", env: { BASE: "HEAD", LABELLED: "false" } },
+      false,
+    ],
+  ])("%s", (_, { version, env }, all) => {
   setVersion(version);
   const script = join(import.meta.dirname, "release-platforms.sh");
   const ran = Bun.spawnSync(["sh", script], { cwd: folder, env: { ...process.env, ...env } });
   const lines = ran.stdout.toString().trim().split("\n");
-  const { build, release } = Object.fromEntries(
+  const { build = "", release } = Object.fromEntries(
     lines.map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]),
   );
-  const builds = JSON.parse(build);
+  const builds: Platform[] = JSON.parse(build);
   const linux = "x86_64-unknown-linux-gnu";
   expect(builds.map(({ target }) => target)).toEqual(
     all ? expect.arrayContaining([linux]) : [linux],
@@ -50,6 +57,7 @@ test.skipIf(process.platform === "win32" || !Bun.which("yq")).each([
 
 test("every platform is installed on", () => {
   const file = readFileSync(join(repository, ".github/release-platforms.yml"), "utf8");
-  for (const { target, install_in: images } of Bun.YAML.parse(file))
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- our own file
+  for (const { target, install_in: images } of Bun.YAML.parse(file) as Platform[])
     if (target.includes("linux") && !target.startsWith("x86_64")) expect(images).toBeTruthy();
 });
