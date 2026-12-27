@@ -4,6 +4,8 @@ plugins:
     path: ./callouts
   charts:
     path: ./charts
+  docx:
+    path: ./docx
   html:
     path: ./html
   includes:

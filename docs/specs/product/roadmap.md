@@ -31,6 +31,7 @@ Renderers added after version 1. They only run when asked for their format, so t
 | -------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
 | **HTML** | Writes one file that a browser shows offline                 | A second renderer; a target that could run code               |
 | **PNG**  | Writes one image of the whole document, or one for each page | Two renderers in one program; several files from one document |
+| **Word** | Writes a file that others can edit                           | A renderer in TypeScript, on work that the PDF renderer does  |
 
 ## Ideas
 

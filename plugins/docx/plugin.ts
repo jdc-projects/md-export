@@ -1,0 +1,108 @@
+// Writes the document as a Word file.
+import { Document, Footer, Packer, PageNumber, Paragraph, TextRun } from "docx";
+import type {
+  Metadata,
+  RenderRequest,
+} from "../../crates/md-export-contract/types/1/render-request.ts";
+import type { RenderResponse } from "../../crates/md-export-contract/types/1/render-response.ts";
+import { setNow } from "../shared/clock.ts";
+import { finish, onNewPage } from "./blocks.ts";
+import { frontOf } from "./contents.ts";
+import { type Options, prepare, type Prepared } from "./prepared.ts";
+import { FONT_TABLE, footerPlace, otherStyles, points, stylesOf } from "./styles.ts";
+import { clean, isRightToLeft } from "./text.ts";
+import { Writer } from "./write.ts";
+
+const input = await Bun.stdin.text();
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- md-export made it, by the contract
+const { date, metadata, parts } = JSON.parse(input) as RenderRequest;
+
+// The library marks files with the time, and links with random names. All it needs of those is that they differ.
+setNow(Date.UTC(1980, 0, 1));
+let last = 0;
+Math.random = () => {
+  last = (last * 16_807 + 11) % 2_147_483_647;
+  return last / 2_147_483_647;
+};
+
+const escape = (text: string) =>
+  clean(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
+/** The library has no language, nor a date of one's own. */
+const properties = ({ title, authors, lang }: Metadata) => {
+  const time = new Date(date).toISOString().replace(/\.\d+/, "");
+  const parts = [
+    title && `<dc:title>${escape(title)}</dc:title>`,
+    authors.length && `<dc:creator>${escape(authors.join("; "))}</dc:creator>`,
+    lang && `<dc:language>${escape(lang)}</dc:language>`,
+    `<dcterms:created xsi:type="dcterms:W3CDTF">${time}</dcterms:created>`,
+    `<dcterms:modified xsi:type="dcterms:W3CDTF">${time}</dcterms:modified>`,
+  ];
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${parts.filter(Boolean).join("")}</cp:coreProperties>`;
+};
+
+const pageOf = (options: Options) => {
+  const margin = points(options.margin);
+  return {
+    size: { width: points(options.width), height: points(options.height + 2 * options.margin) },
+    margin: {
+      top: margin,
+      right: margin,
+      bottom: margin,
+      left: margin,
+      header: footerPlace(options),
+      footer: footerPlace(options),
+      gutter: 0,
+    },
+  };
+};
+
+const pageNumbers = () => {
+  const children = [PageNumber.CURRENT, " / ", PageNumber.TOTAL_PAGES];
+  return new Footer({
+    children: [new Paragraph({ style: "Footer", children: [new TextRun({ children })] })],
+  });
+};
+
+const write = async (prepared: Prepared) => {
+  const { options, root } = prepared;
+  const name = Bun.hash(input).toString(36);
+  const isReversed = metadata.lang !== null && isRightToLeft(metadata.lang);
+  const writer = new Writer(prepared, name, isReversed);
+  const nodes = "children" in root ? root.children : [];
+  const isCombined = Boolean(parts?.length);
+  const front = isCombined ? frontOf(nodes, metadata.title, writer, options) : [];
+  const body = nodes.flatMap((node, index) => {
+    const blocks = writer.blocks([node], writer.page);
+    return node.type === "part" && (index || front.length) ? onNewPage(blocks) : blocks;
+  });
+  const footnotes = writer.footnotes();
+  const document = new Document({
+    styles: stylesOf(options, metadata.lang),
+    externalStyles: otherStyles(metadata.lang),
+    numbering: writer.lists.options,
+    footnotes,
+    sections: [
+      {
+        properties: { page: pageOf(options) },
+        footers: options.page_numbers ? { default: pageNumbers() } : {},
+        children: [...front, ...finish(body)],
+      },
+    ],
+  });
+  const file = await Packer.toBuffer(document, undefined, [
+    { path: "docProps/core.xml", data: properties(metadata) },
+    { path: "word/fontTable.xml", data: FONT_TABLE },
+  ]);
+  return { output: file.toString("base64"), warnings: writer.warnings };
+};
+
+const { prepared, warnings, errors } = await prepare(input);
+const written = prepared && (await write(prepared));
+const response: RenderResponse = {
+  contract: 1,
+  ...(written && { output: written.output }),
+  errors,
+  warnings: [...warnings, ...(written?.warnings ?? [])],
+};
+await Bun.write(Bun.stdout, JSON.stringify(response));

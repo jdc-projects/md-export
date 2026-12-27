@@ -225,11 +225,12 @@ fn draw(
         message,
     };
     let response = step.program.render(&request).map_err(failed)?;
+    let place = |problem: &Problem| At {
+        file: problem.file.clone(),
+        line: problem.line,
+    };
     warnings.extend(response.warnings.iter().map(|problem| Warning {
-        at: At {
-            file: problem.file.clone(),
-            line: problem.line,
-        },
+        at: place(problem),
         message: one_line(&problem.message),
     }));
     match response.errors.first() {
@@ -238,6 +239,10 @@ fn draw(
             message,
             ..
         }) => Err(Error::option(name, option, one_line(message))),
+        Some(problem) if place(problem) != At::default() => Err(Error::Document {
+            at: place(problem),
+            message: format!("{name}: {}", one_line(&problem.message)),
+        }),
         Some(problem) => Err(Error::Render {
             name: name.into(),
             message: one_line(&problem.message),

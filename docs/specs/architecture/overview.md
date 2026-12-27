@@ -8,6 +8,7 @@ flowchart LR
   render <--> html[HTML]
   render <--> pdf[PDF]
   render <--> png[PNG]
+  render <--> word[Word]
   render <--> extr[Other renderers]
 ```
 
@@ -26,9 +27,9 @@ A Cargo workspace, and `plugins/`:
 | `md-export-install`  | Installing plugins from Git repositories, and fonts from Google Fonts; as only this and updates do, it uses the network |
 | `md-export`          | CLI: arguments, files, finding the config, terminal output and exit codes only                                          |
 | `md-export-text`     | The embedded fonts, and measuring and placing text, for our plugins                                                     |
-| `md-export-render`   | What our renderers share: their messages, and where links lead                                                          |
+| `md-export-render`   | What our renderers share: their messages, where links lead, and the colours of code                                     |
 | `md-export-html`     | The HTML renderer                                                                                                       |
-| `md-export-typst`    | The PDF and PNG renderers, which share the layout                                                                       |
+| `md-export-typst`    | The PDF and PNG renderers, which share the layout, and what the Word renderer needs before it writes                    |
 | `plugins/`           | The default config, each of our manifests, and the plugins in TypeScript                                                |
 | `md-export-tests`    | Black-box tests of the binary; depends on none of the others                                                            |
 
@@ -53,6 +54,7 @@ runtimes/bunfig.toml
 plugins/defaults.yaml
 plugins/callouts/
 plugins/charts/
+plugins/docx/
 plugins/html/
 plugins/includes/
 plugins/maths/
@@ -107,22 +109,23 @@ this layout. It never holds config, trust or the user's plugins.
 
 ## Technology
 
-| Concern             | Choice                                                                                       |
-| ------------------- | -------------------------------------------------------------------------------------------- |
-| Language            | Rust, latest stable; TypeScript for our plugins that run in Bun, the scripts and the website |
-| Markdown            | `comrak`, converted to mdast                                                                 |
-| GIF and WebP images | `image`, as Typst uses, and `gif`, as `image` uses                                           |
-| HTML in Markdown    | `html5ever`, which follows the HTML standard                                                 |
-| PDF and PNG         | Typst, as a library, in a program of its own that both share                                 |
-| HTML                | Our own, with the syntaxes that Typst uses (`syntect`, `two-face`)                           |
-| Mermaid             | Official Mermaid in Bun, with a Rust add-on (`napi`) for text                                |
-| CLI                 | `clap`                                                                                       |
-| Config              | YAML (`serde-saphyr`) or TOML (`toml`)                                                       |
-| Jobs                | `glob` for patterns, `zip` for archives                                                      |
-| JSON, schemas       | `serde`, `schemars`                                                                          |
-| Logs                | `tracing`                                                                                    |
-| Git                 | `gix`, so that no `git` is needed                                                            |
-| HTTPS               | `reqwest` with `rustls`, and the system's certificates                                       |
+| Concern             | Choice                                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Language            | Rust, latest stable; TypeScript for our plugins that run in Bun, the scripts and the website                   |
+| Markdown            | `comrak`, converted to mdast                                                                                   |
+| GIF and WebP images | `image`, as Typst uses, and `gif`, as `image` uses                                                             |
+| HTML in Markdown    | `html5ever`, which follows the HTML standard                                                                   |
+| PDF and PNG         | Typst, as a library, in a program of its own that both share                                                   |
+| HTML                | Our own, with the syntaxes that Typst uses (`syntect`, `two-face`)                                             |
+| Word                | `docx` in Bun, on what `md-export-typst` prepares: checked options, coloured code, and pictures as SVG and PNG |
+| Mermaid             | Official Mermaid in Bun, with a Rust add-on (`napi`) for text                                                  |
+| CLI                 | `clap`                                                                                                         |
+| Config              | YAML (`serde-saphyr`) or TOML (`toml`)                                                                         |
+| Jobs                | `glob` for patterns, `zip` for archives                                                                        |
+| JSON, schemas       | `serde`, `schemars`                                                                                            |
+| Logs                | `tracing`                                                                                                      |
+| Git                 | `gix`, so that no `git` is needed                                                                              |
+| HTTPS               | `reqwest` with `rustls`, and the system's certificates                                                         |
 
 ## Document handling
 

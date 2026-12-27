@@ -3,7 +3,7 @@
 use std::{
     collections::BTreeMap,
     fs::{self, File},
-    io::Read,
+    io::{Read, Seek},
     path::Path,
 };
 
@@ -28,7 +28,7 @@ pub(crate) fn check(
             found
         } else {
             all.push(fs::read(&path).map_err(|error| format!("{name}: {error}"))?);
-            archive(&path)?
+            entries(File::open(&path)?)?
         };
         let names: Vec<_> = found.iter().map(|(name, _)| name).collect();
         if !names
@@ -62,8 +62,9 @@ fn directory(folder: &Path, at: &str, found: &mut Entries) -> Result<()> {
     Ok(())
 }
 
-fn archive(path: &Path) -> Result<Entries> {
-    let mut archive = ZipArchive::new(File::open(path)?)?;
+/// All that a zip archive holds, in order.
+pub(crate) fn entries(archive: impl Read + Seek) -> Result<Entries> {
+    let mut archive = ZipArchive::new(archive)?;
     let mut found = vec![];
     for index in 0..archive.len() {
         let mut file = archive.by_index(index)?;

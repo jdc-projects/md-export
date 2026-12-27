@@ -3523,9 +3523,7 @@ dependencies = [
  "read-fonts 0.47.0",
  "serde",
  "serde_json",
- "syntect",
  "ttf2woff2",
- "two-face",
  "unicode-bidi-mirroring",
  "unicode-normalization",
 ]
@@ -3567,6 +3565,8 @@ dependencies = [
  "md-export-contract",
  "percent-encoding",
  "serde_json",
+ "syntect",
+ "two-face",
 ]
 
 [[package]]
@@ -3609,12 +3609,14 @@ dependencies = [
  "base64 0.23.1",
  "filedescriptor",
  "icu_segmenter",
+ "image",
  "jiff",
  "md-export-contract",
  "md-export-render",
  "md-export-text",
  "pdf-extract",
  "png",
+ "resvg",
  "serde",
  "serde_json",
  "typst",

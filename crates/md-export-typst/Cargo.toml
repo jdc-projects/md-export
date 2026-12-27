@@ -1,6 +1,6 @@
 [package]
 name = "md-export-typst"
-description = "The program of the PDF and PNG renderers, plugins of md-export"
+description = "The program of the PDF and PNG renderers, plugins of md-export, which also prepares documents for that of Word"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,13 +8,16 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+base64.workspace = true
 filedescriptor.workspace = true
 icu_segmenter.workspace = true
+image.workspace = true
 jiff.workspace = true
 md-export-contract = { path = "../md-export-contract" }
 md-export-render = { path = "../md-export-render" }
 md-export-text = { path = "../md-export-text" }
 png.workspace = true
+resvg.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 typst.workspace = true
@@ -24,7 +27,6 @@ typst-render.workspace = true
 unicode-segmentation.workspace = true
 
 [dev-dependencies]
-base64.workspace = true
 pdf-extract.workspace = true
 
 [lints]

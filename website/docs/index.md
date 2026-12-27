@@ -57,6 +57,7 @@ becomes this page:
 - **Markdown as GitHub has it:** tables, task lists, footnotes and highlighted code. See [what is supported](markdown.md).
 - **[Mermaid diagrams](plugins/mermaid.md)**, drawn by Mermaid itself.
 - **PDFs that are good to read:** page numbers, bookmarks, links that work and tags for screen readers.
+- **[Word files](plugins/docx.md)** that others can edit, with real headings, lists, tables and footnotes.
 - **[HTML in one file](plugins/html.md):** light or dark, for any screen, with everything it needs inside.
 - **[One image](plugins/png.md)** of a whole document, for a chat or a slide.
 - **[Many files at once](jobs.md)**, each on its own or combined into one document with a list of contents.

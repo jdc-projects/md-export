@@ -1,0 +1,38 @@
+# A list starts at its own number, the next one starts again, and one that starts with code still has its number.
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[files]
+"page.md" = '''
+3. Three
+4. Four
+
+Between.
+
+1. One
+   - [x] Done
+
+2. ```
+   Code
+   ```
+
+   | a |
+   | - |
+   | b |
+
+- Bullet
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = [
+  '<w:startOverride w:val="3"/></w:lvlOverride>',
+  '<w:startOverride w:val="1"/></w:lvlOverride>',
+  '<w:pStyle w:val="ListNumber"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/>',
+  '<w:pStyle w:val="ListNumber"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="3"/>',
+  '<w:pStyle w:val="ListNumber"/><w:keepNext/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="3"/></w:numPr><w:spacing w:after="0"/><w:contextualSpacing w:val="false"/></w:pPr></w:p>',
+]

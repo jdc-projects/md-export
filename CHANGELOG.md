@@ -21,10 +21,15 @@ What changed for those who use md-export or write plugins for it, in the format 
 - `md-export install` and `md-export update` also do this for fonts, and `md-export fonts install` and `md-export fonts update` for fonts alone.
 - For plugins: a render request has `fonts`, with where the files of each are.
 - [A page about fonts](https://md-export.jdc-projects.dev/fonts/): those that are built in, how to choose another, and what to do about other languages.
+- [Word](https://md-export.jdc-projects.dev/plugins/docx/) as a format, with `--format docx` or a name ending in `.docx`: a file to edit, with real headings, lists, tables, footnotes and links, highlighted code, and diagrams that stay sharp.
 
 ### Changed
 
 - The words in `<script>`, `<style>`, `<iframe>` and `<template>` are always left out, with a warning. Within a line, they used to stay.
+
+### Fixed
+
+- A renderer plugin's error now shows the `line` and `file` that it gave, as a transform's does.
 
 ## [2.0.0] - 2026-12-27
 

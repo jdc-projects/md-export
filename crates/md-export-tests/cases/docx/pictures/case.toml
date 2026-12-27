@@ -1,0 +1,16 @@
+# A thin drawing still has a bitmap, and a transparent photo stays so when it is turned.
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[files]
+"thin.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='5000' height='1'><rect width='5000' height='1'/></svg>"
+"page.md" = "![Thin](thin.svg)\n\n![Turned](turned.png)"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = ['descr="Thin"', 'descr="Turned"', '.png"/>']
+absent = ['.jpg"/>']

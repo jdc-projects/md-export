@@ -2,6 +2,7 @@
 
 mod image;
 mod page;
+mod word;
 
 use std::{fs::OpenOptions, io, process::ExitCode};
 

@@ -1,0 +1,15 @@
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = """
+version: 1
+plugins:
+  docx:
+    options:
+      font: 'a;b'
+"""
+
+[expect]
+code = 2
+stdout = []
+stderr = ["plugins.docx.options.font: ", "is not the name of a font"]

@@ -24,6 +24,7 @@ maths     transform  no       0         replaces math, inlineMath
 mermaid   transform  yes      0         replaces mermaid code
 tables    transform  no       0         replaces table code
 shapes    transform  no       -1        replaces shape code, root
+docx      renderer   yes      0         writes docx
 html      renderer   yes      0         writes html
 pdf       renderer   yes      0         writes pdf
 png       renderer   yes      0         writes png

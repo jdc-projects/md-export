@@ -19,6 +19,7 @@ jobs:
       - website/docs/plugins/html.md
       - website/docs/plugins/pdf.md
       - website/docs/plugins/png.md
+      - website/docs/plugins/docx.md
       - website/docs/plugins/mermaid.md
       - website/docs/plugins/callouts.md
       - website/docs/plugins/charts.md

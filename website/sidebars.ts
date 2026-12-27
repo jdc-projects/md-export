@@ -36,7 +36,7 @@ export default {
             description:
               "A renderer writes the finished document in a format. The one that runs is the one for the format you ask for.",
           },
-          items: ["plugins/html", "plugins/pdf", "plugins/png"],
+          items: ["plugins/html", "plugins/pdf", "plugins/png", "plugins/docx"],
         },
         {
           type: "category",

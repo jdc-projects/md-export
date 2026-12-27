@@ -3,7 +3,7 @@
 | Kind          | Receives                             | Returns                      | Ours                                               |
 | ------------- | ------------------------------------ | ---------------------------- | -------------------------------------------------- |
 | **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid, callouts, charts, maths, includes, tables |
-| **Renderer**  | The finished document and its images | The output file              | HTML, PDF, PNG                                     |
+| **Renderer**  | The finished document and its images | The output file              | HTML, PDF, PNG, Word                               |
 
 Every plugin is a separate program, in any language, that exchanges JSON with the core. Ours have no special route:
 the [default config](configuration.md#default-config) lists them.
@@ -135,7 +135,7 @@ defaults:
 - **`sample`** is converted by the plugin alone, without other transforms. A transform's result goes to the renderer with the
   highest priority that works, or the sample is skipped if none does. Any error fails the check, whatever `on_error` says,
   as does a sample with nothing the plugin matches. The files it uses must be in the plugin's directory.
-- A renderer has `format: docx` instead of `match`. That is what `--format` takes, and the file extension, in
+- A renderer has `format: epub` instead of `match`. That is what `--format` takes, and the file extension, in
   lowercase letters and digits.
 - **`images`** lists the types of [image](#images) that a renderer takes besides SVG, PNG and JPEG.
 - **`combined: false`** says that a renderer cannot draw [several documents as one](configuration.md#combined-documents).
@@ -246,6 +246,31 @@ numbers. `scale` is how many pixels for each of CSS's, from 0.5 to 8, by default
 - **A line separates combined documents**, and their contents have no page numbers.
 - **It has no transparency**, so it looks the same on any background, and it records its resolution, so programs show it at the
   size of the page.
+
+### Word
+
+A script with the `docx` library, for `format: docx`. `md-export-typst` works first: it checks the options, resolves links and
+notes, colours code, and draws each SVG as a PNG too. So the rules and most of the work are those of the PDF, and it adds
+about 0.3 MB to a download. Its `timeout` is 10 minutes.
+
+It has the options of the [PDF](#pdf), with the same checks, except that `font` is `"Calibri"` by default and may be any font,
+as it is the reader's. `paper` can be no larger than 22 inches on a side, the most that Word takes.
+
+- **Everything is what Word has for it:** its own heading, list, quote, caption and footnote styles, numbering, header rows,
+  bookmarks, check boxes and document properties. A reader can restyle or edit any of it.
+- **An SVG is there twice**, as it is and as a PNG for programs that cannot draw one. Its text becomes shapes, so that it
+  looks the same without our fonts.
+- **Boxes are tables of one cell**: callouts, and quotes with more than text in them. Word has nothing else that can hold a
+  list or a table.
+- **A table with more than 63 columns is an error**, as Word opens none. In narrow columns, cells have less padding and then
+  smaller text, so that all of it shows.
+- **A note is where the text first refers to it.** Word has one reference for each note, and none inside a note, so others are
+  fields that show its number. Notes that only notes refer to follow the one that leads to them.
+- **The contents of a combined document have no page numbers** until Word updates them, as only Word knows its pages. Nothing
+  asks for that when the file opens.
+- **Links are to the web, email or a relative path**, as in a PDF. Nothing else leads out of the file, and its fields
+  only number pages and notes and list headings.
+- **The same input and date give the same bytes**: the clock is stopped, and the library's random names come from a seed.
 
 ### Mermaid
 
