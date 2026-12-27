@@ -1,0 +1,25 @@
+args = ["convert", "page.md", "--strict"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["With a size:"]
+tags = ["Figure"]
+alts = [
+  "Photo",
+  "Fades",
+  "Without loss",
+  "Turned",
+  "Still",
+  "Called PNG",
+  "WebP that moves",
+  "GIF that moves",
+  "Small",
+  "Flat",
+  "In a cell",
+]

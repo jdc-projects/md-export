@@ -14,6 +14,7 @@ mod limits;
 mod parse;
 mod parts;
 mod program;
+mod raster;
 mod running;
 mod svg;
 mod transform;
@@ -100,7 +101,7 @@ fn convert_source(source: &Source, format: &str, steps: &Steps) -> Result<Output
     with_stack(&info_span!("convert", ?format), || {
         let renderer = steps.renderer(format)?;
         let mut warnings = vec![];
-        let prepared = prepare(source, steps, &mut warnings)?;
+        let prepared = prepare(source, steps, renderer, &mut warnings)?;
         let data = render(renderer, prepared, vec![], &mut warnings)?;
         Ok(Output { data, warnings })
     })
@@ -117,7 +118,13 @@ fn with_stack<T: Send>(span: &Span, work: impl FnOnce() -> T + Send) -> T {
     })
 }
 
-fn prepare(source: &Source, steps: &Steps, warnings: &mut Vec<Warning>) -> Result<Prepared, Error> {
+/// Does all but draw the document, with images as `renderer` takes them.
+fn prepare(
+    source: &Source,
+    steps: &Steps,
+    renderer: &config::Step,
+    warnings: &mut Vec<Warning>,
+) -> Result<Prepared, Error> {
     let (markdown, files) = (source.markdown, source.files);
     let syntax: Vec<_> = steps
         .transforms
@@ -165,8 +172,9 @@ fn prepare(source: &Source, steps: &Steps, warnings: &mut Vec<Warning>) -> Resul
     if let Some(links) = &source.links {
         links.follow(&mut document.root);
     }
+    let takes = &renderer.program.manifest.images;
     info_span!("images")
-        .in_scope(|| load_images(&mut document.root, files, &mut assets, warnings))?;
+        .in_scope(|| load_images(&mut document.root, files, takes, &mut assets, warnings))?;
     Ok(Prepared {
         document,
         assets,

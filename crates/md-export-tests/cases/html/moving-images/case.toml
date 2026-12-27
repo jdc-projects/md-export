@@ -1,0 +1,16 @@
+# A browser lets them move. One that has to be turned becomes PNG, as not every browser would turn it.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '![](moving.gif) <img src="moving.webp" width="30"> ![](turned.webp)'
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  "<img src=\"data:image/gif;base64,…\" alt=\"\"/> <img src=\"data:image/webp;base64,…\" alt=\"\" style=\"width:30px\"/> <img src=\"data:image/png;base64,…\" alt=\"\"/>",
+]

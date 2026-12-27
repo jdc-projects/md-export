@@ -4,7 +4,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use crate::{CONTRACT, Match, Syntax};
+use crate::{CONTRACT, ImageFormat, Match, Syntax};
 
 /// What `downloads` may be for: these computers, or all of them.
 const PLATFORMS: [&str; 7] = [
@@ -46,6 +46,9 @@ pub struct Manifest {
     /// For a renderer: whether it can draw several documents as one.
     #[serde(default = "yes")]
     pub combined: bool,
+    /// For a renderer: the types of image it takes besides SVG, PNG and JPEG. Without them, GIF and WebP images become PNG.
+    #[serde(default)]
+    pub images: Vec<ImageFormat>,
     /// A program and its arguments, unless there is a `runtime`. One with a path separator is relative to the plugin's
     /// directory.
     #[serde(default)]
@@ -114,6 +117,9 @@ impl Manifest {
     /// If its settings do not go together.
     pub fn check(&self) -> Result<(), String> {
         match (self.kind, self.matches.is_empty(), &self.format) {
+            (PluginKind::Transform, ..) if !self.images.is_empty() => {
+                return Err("only a renderer can have `images`".into());
+            }
             (PluginKind::Transform, false, None) => {}
             (PluginKind::Transform, ..) => {
                 return Err("a transform needs `match`, not `format`".into());

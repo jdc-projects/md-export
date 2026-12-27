@@ -1,0 +1,10 @@
+# An HTML page would hold the file as it is, so that only a check can find this.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "Text\n\n![](a.png)\n"
+
+[expect]
+code = 1
+stdout = []
+stderr = ["ERROR page.md: line 3: image a.png: damaged: "]

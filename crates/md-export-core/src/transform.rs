@@ -350,8 +350,8 @@ fn accept_assets(
         if received.contains(key.as_str()) {
             return Err(format!("redefined the image {key:?}"));
         }
-        if asset.format != ImageFormat::Jpeg && images::format_of(&asset.data) != Some(asset.format)
-        {
+        let can_be = matches!(asset.format, ImageFormat::Svg | ImageFormat::Png);
+        if can_be && images::format_of(&asset.data) != Some(asset.format) {
             return Err(format!("image {key:?} is not of the type it gives"));
         }
         let is_usual = |size: Inline| {
@@ -370,7 +370,7 @@ fn accept_assets(
                 asset.data = cleaned.data;
             }
             ImageFormat::Png => {}
-            ImageFormat::Jpeg => return Err(format!("image {key:?} is not an SVG or PNG")),
+            _ => return Err(format!("image {key:?} is not an SVG or PNG")),
         }
         names.insert(key, images::add(assets, asset));
     }

@@ -40,6 +40,14 @@
       "description": "For a renderer: whether it can draw several documents as one.",
       "default": true
     },
+    "images": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ImageFormat"
+      },
+      "description": "For a renderer: the types of image it takes besides SVG, PNG and JPEG. Without them, GIF and WebP images become PNG.",
+      "default": []
+    },
     "command": {
       "type": "array",
       "items": {
@@ -170,6 +178,24 @@
         }
       ],
       "description": "Syntax that is ordinary text unless a transform asks for it."
+    },
+    "ImageFormat": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "image/svg+xml",
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "image/gif",
+          "description": "Only for a renderer that has it in `images`, as is WebP."
+        }
+      ]
     },
     "Runtime": {
       "type": "string",

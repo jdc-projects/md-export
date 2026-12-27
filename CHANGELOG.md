@@ -14,7 +14,9 @@ What changed for those who use md-export or write plugins for it, in the format 
 - Images with a size: `<img src="logo.png" width="200">`, in pixels or per cent. As in Markdown, a local image that is missing is an error, where the tag was only left out before.
 - `<sub>`, `<sup>`, `<kbd>` and `<mark>`, and `align` for text, images and tables at the centre or right.
 - `<details>`, which a reader can open and close in HTML. In a PDF or image it is always open.
+- GIF and WebP images, in every format. Those that move do so in HTML, and a PDF or image shows their first picture.
 - For plugin authors: optional `width`, `height`, `headless`, `align`, `style` and `directiveLabel` in the [`data` of a node](https://md-export.jdc-projects.dev/plugins/contract/#transforms).
+- For renderer authors: `images` in the manifest, to get GIF and WebP files as they are. Otherwise they become PNG.
 
 ### Changed
 

@@ -381,7 +381,9 @@ impl Job {
         };
         with_stack(&info_span!("prepare", document = document.name), || {
             let mut warnings = vec![];
-            let prepared = prepare(&source, &self.steps(config), &mut warnings);
+            let steps = self.steps(config);
+            let renderer = steps.renderer(&self.format)?;
+            let prepared = prepare(&source, &steps, renderer, &mut warnings);
             let prepared = prepared.map_err(|error| self.own(error))?;
             let part = Part {
                 name: document.name.clone(),

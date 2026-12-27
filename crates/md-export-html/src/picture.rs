@@ -12,6 +12,8 @@ pub(crate) fn attributes(asset: &Asset) -> String {
     let (kind, data, size) = match asset.format {
         ImageFormat::Png => ("png", BASE64_STANDARD.encode(&asset.data), None),
         ImageFormat::Jpeg => ("jpeg", BASE64_STANDARD.encode(&asset.data), None),
+        ImageFormat::Gif => ("gif", BASE64_STANDARD.encode(&asset.data), None),
+        ImageFormat::WebP => ("webp", BASE64_STANDARD.encode(&asset.data), None),
         ImageFormat::Svg => {
             let (svg, size) = prepared(&String::from_utf8_lossy(&asset.data));
             ("svg+xml", BASE64_STANDARD.encode(svg), size)

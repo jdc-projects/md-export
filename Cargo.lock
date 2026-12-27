@@ -3449,8 +3449,10 @@ version = "2.0.0"
 dependencies = [
  "base64 0.23.1",
  "comrak",
+ "gif",
  "glob",
  "html5ever",
+ "image",
  "jiff",
  "md-export-contract",
  "percent-encoding",

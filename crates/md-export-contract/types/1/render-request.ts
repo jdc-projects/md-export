@@ -169,7 +169,7 @@ export type Asset = {
   inline?: Inline | null;
 };
 
-export type ImageFormat = "image/svg+xml" | "image/png" | "image/jpeg";
+export type ImageFormat = "image/svg+xml" | "image/png" | "image/jpeg" | "image/webp" | "image/gif";
 
 /** The size of an image that belongs in a line of text, in ems of that text. */
 export type Inline = {
