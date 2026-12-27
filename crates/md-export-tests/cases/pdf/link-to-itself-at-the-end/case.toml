@@ -1,0 +1,23 @@
+# The place is given to the last thing there is, which is the link to it.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+# T
+
+[bottom](#bottom)
+
+<a id="bottom"></a>
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["bottom"]
+headings = ["bottom"]
+look = false

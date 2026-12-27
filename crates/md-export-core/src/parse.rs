@@ -32,7 +32,9 @@ pub fn parse(
     syntax: &[Syntax],
     warnings: &mut Vec<Warning>,
 ) -> Result<Document, Error> {
-    read(markdown, syntax, Some(Metadata::default()), warnings)
+    let mut document = read(markdown, syntax, Some(Metadata::default()), warnings)?;
+    html::settle_all(&mut document.root);
+    Ok(document)
 }
 
 /// Reads a file that becomes part of another, and leaves out its front matter.

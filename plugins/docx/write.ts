@@ -55,6 +55,8 @@ export class Writer {
   readonly #isRightToLeft;
   /** The names that Word has for the headings, by ID. */
   readonly #bookmarks = new Map<string, string>();
+  /** The IDs of places that start with the next paragraph. */
+  #places: string[] = [];
   /** In the contents, headings have neither links nor notes, nor pictures of any size. */
   #isBrief = false;
   #isInLink = false;
@@ -110,7 +112,19 @@ export class Writer {
     return runs;
   }
 
+  /** Bookmarks for the places that start here. */
+  #starts() {
+    return this.#places
+      .splice(0)
+      .map((id) => new Bookmark({ id: this.bookmark(id), children: [] }));
+  }
+
+  #startsAt(node: View | undefined) {
+    if (node?.type !== "notes" && node?.place) this.#places.push(node.place);
+  }
+
   #block(node: View, place: Place): Block[] {
+    this.#startsAt(node);
     switch (node.type) {
       case "root":
       case "part":
@@ -120,7 +134,15 @@ export class Writer {
       case "heading":
         return [this.#heading(node, place)];
       case "thematicBreak":
-        return [{ paragraph: { style: "HorizontalLine", ...indented(place) } }];
+        return [
+          {
+            paragraph: {
+              style: "HorizontalLine",
+              children: this.#starts(),
+              ...indented(place),
+            },
+          },
+        ];
       case "blockquote":
         return [this.#quote(node, place)].flat();
       case "list":
@@ -139,7 +161,14 @@ export class Writer {
       case "notes":
         return [];
       default:
-        return [{ paragraph: { children: this.#inline(node, place, {}), ...indented(place) } }];
+        return [
+          {
+            paragraph: {
+              children: [...this.#starts(), ...this.#inline(node, place, {})],
+              ...indented(place),
+            },
+          },
+        ];
     }
   }
 
@@ -191,15 +220,18 @@ export class Writer {
     const room = roomIn(place.width, points(QUOTE_INDENT));
     const indent = { left: place.indent + room };
     const inside = { ...place, width: place.width - room };
-    return node.children.map((child, index) => ({
-      isOpen: index < node.children.length - 1,
-      paragraph: {
-        style: "Quote",
-        children: this.#runs("children" in child ? child.children : [], inside),
-        alignment: this.#side(child.data?.align),
-        ...((place.indent || room < points(QUOTE_INDENT)) && { indent }),
-      },
-    }));
+    return node.children.map((child, index) => {
+      this.#startsAt(child);
+      return {
+        isOpen: index < node.children.length - 1,
+        paragraph: {
+          style: "Quote",
+          children: this.#runs("children" in child ? child.children : [], inside),
+          alignment: this.#side(child.data?.align),
+          ...((place.indent || room < points(QUOTE_INDENT)) && { indent }),
+        },
+      };
+    });
   }
 
   /** Always open, as Word can only fold headings. */
@@ -232,7 +264,14 @@ export class Writer {
     const { style, colour } = boxOf(node.name);
     const title = node.attributes.title;
     const heading: Block[] = title
-      ? [{ paragraph: { style: "CalloutTitle", children: textRuns(title, { color: colour }) } }]
+      ? [
+          {
+            paragraph: {
+              style: "CalloutTitle",
+              children: [...this.#starts(), ...textRuns(title, { color: colour })],
+            },
+          },
+        ]
       : [];
     return this.#box(node, style, place, heading);
   }
@@ -271,7 +310,7 @@ export class Writer {
   }
 
   #code(node: Of<"code">, place: Place): Block {
-    const children = node.lines.flatMap((line, index) => [
+    const lines = node.lines.flatMap((line, index) => [
       ...(index ? [new TextRun({ break: 1 })] : []),
       ...line.flatMap(({ text, colour, bold, italic, underline }) =>
         textRuns(text, {
@@ -282,6 +321,9 @@ export class Writer {
         }),
       ),
     ]);
+    const starts = this.#starts();
+    if (node.end) this.#places.push(node.end);
+    const children = [...starts, ...lines, ...this.#starts()];
     const room = roomIn(place.width, points(CODE_PADDING));
     const indent = { left: place.indent + room, right: room };
     return {
@@ -317,6 +359,7 @@ export class Writer {
       const first: IParagraphOptions = isTask
         ? { style: "TaskList", indent: { left: inside.indent, hanging: room } }
         : { style: node.ordered ? "ListNumber" : "ListBullet", numbering: list.numbering };
+      this.#startsAt(item);
       return this.#item(item, inside, {
         ...first,
         contextualSpacing: node.spread ? false : undefined,
@@ -357,7 +400,10 @@ export class Writer {
           ...more,
         ]
       : [
-          { paragraph: { ...first, children: box, keepNext: true }, isTight: true },
+          {
+            paragraph: { ...first, children: [...this.#starts(), ...box], keepNext: true },
+            isTight: true,
+          },
           ...(head ? [head] : []),
           ...more,
         ];
@@ -378,9 +424,11 @@ export class Writer {
     const isStretched = this.#isRightToLeft && align !== "center";
     const widths = isStretched ? stretched(own, place.width) : own;
     const hasHeader = !node.data?.headless;
-    const cells = (row: View[]) =>
-      widths.map((width, index) => {
+    const cells = (row: View[], number: number) => {
+      this.#startsAt(node.children[number]);
+      return widths.map((width, index) => {
         const cell = row[index];
+        this.#startsAt(cell);
         const inside = { ...place, indent: 0, size, width: width - 2 * padding };
         const children = cell && "children" in cell ? this.#runs(cell.children, inside, look) : [];
         const paragraph = {
@@ -393,6 +441,7 @@ export class Writer {
           children: finish([{ paragraph }]),
         });
       });
+    };
     return {
       table: {
         style: "DocumentTable",
@@ -404,7 +453,7 @@ export class Writer {
           const isTall = this.#pictures.isIn(row);
           const isHeader = index === 0 && hasHeader;
           return new TableRow({
-            children: cells(row),
+            children: cells(row, index),
             // It is there again on each page, so one with a picture would leave no room.
             tableHeader: (isHeader && !isTall) || undefined,
             cantSplit: isHeader || isTall || undefined,
@@ -423,11 +472,14 @@ export class Writer {
   }
 
   #runs(nodes: View[], place: Place, look: Look = {}): ParagraphChild[] {
-    return nodes.flatMap((node, index) => {
-      const runs = this.#inline(node, place, look);
+    const starts = this.#isBrief ? [] : this.#starts();
+    const runs = nodes.flatMap((node, index) => {
+      if (!this.#isBrief) this.#startsAt(node);
+      const runs = [...this.#starts(), ...this.#inline(node, place, look)];
       const isApart = isKeyAt(nodes[index - 1], -1) && isKeyAt(node, 0);
       return isApart ? [new TextRun(THIN_SPACE), ...runs] : runs;
     });
+    return [...starts, ...runs];
   }
 
   #inline(node: View, place: Place, look: Look): ParagraphChild[] {

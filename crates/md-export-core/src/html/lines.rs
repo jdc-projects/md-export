@@ -2,18 +2,21 @@
 
 use md_export_contract::{Kind, Node};
 
-use super::{read::Reader, tidy::join};
+use super::{places, read::Reader, tidy::join};
 
 impl Reader<'_> {
     /// Each block starts on a line of its own.
     pub(super) fn lines(&mut self, blocks: Vec<Node>) -> Vec<Node> {
         let mut lines = vec![];
-        for block in blocks {
+        let mut names = vec![];
+        for mut block in blocks {
             let position = block.position;
-            let line = self.line(block);
-            if line.is_empty() {
+            names.append(&mut places::take(&mut block));
+            let mut line = self.line(block);
+            let Some(first) = line.first_mut() else {
                 continue;
-            }
+            };
+            places::add(first, std::mem::take(&mut names));
             if !lines.is_empty() {
                 lines.push(Node {
                     kind: Kind::Break,
@@ -23,6 +26,7 @@ impl Reader<'_> {
             }
             lines.extend(line);
         }
+        self.waiting.append(&mut names);
         lines
     }
 
@@ -87,6 +91,7 @@ impl Reader<'_> {
                 data: None,
             }];
             line.extend(self.lines(blocks.unwrap_or_default()));
+            places::add(&mut line[0], places::take(&mut item));
             join(&mut line);
             paragraph(line)
         });
@@ -97,6 +102,7 @@ impl Reader<'_> {
     fn rows(&mut self, rows: Vec<Node>) -> Vec<Node> {
         let rows = rows.into_iter().map(|mut row| {
             let mut line = vec![];
+            let mut names = places::take(&mut row);
             for mut cell in row.children_mut().map_or_default(std::mem::take) {
                 let between = (!line.is_empty()).then(|| Node {
                     kind: Kind::Text {
@@ -106,10 +112,16 @@ impl Reader<'_> {
                     data: None,
                 });
                 line.extend(between);
-                line.extend(cell.children_mut().map_or_default(std::mem::take));
+                names.append(&mut places::take(&mut cell));
+                let mut children = cell.children_mut().map_or_default(std::mem::take);
+                let first = children.iter_mut().take(1);
+                first.for_each(|first| places::add(first, std::mem::take(&mut names)));
+                line.extend(children);
             }
             join(&mut line);
-            paragraph(line)
+            let mut line = paragraph(line);
+            places::add_last(&mut line, names);
+            line
         });
         self.lines(rows.collect())
     }

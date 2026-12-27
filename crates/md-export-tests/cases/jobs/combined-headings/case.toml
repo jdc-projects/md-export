@@ -30,7 +30,7 @@ jobs:
 [expect]
 code = 0
 stdout = []
-stderr = ["WARN book: a.md line 8: link to a heading that does not exist: #unused\n"]
+stderr = ["WARN book: a.md line 8: link to a place that does not exist: #unused\n"]
 
 [pdf]
 file = "book.pdf"

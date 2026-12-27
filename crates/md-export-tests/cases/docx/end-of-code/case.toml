@@ -1,0 +1,22 @@
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[files]
+"page.md" = """
+[Bottom](#bottom)
+
+```
+one
+two
+```
+
+<a id="bottom"></a>
+"""
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = ['>two</w:t></w:r><w:bookmarkStart w:name="heading_1_bottom" w:id="1"/><w:bookmarkEnd w:id="1"/></w:p>']

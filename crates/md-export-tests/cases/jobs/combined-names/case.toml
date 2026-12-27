@@ -1,0 +1,39 @@
+# The same name in two documents is two places, and a heading's name is no other's.
+args = ["run", "book"]
+
+[files]
+"a.md" = '''
+<a id="top"></a>
+
+# A
+
+[Top](#top), [theirs](b.md#top), [their heading](b.md#A), [first](#two), [none](b.md#two).
+
+<i id="two">Not the heading</i>
+
+## Two
+'''
+"b.md" = '''
+# B
+
+<i id="top">Top</i> [up](#top) [mine](#a) [theirs](a.md#top)
+
+## A
+'''
+"md-export.yaml" = "{ version: 1, jobs: { book: { files: [a.md, b.md], output: book.html, mode: combined } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = ["WARN book: a.md line 5: link to a place that does not exist: b.md#two"]
+stderr_lines = 1
+
+[html]
+file = "book.html"
+has = [
+  "<h1 id=\"a\"><span id=\"a.md:top\"></span>A</h1>",
+  "<a href=\"#a.md:top\">Top</a>, <a href=\"#b.md:top\">theirs</a>, <a href=\"#a-1\">their heading</a>, <a href=\"#a.md:two\">first</a>, none.",
+  "<em id=\"a.md:two\">Not the heading</em>",
+  "<h2 id=\"two\">Two</h2>",
+  "<em id=\"b.md:top\">Top</em> <a href=\"#b.md:top\">up</a> <a href=\"#a-1\">mine</a> <a href=\"#a.md:top\">theirs</a>",
+]

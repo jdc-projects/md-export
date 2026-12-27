@@ -81,7 +81,7 @@ fn everything() -> Node {
         "type": "root",
         "children": [
             paragraph,
-            {"type": "heading", "depth": 6, "children": [text]},
+            {"type": "heading", "depth": 6, "children": [text], "data": {"names": ["a b"]}},
             {"type": "list", "ordered": true, "start": 1, "spread": false, "children": [
                 {"type": "listItem", "checked": true, "children": [paragraph]},
             ]},
@@ -94,7 +94,7 @@ fn everything() -> Node {
                 ]},
             ]},
             {"type": "containerDirective", "name": "note", "attributes": {"title": "a"}, "children": []},
-            {"type": "code", "lang": "a", "meta": null, "value": "b"},
+            {"type": "code", "lang": "a", "meta": null, "value": "b", "data": {"endNames": ["c"]}},
         ],
         "position": {"start": {"line": 1, "column": 1}, "end": {"line": 2, "column": 1}},
         "data": {"file": "a.md"},

@@ -6,10 +6,20 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Added
+
+- Links to places that HTML names, such as "Back to top" to `<a id="readme-top"></a>`, work in every format. They were plain text, with a warning.
+- For plugin authors: optional `names` in the [`data` of a node](https://md-export.jdc-projects.dev/plugins/contract/#transforms), the places that start there, and `endNames`, those after code.
+
+### Changed
+
+- A link to a heading works whatever the case of its letters, as on GitHub: `#Images` leads to `## Images` too, in the same document or a combined one.
+
 ### Fixed
 
 - In a PDF or image, SVGs and diagrams are as large as in HTML and Word: a third larger than before. A document with many of them may have more pages.
 - Photos and screenshots that say how many pixels they have to the inch came out at another size than in HTML and Word, most of them too small, such as those of a Mac's Retina display.
+- A plugin that takes every row out of a table no longer makes a PDF fail. The table is left out, in every format.
 
 ## [2.1.0] - 2026-12-27
 

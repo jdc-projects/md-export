@@ -38,7 +38,7 @@ code = 0
 stdout = []
 stderr = [
   "WARN docs/page.md: parts/one.md line 5: HTML is left out: <u>",
-  "WARN docs/page.md: parts/deep/two.md line 8: link to a heading that does not exist: #nowhere",
+  "WARN docs/page.md: parts/deep/two.md line 8: link to a place that does not exist: #nowhere",
 ]
 stderr_lines = 2
 

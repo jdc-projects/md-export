@@ -6,7 +6,7 @@ args = ["convert", "page.md", "-o", "page.html"]
 "page.md" = '''
 <script>alert(1)</script><script src="https://example.com/a.js"></script>
 
-<p onclick="alert(1)" style="background: url(https://example.com/a.png)" id="taken" class="notes">Paragraph</p>
+<p onclick="alert(1)" style="background: url(https://example.com/a.png)" id="taken&quot; onclick=&quot;alert(1)" class="notes">Paragraph</p>
 
 <iframe src="https://example.com"></iframe>
 <svg onload="alert(1)"><a xlink:href="javascript:alert(1)"><text>Drawing</text></a><script>alert(1)</script></svg>
@@ -47,7 +47,7 @@ stderr = [
 [html]
 file = "page.html"
 has = [
-  "<p>Paragraph</p>",
+  "<p id=\"taken&quot; onclick=&quot;alert(1)\">Paragraph</p>",
   "Drawing",
   "Object",
   "Button",
@@ -56,4 +56,4 @@ has = [
   "alt=\"&quot; onerror=&quot;alert(1)\" style=\"width:9px\"/>",
   "&lt;script&gt;alert(2)&lt;/script&gt;",
 ]
-absent = ["alert(1)</", "id=\"taken\"", "example.com/a.js", "a.css", "a.mp4", "a.swf", "refresh"]
+absent = ["alert(1)</", "example.com/a.js", "a.css", "a.mp4", "a.swf", "refresh"]

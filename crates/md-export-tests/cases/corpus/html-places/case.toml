@@ -1,0 +1,34 @@
+# Links lead to what has an `id`, or an `<a>` its `name`, in every format.
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "page.md: line 48: HTML is left out: <u>",
+  "page.md: line 7: link to a place that does not exist: #nowhere",
+]
+stderr_lines = 2
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["An odd name", "(back to top)"]
+headings = [
+  "places",
+  "a paragraph",
+  "image",
+  "header",
+  "row",
+  "cell",
+  "item",
+  "note",
+  "heading",
+  "inside",
+  "label",
+  "code",
+  "quote",
+  "line",
+  "\"<&>' é😀",
+  "twice",
+]

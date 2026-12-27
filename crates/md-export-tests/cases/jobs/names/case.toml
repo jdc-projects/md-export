@@ -1,0 +1,23 @@
+# A place that HTML names can be linked to from other files, as headings can.
+args = ["run", "page"]
+
+[files]
+"a.md" = "[b](sub/b.md#deep), [here](#here)\n\n<i id=\"here\">Here</i>\n"
+"sub/b.md" = "# B\n\n<a name=\"deep\"></a>\n\nDeep. [a](../a.md#here)\n"
+"md-export.yaml" = "{ version: 1, jobs: { page: { files: [a.md, sub/b.md], mode: files, output: . } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[expect.made]
+"sub" = [["b.md", "# B"], ["b.pdf", "../a.pdf#here"]]
+
+[pdf]
+file = "a.pdf"
+pages = 1
+text = ["b, here"]
+urls = ["sub/b.pdf#deep"]
+headings = ["here"]
+look = false

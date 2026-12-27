@@ -15,6 +15,9 @@ pub(crate) const TRANSFORMED_DEPTH: usize = DEPTH + 1;
 /// More could not fit on a page, and every short row is filled up to its table's width.
 pub(crate) const COLUMNS: usize = 100;
 
+/// The longest name of a place, in bytes. A link to a longer one would be too long itself.
+pub(crate) const NAME: usize = 7_999;
+
 pub(crate) fn too_deep(most: usize) -> String {
     format!("nested more than {most} levels deep")
 }

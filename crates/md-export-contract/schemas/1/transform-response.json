@@ -759,6 +759,20 @@
         "directiveLabel": {
           "type": "boolean",
           "description": "For the first child of a `containerDirective`, whether it is the heading of that, as in mdast's own."
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The places that start here, which links lead to as they do to headings. Of two with the same name, the first counts."
+        },
+        "endNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Those that start after the last line of a `code`."
         }
       },
       "description": "What mdast has no place for. A plugin that does not know one can ignore it."

@@ -234,17 +234,22 @@ fn puts_replacements_where_the_nodes_were() {
     assert_eq!(second.children()[0].position, second.position);
 }
 
+/// The first node of a kind becomes `new`.
+fn with_first(markdown: &str, kind: &str, new: Value) -> Result<Outcome, Error> {
+    let response = Response {
+        replacements: vec![replace("n1", nodes(new))],
+        ..Response::default()
+    };
+    run(markdown, vec![wants(kind, None)], OnError::Fail, |_| {
+        Ok(response.clone())
+    })
+}
+
 #[test]
 fn what_replaces_a_node_looks_like_it() {
     // The first node of each kind becomes `new`, whose data is then compared.
     let data = |markdown: &str, kind: &str, new: Value| {
-        let response = Response {
-            replacements: vec![replace("n1", nodes(new))],
-            ..Response::default()
-        };
-        let done = run(markdown, vec![wants(kind, None)], OnError::Fail, |_| {
-            Ok(response.clone())
-        });
+        let done = with_first(markdown, kind, new);
         let line = json!(done.unwrap().root.children()[0]);
         let of = |node: &Value| node["data"].clone();
         let children = line["children"].as_array().unwrap();
@@ -344,6 +349,101 @@ fn a_label_and_a_column_can_have_their_own_place() {
     let cells = children[0].children();
     let own = |cell: &Node| cell.align() == Some(Align::Left);
     assert!(cells.iter().all(own), "{cells:?}");
+}
+
+#[test]
+fn links_lead_to_what_replaces_a_node() {
+    let names = |markdown: &str, kind: &str, new: Value| {
+        let done = with_first(markdown, kind, new);
+        done.map(|done| {
+            let names = std::iter::once(&done.root)
+                .chain(done.root.children())
+                .map(|node| node.names().join(" "));
+            names.collect::<Vec<_>>()
+        })
+    };
+    let text = json!([{"type": "text", "value": "a"}]);
+    let line = json!({"type": "paragraph", "children": text});
+    let line_of =
+        |names: Value| json!({"type": "paragraph", "children": text, "data": {"names": names}});
+    let code = "<a id=a></a>\n\n```\nx\n```";
+    let quote = "<blockquote id=a><p id=b>x</p><p id=c>y</p></blockquote>";
+    assert_eq!(
+        names(code, "code", json!([line, line])).unwrap(),
+        ["", "a", ""]
+    );
+    let new = json!([line, line_of(json!(["b"]))]);
+    assert_eq!(names(quote, "blockquote", new).unwrap(), ["", "a c", "b"]);
+    let new = json!([line_of(json!(["d"]))]);
+    assert_eq!(names(quote, "blockquote", new).unwrap(), ["", "a b c d"]);
+    let root = json!([{"type": "root", "children": [line]}]);
+    assert_eq!(names(quote, "root", root).unwrap(), ["", ""]);
+    for length in [0, 8000] {
+        let new = json!([line_of(json!(["x".repeat(length)]))]);
+        let error = names(code, "code", new).unwrap_err().to_string();
+        assert!(error.contains("gave a place an unusable name"), "{error}");
+    }
+    let new = json!([line_of(json!(["x".repeat(7999)]))]);
+    assert!(names(code, "code", new).is_ok());
+}
+
+#[test]
+fn links_lead_to_what_is_beside_a_removed_node() {
+    let note = json!({"type": "footnoteDefinition", "identifier": "a", "children": []});
+    let empty = json!({"type": "paragraph", "children": [], "data": {"names": ["y"]}});
+    let (code, end) = ("<a id=a></a>\n\n```\nx\n```", "\n\n<a id=b></a>");
+    let after = |new: &Value, markdown: &str| {
+        let root = with_first(markdown, "code", new.clone()).unwrap().root;
+        json!(root)["children"].clone()
+    };
+    for new in [json!([]), json!([note])] {
+        let next = after(&new, &format!("{code}\n\n[^1]: n\n\n- c"));
+        let list = next.as_array().unwrap().iter();
+        let list: Vec<_> = list.filter(|node| node["type"] == "list").collect();
+        assert_eq!(list[0]["data"]["names"], json!(["a"]));
+        let before = after(&new, &format!("- c\n\n{code}{end}"));
+        let item = &before[0]["children"][0]["children"][0]["children"][0];
+        assert_eq!(item["data"]["names"], json!(["a", "b"]), "{before}");
+        let inside = after(&new, &format!("> c\n>\n> ```\n> x\n> ```{end}\n\nd"));
+        assert_eq!(inside[1]["data"]["names"], json!(["b"]), "{inside}");
+    }
+    // As a file that has nothing but places.
+    let next = after(&json!([empty]), &format!("{code}\n\nc"));
+    assert_eq!(next[0]["data"]["names"], json!(["a", "y"]));
+    assert_eq!(after(&json!([]), code), json!([]));
+    // What is after code stays after what replaces it.
+    let text = json!([{"type": "text", "value": "a"}]);
+    let line = json!({"type": "paragraph", "children": text});
+    let last = after(&json!([line, line, note]), &format!("{code}{end}"));
+    assert_eq!(last[0]["data"]["names"], json!(["a"]));
+    assert_eq!(last[1]["children"][0]["data"]["names"], json!(["b"]));
+    let own = json!({"type": "code", "value": "a", "data": {"endNames": ["b"]}});
+    let last = after(&json!([own, line]), &format!("{code}{end}"));
+    assert_eq!(last[0]["data"]["endNames"], json!(["b"]));
+    assert_eq!(last[1]["children"][0]["data"], Value::Null);
+    let bad = json!([{"type": "code", "value": "a", "data": {"endNames": [""]}}]);
+    let error = with_first(code, "code", bad).map(|_| ()).unwrap_err();
+    assert!(error.to_string().contains("an unusable name"), "{error}");
+}
+
+#[test]
+fn a_table_without_rows_is_not_drawn_and_only_code_has_an_end() {
+    let after = |markdown: &str, kind: &str, new: Value| {
+        let root = with_first(markdown, kind, new).unwrap().root;
+        json!(root)["children"].clone()
+    };
+    let table = "<table id=a><tr id=b><td id=c>x</table>\n\ny";
+    for kind in ["tableRow", "tableCell"] {
+        let left = after(table, kind, json!([]));
+        assert_eq!(left.as_array().unwrap().len(), 1, "{left}");
+        assert_eq!(left[0]["data"]["names"], json!(["a", "b", "c"]));
+    }
+    // The names after code are for code only.
+    let text = json!([{"type": "text", "value": "a"}]);
+    let copied = json!([{"type": "paragraph", "children": text, "data": {"endNames": ["b"]}}]);
+    let left = after("```\nx\n```\n\n<a id=b></a>", "code", copied);
+    assert_eq!(left[0]["data"], Value::Null);
+    assert_eq!(left[0]["children"][0]["data"]["names"], json!(["b"]));
 }
 
 #[test]

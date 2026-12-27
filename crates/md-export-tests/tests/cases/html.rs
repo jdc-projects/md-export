@@ -7,6 +7,7 @@ use std::{
 };
 
 use base64::{Engine, prelude::BASE64_STANDARD};
+use percent_encoding::percent_decode_str;
 use quick_xml::{
     Reader,
     events::{BytesStart, Event},
@@ -209,6 +210,8 @@ impl Found {
 
     fn add_link(&mut self, address: &str) -> Result<()> {
         if let Some(name) = address.strip_prefix('#') {
+            // As a browser reads it, which also takes an ID with a space.
+            let name = percent_decode_str(name).decode_utf8()?;
             self.links.insert(name.into());
             return Ok(());
         }

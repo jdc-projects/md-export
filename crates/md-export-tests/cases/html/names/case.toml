@@ -1,0 +1,54 @@
+# An ID is the name in the document, unless the page needs that itself. The first place with a name gets it, as in a browser.
+args = ["convert", "page.md", "--format", "html"]
+
+[files]
+"page.md" = """
+<a id="top"></a>
+
+To [top](#top), [the first](#usage), [a note](#note:1), [a sign](#50%25%20off), [a box](#box), [a picture](#chart) and [a task](#task).[^1]
+
+<b id="usage">Usage</b>
+
+## Usage
+
+## <a id="also"></a>Also <a id="note:1"></a>here
+
+<i id="50% off">Cheap</i> <i id="also">not here</i>
+
+<div id="box">
+
+> [!TIP]
+> Text
+
+</div>
+
+<a id="chart"></a>
+
+```mermaid
+flowchart LR
+  A --> B
+```
+
+- [x] <a id="task"></a>Done
+
+[^1]: A note.
+"""
+"md-export.yaml" = "{ version: 1, plugins: { callouts: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  "<main>\n<p id=\"top\">To <a href=\"#top\">top</a>, <a href=\"#usage\">the first</a>, <a href=\"#at:note:1\">a note</a>, <a href=\"#50%25%20off\">a sign</a>",
+  "<strong id=\"usage\">Usage</strong>",
+  "<h2 id=\"at:usage\">Usage</h2>",
+  "<h2 id=\"also-here\"><span id=\"also\"></span><span id=\"at:note:1\"></span>Also here</h2>",
+  "<em id=\"50% off\">Cheap</em> <em>not here</em>",
+  "<div class=\"box tip\" id=\"box\">\n<p class=\"box-title\">",
+  "<p id=\"chart\"><img ",
+  "aria-label=\"Done\" checked=\"\"/> <span id=\"task\"></span>Done",
+]

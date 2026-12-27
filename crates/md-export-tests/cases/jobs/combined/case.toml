@@ -54,8 +54,8 @@ jobs:
 code = 0
 stdout = []
 stderr = [
-  "WARN book: intro.md line 3: link to a heading that does not exist: guide/setup.md#nope\n",
-  "WARN book: guide/setup.md line 8: link to a heading that does not exist: #welcome\n",
+  "WARN book: intro.md line 3: link to a place that does not exist: guide/setup.md#nope\n",
+  "WARN book: guide/setup.md line 8: link to a place that does not exist: #welcome\n",
 ]
 stderr_lines = 2
 

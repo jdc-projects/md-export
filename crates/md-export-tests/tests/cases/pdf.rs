@@ -30,6 +30,9 @@ pub(crate) struct Expect {
     /// Headings that must be linked to, by the names GitHub gives them.
     #[serde(default)]
     headings: Vec<String>,
+    /// The page of places that other files can link to, by name.
+    #[serde(default)]
+    places: std::collections::BTreeMap<String, u32>,
     #[serde(default)]
     info: std::collections::BTreeMap<String, String>,
     lang: Option<String>,
@@ -88,6 +91,9 @@ impl Expect {
         has_all("tags", &values(&pdf, b"S"), &self.tags)?;
         has_all("web addresses", &values(&pdf, b"URI"), &self.urls)?;
         has_all("links to headings", &values(&pdf, b"Dest"), &self.headings)?;
+        for (name, page) in &self.places {
+            same(name, &page_of(&pdf, name)?, page)?;
+        }
         has_all("alternative texts", &values(&pdf, b"Alt"), &self.alts)
     }
 }
@@ -122,6 +128,26 @@ fn bookmarks(pdf: &Document, parent: &Dictionary, titles: &mut Vec<String>) -> R
         next = follow(pdf, item, b"Next").ok();
     }
     Ok(())
+}
+
+/// The number of the page that a link from another file to `name` opens.
+fn page_of(pdf: &Document, name: &str) -> Result<u32> {
+    let names = follow(pdf, pdf.catalog()?, b"Names")?;
+    let list = follow(pdf, names, b"Dests")?.get(b"Names")?;
+    let (pairs, _) = pdf.dereference(list)?.1.as_array()?.as_chunks::<2>();
+    let place = pairs.iter().find(|pair| {
+        let key = pair[0].as_str();
+        key.is_ok_and(|key| key == name.as_bytes())
+    });
+    let place = &place.ok_or_else(|| format!("no place is called {name}"))?[1];
+    let place = match pdf.dereference(place)?.1 {
+        Object::Dictionary(place) => place.get(b"D")?.as_array()?,
+        place => place.as_array()?,
+    };
+    let page = place[0].as_reference()?;
+    let mut pages = pdf.get_pages().into_iter();
+    let number = pages.find_map(|(number, id)| (id == page).then_some(number));
+    Ok(number.ok_or("a place is on no page")?)
 }
 
 /// Every name or string under `key`, anywhere in the file.

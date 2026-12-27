@@ -26,6 +26,8 @@ pub(super) struct Element {
     attributes: Vec<Attribute>,
     pub(super) position: Position,
     pub(super) children: Vec<usize>,
+    /// Those that links may lead to it by.
+    pub(super) names: Vec<String>,
     /// Whether it is a block, or has one in it.
     pub(super) has_block: bool,
     parent: Option<usize>,
@@ -73,6 +75,19 @@ impl Tree {
         self.too_deep.get()
     }
 
+    /// Only for the element that a tag has just made, which is the last. Those that the parser opens again have none.
+    pub(super) fn name_last(&self, tag: &LocalName, names: Vec<String>) {
+        if let Some(last) = self.elements.borrow_mut().last_mut()
+            && last.name() == &**tag
+        {
+            last.names = names;
+        }
+    }
+
+    pub(super) fn count(&self) -> usize {
+        self.elements.borrow().len()
+    }
+
     fn add(&self, name: Option<QualName>, text: StrTendril, attributes: Vec<Attribute>) -> usize {
         let mut elements = self.elements.borrow_mut();
         elements.push(Element {
@@ -81,6 +96,7 @@ impl Tree {
             attributes,
             position: self.here.get(),
             children: vec![],
+            names: vec![],
             has_block: false,
             parent: None,
             depth: 0,

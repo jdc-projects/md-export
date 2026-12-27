@@ -5,6 +5,7 @@ mod details;
 mod feed;
 mod lines;
 mod names;
+mod places;
 mod read;
 mod table;
 mod tidy;
@@ -13,6 +14,8 @@ mod tree;
 use md_export_contract::{Kind, Node};
 
 use crate::{Error, Warning};
+
+pub(crate) use places::{add, add_end, is_note, only_names, settle_all};
 
 use feed::Feeder;
 use read::Reader;

@@ -1,0 +1,48 @@
+# A place is a bookmark of nothing, before what is there.
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[files]
+"page.md" = """
+<a id="Readme Top"></a>
+
+Start
+
+<div id="box">
+
+> [!TIP]
+> Text
+
+</div>
+
+<table id="table"><tr><th>A</th></tr><tr id="row"><td id="cell">B</td></tr></table>
+
+<ul><li id="empty"></li></ul>
+
+<hr id="line">
+
+<pre id="code">code</pre>
+
+> <a id="quoted"></a>
+>
+> Quote
+
+[quote](#quoted), [Back](#readme%20top), [back](#Readme%20Top), [box](#box), [table](#table), [row](#row), [cell](#cell), [empty](#empty), [line](#line), [code](#code)
+"""
+"md-export.yaml" = "{ version: 1, plugins: { callouts: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = ["WARN page.md: line 24: link to a place that does not exist: #readme top"]
+
+[docx]
+file = "page.docx"
+has = [
+  '<w:bookmarkStart w:name="heading_1_Readme_Top" w:id="1"/><w:bookmarkEnd w:id="1"/><w:r><w:t xml:space="preserve">Start<',
+  '<w:pStyle w:val="CalloutTitle"/></w:pPr><w:bookmarkStart w:name="heading_2_box"',
+  '<w:bookmarkStart w:name="heading_3_table"',
+  '<w:pStyle w:val="HorizontalLine"/></w:pPr><w:bookmarkStart w:name="heading_7_line"',
+  '<w:pStyle w:val="CodeBlock"/></w:pPr><w:bookmarkStart w:name="heading_8_code"',
+  '<w:pStyle w:val="Quote"/></w:pPr><w:bookmarkStart w:name="heading_9_quoted"',
+  '<w:hyperlink w:history="1" w:anchor="heading_1_Readme_Top">',
+]
