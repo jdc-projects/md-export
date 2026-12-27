@@ -25,6 +25,13 @@
 #show raw: set text(font: ("DejaVu Sans Mono", ..others), size: 0.85em)
 #set raw(tab-size: 4)
 #show link: set text(fill: rgb("#0550ae"))
+// Typst fails for a label that is not drawn, also while it is only not drawn yet, such as one inside its own link.
+#show link: it => if type(it.dest) != label { it } else {
+  context {
+    let places = query(it.dest)
+    if places.len() > 0 { link(places.first().location(), it.body) } else { it.body }
+  }
+}
 #show heading: set block(above: 1.4em, below: 0.8em, sticky: true)
 #show quote.where(block: true): it => block(
   width: 100%, spacing: 1.2em,

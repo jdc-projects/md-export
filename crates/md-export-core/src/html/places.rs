@@ -4,6 +4,8 @@ use std::mem;
 
 use md_export_contract::{Data, Kind, Node, Position};
 
+use crate::transform::fill_rows;
+
 /// An empty text, which stands for a place in a line until all of the line is known.
 pub(super) fn mark(names: Vec<String>, position: Position) -> Node {
     Node {
@@ -84,26 +86,24 @@ pub(crate) fn only_names(names: Vec<String>) -> Node {
     }
 }
 
-/// Whether nothing is drawn for a node, which is there only for its names.
-fn is_only_names(node: &Node) -> bool {
-    let is_empty = match &node.kind {
-        Kind::Paragraph { children } => children.is_empty() && !node.is_label(),
-        Kind::Text { value } => value.is_empty(),
+/// Whether nothing is drawn for a node: one that is there only for its names, or a table that a transform took all out of.
+fn is_nothing(node: &Node) -> bool {
+    match &node.kind {
+        Kind::Paragraph { children } => children.is_empty() && is_named(node) && !node.is_label(),
+        Kind::Text { value } => value.is_empty() && is_named(node),
+        Kind::Table { children, .. } | Kind::TableRow { children } => children.is_empty(),
         _ => false,
-    };
-    is_empty && is_named(node)
+    }
 }
 
 /// Gives the names of what is not drawn to what comes next in the document, or at the end of what it is in, to what is
-/// before.
+/// before. Only code keeps those of its end apart.
 pub(crate) fn settle_all(node: &mut Node) {
-    let Some(children) = node.children_mut() else {
-        return;
-    };
     let mut waiting = vec![];
-    for mut child in mem::take(children) {
+    let mut children = vec![];
+    for mut child in node.children_mut().map_or_default(mem::take) {
         settle_all(&mut child);
-        if is_only_names(&child) {
+        if is_nothing(&child) {
             waiting.append(&mut take(&mut child));
             continue;
         }
@@ -112,7 +112,25 @@ pub(crate) fn settle_all(node: &mut Node) {
         }
         children.push(child);
     }
+    // A note is drawn even if there is nothing in it, and only what is in it can be linked to.
+    if children.is_empty() && !waiting.is_empty() && is_note(node) {
+        children.push(only_names(mem::take(&mut waiting)));
+    }
+    if let Some(own) = node.children_mut() {
+        *own = children;
+    }
+    let is_code = matches!(node.kind, Kind::Code { .. });
+    if !is_code && !node.end_names().is_empty() {
+        let data = node.data.take().map(|mut data| {
+            waiting.append(&mut data.end_names);
+            data
+        });
+        node.data = data.filter(|data| *data != Data::default());
+    }
     add_end(node, waiting);
+    if let Kind::Table { align, children } = &mut node.kind {
+        fill_rows(align, children);
+    }
 }
 
 pub(super) fn take(node: &mut Node) -> Vec<String> {

@@ -22,14 +22,18 @@ Start
 
 <pre id="code">code</pre>
 
-[Back](#readme%20top), [back](#Readme%20Top), [box](#box), [table](#table), [row](#row), [cell](#cell), [empty](#empty), [line](#line), [code](#code)
+> <a id="quoted"></a>
+>
+> Quote
+
+[quote](#quoted), [Back](#readme%20top), [back](#Readme%20Top), [box](#box), [table](#table), [row](#row), [cell](#cell), [empty](#empty), [line](#line), [code](#code)
 """
 "md-export.yaml" = "{ version: 1, plugins: { callouts: { enabled: true } } }"
 
 [expect]
 code = 0
 stdout = []
-stderr = ["WARN page.md: line 20: link to a place that does not exist: #readme top"]
+stderr = ["WARN page.md: line 24: link to a place that does not exist: #readme top"]
 
 [docx]
 file = "page.docx"
@@ -39,5 +43,6 @@ has = [
   '<w:bookmarkStart w:name="heading_3_table"',
   '<w:pStyle w:val="HorizontalLine"/></w:pPr><w:bookmarkStart w:name="heading_7_line"',
   '<w:pStyle w:val="CodeBlock"/></w:pPr><w:bookmarkStart w:name="heading_8_code"',
+  '<w:pStyle w:val="Quote"/></w:pPr><w:bookmarkStart w:name="heading_9_quoted"',
   '<w:hyperlink w:history="1" w:anchor="heading_1_Readme_Top">',
 ]

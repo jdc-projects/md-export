@@ -1,0 +1,39 @@
+# A table that a plugin takes all rows from is not drawn, and data that it copies from code to a paragraph still works.
+args = ["convert", "page.md", "--format", "docx"]
+trust = ["."]
+
+[files]
+"page.md" = '''
+Before
+
+<table id="gone"><tr><td>A</td></tr></table>
+
+After [gone](#gone) [bottom](#bottom)
+
+```
+code
+```
+
+<a id="bottom"></a>
+'''
+"md-export.yaml" = "{ version: 1, plugins: { odd: { path: odd } } }"
+"odd/md-export-plugin.yaml" = "{ contract: 1, name: odd, kind: transform, runtime: bun, main: plugin.ts, match: [{ type: tableRow }, { type: code }] }"
+"odd/plugin.ts" = '''
+const { nodes } = await Bun.stdin.json();
+const replacements = nodes.map(({ id, node }) => {
+  if (node.type === "tableRow") return { id, nodes: [] };
+  const children = [{ type: "text", value: node.value.toUpperCase() }];
+  return { id, nodes: [{ type: "paragraph", children, data: node.data }] };
+});
+console.log(JSON.stringify({ contract: 1, replacements }));
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = ['<w:bookmarkStart w:name="heading_1_gone" w:id="1"/><w:bookmarkEnd w:id="1"/><w:r><w:t xml:space="preserve">After ', '<w:bookmarkStart w:name="heading_2_bottom" w:id="2"/><w:bookmarkEnd w:id="2"/><w:r><w:t xml:space="preserve">CODE<']
+absent = ["<w:tbl>"]

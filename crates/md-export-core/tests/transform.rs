@@ -427,6 +427,26 @@ fn links_lead_to_what_is_beside_a_removed_node() {
 }
 
 #[test]
+fn a_table_without_rows_is_not_drawn_and_only_code_has_an_end() {
+    let after = |markdown: &str, kind: &str, new: Value| {
+        let root = with_first(markdown, kind, new).unwrap().root;
+        json!(root)["children"].clone()
+    };
+    let table = "<table id=a><tr id=b><td id=c>x</table>\n\ny";
+    for kind in ["tableRow", "tableCell"] {
+        let left = after(table, kind, json!([]));
+        assert_eq!(left.as_array().unwrap().len(), 1, "{left}");
+        assert_eq!(left[0]["data"]["names"], json!(["a", "b", "c"]));
+    }
+    // The names after code are for code only.
+    let text = json!([{"type": "text", "value": "a"}]);
+    let copied = json!([{"type": "paragraph", "children": text, "data": {"endNames": ["b"]}}]);
+    let left = after("```\nx\n```\n\n<a id=b></a>", "code", copied);
+    assert_eq!(left[0]["data"], Value::Null);
+    assert_eq!(left[0]["children"][0]["data"]["names"], json!(["b"]));
+}
+
+#[test]
 fn an_image_needs_a_usual_size() {
     let sized = |data: Value| {
         let image = json!({"type": "image", "url": "a.png", "data": data});

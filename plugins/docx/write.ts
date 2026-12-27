@@ -220,15 +220,18 @@ export class Writer {
     const room = roomIn(place.width, points(QUOTE_INDENT));
     const indent = { left: place.indent + room };
     const inside = { ...place, width: place.width - room };
-    return node.children.map((child, index) => ({
-      isOpen: index < node.children.length - 1,
-      paragraph: {
-        style: "Quote",
-        children: this.#runs("children" in child ? child.children : [], inside),
-        alignment: this.#side(child.data?.align),
-        ...((place.indent || room < points(QUOTE_INDENT)) && { indent }),
-      },
-    }));
+    return node.children.map((child, index) => {
+      this.#startsAt(child);
+      return {
+        isOpen: index < node.children.length - 1,
+        paragraph: {
+          style: "Quote",
+          children: this.#runs("children" in child ? child.children : [], inside),
+          alignment: this.#side(child.data?.align),
+          ...((place.indent || room < points(QUOTE_INDENT)) && { indent }),
+        },
+      };
+    });
   }
 
   /** Always open, as Word can only fold headings. */

@@ -287,6 +287,7 @@ fn a_block_starts_the_places_around_and_in_it() {
             &["x paragraph: b"],
         ),
         ("a[^1]\n\n[^1]: <a id=x></a>b", &["x text: b"]),
+        ("a[^1]\n\n[^1]: <a id=x></a>", &["x paragraph: paragraph"]),
         ("<a id=x>\n\nb\n\nc", &["x paragraph: b"]),
         (
             "<a name=x><p>a<a name=y>b",

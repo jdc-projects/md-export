@@ -1,0 +1,31 @@
+# What a link leads to may be in that link, or in one that leads back.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+# <a href="#h">Heading <b id="h">bold</b></a>
+
+<a href="#x"><b id="x">X</b></a> [<img id="i" src="plain.svg" alt="q">](#i)
+
+<a href="#two"><b id="one">One</b></a> <a href="#one"><b id="two">Two</b></a>[^1]
+
+| <a href="#c"><b id="c">Cell</b></a> |
+| - |
+| b |
+
+[^1]: <a href="#n"><b id="n">Note</b></a>
+'''
+"plain.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'><rect width='40' height='20'/></svg>"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Heading bold", "One Two", "Note"]
+headings = ["heading-bold", "x", "i", "one", "two", "c", "n"]
+bookmarks = ["Heading bold"]
+look = false

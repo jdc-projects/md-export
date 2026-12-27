@@ -66,9 +66,10 @@ also its `style`, as what is around a node in Markdown stays too. For the same r
 `align` gets that, except lists and labels, and so do the columns of a table that have none. The first of what replaces
 a node also gets all `names` in that node which are not in the replacement, so that links still lead there, and the end of the last gets
 the `endNames`. If nothing replaces it, what comes next gets them, or else what is before. So it is with a paragraph that has `names`
-but nothing in it, which is not drawn: a file for an include that holds only places has one. A name is at most 7,999 bytes.
+but nothing in it, which is not drawn: a file for an include that holds only places has one. A table that loses all its rows is not drawn either, and `endNames` on
+anything but code count as `names` of the last thing in it. A name is at most 7,999 bytes.
 
-A renderer lets a link lead to a name as to a heading. Of two that are the same, in `names` or of a heading, the first in the document
+A renderer lets a link lead to a name as to a heading. The name may be in the very link that leads there. Of two that are the same, in `names` or of a heading, the first in the document
 counts. Names can hold anything, so it must escape them and keep them apart from its own. A renderer that does not know `names` loses
 only the link.
 
