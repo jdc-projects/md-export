@@ -101,6 +101,12 @@ run = [
 ]
 env = { CARGO_TARGET_DIR = "{{config_root}}/target" }
 
+[tasks.docs]
+description = "Convert our own docs with the md-export in target/dist: the website's to HTML and the rest to PDF, in target/docs"
+depends = ["dist"]
+run = "target/dist/md-export"
+env = { MD_EXPORT_CONFIG = "md-export.yaml" }
+
 [tasks.licences]
 description = "Gather the licences of what a release holds in target/licences"
 depends = ["packages"]

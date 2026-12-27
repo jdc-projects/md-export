@@ -9,6 +9,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 ### Added
 
 - The website for AI agents: [`llms.txt`](https://md-export.jdc-projects.dev/llms.txt) lists its pages, and each is there in Markdown, with a button that copies it.
+- `md-export docs` opens the documentation of the version that you have in your browser, without a network. `--path` only prints where it is. Each release also has that page as a file.
 
 ## [2.0.0] - 2026-12-27
 

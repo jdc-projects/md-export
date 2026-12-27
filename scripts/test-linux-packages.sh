@@ -79,6 +79,7 @@ sh -eux "/w/$system-2"
 printf '# Hi\n\n```mermaid\nflowchart LR\n  A --> B\n```\n' > /tmp/page.md
 md-export convert /tmp/page.md
 [ "$(head -c 5 /tmp/page.pdf)" = %PDF- ]
+[ "$(md-export docs --path)" = /usr/lib/md-export/docs.html ]
 sh -eux "/w/$system-3"
 [ ! -e /usr/lib/md-export ]
 [ ! -e /usr/bin/md-export ]

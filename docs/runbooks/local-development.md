@@ -29,6 +29,7 @@ To try a change, run `mise run dist`, then `target/dist/md-export`. `cargo run` 
 | `mise run dist`          | Builds md-export and its plugins in `target/dist`, laid out as a release                                                       |
 | `mise run test`          | Does the same, then runs every test                                                                                            |
 | `mise run test-linux`    | Runs every test on Linux, in a container                                                                                       |
+| `mise run docs`          | Converts our own docs to `target/docs`, with the md-export in `target/dist`                                                    |
 | `mise run test-install`  | Tests the install scripts and updating what `dist` made, or in the container image that `MD_EXPORT_IMAGE` names if it is set   |
 | `mise run approve`       | Accepts new JSON Schemas, the types made from them, and [changed pages](../../crates/md-export-tests/README.md#approved-pages) |
 | `mise run website-start` | Shows the [website](../../website/README.md) as you edit it                                                                    |

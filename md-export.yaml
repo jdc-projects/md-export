@@ -1,0 +1,45 @@
+# Our own docs, made by md-export. `mise run docs` runs both jobs, with the md-export that was just built.
+version: 1
+jobs:
+  # Every release has this as docs.html, which `md-export docs` opens. In the order of website/sidebars.js.
+  website:
+    files:
+      - website/docs/index.md
+      - website/docs/install.md
+      - website/docs/quick-start.md
+      - website/docs/command-line.md
+      - website/docs/config.md
+      - website/docs/jobs.md
+      - website/docs/markdown.md
+      - website/docs/safety.md
+      - website/docs/ci.md
+      - website/docs/troubleshooting.md
+      - website/docs/plugins/index.md
+      - website/docs/plugins/html.md
+      - website/docs/plugins/pdf.md
+      - website/docs/plugins/png.md
+      - website/docs/plugins/mermaid.md
+      - website/docs/plugins/callouts.md
+      - website/docs/plugins/charts.md
+      - website/docs/plugins/includes.md
+      - website/docs/plugins/maths.md
+      - website/docs/plugins/tables.md
+      - website/docs/plugins/writing.md
+      - website/docs/plugins/contract.md
+      - website/docs/reference/commands.md
+    output: target/docs/website.html
+    mode: combined
+    strict: true
+    title: md-export documentation
+    options:
+      html:
+        contents_depth: 2
+  design:
+    files: [docs/README.md, "docs/specs/product/*.md", "docs/**/*.md"]
+    output: target/docs/design.pdf
+    mode: combined
+    strict: true
+    title: How md-export is designed
+    options:
+      pdf:
+        contents_depth: 2

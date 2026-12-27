@@ -44,6 +44,7 @@ A release is one folder, in which programs end in `.exe` on Windows:
 ```text
 LICENSE-APACHE
 LICENSE-MIT
+docs.html
 licences/
 md-export
 runtimes/bun
@@ -73,11 +74,12 @@ current directory or `PATH`.
 md-export brings what it needs, and starts no programs but its own and those of plugins. Prefer a library, or a program that
 ships in the archive, to one that the user must have. The exceptions, and why:
 
-| Exception                               | Why                                                                         |
-| --------------------------------------- | --------------------------------------------------------------------------- |
-| The install scripts use system programs | There is no md-export yet, and those programs come with nearly every system |
-| A plugin may need programs of its own   | Its author decides. The plugins in this repository need none                |
-| Linux archives need glibc               | md-export and its Bun are built for it, and nearly every system has it      |
+| Exception                               | Why                                                                                                                                             |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| The install scripts use system programs | There is no md-export yet, and those programs come with nearly every system                                                                     |
+| `md-export docs` starts a browser       | Only the system knows which one. It uses the system's own command by its full path where there is one, and says where the page is if that fails |
+| A plugin may need programs of its own   | Its author decides. The plugins in this repository need none                                                                                    |
+| Linux archives need glibc               | md-export and its Bun are built for it, and nearly every system has it                                                                          |
 
 ### Install scripts
 

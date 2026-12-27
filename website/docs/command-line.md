@@ -29,6 +29,16 @@ md-export run handbook   # one job
 md-export                # all of them
 ```
 
+## Read these docs offline
+
+```bash
+md-export docs          # opens them in your browser
+md-export docs --path   # only prints where they are
+```
+
+They are one page that comes with md-export, so they are always those of the version you have. It opens in the browser that `BROWSER`
+names, or else in the program your system opens web pages with.
+
 ## Warnings and errors
 
 Both go to standard error, with the file and line:
@@ -68,4 +78,5 @@ SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) md-export convert notes.md
 | `MD_EXPORT_CONFIG`           | The [config file](config.md#where-it-looks), if there is no `--config`. A relative path needs [trust](safety.md) to add plugins |
 | `MD_EXPORT_TOKEN_github_com` | An access token for [plugins in private repositories](plugins/index.md#from-git) there                                          |
 | `MD_EXPORT_CERTIFICATES`     | A PEM file of more certificates to accept when installing plugins, such as those of a company's proxy                           |
+| `BROWSER`                    | The program that `md-export docs` opens the docs with: a name or full path, without arguments                                   |
 | `SOURCE_DATE_EPOCH`          | The date of documents that have none, in seconds since 1970, UTC                                                                |

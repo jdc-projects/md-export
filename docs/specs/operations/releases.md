@@ -10,6 +10,9 @@
 - A version tag publishes an archive for each platform to GitHub Releases, with checksums and
   build provenance, once each is [built and tested](#building-once). Each holds the [whole folder](../architecture/overview.md#installation), and every test runs against
   that folder once unpacked. A version such as `1.2.0-rc.1` is a pre-release.
+- **The docs for reading offline**, `docs.html`, are one page made of the [website](website.md)'s docs of the same commit. Each
+  platform's build makes it with the md-export that it has just built, and any warning stops the release. All platforms must
+  make the same bytes, and the release has that page as a file too. `md-export docs` opens it.
 - It also has the two [install scripts](../architecture/overview.md#install-scripts), covered by the same checksums and
   provenance. Each installs the release it came with, so the address of the latest release gives the latest version.
   Publishing needs them to have installed, updated and removed the archives on every system they support.

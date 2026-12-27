@@ -27,6 +27,9 @@ jobs:
 `md-export run handbook` runs one of them, and `md-export` alone runs them all, in order. Jobs that add no plugins need no
 [trust](safety.md).
 
+A real one is [md-export's own](https://github.com/jdc-projects/md-export/blob/trunk/md-export.yaml), which makes one HTML page
+of these docs.
+
 ## Settings
 
 | Setting               | Meaning                                                                                                 |

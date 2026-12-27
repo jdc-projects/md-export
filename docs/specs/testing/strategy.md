@@ -52,6 +52,12 @@ a description.
 Building the website checks what it has for AI agents: `llms.txt` lists every page, and each page's Markdown is that of its own version, with
 links that work.
 
+## Our own docs
+
+`md-export.yaml`, at the top of the repository, has a job for the website's docs and one for these specs. Building
+`target/dist` runs the first, so a page that gives a warning stops every build, and CI runs both on Linux and keeps the
+results. A change to these specs alone builds nothing, so what it breaks shows in the next change to code.
+
 ## Code-level suites
 
 Rust unit and integration tests are for what is awkward to cover through the binary: logic with many
