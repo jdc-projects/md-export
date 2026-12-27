@@ -60,7 +60,7 @@ const targets = windows
 
 const isHere = (target: string) =>
   target.startsWith(process.arch === "arm64" ? "aarch64" : "x86_64") &&
-  (windows || target.includes(mac ? "apple" : "linux"));
+  (windows || target.includes(mac && !image ? "apple" : "linux"));
 
 const temporary = realpathSync.native(mkdtempSync(join(tmpdir(), "md-export install ")));
 const releases = join(temporary, "releases");
