@@ -1,3 +1,7 @@
+---
+description: What to do when md-export does not install, stops with an error or gives a document that looks wrong.
+---
+
 # Troubleshooting
 
 The [exit code](command-line.md#warnings-and-errors) says what kind of problem it was. `-vv` shows more about it.

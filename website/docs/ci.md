@@ -1,3 +1,7 @@
+---
+description: Make your documents on each push with md-export in GitHub Actions or another CI system.
+---
+
 # In CI
 
 This GitHub Actions workflow makes the PDFs of the [jobs](jobs.md) in a repository's config on each push, and keeps them for

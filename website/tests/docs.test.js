@@ -35,9 +35,11 @@ const approve = (path, expected) => {
   expect(readFileSync(path).equals(Buffer.from(expected))).toBe(true);
 };
 
-const pages = readdirSync(docs, { recursive: true })
-  .map((page) => page.replaceAll("\\", "/"))
-  .filter((page) => page.endsWith(".md"));
+const pagesIn = (folder) =>
+  readdirSync(folder, { recursive: true })
+    .map((page) => page.replaceAll("\\", "/"))
+    .filter((page) => page.endsWith(".md"));
+const pages = pagesIn(docs);
 
 /** The code blocks of a page that have a title, which is the name of a file. */
 const files = (page) =>
@@ -66,6 +68,24 @@ test.each(pages.filter((page) => files(page).length))(
           expect(run([...config, "run", "book"], folder)).toEqual({ code: 0, output: "", log: "" });
       }
     }
+  },
+);
+
+const [latest] = JSON.parse(read(docs, "../versions.json"));
+
+test.each(["docs", `versioned_docs/version-${latest}`])(
+  "each page of %s has a description of its own, short enough for a search result",
+  (name) => {
+    const folder = join(docs, "..", name);
+    const seen = new Set();
+    const wrong = pagesIn(folder).filter((page) => {
+      const [, matter = ""] = /^---\n([\s\S]*?\n)---\n/.exec(read(folder, page)) ?? [];
+      const description = Bun.YAML.parse(matter)?.description ?? "";
+      const fine = /^\S.{29,158}\.$/.test(description) && !seen.has(description);
+      seen.add(description);
+      return !fine;
+    });
+    expect(wrong).toEqual([]);
   },
 );
 
@@ -118,6 +138,6 @@ test("the command reference is what --help says", () => {
     ({ command, text }) => `## ${command}\n\n\`\`\`text\n${text.trim()}\n\`\`\`\n`,
   );
   const intro =
-    "# Command reference\n\nWhat `--help` says for each command. [How to use them](../command-line.md) has examples.\n";
+    "---\ndescription: Every command and option of md-export, as its own help describes them.\n---\n\n# Command reference\n\nWhat `--help` says for each command. [How to use them](../command-line.md) has examples.\n";
   approve(join(docs, "reference/commands.md"), [intro, ...parts].join("\n"));
 });

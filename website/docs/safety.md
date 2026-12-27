@@ -1,3 +1,7 @@
+---
+description: What md-export lets a document or a plugin do, and what to check before you trust somebody else's project.
+---
+
 # Safety
 
 It is safe to convert a document from somebody else, but look at a project's plugins before you trust it.

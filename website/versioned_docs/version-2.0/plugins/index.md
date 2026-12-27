@@ -1,3 +1,7 @@
+---
+description: The plugins that come with md-export, how to turn them on and set their options, and how to add others.
+---
+
 # Plugins
 
 Everything md-export does to a document, or writes, is done by a plugin. There are two kinds:

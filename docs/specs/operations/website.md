@@ -9,6 +9,7 @@ who work on it.
 - **Every merge to `trunk` that changes it publishes it**, so a [change to a released version's docs](#released-versions) needs no release.
 - **What it says is [tested](../testing/strategy.md#website)**, for `trunk` only: a release's docs are a copy of what was
   tested with it.
+- **Each page describes itself** in a sentence, for search results and link previews.
 - **The [changelog](releases.md#changelog)** is a page of it.
 - **Only the latest major version is supported.** The docs of others are removed, as search engines went on showing them. Their addresses
   lead to the same page of the latest, and a page on older versions links to them on GitHub.

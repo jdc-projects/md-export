@@ -1,3 +1,7 @@
+---
+description: Draw charts in Markdown with Vega-Lite, from data in the document or in CSV and JSON files.
+---
+
 # Charts
 
 Draws charts in the notation of [Vega-Lite](https://vega.github.io/vega-lite/). It is off until you turn it on:

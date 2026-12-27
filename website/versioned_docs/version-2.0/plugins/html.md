@@ -1,3 +1,7 @@
+---
+description: Turn Markdown into one web page that holds its own pictures and styles, and set its theme, font and contents.
+---
+
 # HTML
 
 Writes a document as one web page. The file holds its pictures and styles, so you can send it to somebody or open it without

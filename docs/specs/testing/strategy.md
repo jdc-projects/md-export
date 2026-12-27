@@ -46,7 +46,8 @@ supported: it installs, updates from an older version, converts a document and r
 
 `website/tests` checks the [website](../operations/website.md)'s docs of `trunk` against the program: the files they show
 convert, the command reference is what `--help` says, and each of our plugins' options and defaults are those in its
-manifest. The picture of the example is an approved page of the suites above.
+manifest. The picture of the example is an approved page of the suites above. Each page of `trunk` and of the latest release has
+a description.
 
 ## Code-level suites
 

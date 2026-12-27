@@ -1,3 +1,7 @@
+---
+description: What Markdown md-export supports, with its front matter, images, links and HTML.
+---
+
 # Supported Markdown
 
 md-export reads [CommonMark](https://commonmark.org) and

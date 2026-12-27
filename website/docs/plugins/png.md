@@ -1,3 +1,7 @@
+---
+description: Turn Markdown into one tall image, or one for each page, for a chat, a slide or a README.
+---
+
 # PNG
 
 Writes a document as one image, for a chat, a slide or a README. It looks like the [PDF](pdf.md), but without page breaks, and

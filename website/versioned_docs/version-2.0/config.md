@@ -1,3 +1,7 @@
+---
+description: Every setting of md-export's config file, in YAML or TOML, and where md-export looks for it.
+---
+
 # Config file
 
 Everything has a default, so you only need a config to change something. It can be YAML or TOML, with the same settings:

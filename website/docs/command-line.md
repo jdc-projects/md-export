@@ -1,3 +1,7 @@
+---
+description: How to convert documents and run jobs from the command line, and what the warnings and exit codes of md-export mean.
+---
+
 # Command line
 
 The [command reference](reference/commands.md) lists every command and option. This page is about how to use them.

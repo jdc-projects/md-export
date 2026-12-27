@@ -1,3 +1,7 @@
+---
+description: Bring other Markdown files, and code from the file where it lives, into a document.
+---
+
 # Includes
 
 Brings in other Markdown files, and code from the file where it lives, so that samples do not go stale. It is off until you turn

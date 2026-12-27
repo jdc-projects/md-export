@@ -1,6 +1,7 @@
 ---
 slug: /
 sidebar_label: Introduction
+description: md-export turns Markdown into polished PDFs, web pages and images, Mermaid diagrams included, with nothing else to install.
 ---
 
 # md-export

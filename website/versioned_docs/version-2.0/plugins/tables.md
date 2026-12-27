@@ -1,3 +1,7 @@
+---
+description: Make tables in Markdown from the data in CSV, TSV and JSON files.
+---
+
 # Tables
 
 Makes tables of data in CSV and JSON files. It is off until you turn it on:
