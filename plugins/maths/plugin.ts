@@ -1,9 +1,19 @@
 // Draws formulas as SVG with MathJax.
-import MathJax from "mathjax";
-import { bounds, clean, EM, MOST_EMS } from "./svg.js";
+import MathJax, { type Part } from "mathjax";
+import {
+  answer,
+  type Asset,
+  type NewNode,
+  type Problem,
+  problemOf,
+  readRequest,
+  type Replacement,
+} from "../shared/messages.ts";
+import { bounds, clean, EM, MOST_EMS, needed, viewBoxOf } from "./svg.ts";
 
-const { options, nodes } = await Bun.stdin.json();
-const errors = Object.entries(options.macros)
+type Type = "inlineMath" | "math";
+const { options, nodes } = await readRequest<Type, { macros: Record<string, unknown> }>();
+const errors: Problem[] = Object.entries(options.macros)
   .filter(([, macro]) => {
     const [text, count = 0, first = ""] = [macro].flat();
     return typeof text !== "string" || !Number.isInteger(count) || typeof first !== "string";
@@ -48,7 +58,7 @@ const setUp = () =>
       autoload: { action: [], bbox: [], html: [], texhtml: [] },
       macros: options.macros,
       ignoreDuplicateLabels: true, // files that a document includes may use the same ones; the last counts
-      formatError: (_, error) => {
+      formatError: (_: unknown, error: unknown) => {
         throw error;
       },
     },
@@ -57,7 +67,7 @@ const setUp = () =>
   });
 
 /** Refuses what MathJax would draw wrongly, or take all the memory for. */
-const check = ({ type, value }) => {
+const check = ({ type, value }: { type: Type; value: string }) => {
   if (!value.trim()) throw new Error("is empty");
   if (value.length > 10_000) throw new Error("is longer than 10,000 characters");
   if (/\\mmlToken/.test(value)) throw new Error("\\mmlToken is not allowed"); // it can make links and load images
@@ -67,23 +77,28 @@ const check = ({ type, value }) => {
 };
 
 /** Makes an SVG that stands alone of MathJax's, which needs its style sheet and the width of a page. */
-const finish = (svg, type) => {
+const finish = (svg: Part, type: Type): Asset => {
   const adaptor = MathJax.startup.adaptor;
   let scale = 1;
   if (adaptor.getAttribute(svg, "width") === "100%") {
     if (type === "inlineMath")
       throw new Error("\\\\ needs a formula of its own, between lines of $$");
     // A formula with a tag. It is drawn in pixels, with the tag against the right edge of whatever width it has.
-    scale = Number(
-      /scale\(([\d.]+)/.exec(adaptor.getAttribute(adaptor.firstChild(svg), "transform"))[1],
-    );
-    adaptor.setAttribute(svg, "viewBox", adaptor.getAttribute(svg, "data-mjx-viewBox"));
+    const child = adaptor.firstChild(svg);
+    const transform = child && adaptor.getAttribute(child, "transform");
+    scale = Number(needed(/scale\(([\d.]+)/.exec(transform ?? "")?.[1], "scale"));
+    const viewBox = adaptor.getAttribute(svg, "data-mjx-viewBox");
+    adaptor.setAttribute(svg, "viewBox", needed(viewBox, "data-mjx-viewBox"));
   }
-  const [left, top, width, height] = adaptor.getAttribute(svg, "viewBox").split(" ").map(Number);
+  const [left, top, width, height] = viewBoxOf(svg, adaptor);
   // The top of a formula with a tag is at 0, and that of others above the baseline, which is at 0.
   const offset = scale === 1 ? 0 : top;
-  const page = { left: left * scale, top: (top - offset) * scale, right: (left + width) * scale };
-  page.bottom = page.top + height * scale;
+  const page = {
+    left: left * scale,
+    top: (top - offset) * scale,
+    right: (left + width) * scale,
+    bottom: (top - offset) * scale + height * scale,
+  };
   adaptor.setAttribute(
     svg,
     "viewBox",
@@ -99,9 +114,8 @@ const finish = (svg, type) => {
     right: drawn.right > page.right + slack ? drawn.right : page.right,
     bottom: drawn.bottom > page.bottom + slack ? drawn.bottom : page.bottom,
   };
-  const [wide, tall] = [box.right - box.left, box.bottom - box.top].map(
-    (size) => size / scale / EM,
-  );
+  const wide = (box.right - box.left) / scale / EM;
+  const tall = (box.bottom - box.top) / scale / EM;
   if (!(wide < MOST_EMS && tall < MOST_EMS)) throw new Error("is too large to draw");
 
   for (const part of adaptor.tags(svg, "svg")) adaptor.setAttribute(part, "overflow", "visible");
@@ -111,9 +125,9 @@ const finish = (svg, type) => {
     .childNodes(svg)
     .map((child) => adaptor.serializeXML(child))
     .join("");
-  const size = (side) => side * scale * EM;
+  const size = (side: number) => side * scale * EM;
   const xmlns = 'xmlns="http://www.w3.org/2000/svg"';
-  const view = (box) => `viewBox="${box.join(" ")}"`;
+  const view = (box: number[]) => `viewBox="${box.join(" ")}"`;
   const nested = [page.left, page.top, page.right - page.left, page.bottom - page.top];
   const [x, y, w, h] = nested;
   const text = `<svg ${xmlns} width="${wide * 16}" height="${tall * 16}" ${view([box.left, box.top, size(wide), size(tall)])}><svg x="${x}" y="${y}" width="${w}" height="${h}" ${view(nested)} overflow="visible">${inner}</svg></svg>`;
@@ -127,11 +141,12 @@ const finish = (svg, type) => {
   };
 };
 
-const draw = async (node) => {
+const draw = async (node: { type: Type; value: string }) => {
   check(node);
   const adaptor = MathJax.startup.adaptor;
   const drawn = await MathJax.tex2svgPromise(node.value, { display: node.type === "math" });
   const [svg] = adaptor.tags(drawn, "svg");
+  if (!svg) throw new Error("MathJax gives no picture");
   for (const link of adaptor.tags(svg, "a")) {
     if (adaptor.getAttribute(link, "href") === "#")
       throw new Error("refers to a label that is not above it, or that has no \\tag");
@@ -142,9 +157,9 @@ const draw = async (node) => {
 
 const RIGHT_TO_LEFT = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/;
 
-const replacements = [];
-const assets = {};
-const warnings = [];
+const replacements: Replacement[] = [];
+const assets: Record<string, Asset> = {};
+const warnings: Problem[] = [];
 if (!errors.length) await setUp();
 // In order, as one can define a macro or label for those after it.
 for (const { id, node } of errors.length ? [] : nodes) {
@@ -152,16 +167,13 @@ for (const { id, node } of errors.length ? [] : nodes) {
     assets[id] = await draw(node);
     if (RIGHT_TO_LEFT.test(node.value))
       warnings.push({ id, message: "right-to-left text in a formula is drawn from left to right" });
-    const image = { type: "image", url: `asset:${id}`, alt: node.value };
+    const image: NewNode = { type: "image", url: `asset:${id}`, alt: node.value };
     replacements.push({
       id,
       nodes: [node.type === "math" ? { type: "paragraph", children: [image] } : image],
     });
   } catch (error) {
-    errors.push({ id, message: String(error?.message ?? error) });
+    errors.push(problemOf(id, error));
   }
 }
-await Bun.write(
-  Bun.stdout,
-  JSON.stringify({ contract: 1, replacements, assets, errors, warnings }),
-);
+await answer({ contract: 1, replacements, assets, errors, warnings });

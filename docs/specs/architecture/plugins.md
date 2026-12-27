@@ -377,3 +377,4 @@ output.
 `contract` is a whole number. Additions that old plugins can ignore keep it; anything else raises it.
 The core states which versions it supports and refuses others by name. [JSON Schemas](../../../crates/md-export-contract/schemas/) of the
 manifest and each message are generated from the Rust types, and published with each release.
+[TypeScript types](../../../crates/md-export-contract/types/) made from the schemas [check our own plugins](../testing/guardrails.md#typescript).

@@ -1,15 +1,27 @@
 // Puts other files in the place of code blocks marked `include`.
 import { posix } from "node:path";
-import { pathFrom, readSettings } from "../shared/settings.js";
+import {
+  answer,
+  messageOf,
+  type Need,
+  type NewNode,
+  type Node,
+  PlacedError,
+  type Problem,
+  problemOf,
+  readRequest,
+  type Replacement,
+} from "../shared/messages.ts";
+import { pathFrom, readSettings } from "../shared/settings.ts";
 
-const { nodes, files = {} } = await Bun.stdin.json();
-const SETTINGS = { file: "text", lang: "text", lines: "text", section: "text" };
+const { nodes, files = {} } = await readRequest<"code">();
+const SETTINGS = { file: "text", lang: "text", lines: "text", section: "text" } as const;
 const MOST_LEVELS = 9; // md-export gives a plugin files 10 times at most
 const MOST_SIZE = 20_000_000; // in characters, roughly; files that each include another twice grow fast
-const needs = new Map();
+const needs = new Map<string, Need>();
 let size = 0;
 
-const chooseLines = (all, lines, file) => {
+const chooseLines = (all: string[], lines: string, file: string) => {
   const [, first, dash, last] = /^(\d+)(?:(-)(\d*))?$/.exec(lines) ?? [];
   const from = Number(first);
   const to = Number(last || (dash ? Math.max(from, all.length) : from));
@@ -20,8 +32,8 @@ const chooseLines = (all, lines, file) => {
 
 const MARK = /\bANCHOR(_END)?:\s*([\w-]+)/;
 
-const chooseSection = (all, section, file) => {
-  const find = (word, from) =>
+const chooseSection = (all: string[], section: string, file: string) => {
+  const find = (word: string, from: number) =>
     all.findIndex((line, index) => {
       const [, end = "", name] = MARK.exec(line) ?? [];
       return index >= from && name === section && end === word;
@@ -34,8 +46,10 @@ const chooseSection = (all, section, file) => {
 };
 
 /** Without the indentation that all lines share. */
-const dedent = (lines) => {
-  const indents = lines.filter((line) => line.trim()).map((line) => /^[ \t]*/.exec(line)[0]);
+const dedent = (lines: string[]) => {
+  const indents = lines
+    .filter((line) => line.trim())
+    .map((line) => /^[ \t]*/.exec(line)?.[0] ?? "");
   const shared = indents.reduce((a, b) => {
     let length = 0;
     while (length < a.length && a[length] === b[length]) length++;
@@ -44,17 +58,20 @@ const dedent = (lines) => {
   return lines.map((line) => line.slice(shared.length));
 };
 
+type Part = { lines?: string; section?: string };
+
 /** The code to show, and the line that it starts on. */
-const choose = (text, { lines, section }, file) => {
+const choose = (text: string, { lines, section }: Part, file: string) => {
   const all = text.replaceAll("\r\n", "\n").replace(/\n$/, "").split("\n");
-  if (lines === undefined && section === undefined) return { first: 1, value: all.join("\n") };
-  const { first, chosen } =
-    lines === undefined ? chooseSection(all, section, file) : chooseLines(all, lines, file);
-  return { first, value: dedent(chosen).join("\n") };
+  let part;
+  if (lines !== undefined) part = chooseLines(all, lines, file);
+  else if (section !== undefined) part = chooseSection(all, section, file);
+  else return { first: 1, value: all.join("\n") };
+  return { first: part.first, value: dedent(part.chosen).join("\n") };
 };
 
 /** What takes the place of `node`, which came from the last of the files in `within`. */
-const include = (node, within) => {
+const include = (node: Extract<Node, { type: "code" }>, within: string[]): NewNode[] => {
   const settings = readSettings(node, SETTINGS);
   const { file: name, lang, lines, section } = settings;
   if (lines !== undefined && section !== undefined)
@@ -66,18 +83,20 @@ const include = (node, within) => {
   if (within.includes(path)) throw new Error(`${path} includes itself`);
   if (within.length >= MOST_LEVELS) throw new Error(`is more than ${MOST_LEVELS} files deep`);
 
-  const as = isMarkdown ? "mdast" : "text";
   const file = files[path];
-  if (file?.[as] === undefined) {
+  if (isMarkdown && file?.mdast)
+    return childrenOf(file.mdast).flatMap((child) => walk(child, [...within, path]));
+  const text = isMarkdown ? undefined : file?.text;
+  if (typeof text !== "string") {
     if (file?.error) throw new Error(`${path}: ${file.error}`); // text can be there even if it is not good Markdown
+    const as = isMarkdown ? "mdast" : "text";
     needs.set(`${as} ${path}`, { path, as });
     return [];
   }
-  if (isMarkdown) return file.mdast.children.flatMap((child) => walk(child, [...within, path]));
-  const { first, value } = choose(file.text, settings, path);
+  const { first, value } = choose(text, settings, path);
   grow(value.length);
   // Errors in the code are then in its own file. The line is that above it, where a block has its language.
-  const start = { ...node.position?.start, line: first - 1 };
+  const start = { column: node.position?.start.column ?? 1, line: first - 1 };
   return [
     {
       type: "code",
@@ -89,36 +108,41 @@ const include = (node, within) => {
   ];
 };
 
-const grow = (by) => {
+const childrenOf = (node: Node) => ("children" in node ? node.children : []);
+
+const grow = (by: number) => {
   size += by;
   if (size > MOST_SIZE) throw new Error("brings in more than 20 million characters");
 };
 
-const walk = (node, within) => {
-  grow(100 + (node.value?.length ?? 0));
+const walk = (node: Node, within: string[]): NewNode[] => {
+  grow(100 + ("value" in node ? node.value.length : 0));
   if (node.type === "code" && node.lang?.toLowerCase() === "include") {
     try {
       return include(node, within);
     } catch (error) {
       // The first place that found it is where the mistake is.
-      error.place ??= { line: node.position?.start.line, file: node.data?.file };
-      throw error;
+      if (error instanceof PlacedError) throw error;
+      const place = { line: node.position?.start.line, file: node.data?.file };
+      throw new PlacedError(messageOf(error), place);
     }
   }
-  if (!node.children) return [node];
+  if (!("children" in node)) return [node];
   return [{ ...node, children: node.children.flatMap((child) => walk(child, within)) }];
 };
 
-const replacements = [];
-const errors = [];
+const replacements: Replacement[] = [];
+const errors: Problem[] = [];
 for (const { id, node } of nodes) {
   const before = size;
   try {
     replacements.push({ id, nodes: walk(node, []) });
   } catch (error) {
     size = before;
-    errors.push({ id, message: error.message, ...error.place });
+    errors.push(problemOf(id, error));
   }
 }
-const answer = needs.size ? { needs: [...needs.values()] } : { replacements, errors };
-await Bun.write(Bun.stdout, JSON.stringify({ contract: 1, ...answer }));
+await answer({
+  contract: 1,
+  ...(needs.size ? { needs: [...needs.values()] } : { replacements, errors }),
+});

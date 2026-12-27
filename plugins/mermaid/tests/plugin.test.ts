@@ -1,13 +1,18 @@
 // Runs the plugin that MD_EXPORT_BIN comes with, as md-export does.
 import { expect, test } from "bun:test";
 import { dirname, join } from "node:path";
+import type { Request } from "../../../crates/md-export-contract/types/1/transform-request.ts";
+import type { Response } from "../../../crates/md-export-contract/types/1/transform-response.ts";
+import type { Options } from "../host.ts";
 
-const release = dirname(process.env.MD_EXPORT_BIN);
+const { MD_EXPORT_BIN } = process.env;
+if (!MD_EXPORT_BIN) throw new Error("needs $MD_EXPORT_BIN");
+const release = dirname(MD_EXPORT_BIN);
 const plugin = join(release, "plugins/mermaid");
 const exe = process.platform === "win32" ? ".exe" : "";
 
 /** Runs Bun with only these arguments and this environment, and gives what it writes. */
-const run = async (args, { input = "", env = { TZ: "UTC" } } = {}) => {
+const run = async (args: string[], { input = "", env = { TZ: "UTC" } } = {}) => {
   const child = Bun.spawn([join(release, `runtimes/bun${exe}`), ...args], {
     cwd: plugin,
     env: { ...process.env, ...env },
@@ -21,24 +26,29 @@ const run = async (args, { input = "", env = { TZ: "UTC" } } = {}) => {
   return output;
 };
 
-const ask = async (options, sources, { before = [], env } = {}) => {
-  const request = {
+type Settings = { before?: string[]; env?: { TZ: string } };
+const ask = async (
+  options: Partial<Options>,
+  sources: string[],
+  { before = [], env }: Settings = {},
+) => {
+  const request: Request = {
     contract: 1,
     kind: "transform",
     date: "2026-01-31T09:00:00Z",
     options: { theme: "default", shadows: false, config: {}, ...options },
     nodes: sources.map((value, index) => ({
       id: `n${index}`,
-      node: { type: "code", lang: "mermaid", value },
+      node: { type: "code", lang: "mermaid", meta: null, value },
     })),
   };
   const input = JSON.stringify(request);
-  const answer = JSON.parse(await run([...before, "plugin.js"], { input, env }));
+  const answer: Response = JSON.parse(await run([...before, "plugin.ts"], { input, env }));
   expect(answer.contract).toBe(1);
   return answer;
 };
 
-const svgs = ({ assets }) =>
+const svgs = ({ assets = {} }: Response) =>
   Object.values(assets).map(({ data }) => Buffer.from(data, "base64").toString());
 
 test.concurrent("shadows are an option", async () => {
@@ -130,8 +140,8 @@ test.concurrent("too long a key in the config is an error there", async () => {
 
 test.concurrent("a long message is cut", async () => {
   const { errors } = await ask({ theme: "x".repeat(1000) }, []);
-  expect(errors[0].message).toHaveLength(301);
-  expect(errors[0].message).toEndWith("x…");
+  expect(errors?.[0]?.message).toHaveLength(301);
+  expect(errors?.[0]?.message).toEndWith("x…");
 });
 
 test.concurrent("deep nesting is an error, not a crash", async () => {
@@ -147,7 +157,7 @@ test.concurrent("dates never use the time zone", async () => {
     "gantt\n dateFormat YYYY-MM-DD\n axisFormat %a %d %b %Y %H:%M %j %U\n excludes weekends\n a :a, 2026-03-27, 5d\n b :after a, 1w",
     "gantt\n dateFormat D MMM YYYY\n tickInterval 1week\n a :a, 29 Mar 2026, 2M",
   ];
-  const before = ["--preload", join(import.meta.dir, "refuse-local-time.js")];
+  const before = ["--preload", join(import.meta.dir, "refuse-local-time.ts")];
   const refused = await ask({}, sources, { before });
   expect(refused.errors).toEqual([]);
   expect(refused.replacements).toHaveLength(2);
@@ -158,7 +168,7 @@ test.concurrent("dates never use the time zone", async () => {
 
 test.concurrent("dates without a time zone are in UTC", async () => {
   const script = `
-    import "../shared/utc.js";
+    import "../shared/utc.ts";
     console.log(JSON.stringify([
       +new Date(2026, 2, 29, 2, 30),
       ...["2026-07-01T00:00", "1 July 2026", "2026-07-01T02:00+02:00", "1-Jul-2026", "07-01-2026", "Jul-01-2026"]

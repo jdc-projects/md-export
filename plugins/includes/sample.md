@@ -1,6 +1,6 @@
 # Includes
 
 ```include
-file: plugin.js
+file: plugin.ts
 lines: 1
 ```

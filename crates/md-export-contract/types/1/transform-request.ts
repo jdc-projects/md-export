@@ -1,0 +1,141 @@
+// Made from the JSON Schema of the same name, by `mise run approve`.
+
+/** What a transform is given. */
+export type Request = {
+  contract: 1;
+  kind: "transform";
+  /** The document's creation date, in RFC 3339 and UTC. */
+  date: string;
+  /** The plugin's defaults, with the user's options over them. */
+  options: unknown;
+  nodes: Array<Matched>;
+  /** Those it has asked for so far, by the path it gave. */
+  files?: Record<string, File>;
+};
+
+export type Matched = {
+  id: string;
+  node: Node;
+};
+
+/** One node of the document, and what is inside it. */
+export type Node = ({
+  position?: Position | null;
+  data?: Data | null;
+}) & ({
+  type: "root";
+  children: Array<Node>;
+} | {
+  type: "paragraph";
+  children: Array<Node>;
+} | {
+  type: "heading";
+  depth: number;
+  children: Array<Node>;
+} | {
+  type: "thematicBreak";
+} | {
+  type: "blockquote";
+  children: Array<Node>;
+} | {
+  type: "list";
+  ordered: boolean;
+  start: number | null;
+  spread: boolean;
+  children: Array<Node>;
+} | {
+  type: "listItem";
+  checked: boolean | null;
+  children: Array<Node>;
+} | {
+  type: "code";
+  lang: string | null;
+  meta: string | null;
+  value: string;
+} | {
+  type: "text";
+  value: string;
+} | {
+  type: "emphasis";
+  children: Array<Node>;
+} | {
+  type: "strong";
+  children: Array<Node>;
+} | {
+  type: "delete";
+  children: Array<Node>;
+} | {
+  type: "inlineCode";
+  value: string;
+} | {
+  type: "math";
+  value: string;
+} | {
+  type: "inlineMath";
+  value: string;
+} | {
+  type: "break";
+} | {
+  type: "link";
+  url: string;
+  title: string | null;
+  children: Array<Node>;
+} | {
+  type: "image";
+  url: string;
+  title: string | null;
+  alt: string | null;
+} | {
+  type: "footnoteReference";
+  identifier: string;
+} | {
+  type: "footnoteDefinition";
+  identifier: string;
+  children: Array<Node>;
+} | {
+  type: "table";
+  align: Array<Align | null>;
+  children: Array<Node>;
+} | {
+  type: "tableRow";
+  children: Array<Node>;
+} | {
+  type: "tableCell";
+  children: Array<Node>;
+} | {
+  type: "containerDirective";
+  name: string;
+  attributes: Attributes;
+  children: Array<Node>;
+});
+
+export type Align = "left" | "center" | "right";
+
+export type Attributes = {
+  title?: string | null;
+};
+
+/** Where a node is in its source file. */
+export type Position = {
+  start: Point;
+  end: Point;
+};
+
+/** Both count from 1; columns count characters. */
+export type Point = {
+  line: number;
+  column: number;
+};
+
+/** What mdast has no place for. */
+export type Data = {
+  /** The file a node is from, if not the main document. */
+  file?: string | null;
+};
+
+/** A file a transform asked for, in the forms it asked for, or why it cannot have it. */
+export type File = {
+  text?: string | null;
+  mdast?: Node | null;
+  error?: string | null;
+};

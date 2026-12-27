@@ -1,0 +1,29 @@
+{
+  // It only closes the ways around the types that tsc checks.
+  "ignorePatterns": ["**/*.{cjs,js,mjs}"], // tsc does not check them
+  "categories": { "correctness": "off" },
+  "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
+  "rules": {
+    "eslint/no-unused-vars": "error",
+    "typescript/ban-ts-comment": ["error", { "minimumDescriptionLength": 10 }],
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/no-unsafe-type-assertion": "error",
+    "unicorn/no-abusive-eslint-disable": "error"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts"],
+      // What bun:test compares with, such as expect.any(), has the type any.
+      "rules": {
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off"
+      }
+    }
+  ]
+}

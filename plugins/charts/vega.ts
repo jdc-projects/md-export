@@ -1,7 +1,29 @@
 // Sets Vega-Lite up to draw without a browser, the network, or running code from a document.
-import "./clock.js"; // first, as Vega keeps the clock that it finds
+import "./clock.ts"; // first, as Vega keeps the clock that it finds
+import type { Loader, LoggerInterface, Scene, View } from "vega";
 import { expressionInterpreter } from "vega-interpreter";
-const { width } = require("../shared/text.node");
+import type { TopLevelSpec } from "vega-lite";
+import { isObject, messageOf } from "../shared/messages.ts";
+import { width } from "../shared/text.ts";
+
+/** Text on a chart, as Vega measures it. */
+type Text = {
+  font?: string;
+  fontSize?: number;
+  fontStyle?: string;
+  fontWeight?: string | number;
+};
+declare global {
+  var vega: typeof import("vega") & {
+    // These lack types of its own.
+    randomLCG(seed: number): () => number;
+    setRandom(random: () => number): void;
+    textMetrics: { width(item: Text, text: unknown): number };
+  };
+  var vegaLite: typeof import("vega-lite");
+}
+/** What a document says, which nothing has checked. */
+export type Chart = Record<string, unknown>;
 
 // Not imported, as they are scripts that Bun would first have to translate.
 for (const name of ["vega", "vega-lite"])
@@ -10,7 +32,7 @@ const { vega, vegaLite } = globalThis;
 
 vega.textMetrics.width = (item, text) => {
   const size = item.fontSize ?? 11;
-  const isBold = item.fontWeight === "bold" || item.fontWeight >= 600;
+  const isBold = item.fontWeight === "bold" || Number(item.fontWeight) >= 600;
   const isItalic = item.fontStyle === "italic";
   return size * width(String(text ?? ""), item.font ?? "sans-serif", false, isBold, isItalic);
 };
@@ -25,29 +47,34 @@ const MOST_MARKS = 100_000; // each is a shape in the PDF
 const MOST_PIXELS = 10_000; // across or down
 
 /** Vega-Lite's own errors for these say nothing, or do not come. */
-const check = (chart) => {
-  if (!chart || typeof chart !== "object") return;
+const check = (chart: unknown) => {
+  if (!isObject(chart)) return;
   const { mark, data, width, height } = chart;
-  const type = typeof mark === "object" ? mark?.type : mark;
+  const type = isObject(mark) ? mark.type : mark;
   if (type === "image") throw new Error("images in charts are not supported");
-  if (mark !== undefined && !MARKS.includes(type))
+  if (mark !== undefined && !(typeof type === "string" && MARKS.includes(type)))
     throw new Error(`unknown mark ${JSON.stringify(type)}; expected one of: ${MARKS.join(", ")}`);
   for (const [name, size] of Object.entries({ width, height }))
     if (typeof size === "number" && size <= 0) throw new Error(`${name} must be more than 0`);
-  const { start = 0, stop, step = 1 } = data?.sequence ?? {};
-  if (Math.abs((stop - start) / step) > MOST_ROWS)
+  const sequence = isObject(data) && isObject(data.sequence) ? data.sequence : {};
+  const { start = 0, stop, step = 1 } = sequence;
+  if (Math.abs((Number(stop) - Number(start)) / Number(step)) > MOST_ROWS)
     throw new Error("`sequence` makes more than a million rows");
-  for (const inside of ["layer", "concat", "hconcat", "vconcat"])
-    if (Array.isArray(chart[inside])) chart[inside].forEach(check);
+  for (const inside of ["layer", "concat", "hconcat", "vconcat"]) {
+    const charts = chart[inside];
+    if (Array.isArray(charts)) charts.forEach(check);
+  }
   check(chart.spec);
 };
 
-const countMarks = ({ items = [] }) =>
+type Marks = { items?: readonly Marks[] };
+const countMarks = ({ items = [] }: Marks): number =>
   items.reduce((sum, item) => sum + (item.items ? countMarks(item) : 1), 0);
 
-const checkSize = async (view) => {
+const checkSize = async (view: View) => {
   await view.runAsync();
-  const { root } = view.scenegraph();
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its types leave out `root`
+  const { root } = view.scenegraph() as Scene & { root: Scene };
   if (countMarks(root) > MOST_MARKS)
     throw new Error("has more than 100,000 marks; show fewer, such as with `aggregate` or `bin`");
   const { bounds } = root;
@@ -56,28 +83,32 @@ const checkSize = async (view) => {
 };
 
 /** Makes Vega's warnings clearer. Those about data that it cannot read become errors. */
-const explain = (message) => {
+const explain = (message: string): { error?: string; warning?: string } => {
   const [, url, why] =
     /^(?:Loading|Data ingestion) failed (\S+) (?:\w*Error: )?(.*)/s.exec(message) ?? [];
-  if (url) return { error: `${url} cannot be read: ${why.replace("JSON Parse error: ", "")}` };
+  if (url) return { error: `${url} cannot be read: ${why?.replace("JSON Parse error: ", "")}` };
   const [, field] = /^Infinite extent for field "(.*?)(?:_start|_end)?"/.exec(message) ?? [];
   if (field) return { warning: `there is nothing to draw for "${field}": does the data have it?` };
   return { warning: message };
 };
 
 /** Gives the SVG and Vega's warnings. `read` gives the text of a data file. */
-export const draw = async (chart, config, read) => {
+export const draw = async (
+  chart: Chart,
+  config: Record<string, unknown>,
+  read: (url: string) => string,
+) => {
   check(chart);
   vega.setRandom(vega.randomLCG(1)); // the same for each chart, each time
-  const warnings = new Set();
-  const errors = [];
-  const logger = {
+  const warnings = new Set<string>();
+  const errors: string[] = [];
+  const logger: LoggerInterface = {
     level: () => logger,
-    error: (...parts) => (errors.push(parts.join(" ")), logger),
-    warn: (...parts) => {
+    error: (...parts: unknown[]) => (errors.push(parts.join(" ")), logger),
+    warn: (...parts: unknown[]) => {
       const { error, warning } = explain(parts.join(" "));
       if (error) errors.push(error);
-      else warnings.add(warning);
+      else if (warning !== undefined) warnings.add(warning);
       return logger;
     },
     info: () => logger,
@@ -85,24 +116,26 @@ export const draw = async (chart, config, read) => {
   };
   const loader = {
     // Vega only logs that loading failed.
-    load: async (url) => {
+    load: async (url: string) => {
       try {
         return read(url);
       } catch (error) {
-        errors.unshift(error.message);
+        errors.unshift(messageOf(error));
         throw error;
       }
     },
     // Links and images lead nowhere. Vega crashes if this fails.
-    sanitize: async (_, { context }) => {
+    sanitize: async (_: string, { context }: { context: string }) => {
       if (context === "image") errors.push("images in charts are not supported");
       return {};
     },
   };
-  const { spec } = vegaLite.compile(chart, { config, logger });
-  const view = new vega.View(vega.parse(spec, null, { ast: true }), {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Vega-Lite says what is wrong with it
+  const { spec } = vegaLite.compile(chart as unknown as TopLevelSpec, { config, logger });
+  const view = new vega.View(vega.parse(spec, undefined, { ast: true }), {
     expr: expressionInterpreter, // the usual way makes JavaScript of what the document says
-    loader,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it uses no more of one here
+    loader: loader as Loader,
     logger,
     renderer: "none",
   });

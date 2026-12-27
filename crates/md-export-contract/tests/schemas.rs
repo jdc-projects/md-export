@@ -1,3 +1,5 @@
+mod typescript;
+
 use std::{collections::BTreeMap, env, fs, path::Path};
 
 use md_export_contract::{
@@ -9,23 +11,35 @@ use serde_json::{Value, json};
 /// They are committed, so that a change to the contract shows in review.
 #[test]
 fn the_committed_schemas_are_current() {
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("schemas/{CONTRACT}"));
     for (name, schema) in schemas() {
-        let path = folder.join(format!("{name}.json"));
         let current = serde_json::to_string_pretty(&schema).unwrap() + "\n";
-        if env::var_os("MD_EXPORT_APPROVE").is_some() {
-            fs::create_dir_all(&folder).unwrap();
-            fs::write(&path, &current).unwrap();
-        }
-        let committed = fs::read_to_string(&path)
-            .unwrap_or_default()
-            .replace("\r\n", "\n");
-        assert!(
-            committed == current,
-            "{} is out of date; run `mise run approve`",
-            path.display()
-        );
+        compare_or_replace(&format!("schemas/{CONTRACT}/{name}.json"), &current);
     }
+}
+
+/// Our own plugins are checked against these, so that a change to the contract that they do not follow is an error.
+#[test]
+fn the_committed_types_are_current() {
+    for (name, schema) in schemas() {
+        let path = format!("types/{CONTRACT}/{name}.ts");
+        compare_or_replace(&path, &typescript::module(&schema));
+    }
+}
+
+fn compare_or_replace(path: &str, current: &str) {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+    if env::var_os("MD_EXPORT_APPROVE").is_some() {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, current).unwrap();
+    }
+    let committed = fs::read_to_string(&path)
+        .unwrap_or_default()
+        .replace("\r\n", "\n");
+    assert!(
+        committed == current,
+        "{} is out of date; run `mise run approve`",
+        path.display()
+    );
 }
 
 fn is_valid(name: &str, value: &Value) -> bool {
