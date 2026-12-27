@@ -6,14 +6,15 @@ An exception names the single finding it covers and says why.
 | Concern                 | Tool                                                                                                                               |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Tests                   | Every suite in the [strategy](strategy.md)                                                                                         |
-| Formatting              | `rustfmt`; Prettier (Markdown, YAML, JSON)                                                                                         |
+| Formatting              | `rustfmt`; Prettier (Markdown, YAML, JSON, TypeScript)                                                                             |
 | Lint, complexity        | Clippy, with `pedantic`, `too_many_lines` and `excessive_nesting` (limits in `clippy.toml`)                                        |
+| Types in TypeScript     | `tsc`, with `strict`; `oxlint` for the ways around it, [below](#typescript)                                                        |
 | Install scripts         | `shellcheck`; `PSScriptAnalyzer`, in CI only                                                                                       |
 | Unsafe code             | Forbidden in every crate but the Mermaid plugin's add-on, whose bindings generate it                                               |
 | Dead code               | Compiler lints, including `unreachable_pub`                                                                                        |
 | Unused dependencies     | `cargo-machete`                                                                                                                    |
 | Duplication             | `jscpd`                                                                                                                            |
-| Plugin contract changes | Generated JSON Schemas compared with the committed ones                                                                            |
+| Plugin contract changes | Generated JSON Schemas, and the TypeScript types made from them, compared with the committed ones                                  |
 | Spelling                | `typos`                                                                                                                            |
 | Documentation           | `lychee` for links within the repository; every Mermaid block renders; `rustdoc` warnings; the website builds, with no broken link |
 | Workflows               | `actionlint`, `zizmor`                                                                                                             |
@@ -26,6 +27,23 @@ An exception names the single finding it covers and says why.
 change:** at least `hadolint` and `trivy` for images, and `checkov` with the tool's own validation for
 infrastructure.
 
+## TypeScript
+
+Our plugins are TypeScript that Bun runs as it is. Bun removes the types without checking them, so `mise run types` does:
+
+- **`tsc`** checks every folder that `tsconfig.json` includes.
+- **`oxlint`** has only the rules that forbid what `tsc` lets through: `any`, written or from a library, `!`, assertions that
+  narrow a type, and comments that silence `tsc`. An exception names its rule and says why, right after it and `--`, or the task fails.
+- **Tests have two of these rules less**, as the matchers of `bun:test` are `any`. In a `*.test.ts`, an `any` may be assigned to a
+  variable of any type or passed to a function, so what `JSON.parse` gives is taken to be what the test says it is. A wrong one fails when the test runs.
+- **A misspelt optional field** is only an error in an object written where its type is declared. `tsc` does not notice one next to
+  a spread, in a variable without a type, or in what a callback without a return type gives. So the parts of an answer are whole objects with a
+  declared type, and `withFields` changes a node. Nothing enforces this, so look for it in review.
+- **Settings for MathJax and Mermaid** are not checked for names: MathJax has no types, and Mermaid's hold what the user gives.
+- **Types end where the program starts.** What comes from outside, such as options and data files, is still checked as it runs.
+
+The plugins of the test suites stay JavaScript, as users may write theirs in it.
+
 ## Git hooks
 
 `lefthook` runs them. Both limits are for a warm build.
@@ -33,12 +51,12 @@ infrastructure.
 | Hook       | Limit      | Runs                                                   |
 | ---------- | ---------- | ------------------------------------------------------ |
 | Pre-commit | 10 seconds | Formatting, spelling and secrets, on staged files only |
-| Pre-push   | 1 minute   | Formatting, Clippy, unit tests, secrets                |
+| Pre-push   | 1 minute   | Formatting, Clippy, types, unit tests, secrets         |
 
 A hook that goes over its limit loses its slowest check to CI. Hooks are for quick feedback; CI
 decides.
 
 ## Tool versions
 
-`mise` installs every tool at an exact version, with a checksum, except Prettier, Mermaid and what the website needs, which come
-from npm. CI installs from the lockfiles only. The Rust version is in `rust-toolchain.toml`.
+`mise` installs every tool at an exact version, with a checksum, except Prettier, `tsc`, `oxlint`, Mermaid and what the website needs,
+which come from npm. CI installs from the lockfiles only. The Rust version is in `rust-toolchain.toml`.

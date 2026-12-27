@@ -1,32 +1,45 @@
 // Makes tables of CSV and JSON files, for code blocks marked `table`.
 import { posix } from "node:path";
-import { jsonMistake, pathFrom, readSettings } from "../shared/settings.js";
+import {
+  answer,
+  isObject,
+  messageOf,
+  type Need,
+  type NewNode,
+  type Problem,
+  readRequest,
+  type Replacement,
+} from "../shared/messages.ts";
+import { jsonMistake, pathFrom, readSettings } from "../shared/settings.ts";
 
-const { nodes, files = {} } = await Bun.stdin.json();
+const { nodes, files = {} } = await readRequest<"code">();
 const MOST_COLUMNS = 100; // md-export's own limit
-const SETTINGS = { file: "text", columns: "list", separator: "text" };
+const SETTINGS = { file: "text", columns: "list", separator: "text" } as const;
 
 class AtLine extends Error {
-  constructor(line, message) {
+  lineInFile;
+  constructor(line: number, message: string) {
     super(message);
     this.lineInFile = line;
   }
 }
 
+type Row = { line: number; cells: string[]; isBlank?: boolean };
+
 /** The rows of a CSV file, each with the line that it starts on. The first line of the text is `line`. */
-const parseCsv = (text, separator, line) => {
-  const rows = [];
-  let row = { line, cells: [] };
+const parseCsv = (text: string, separator: string, line: number) => {
+  const rows: Row[] = [];
+  let row: Row = { line, cells: [] };
   let at = 0;
   const quoted = /"((?:[^"]|"")*)"/y;
   while (at < text.length) {
-    let cell;
+    let cell: string;
     const isQuoted = text[at] === '"';
     if (isQuoted) {
       quoted.lastIndex = at;
       const found = quoted.exec(text);
       if (!found) throw new AtLine(line, "a quote is not closed");
-      cell = found[1].replaceAll('""', '"');
+      cell = (found[1] ?? "").replaceAll('""', '"');
       at = quoted.lastIndex;
       line += cell.split("\n").length - 1;
       if (at < text.length && text[at] !== separator && text[at] !== "\n")
@@ -54,7 +67,7 @@ const parseCsv = (text, separator, line) => {
   return rows[0]?.cells.length === 1 ? rows : rows.filter(({ isBlank }) => !isBlank);
 };
 
-const checkNames = ({ line, cells }) => {
+const checkNames = ({ line, cells }: Row) => {
   const names = cells.map((name) => name.trim());
   const unnamed = names.flatMap((name, index) => (name ? [] : [index + 1]));
   if (unnamed.length > 1) throw new AtLine(line, `columns ${unnamed.join(", ")} have no name`);
@@ -63,9 +76,11 @@ const checkNames = ({ line, cells }) => {
   return names;
 };
 
-const fromCsv = (source, given, usual, path) => {
+type Table = { names: string[]; rows: Array<Map<string, string>> };
+
+const fromCsv = (source: string, given: string | undefined, usual: string, path: string): Table => {
   // Excel has this line to say what the separator is.
-  const [said, separator] = /^sep=([^\n])(?:\n|$)/.exec(source) ?? [""];
+  const [said = "", separator] = /^sep=([^\n])(?:\n|$)/.exec(source) ?? [];
   const [head, ...rows] = parseCsv(
     source.slice(said.length),
     given ?? separator ?? usual,
@@ -73,15 +88,17 @@ const fromCsv = (source, given, usual, path) => {
   );
   if (!head) throw new Error(`${path}: is empty`);
   const names = checkNames(head);
+  const [only] = names;
   if (
+    only !== undefined &&
     names.length === 1 &&
     !given &&
     !separator &&
-    [";", "\t", "|", ","].some((other) => other !== usual && names[0].includes(other))
+    [";", "\t", "|", ","].some((other) => other !== usual && only.includes(other))
   )
     throw new AtLine(
       head.line,
-      `has one column, "${names[0]}"; if it should have more, set \`separator\``,
+      `has one column, "${only}"; if it should have more, set \`separator\``,
     );
   for (const { line, cells } of rows)
     if (cells.length !== names.length)
@@ -91,40 +108,40 @@ const fromCsv = (source, given, usual, path) => {
       );
   return {
     names,
-    rows: rows.map(({ cells }) => new Map(names.map((name, index) => [name, cells[index]]))),
+    rows: rows.map(({ cells }) => new Map(names.map((name, index) => [name, cells[index] ?? ""]))),
   };
 };
 
 /** The names in a list of records, in the order of the text. JavaScript would put whole numbers first. */
-const namesOf = (text) => {
-  const names = new Set();
+const namesOf = (text: string) => {
+  const names = new Set<string>();
   let depth = 0;
   for (const [token, isName] of text.matchAll(/"[^"\\]*(?:\\.[^"\\]*)*"(\s*:)?|[[\]{}]/g)) {
     if (token === "[" || token === "{") depth++;
     else if (token === "]" || token === "}") depth--;
-    else if (isName && depth === 2) names.add(JSON.parse(token.slice(0, -isName.length)));
+    else if (isName && depth === 2) names.add(String(JSON.parse(token.slice(0, -isName.length))));
   }
   return [...names];
 };
 
-const fromJson = (text, path) => {
-  let records;
+const fromJson = (text: string, path: string): Table => {
+  let records: unknown;
   try {
     // Numbers stay as they are written, such as 1.10.
-    records = JSON.parse(text, (_, value, { source }) =>
-      typeof value === "number" ? JSON.rawJSON(source) : value,
+    records = JSON.parse(text, (_, value: unknown, { source }) =>
+      typeof value === "number" && source ? JSON.rawJSON(source) : value,
     );
   } catch (error) {
     const { message, line } = jsonMistake(text, error);
     throw line ? new AtLine(line, message) : new Error(`${path}: ${message}`);
   }
-  const isRecord = (value) =>
-    value && typeof value === "object" && !Array.isArray(value) && !JSON.isRawJSON(value);
+  const isRecord = (value: unknown): value is Record<string, unknown> =>
+    isObject(value) && !Array.isArray(value) && !JSON.isRawJSON(value);
   if (!Array.isArray(records) || !records.every(isRecord))
     throw new Error(`${path}: must be a list of records, such as [{ "name": 1 }]`);
   const names = namesOf(text);
   if (!names.length) throw new Error(`${path}: is empty`);
-  const show = (value) => {
+  const show = (value: unknown) => {
     if (typeof value === "string") return value;
     return value === null ? "" : JSON.stringify(value);
   };
@@ -135,39 +152,38 @@ const fromJson = (text, path) => {
 };
 
 /** Each column's name in the file, and its heading. */
-const chooseColumns = (columns, names) =>
+const chooseColumns = (columns: unknown[] | undefined, names: string[]) =>
   (columns ?? names).map((column) => {
-    const [name, heading, ...more] =
-      typeof column === "string"
-        ? [column, column]
-        : Array.isArray(column)
-          ? []
-          : Object.entries(column).flat();
-    if (typeof heading !== "string" || more.length)
+    const parts = isObject(column) && !Array.isArray(column) ? Object.entries(column) : [];
+    const [name, heading, ...more] = typeof column === "string" ? [column, column] : parts.flat();
+    if (typeof name !== "string" || typeof heading !== "string" || more.length)
       throw new Error("each of `columns` must be a name, or `name: Heading`");
     if (!names.includes(name))
       throw new Error(`there is no column ${name}; expected one of: ${names.join(", ")}`);
     return { name, heading };
   });
 
+const words = (value: string): NewNode[] => (value ? [{ type: "text", value }] : []);
+
 // Text cut off in the middle of a character would not be valid JSON.
-const cell = (text) => ({
+const cell = (text: string): NewNode => ({
   type: "tableCell",
   children: text
     .toWellFormed()
     .trim()
     .split("\n")
-    .flatMap((value, index) => [
-      ...(index ? [{ type: "break" }] : []),
-      ...(value ? [{ type: "text", value }] : []),
-    ]),
+    .flatMap((value, index): NewNode[] =>
+      index ? [{ type: "break" }, ...words(value)] : words(value),
+    ),
 });
 const AMOUNT = String.raw`(?:\d{1,3}(?:[. '’]\d{3})+|\d{1,3}(?:,\d{2,3})+|\d+)(?:[.,]\d+)?|[.,]\d+`;
 const SIGNED = String.raw`[-+−]? ?(?:\p{Sc}|[A-Z]{3} )? ?[-−]?(?:${AMOUNT})(?:[eE][-+]?\d+)?(?: ?%| ?\p{Sc}| [A-Z]{3})?`;
 const NUMBER = new RegExp(String.raw`^(?:${SIGNED}|\(${SIGNED}\))$`, "u");
-const isNumber = (text) => NUMBER.test(text.trim().replace(/\s+/g, " "));
+const isNumber = (text: string) => NUMBER.test(text.trim().replace(/\s+/g, " "));
 
-const table = (source, { columns, separator }, path) => {
+type Settings = ReturnType<typeof readSettings<typeof SETTINGS>>;
+
+const table = (source: string, { columns, separator }: Settings, path: string): NewNode => {
   const extension = posix.extname(path).toLowerCase();
   if (separator !== undefined && (extension === ".json" || !/^[^"\r\n]$/.test(separator)))
     throw new Error('separator must be one character, such as ";" or "\\t", and is only for CSV');
@@ -183,10 +199,10 @@ const table = (source, { columns, separator }, path) => {
     );
   const values = rows.map((row) => chosen.map(({ name }) => row.get(name) ?? ""));
   const align = chosen.map((_, index) => {
-    const filled = values.map((row) => row[index]).filter((value) => value.trim());
+    const filled = values.map((row) => row[index] ?? "").filter((value) => value.trim());
     return filled.length && filled.every(isNumber) ? "right" : null;
   });
-  const row = (cells) => ({ type: "tableRow", children: cells.map(cell) });
+  const row = (cells: string[]): NewNode => ({ type: "tableRow", children: cells.map(cell) });
   return {
     type: "table",
     align,
@@ -194,11 +210,11 @@ const table = (source, { columns, separator }, path) => {
   };
 };
 
-const needs = [];
-const replacements = [];
-const errors = [];
+const needs: Need[] = [];
+const replacements: Replacement[] = [];
+const errors: Problem[] = [];
 for (const { id, node } of nodes) {
-  let path;
+  let path: string | undefined;
   try {
     const settings = readSettings(node, SETTINGS);
     path = pathFrom(node.data?.file, settings.file);
@@ -207,16 +223,14 @@ for (const { id, node } of nodes) {
     const file = files[path];
     if (!file) needs.push({ path, as: "text" });
     else if (file.error) throw new Error(`${path}: ${file.error}`);
-    else replacements.push({ id, nodes: [table(file.text, settings, path)] });
+    else replacements.push({ id, nodes: [table(file.text ?? "", settings, path)] });
   } catch (error) {
-    errors.push({
-      id,
-      message: error.message.toWellFormed(),
-      ...(error.lineInFile && { file: path, line: error.lineInFile }),
-    });
+    const message = messageOf(error).toWellFormed();
+    errors.push(
+      error instanceof AtLine
+        ? { id, message, file: path, line: error.lineInFile }
+        : { id, message },
+    );
   }
 }
-await Bun.write(
-  Bun.stdout,
-  JSON.stringify({ contract: 1, ...(needs.length ? { needs } : { replacements, errors }) }),
-);
+await answer(needs.length ? { contract: 1, needs } : { contract: 1, replacements, errors });

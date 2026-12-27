@@ -5,7 +5,7 @@ enabled: false
 sample: sample.md
 priority: 100 # so that the others see what it brings in
 runtime: bun
-main: plugin.js
+main: plugin.ts
 match:
   - type: code
     lang: include

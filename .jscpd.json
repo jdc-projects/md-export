@@ -1,5 +1,6 @@
 {
   "threshold": 0,
   "minTokens": 50,
-  "format": ["rust", "javascript"]
+  "format": ["rust", "javascript", "typescript"],
+  "ignore": ["crates/md-export-contract/types/**"]
 }

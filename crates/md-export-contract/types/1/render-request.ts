@@ -1,0 +1,156 @@
+// Made from the JSON Schema of the same name, by `mise run approve`.
+
+/** What a renderer is given. */
+export type RenderRequest = {
+  contract: 1;
+  kind: "render";
+  /** The document's creation date, in RFC 3339 and UTC. */
+  date: string;
+  format: string;
+  /** The plugin's defaults, with the user's options over them. */
+  options: unknown;
+  document: Node;
+  /** If the document is several combined, where each starts among the children of its root. Each belongs on a page of
+   * its own, after a list of contents that links to their headings. */
+  parts?: Array<number>;
+  metadata: Metadata;
+  assets: Record<string, Asset>;
+};
+
+/** One node of the document, and what is inside it. */
+export type Node = ({
+  position?: Position | null;
+  data?: Data | null;
+}) & ({
+  type: "root";
+  children: Array<Node>;
+} | {
+  type: "paragraph";
+  children: Array<Node>;
+} | {
+  type: "heading";
+  depth: number;
+  children: Array<Node>;
+} | {
+  type: "thematicBreak";
+} | {
+  type: "blockquote";
+  children: Array<Node>;
+} | {
+  type: "list";
+  ordered: boolean;
+  start: number | null;
+  spread: boolean;
+  children: Array<Node>;
+} | {
+  type: "listItem";
+  checked: boolean | null;
+  children: Array<Node>;
+} | {
+  type: "code";
+  lang: string | null;
+  meta: string | null;
+  value: string;
+} | {
+  type: "text";
+  value: string;
+} | {
+  type: "emphasis";
+  children: Array<Node>;
+} | {
+  type: "strong";
+  children: Array<Node>;
+} | {
+  type: "delete";
+  children: Array<Node>;
+} | {
+  type: "inlineCode";
+  value: string;
+} | {
+  type: "math";
+  value: string;
+} | {
+  type: "inlineMath";
+  value: string;
+} | {
+  type: "break";
+} | {
+  type: "link";
+  url: string;
+  title: string | null;
+  children: Array<Node>;
+} | {
+  type: "image";
+  url: string;
+  title: string | null;
+  alt: string | null;
+} | {
+  type: "footnoteReference";
+  identifier: string;
+} | {
+  type: "footnoteDefinition";
+  identifier: string;
+  children: Array<Node>;
+} | {
+  type: "table";
+  align: Array<Align | null>;
+  children: Array<Node>;
+} | {
+  type: "tableRow";
+  children: Array<Node>;
+} | {
+  type: "tableCell";
+  children: Array<Node>;
+} | {
+  type: "containerDirective";
+  name: string;
+  attributes: Attributes;
+  children: Array<Node>;
+});
+
+export type Align = "left" | "center" | "right";
+
+export type Attributes = {
+  title?: string | null;
+};
+
+/** Where a node is in its source file. */
+export type Position = {
+  start: Point;
+  end: Point;
+};
+
+/** Both count from 1; columns count characters. */
+export type Point = {
+  line: number;
+  column: number;
+};
+
+/** What mdast has no place for. */
+export type Data = {
+  /** The file a node is from, if not the main document. */
+  file?: string | null;
+};
+
+export type Metadata = {
+  title: string | null;
+  authors: Array<string>;
+  lang: string | null;
+};
+
+/** An image a node refers to as `asset:<name>`. */
+export type Asset = {
+  type: ImageFormat;
+  /** In base64. */
+  data: string;
+  inline?: Inline | null;
+};
+
+export type ImageFormat = "image/svg+xml" | "image/png" | "image/jpeg";
+
+/** The size of an image that belongs in a line of text, in ems of that text. */
+export type Inline = {
+  height: number;
+  /** How much of the height is below the baseline. */
+  depth: number;
+};

@@ -28,7 +28,7 @@ depends = ["packages"]
 run = "lefthook install"
 
 [tasks.packages]
-description = "Fetch the npm packages: Prettier, and the Mermaid that its plugin runs"
+description = "Fetch the npm packages: the checks, and what our plugins run, such as Mermaid"
 run = "npm ci --ignore-scripts --no-fund --no-audit"
 sources = ["package-lock.json"]
 outputs = ["node_modules/mermaid/dist/mermaid.min.js"]
@@ -69,6 +69,7 @@ description = "Run every gate except the tests"
 depends = [
   "format",
   "clippy",
+  "types",
   "rustdoc",
   "unused",
   "duplicates",
@@ -84,7 +85,7 @@ depends = [
 
 [tasks.pre-push]
 description = "Run the quick gates"
-depends = ["format", "clippy", "unit", "secrets"]
+depends = ["format", "clippy", "types", "unit", "secrets"]
 
 [tasks.fix]
 description = "Format everything"
@@ -126,7 +127,7 @@ wait_for = ["test"] # which makes the target/dist that this updates
 run = "bun test scripts"
 
 [tasks.approve]
-description = "Replace the approved pages and JSON Schemas with what the code makes now"
+description = "Replace the approved pages, JSON Schemas and contract types with what the code makes now"
 run = "mise run test"
 env = { MD_EXPORT_APPROVE = "1" }
 
@@ -159,6 +160,19 @@ run = ["cargo fmt --all --check", "npx --no-install prettier --check ."]
 
 [tasks.clippy]
 run = "cargo clippy --locked --workspace --all-targets -- --deny warnings"
+
+[tasks.types]
+description = "Check the types of our TypeScript, that nothing goes around them, and that each exception says why"
+depends = ["packages"]
+run = [
+  "npx --no-install tsc",
+  "npx --no-install oxlint",
+  '''
+found=0
+git grep --untracked --line-number --perl-regexp '(ox|es)lint-disable(?!(-next-line|-line)? [\w/@-]+(, ?[\w/@-]+)* -- \w)' -- '*.ts' '*.mts' '*.cts' '*.tsx' || found=$?
+[ "$found" -eq 1 ] # it finds none; anything else is one, or git failed
+''',
+]
 
 [tasks.rustdoc]
 env = { RUSTDOCFLAGS = "--deny warnings" }

@@ -4,7 +4,7 @@ kind: transform
 enabled: false
 sample: sample.md
 runtime: bun
-main: plugin.js
+main: plugin.ts
 syntax: [math]
 match:
   - type: math

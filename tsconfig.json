@@ -1,0 +1,17 @@
+{
+  "include": ["crates/md-export-contract/types", "plugins"],
+  "compilerOptions": {
+    "allowArbitraryExtensions": true, // describes text.node
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true, // Bun and Node only remove types
+    "lib": ["esnext"],
+    "module": "preserve",
+    "noEmit": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true, // those of Mermaid and Vega need a browser's
+    "strict": true,
+    "target": "esnext",
+    "types": ["bun"],
+    "verbatimModuleSyntax": true
+  }
+}

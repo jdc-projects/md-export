@@ -1,14 +1,24 @@
 // Reads the settings that a document gives a plugin in a block of code, by the same rules as the config.
 import { posix } from "node:path";
 import { isAlias, isMap, LineCounter, parseDocument, visit } from "yaml";
+import { isObject, messageOf, type Node } from "./messages.ts";
+
+type Code = Extract<Node, { type: "code" }>;
+type Kinds = { text: string; list: unknown[] };
+type Settings<Known extends Record<string, keyof Kinds>> = { file: string } & {
+  [Name in keyof Known]?: Kinds[Known[Name]];
+};
 
 const KINDS = {
-  text: (value) => typeof value === "string",
-  list: Array.isArray,
+  text: (value: unknown) => typeof value === "string",
+  list: (value: unknown) => Array.isArray(value),
 };
 
 /** The settings in a block, of the names and kinds in `known`, or an error. They need a `file`. */
-export const readSettings = (node, known) => {
+export const readSettings = <Known extends Record<string, keyof Kinds>>(
+  node: Code,
+  known: Known,
+): Settings<Known> => {
   if (node.meta) throw new Error(`settings go on the lines below, not after \`${node.lang}\``);
   // With this schema, each plain value is text, so 007 stays as it is.
   const document = parseDocument(node.value, { schema: "failsafe", prettyErrors: false });
@@ -17,35 +27,40 @@ export const readSettings = (node, known) => {
   visit(document, (_, part) => {
     if (isAlias(part)) throw new Error("aliases are not allowed");
   });
-  if (!isMap(document.contents)) throw new Error("needs a line such as `file: name`");
+  const settings: unknown = document.toJS();
+  if (!isMap(document.contents) || !isObject(settings))
+    throw new Error("needs a line such as `file: name`");
 
-  const settings = document.toJS();
   for (const [name, value] of Object.entries(settings)) {
-    if (!Object.hasOwn(known, name))
+    const kind = Object.hasOwn(known, name) ? known[name] : undefined;
+    if (!kind)
       throw new Error(`unknown setting ${name}; expected one of: ${Object.keys(known).join(", ")}`);
-    if (!KINDS[known[name]](value))
-      throw new Error(`${name} must be ${known[name] === "list" ? "a list" : "text"}`);
+    if (!KINDS[kind](value))
+      throw new Error(`${name} must be ${kind === "list" ? "a list" : "text"}`);
     if (!value.length) throw new Error(`${name} is empty`);
   }
   const { file } = settings;
-  if (file === undefined) throw new Error("needs `file`");
+  if (typeof file !== "string") throw new Error("needs `file`");
   if (file.includes("://")) throw new Error("only takes files on this computer, not the web");
   if (file.includes("\\")) throw new Error("folders in `file` are separated by /");
-  return settings;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the loop above has checked them
+  return settings as Settings<Known>;
 };
 
 /** What is wrong with text that is not JSON, and on which line if that can be found. */
-export const jsonMistake = (text, error) => {
+export const jsonMistake = (text: string, error: unknown) => {
   // JSON is YAML too, and only this says where.
   const lines = new LineCounter();
-  const settings = { lineCounter: lines, prettyErrors: false };
-  const [problem] = text.length < 1_000_000 ? parseDocument(text, settings).errors : [];
+  const [problem] =
+    text.length < 1_000_000
+      ? parseDocument(text, { lineCounter: lines, prettyErrors: false }).errors
+      : [];
   return {
-    message: `is not JSON: ${error.message.replace("JSON Parse error: ", "")}`,
+    message: `is not JSON: ${messageOf(error).replace("JSON Parse error: ", "")}`,
     line: problem && lines.linePos(problem.pos[0]).line,
   };
 };
 
 /** Where `file` is from the main document, if the file at `from` names it. The main document has no `from`. */
-export const pathFrom = (from, file) =>
+export const pathFrom = (from: string | null | undefined, file: string) =>
   posix.isAbsolute(file) ? file : posix.join(from ? posix.dirname(from) : "", file);
