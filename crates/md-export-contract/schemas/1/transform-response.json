@@ -662,6 +662,10 @@
             "string",
             "null"
           ]
+        },
+        "open": {
+          "type": "boolean",
+          "description": "For `details`, whether it is open at first."
         }
       }
     },
@@ -733,6 +737,28 @@
         "headless": {
           "type": "boolean",
           "description": "For a table, whether its first row is like the others, and not a header."
+        },
+        "align": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Align"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a paragraph, heading or cell, where its lines are, and for a table, where that is. A cell has it if it differs\nfrom its column. Code has it for what may replace that."
+        },
+        "style": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Style"
+          },
+          "description": "For `text` and `inlineCode`, how it looks."
+        },
+        "directiveLabel": {
+          "type": "boolean",
+          "description": "For the first child of a `containerDirective`, whether it is the heading of that, as in mdast's own."
         }
       },
       "description": "What mdast has no place for. A plugin that does not know one can ignore it."
@@ -757,6 +783,31 @@
         }
       ],
       "description": "In pixels, or as a part of the space there is."
+    },
+    "Style": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "sub",
+          "description": "Lower and smaller."
+        },
+        {
+          "type": "string",
+          "const": "sup",
+          "description": "Higher and smaller."
+        },
+        {
+          "type": "string",
+          "const": "kbd",
+          "description": "A key, or what to type. Each node with it is one of its own."
+        },
+        {
+          "type": "string",
+          "const": "mark",
+          "description": "Marked, as with a pen."
+        }
+      ],
+      "description": "Named after its element in HTML."
     },
     "Asset": {
       "type": "object",

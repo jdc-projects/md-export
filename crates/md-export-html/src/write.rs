@@ -4,7 +4,7 @@ use std::{
     ptr,
 };
 
-use md_export_contract::{Align, Data, Kind, Node, Problem, Width};
+use md_export_contract::{Align, DETAILS, Data, Kind, Node, Problem, Style, Width};
 use md_export_render::{Headings, problem_at};
 
 use crate::{code::highlight, notes::Notes};
@@ -122,12 +122,12 @@ impl<'a> Writer<'a> {
                 // So that the keyboard can scroll it.
                 let _ = writeln!(self.html, "<pre tabindex=\"0\"><code>{code}</code></pre>");
             }
-            Kind::Text { value } | Kind::Html { value } => self.put(&escape(value)),
+            Kind::Text { value } | Kind::Html { value } => self.text(node, &escape(value)),
             Kind::Emphasis { .. } => self.wrap("em", node),
             Kind::Strong { .. } => self.wrap("strong", node),
             Kind::Delete { .. } => self.wrap("del", node),
             Kind::InlineCode { value } | Kind::Math { value } | Kind::InlineMath { value } => {
-                let _ = write!(self.html, "<code>{}</code>", escape(value));
+                self.text(node, &format!("<code>{}</code>", escape(value)));
             }
             Kind::Break => self.put(if self.is_brief { " " } else { "<br/>\n" }),
             Kind::Link { url, title, .. } => self.link(node, url, title.as_deref()),
@@ -139,6 +139,11 @@ impl<'a> Writer<'a> {
             Kind::Table { align, .. } => self.table(node, align),
             Kind::ContainerDirective {
                 name, attributes, ..
+            } if name == DETAILS => {
+                self.details(node, attributes.title.as_deref(), attributes.open);
+            }
+            Kind::ContainerDirective {
+                name, attributes, ..
             } => self.container(node, name, attributes.title.as_deref()),
             // Notes are at the end, and the others inside what draws them.
             Kind::FootnoteDefinition { .. }
@@ -148,12 +153,50 @@ impl<'a> Writer<'a> {
         }
     }
 
+    fn text(&mut self, node: &Node, html: &str) {
+        let style = node.data.as_ref().map(|data| &data.style[..]);
+        let names = style.unwrap_or_default().iter().map(|style| match style {
+            Style::Sub => "sub",
+            Style::Sup => "sup",
+            Style::Kbd => "kbd",
+            Style::Mark => "mark",
+        });
+        for name in names.clone() {
+            let _ = write!(self.html, "<{name}>");
+        }
+        self.put(html);
+        for name in names.rev() {
+            let _ = write!(self.html, "</{name}>");
+        }
+    }
+
+    /// The first of its nodes is what always shows, if it is marked so.
+    fn details(&mut self, node: &'a Node, title: Option<&str>, open: bool) {
+        self.put(if open {
+            "<details open=\"\">\n<summary>"
+        } else {
+            "<details>\n<summary>"
+        });
+        let label = node.children().first().filter(|first| first.is_label());
+        match label {
+            Some(label) if matches!(label.kind, Kind::Paragraph { .. }) => self.inside(label),
+            Some(label) => self.draw(label),
+            None => self.put(&escape(title.unwrap_or("Details"))),
+        }
+        self.put("</summary>\n");
+        for child in &node.children()[usize::from(label.is_some())..] {
+            self.draw(child);
+        }
+        self.put("</details>\n");
+    }
+
     fn paragraph(&mut self, node: &'a Node) {
         let is_formula = matches!(node.children(), [only] if self.is_inline(only));
-        self.put(if is_formula {
-            "<p class=\"formula\">"
+        let class = side(node.align());
+        self.put(&if is_formula && class.is_empty() {
+            "<p class=\"formula\">".into()
         } else {
-            "<p>"
+            format!("<p{class}>")
         });
         self.start_text();
         self.inside(node);
@@ -171,7 +214,7 @@ impl<'a> Writer<'a> {
     fn heading(&mut self, node: &'a Node, depth: u8) {
         let name = self.names.get(&ptr::from_ref(node));
         let name = escape(name.map_or("", String::as_str));
-        let _ = write!(self.html, "<h{depth} id=\"{name}\">");
+        let _ = write!(self.html, "<h{depth} id=\"{name}\"{}>", side(node.align()));
         self.inside(node);
         let _ = writeln!(self.html, "</h{depth}>");
     }
@@ -215,7 +258,7 @@ impl<'a> Writer<'a> {
         let mut after_text = false;
         for child in item.children() {
             let is_text = is_paragraph(child);
-            if spread || !is_text || after_text {
+            if spread || !is_text || after_text || child.align().is_some() {
                 self.draw(child);
             } else {
                 self.start_text();
@@ -331,7 +374,8 @@ impl<'a> Writer<'a> {
 
     fn table(&mut self, node: &'a Node, align: &[Option<Align>]) {
         // So that the keyboard can scroll one that is too wide.
-        self.put("<div class=\"table\" tabindex=\"0\">\n<table>\n");
+        self.put("<div class=\"table\" tabindex=\"0\">\n");
+        let _ = writeln!(self.html, "<table{}>", side(node.align()));
         let is_headless = node.data.as_ref().is_some_and(|data| data.headless);
         for (index, row) in node.children().iter().enumerate() {
             let is_header = index == 0 && !is_headless;
@@ -344,13 +388,8 @@ impl<'a> Writer<'a> {
             });
             let tag = if is_header { "th" } else { "td" };
             let sides = align.iter().copied().chain(std::iter::repeat(None));
-            for (cell, side) in row.children().iter().zip(sides) {
-                let class = match side {
-                    None => "",
-                    Some(Align::Left) => " class=\"left\"",
-                    Some(Align::Center) => " class=\"center\"",
-                    Some(Align::Right) => " class=\"right\"",
-                };
+            for (cell, column) in row.children().iter().zip(sides) {
+                let class = side(cell.align().or(column));
                 let _ = write!(self.html, "<{tag}{class}>");
                 self.inside(cell);
                 let _ = write!(self.html, "</{tag}>");
@@ -377,6 +416,15 @@ impl<'a> Writer<'a> {
         }
         self.inside(node);
         self.put("</div>\n");
+    }
+}
+
+fn side(align: Option<Align>) -> &'static str {
+    match align {
+        None => "",
+        Some(Align::Left) => " class=\"left\"",
+        Some(Align::Center) => " class=\"center\"",
+        Some(Align::Right) => " class=\"right\"",
     }
 }
 

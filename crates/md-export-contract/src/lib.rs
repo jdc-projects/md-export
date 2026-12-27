@@ -43,6 +43,7 @@ pub struct Node {
 
 /// What mdast has no place for. A plugin that does not know one can ignore it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct Data {
     /// The file a node is from, if not the main document.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -56,7 +57,34 @@ pub struct Data {
     /// For a table, whether its first row is like the others, and not a header.
     #[serde(default, skip_serializing_if = "is_false")]
     pub headless: bool,
+    /// For a paragraph, heading or cell, where its lines are, and for a table, where that is. A cell has it if it differs
+    /// from its column. Code has it for what may replace that.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub align: Option<Align>,
+    /// For `text` and `inlineCode`, how it looks.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub style: Vec<Style>,
+    /// For the first child of a `containerDirective`, whether it is the heading of that, as in mdast's own.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub directive_label: bool,
 }
+
+/// Named after its element in HTML.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum Style {
+    /// Lower and smaller.
+    Sub,
+    /// Higher and smaller.
+    Sup,
+    /// A key, or what to type. Each node with it is one of its own.
+    Kbd,
+    /// Marked, as with a pen.
+    Mark,
+}
+
+/// The name of a `containerDirective` that a reader can open and close, where the format allows it.
+pub const DETAILS: &str = "details";
 
 #[expect(clippy::trivially_copy_pass_by_ref, reason = "what serde asks for")]
 fn is_false(value: &bool) -> bool {
@@ -97,6 +125,9 @@ pub enum Align {
 pub struct Attributes {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
+    /// For `details`, whether it is open at first.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub open: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -270,6 +301,17 @@ macro_rules! children {
 }
 
 impl Node {
+    /// Where its lines are, if it says so.
+    #[must_use]
+    pub fn align(&self) -> Option<Align> {
+        self.data.as_ref()?.align
+    }
+
+    #[must_use]
+    pub fn is_label(&self) -> bool {
+        self.data.as_ref().is_some_and(|data| data.directive_label)
+    }
+
     /// The file it is from, if not the main document.
     #[must_use]
     pub fn file(&self) -> Option<&str> {

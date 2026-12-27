@@ -2,7 +2,7 @@ use std::{cell::RefCell, fs, time::Duration};
 
 use jiff::Timestamp;
 use md_export_contract::{
-    Asset, File, Form, ImageFormat, Kind, Match, Need, Node, Problem, Replacement, Request,
+    Align, Asset, File, Form, ImageFormat, Kind, Match, Need, Node, Problem, Replacement, Request,
     Response, Syntax,
 };
 use md_export_core::{
@@ -232,6 +232,118 @@ fn puts_replacements_where_the_nodes_were() {
     assert_eq!(second.position, done.root.children()[0].position);
     assert_eq!(second.position.unwrap().start.line, 1);
     assert_eq!(second.children()[0].position, second.position);
+}
+
+#[test]
+fn what_replaces_a_node_looks_like_it() {
+    // The first node of each kind becomes `new`, whose data is then compared.
+    let data = |markdown: &str, kind: &str, new: Value| {
+        let response = Response {
+            replacements: vec![replace("n1", nodes(new))],
+            ..Response::default()
+        };
+        let done = run(markdown, vec![wants(kind, None)], OnError::Fail, |_| {
+            Ok(response.clone())
+        });
+        let line = json!(done.unwrap().root.children()[0]);
+        let of = |node: &Value| node["data"].clone();
+        let children = line["children"].as_array().unwrap();
+        (of(&line), children.iter().map(of).collect::<Vec<_>>())
+    };
+    let texts = json!([
+        {"type": "text", "value": "c"},
+        {"type": "inlineCode", "value": "d"},
+        {"type": "text", "value": "e", "data": {"style": ["mark"]}},
+        {"type": "break"},
+    ]);
+    let (sub, mark) = (json!({"style": ["sub"]}), json!({"style": ["mark"]}));
+    assert_eq!(
+        data("<p align=center><sub>b</sub></p>", "text", texts.clone()),
+        (
+            json!({"align": "center"}),
+            vec![sub.clone(), sub, mark.clone(), Value::Null]
+        )
+    );
+    assert_eq!(
+        data("b", "text", texts),
+        (
+            Value::Null,
+            vec![Value::Null, Value::Null, mark, Value::Null]
+        )
+    );
+}
+
+#[test]
+fn what_replaces_a_node_is_where_that_was() {
+    let line = json!({"type": "paragraph", "children": []});
+    let place = json!({"start": {"line": 9, "column": 1}, "end": {"line": 9, "column": 1}});
+    let new = json!([
+        line,
+        {"type": "heading", "depth": 1, "children": [], "position": place},
+        {"type": "table", "align": [], "children": [
+            {"type": "tableRow", "children": [{"type": "tableCell", "children": []}]},
+        ]},
+        {"type": "code", "value": ""},
+        {"type": "paragraph", "children": [], "data": {"align": "right"}},
+        {"type": "blockquote", "children": [line]},
+        {"type": "containerDirective", "name": "note", "attributes": {}, "children": [line]},
+        {"type": "list", "ordered": false, "children": [
+            {"type": "listItem", "children": [line]},
+        ]},
+    ]);
+    let aligns = |markdown: &str| {
+        let response = Response {
+            replacements: vec![replace("n1", nodes(new.clone()))],
+            ..Response::default()
+        };
+        let done = answer(markdown, &response).unwrap();
+        let align = |node: &Node| node.align().map(|align| format!("{align:?}"));
+        let blocks = done.root.children();
+        let first = |node: &Node| node.children().first().cloned();
+        let inside = blocks[5..].iter().filter_map(first);
+        let inside = inside.map(|node| align(&node).or_else(|| align(&first(&node)?)));
+        let blocks = blocks.iter().map(align);
+        blocks.chain(inside).collect::<Vec<_>>()
+    };
+    let centre = || Some(String::from("Center"));
+    let right = || Some(String::from("Right"));
+    let mut expected = vec![centre(), centre(), centre(), centre(), right()];
+    expected.extend([None, None, None, centre(), centre(), None]);
+    let code = "```x\n```";
+    let centred = format!("<div align=center>\n\n{code}\n\n</div>");
+    assert_eq!(aligns(&centred), expected);
+    let mut expected = vec![None; 11];
+    expected[4] = right();
+    assert_eq!(aligns(code), expected);
+}
+
+#[test]
+fn a_label_and_a_column_can_have_their_own_place() {
+    let cell = |align: &str| json!({"type": "tableCell", "children": [], "data": {"align": align}});
+    let label = json!({"type": "paragraph", "children": [], "data": {"directiveLabel": true}});
+    let new = nodes(json!([
+        {"type": "containerDirective", "name": "details", "attributes": {}, "children": [label]},
+        {"type": "table", "align": [null, "right"], "children": [
+            {"type": "tableRow", "children": [cell("left"), cell("left")]},
+        ]},
+    ]));
+    let response = Response {
+        replacements: vec![replace("n1", new)],
+        ..Response::default()
+    };
+    let centred = "<div align=center>\n\n```x\n```\n\n</div>";
+    let done = answer(centred, &response).unwrap();
+    let [details, table] = done.root.children() else {
+        panic!("{:?}", done.root);
+    };
+    assert_eq!(details.children()[0].align(), None);
+    let Kind::Table { align, children } = &table.kind else {
+        panic!("{table:?}");
+    };
+    assert_eq!(align, &[Some(Align::Center), Some(Align::Right)]);
+    let cells = children[0].children();
+    let own = |cell: &Node| cell.align() == Some(Align::Left);
+    assert!(cells.iter().all(own), "{cells:?}");
 }
 
 #[test]

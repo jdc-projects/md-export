@@ -1,6 +1,6 @@
 //! Leaves out the space that a browser does not draw.
 
-use md_export_contract::{Kind, Node};
+use md_export_contract::{Data, Kind, Node, Style};
 
 /// Makes each run of whitespace one space, or one line break of the source, and leaves out any at the start or end of a
 /// line. Then joins texts beside each other, and drops what is left with nothing in it.
@@ -83,7 +83,11 @@ pub(super) fn join(nodes: &mut Vec<Node>) {
             continue;
         }
         let end = node.position.map(|position| position.end);
+        // Each key is one of its own.
+        let is_key = |data: &Data| data.style.contains(&Style::Kbd);
         if let (Kind::Text { value }, Some(last)) = (&node.kind, joined.last_mut())
+            && node.data == last.data
+            && !node.data.as_ref().is_some_and(is_key)
             && let Kind::Text { value: before } = &mut last.kind
         {
             before.push_str(value);

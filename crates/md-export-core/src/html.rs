@@ -1,6 +1,7 @@
 //! Reads the HTML in a document as GitHub does: what the Markdown makes and the HTML around it go through one parser,
 //! which ends and moves elements by the rules that browsers follow.
 
+mod details;
 mod feed;
 mod lines;
 mod names;

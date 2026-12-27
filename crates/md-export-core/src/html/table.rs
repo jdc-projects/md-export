@@ -1,8 +1,11 @@
 //! Makes the table that Markdown has, a grid of single cells, of one in HTML.
 
-use md_export_contract::{Data, Kind, Node, Position};
+use md_export_contract::{Align, Data, Kind, Node, Position};
 
-use super::{read::Reader, tree::Element};
+use super::{
+    read::{Reader, align_of},
+    tree::Element,
+};
 use crate::{At, Error, limits, transform::fill_rows};
 
 /// The most empty cells that merged and missing ones may leave, as a short document could otherwise ask for any number.
@@ -13,11 +16,12 @@ struct Row<'a> {
     /// Which part of the table it is in, as no cell goes on into the next.
     part: usize,
     cells: Vec<&'a Element>,
+    align: Option<Align>,
     position: Position,
 }
 
 impl Reader<'_> {
-    pub(super) fn table(&mut self, table: &Element, blocks: &mut Vec<Node>) {
+    pub(super) fn table(&mut self, table: &Element, blocks: &mut Vec<Node>) -> Option<Node> {
         let elements = self.elements;
         let mut parts: Vec<_> = table.children.iter().map(|id| &elements[*id]).collect();
         // A browser puts them in this order.
@@ -43,35 +47,37 @@ impl Reader<'_> {
                         .filter(|cell| matches!(cell.name(), "td" | "th"))
                         .collect()
                 },
+                align: align_of(row),
                 position: row.position,
             }));
         }
         rows.retain(|row| !row.cells.is_empty());
-        let Some(first) = rows.first() else {
-            return;
-        };
+        let first = rows.first()?;
         let is_headless = !first.is_head && first.cells.iter().any(|cell| cell.name() == "td");
-        let mut children = self.grid(&rows, is_headless);
         let source = self.source(table).map(|source| source.kind);
         let mut align = match source {
             Some(Kind::Table { align, .. }) => align,
             _ => vec![],
         };
+        let mut children = self.grid(&rows, is_headless, &align);
         if self.failed.is_none() {
             fill_rows(&mut align, &mut children);
+            align_columns(&mut align, &mut children);
         }
-        blocks.push(Node {
+        let data = Data {
+            headless: is_headless,
+            align: align_of(table).or(self.align),
+            ..Data::default()
+        };
+        Some(Node {
             kind: Kind::Table { align, children },
             position: Some(table.position),
-            data: is_headless.then(|| Data {
-                headless: true,
-                ..Data::default()
-            }),
-        });
+            data: (data != Data::default()).then_some(data),
+        })
     }
 
     /// Puts empty cells where others reach over more than one place.
-    fn grid(&mut self, rows: &[Row], is_headless: bool) -> Vec<Node> {
+    fn grid(&mut self, rows: &[Row], is_headless: bool, columns: &[Option<Align>]) -> Vec<Node> {
         let mut children = vec![];
         let mut grid = Grid::default();
         for (index, row) in rows.iter().enumerate() {
@@ -79,7 +85,11 @@ impl Reader<'_> {
                 .get(index + 1)
                 .is_some_and(|next| next.part == row.part);
             for (at, cell) in row.cells.iter().enumerate() {
+                let around = self.align;
+                let column = columns.get(at).copied().flatten();
+                self.align = align_of(cell).or(row.align).or(column).or(around);
                 let node = self.cell(cell, index == 0 && !is_headless);
+                self.align = around;
                 let is_last = at + 1 == row.cells.len();
                 grid.add(cell, node, is_last, is_below);
             }
@@ -124,12 +134,38 @@ impl Reader<'_> {
         } else {
             read(self)
         };
+        // Often what is in it says so, instead of the cell.
+        let mut aligns = blocks.iter().map(Node::align);
+        let first = aligns.next().flatten();
+        let align = first.filter(|_| aligns.all(|align| align == first));
+        let align = align.or(self.align);
         Node {
             kind: Kind::TableCell {
                 children: self.lines(blocks),
             },
             position: Some(cell.position),
-            data: None,
+            data: align.map(|align| Data {
+                align: Some(align),
+                ..Data::default()
+            }),
+        }
+    }
+}
+
+/// Leaves it to the column where all of its cells agree, as in Markdown.
+fn align_columns(columns: &mut [Option<Align>], rows: &mut [Node]) {
+    for (index, column) in columns.iter_mut().enumerate() {
+        let cells = || rows.iter().map(|row| &row.children()[index]);
+        // One made to fill a place has none.
+        let mut aligns = cells()
+            .filter(|cell| cell.position.is_some())
+            .map(Node::align);
+        let first = aligns.next().flatten();
+        let is_same = aligns.all(|align| align == first);
+        *column = first.filter(|_| is_same);
+        for cells in rows.iter_mut().filter_map(Node::children_mut) {
+            let cell = &mut cells[index];
+            cell.data = cell.data.take().filter(|_| !is_same);
         }
     }
 }

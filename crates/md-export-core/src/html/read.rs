@@ -1,6 +1,8 @@
 //! Makes nodes of the elements.
 
-use md_export_contract::{Data, Kind, Node, Position, Width};
+use std::mem;
+
+use md_export_contract::{Align, Data, Kind, Node, Position, Style, Width};
 
 use super::{
     feed::SOURCE,
@@ -20,6 +22,12 @@ pub(super) struct Reader<'a> {
     /// a heading becomes a link in it.
     open: Vec<Kind>,
     is_code: bool,
+    /// How the text being read looks.
+    styles: Vec<Style>,
+    /// Where the lines of the blocks being read are.
+    pub(super) align: Option<Align>,
+    /// Whether what was read of the element around has a `<kbd>`.
+    has_key: bool,
     warnings: &'a mut Vec<Warning>,
     pub(super) failed: Option<Error>,
 }
@@ -35,6 +43,9 @@ impl<'a> Reader<'a> {
             sources,
             open: vec![],
             is_code: false,
+            styles: vec![],
+            align: None,
+            has_key: false,
             warnings,
             failed: None,
         }
@@ -96,7 +107,10 @@ impl<'a> Reader<'a> {
         for around in self.open.iter().rev() {
             nodes = vec![new(with_children(around, nodes))];
         }
-        Some(new(Kind::Paragraph { children: nodes }))
+        Some(Node {
+            data: self.align_data(),
+            ..new(Kind::Paragraph { children: nodes })
+        })
     }
 
     fn block(&mut self, id: usize, blocks: &mut Vec<Node>) {
@@ -107,14 +121,23 @@ impl<'a> Reader<'a> {
             position: Some(element.position),
             data: None,
         };
-        blocks.extend(match element.name() {
+        let align = self.align;
+        // That of a table is where it goes, not its text.
+        let own = align_of(element).filter(|_| element.name() != "table");
+        self.align = own.or(align);
+        let block = match element.name() {
             "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => self.heading(element),
             "hr" => Some(node(Kind::ThematicBreak)),
             "blockquote" => {
                 let children = self.blocks(children);
                 (!children.is_empty()).then(|| node(Kind::Blockquote { children }))
             }
-            "ul" | "ol" | "menu" | "dir" => self.list(element),
+            "details" => self.details(element),
+            // Its markers would stay at the side.
+            "ul" | "ol" | "menu" | "dir" => {
+                self.align = None;
+                self.list(element)
+            }
             "li" => {
                 let item = self.item(element);
                 Some(node(Kind::List {
@@ -124,10 +147,20 @@ impl<'a> Reader<'a> {
                     children: vec![item],
                 }))
             }
-            "pre" => self.source(element).or_else(|| self.code(element)),
-            "table" => return self.table(element, blocks),
-            _ => return blocks.extend(self.within(element, |reader| reader.blocks(children))),
-        });
+            "pre" => {
+                let code = self.source(element).or_else(|| self.code(element));
+                // For what a transform makes of it.
+                let data = self.align_data();
+                code.map(|code| Node { data, ..code })
+            }
+            "table" => self.table(element, blocks),
+            _ => {
+                blocks.extend(self.within(element, |reader| reader.blocks(children)));
+                None
+            }
+        };
+        self.align = align;
+        blocks.extend(block);
     }
 
     /// Reads what is in an element that belongs in a line.
@@ -137,7 +170,12 @@ impl<'a> Reader<'a> {
         let around = self.new_style(element);
         let is_new = around.is_some();
         self.open.extend(around);
+        let styles = self.styles.len();
+        let style = style_of(element.name());
+        let style = style.filter(|style| !self.styles.contains(style));
+        self.styles.extend(style);
         let result = read(self);
+        self.styles.truncate(styles);
         if is_new {
             self.open.pop();
         }
@@ -158,7 +196,7 @@ impl<'a> Reader<'a> {
         (!children.is_empty()).then_some(Node {
             kind: Kind::Heading { depth, children },
             position: Some(element.position),
-            data: None,
+            data: self.align_data(),
         })
     }
 
@@ -279,13 +317,20 @@ impl<'a> Reader<'a> {
 
     fn inline(&mut self, id: usize) -> Vec<Node> {
         let element = self.element(id);
+        let style = (!self.styles.is_empty()).then(|| Data {
+            style: self.styles.clone(),
+            ..Data::default()
+        });
         if let Some(source) = self.source(element) {
-            return vec![match source.kind {
-                Kind::Text { value } if self.is_code => Node {
-                    kind: Kind::InlineCode { value },
-                    ..source
-                },
-                _ => source,
+            let kind = match source.kind {
+                Kind::Text { value } if self.is_code => Kind::InlineCode { value },
+                kind => kind,
+            };
+            let is_text = matches!(kind, Kind::Text { .. } | Kind::InlineCode { .. });
+            return vec![Node {
+                kind,
+                data: style.filter(|_| is_text),
+                ..source
             }];
         }
         let node = |kind| Node {
@@ -294,27 +339,54 @@ impl<'a> Reader<'a> {
             data: None,
         };
         match element.name() {
-            "" if self.is_code => vec![node(Kind::InlineCode {
-                value: collapsed(&element.text).replace('\n', " "),
-            })],
-            "" => vec![node(Kind::Text {
-                value: element.text.to_string(),
-            })],
+            "" => {
+                let kind = if self.is_code {
+                    let value = collapsed(&element.text).replace('\n', " ");
+                    Kind::InlineCode { value }
+                } else {
+                    let value = element.text.to_string();
+                    Kind::Text { value }
+                };
+                vec![Node {
+                    data: style,
+                    ..node(kind)
+                }]
+            }
             "br" => vec![node(Kind::Break)],
             "img" => self.image(element).into_iter().collect(),
             name => {
-                let starts_code = is_code_name(name) && !self.is_code;
+                let is_piece = is_code_name(name) || name == "kbd";
                 let around = self.new_style(element);
+                let had_key = mem::take(&mut self.has_key);
                 let mut children =
                     self.within(element, |reader| reader.inline_all(&element.children));
-                if starts_code {
-                    join_code(&mut children);
+                if is_piece && !self.has_key {
+                    join_piece(&mut children);
+                    self.join_key(&mut children, element);
                 }
+                self.has_key |= had_key || name == "kbd";
                 match around {
                     Some(around) => vec![node(with_children(&around, children))],
                     None => children,
                 }
             }
+        }
+    }
+
+    /// One in several styles would be drawn as several keys, so it has none.
+    fn join_key(&self, nodes: &mut Vec<Node>, element: &Element) {
+        let mut value = String::new();
+        let is_split = element.name() == "kbd" && nodes.len() > 1;
+        if is_split && nodes.iter().all(|node| add_words(node, &mut value)) {
+            let style = [&self.styles[..], &[Style::Kbd]].concat();
+            *nodes = vec![Node {
+                kind: Kind::Text { value },
+                position: Some(element.position),
+                data: Some(Data {
+                    style,
+                    ..Data::default()
+                }),
+            }];
         }
     }
 
@@ -385,9 +457,19 @@ impl<'a> Reader<'a> {
             .then_some(style)
     }
 
+    fn align_data(&self) -> Option<Data> {
+        self.align.map(|align| Data {
+            align: Some(align),
+            ..Data::default()
+        })
+    }
+
     pub(super) fn within_strong<T>(&mut self, read: impl FnOnce(&mut Self) -> T) -> T {
         let before = self.open.len();
-        self.open.push(Kind::Strong { children: vec![] });
+        let style = Kind::Strong { children: vec![] };
+        if self.open.iter().all(|open| open.name() != style.name()) {
+            self.open.push(style);
+        }
         let result = read(self);
         self.open.truncate(before);
         result
@@ -403,6 +485,26 @@ fn words(kind: Kind) -> Option<String> {
         | Kind::Math { value }
         | Kind::InlineMath { value } => Some(value),
         Kind::Image { alt, .. } => Some(alt.unwrap_or_default()),
+        _ => None,
+    }
+}
+
+pub(super) fn align_of(element: &Element) -> Option<Align> {
+    let align = element.attribute("align")?.trim_ascii();
+    match align.to_ascii_lowercase().as_str() {
+        "left" => Some(Align::Left),
+        "center" => Some(Align::Center),
+        "right" => Some(Align::Right),
+        _ => None,
+    }
+}
+
+fn style_of(name: &str) -> Option<Style> {
+    match name {
+        "sub" => Some(Style::Sub),
+        "sup" => Some(Style::Sup),
+        "kbd" => Some(Style::Kbd),
+        "mark" => Some(Style::Mark),
         _ => None,
     }
 }
@@ -423,16 +525,34 @@ fn with_children(kind: &Kind, children: Vec<Node>) -> Kind {
     node.kind
 }
 
-/// What one element holds is drawn as one piece of code.
-fn join_code(nodes: &mut Vec<Node>) {
-    nodes.dedup_by(|node, before| match (&node.kind, &mut before.kind) {
-        (Kind::InlineCode { value }, Kind::InlineCode { value: before }) => {
-            before.push_str(value);
-            true
+/// What one element holds is drawn as one piece of code, or one key.
+fn join_piece(nodes: &mut Vec<Node>) {
+    nodes.dedup_by(|node, before| {
+        let is_same = node.data == before.data;
+        match (&node.kind, &mut before.kind) {
+            (Kind::InlineCode { value }, Kind::InlineCode { value: before })
+            | (Kind::Text { value }, Kind::Text { value: before })
+                if is_same =>
+            {
+                before.push_str(value);
+                true
+            }
+            _ => false,
         }
-        _ => false,
     });
     join(nodes);
+}
+
+/// Gives whether there is nothing but words in it.
+fn add_words(node: &Node, words: &mut String) -> bool {
+    match &node.kind {
+        Kind::Text { value } | Kind::InlineCode { value } => words.push_str(value),
+        Kind::Strong { children } | Kind::Emphasis { children } | Kind::Delete { children } => {
+            return children.iter().all(|child| add_words(child, words));
+        }
+        _ => return false,
+    }
+    true
 }
 
 /// As a browser reads one, with whether it is a percentage. Nothing is as large as none.

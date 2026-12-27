@@ -16,10 +16,35 @@ file: parts/one.md
 From <b>HTML</b>
 </blockquote>
 
-<pre lang="table">file: data.csv</pre>
+<div align="center">
+
+```include
+file: parts/two.md
+```
+
+```table
+file: data.csv
+```
+
+</div>
 '''
 "parts/one.md" = "<a href=\"two.md\">Beside</a> <img src=\"dot.svg\" width=\"20\"> <u>x</u>\n"
 "parts/dot.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><rect width='9' height='9'/></svg>"
+"parts/two.md" = """
+# Two
+
+- item
+
+<details><summary>More</summary>
+
+Inside
+
+</details>
+
+| b | c |
+| - | -: |
+| d | 2 |
+"""
 "data.csv" = "a\n1\n"
 "md-export.yaml" = "{ version: 1, plugins: { callouts: { enabled: true }, includes: { enabled: true }, tables: { enabled: true } } }"
 
@@ -34,5 +59,8 @@ file = "page.html"
 has = [
   "<a href=\"parts/two.md\">Beside</a> <img src=\"data:image/svg+xml;base64,…\" alt=\"\" style=\"width:20px\"/> x",
   "<div class=\"box tip\">\n<p class=\"box-title\">Tip</p>\n<p>From <strong>HTML</strong></p>\n</div>",
-  "<th class=\"right\">a</th>",
+  "<h1 id=\"two\" class=\"center\">Two</h1>\n<ul>\n<li>item\n</li>\n</ul>",
+  "<summary>More</summary>\n<p class=\"center\">Inside</p>",
+  "<tr><th class=\"center\">b</th><th class=\"right\">c</th></tr>",
+  "<table class=\"center\">\n<thead>\n<tr><th class=\"right\">a</th>",
 ]
