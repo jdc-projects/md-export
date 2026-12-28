@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use md_export_contract::{CONTENTS, Kind, Node};
+use percent_encoding::percent_decode_str;
 
 use crate::{Assets, headings::text, html::is_note};
 
@@ -105,9 +106,15 @@ fn name_links(
     assets: &Assets,
     is_contents: bool,
 ) {
+    // One in a heading would be a second number there.
+    if let Kind::Heading { .. } = node.kind {
+        return;
+    }
     let is_contents = is_contents || node.role() == Some(CONTENTS);
     if let Kind::Link { url, children, .. } = &node.kind {
-        let target = url.strip_prefix('#').and_then(|name| known.get(name));
+        let name = url.strip_prefix('#');
+        let name = name.map(|name| percent_decode_str(name).decode_utf8_lossy());
+        let target = name.and_then(|name| known.get(&*name));
         if let Some(target) = target
             .filter(|_| !children.is_empty() && !node.data.as_ref().is_some_and(|data| data.page))
             && (is_contents || text(node, assets) == target.text)

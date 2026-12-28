@@ -1103,6 +1103,14 @@
         "numbered_headings": {
           "type": "boolean",
           "description": "Whether headings have numbers. The core puts them there, so this is only to know."
+        },
+        "spacing": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "What to multiply all spaces in the text by: those above and below headings, those between paragraphs, and what the\nheight of a line is above 1. It also applies to those that the design leaves to the format."
         }
       },
       "description": "A design as plugins get it. What is left out is up to the plugin. Each colour can be used as it is: text is readable where\nthe design has it. Lengths are in points."

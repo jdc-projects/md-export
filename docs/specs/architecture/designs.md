@@ -45,9 +45,11 @@ Those that users of a design may change, in the config or in a design that exten
 | `table_style`                            | `minimal`, `lines`, `striped` or `grid`               | The design's own                             |
 | `numbered_headings`                      | Whether [headings have numbers](#numbers-of-headings) | The design's own                             |
 
-- **The last five are short ways** to set several of the settings below, and the core works these out. So renderers get only
-  those, and need nothing for an option. In one file, a setting of its own wins over an option.
+- **The last five are short ways** to set several of the settings below, and the core works these out. So renderers need nothing for an
+  option but `spacing`. In one file, a setting of its own wins over an option, but
+  `spacing` changes that too.
 - `spacing` makes all spaces between lines, paragraphs and headings smaller or larger, in the proportions of the design.
+  It does not matter who sets these: the design, or the format where the design leaves them out. So plugins get the factor, as `spacing`.
 - `table_style` changes lines and stripes. A header keeps its colours, but for `minimal`, which has no backgrounds.
 - **Which of ours offers what** goes by its look: `swiss` is set flush left, and only `plain`, `modern` and `compact` can have round corners.
 - A design lists those it offers in `options`. Without a list, they are those of the design it extends. Another one is an error
@@ -133,10 +135,12 @@ With `numbered_headings: true`, headings have numbers such as `1.2`.
   are numbered too, and numbers go on from one file to the next.
 - One that skips a level counts as if it did not, so that no number has a zero. Headings in quotes and boxes count, those in
   notes do not.
-- **A link that names a heading** has its number too: any whose text is that of the heading, and all in a list of contents.
+- **A link that names a heading** has its number too: any whose text is that of the heading, and all in a list of contents. Links in
+  headings have none.
 - **The core puts them there** as text, after all transforms, so every renderer has the same. Names for links stay as they were. A
   renderer that draws `numbers` gets them in `data` instead. Word does, so that its own numbering keeps them right when
-  somebody edits the document.
+  somebody edits the document. But
+  Word has only one number or bullet for a line, so if a heading starts beside a bullet, all numbers are text there.
 
 ## What plugins get
 

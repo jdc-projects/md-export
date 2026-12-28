@@ -183,7 +183,7 @@ const documentTable = (theme: Theme) => {
   const ink = colour ? `<w:color w:val="${theme.colour(colour)}"/>` : "";
   const under = below ? `<w:tcBorders>${line("bottom", theme.edge(below))}</w:tcBorders>` : "";
   const stripes = own?.stripes
-    ? `<w:tblStylePr w:type="band1Horz"><w:tcPr>${shading(theme.colour(own.stripes))}</w:tcPr></w:tblStylePr>`
+    ? `<w:tblStylePr w:type="band2Horz"><w:tcPr>${shading(theme.colour(own.stripes))}</w:tcPr></w:tblStylePr>`
     : "";
   return tableStyle(
     "DocumentTable",
@@ -264,6 +264,7 @@ const roomOf = (look: HeadingLook, isOut: boolean, theme: Theme) => {
 const heading = (depth: number, size: number, theme: Theme): IBaseParagraphStyleOptions => {
   const look = theme.heading(depth);
   const { above, below } = look;
+  const stretch = theme.design.spacing ?? 1;
   return {
     name: `heading ${depth}`,
     basedOn: "Normal",
@@ -275,8 +276,8 @@ const heading = (depth: number, size: number, theme: Theme): IBaseParagraphStyle
       keepLines: true,
       outlineLevel: depth - 1,
       spacing: {
-        before: points(size * (above ?? (depth < 3 ? 1.6 : 1.2))),
-        after: points(size * (below ?? 0.5)),
+        before: points(size * (above ?? (depth < 3 ? 1.6 : 1.2)) * stretch),
+        after: points(size * (below ?? 0.5) * stretch),
         line: 252,
       },
       ...startOf(theme),
@@ -341,7 +342,8 @@ const paragraphStyles = (
   const size = options.font_size;
   const { lead } = theme.design.body ?? {};
   const start = startOf(theme);
-  const bullets = { contextualSpacing: true, spacing: { after: points(size * 0.7) } };
+  const stretch = theme.design.spacing ?? 1;
+  const bullets = { contextualSpacing: true, spacing: { after: points(size * 0.7 * stretch) } };
   const styles: Array<Omit<IParagraphStyleOptions, "basedOn">> = [
     {
       id: "Quote",
@@ -463,13 +465,19 @@ export const otherStyles = (language: string | null, boxes: Boxes, theme: Theme,
   return `<w:styles xmlns:w="${WORD}">${styles.join("")}</w:styles>`;
 };
 
+/** Of a line. Nothing if it is as usual, which is a little less than 1.3 of what the text is tall. */
+const heightOf = (own: number | null | undefined, stretch: number) =>
+  own || stretch !== 1 ? 1 + ((own || (271 / 240) * SINGLE) - 1) * stretch : undefined;
+
 export const stylesOf = (
   options: Options,
   language: string | null,
   theme: Theme,
 ): IStylesOptions => {
   const size = options.font_size;
-  const { line_height: height, space, align } = theme.design.body ?? {};
+  const { line_height: usual, space, align } = theme.design.body ?? {};
+  const stretch = theme.design.spacing ?? 1;
+  const height = heightOf(usual, stretch);
   const first = theme.heading(1);
   const { soft } = theme.design.colours ?? {};
   const region = language === null ? undefined : withRegion(language);
@@ -486,7 +494,7 @@ export const stylesOf = (
         },
         paragraph: {
           spacing: {
-            after: points(size * (space ?? 0.7)),
+            after: points(size * (space ?? 0.7) * stretch),
             line: height ? Math.round((height / SINGLE) * 240) : 271,
           },
           ...(align === "justify" && { alignment: "both" }),

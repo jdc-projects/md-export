@@ -583,6 +583,10 @@ pub struct Design {
     /// Whether headings have numbers. The core puts them there, so this is only to know.
     #[serde(default, skip_serializing_if = "is_false")]
     pub numbered_headings: bool,
+    /// What to multiply all spaces in the text by: those above and below headings, those between paragraphs, and what the
+    /// height of a line is above 1. It also applies to those that the design leaves to the format.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spacing: Option<f64>,
 }
 
 fn is_empty(palette: &Palette) -> bool {

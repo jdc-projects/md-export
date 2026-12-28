@@ -1,0 +1,23 @@
+# A link in a heading has no number, as the heading has one. Addresses may be as browsers copy them.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+# Title
+
+## [Unreleased](#unreleased)
+
+## Über uns
+
+[Über uns](#%C3%BCber-uns)
+'''
+"md-export.yaml" = "{ version: 1, design: { extends: plain, numbered_headings: true } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ['<h2 id="unreleased">1 <a href="#unreleased">Unreleased</a></h2>', '>2 Über uns</a>']

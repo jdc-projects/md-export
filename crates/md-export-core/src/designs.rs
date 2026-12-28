@@ -33,9 +33,6 @@ const DEEPEST: usize = 20;
 const SIZES: RangeInclusive<f64> = 0.5..=8.0;
 const SPACES: RangeInclusive<f64> = 0.0..=20.0;
 const TEXT_SIZES: RangeInclusive<f64> = 4.0..=48.0;
-/// Of text in a design that does not say.
-const USUAL_HEIGHT: f64 = 1.5;
-const USUAL_SPACE: f64 = 0.7;
 /// In points: 200mm.
 const MARGINS: RangeInclusive<f64> = 0.0..=567.0;
 const WIDTHS: RangeInclusive<f64> = 0.0..=40.0;
@@ -378,7 +375,12 @@ fn read_as<T: DeserializeOwned>(settings: Table, at: &[&str]) -> Result<(), Mist
     let read = serde_json::from_value::<T>(settings.into());
     read.map(drop).map_err(|error| {
         let at = at.iter().map(|name| (*name).to_owned()).collect();
+        // A choice has no more to it than its name.
         let message = error.to_string();
+        let message = message.replace(
+            "expected string or map",
+            "expected one of its choices, as text",
+        );
         // The key says which.
         let known = message
             .strip_prefix("unknown field `")
@@ -429,7 +431,7 @@ fn resolve(file: &DesignFile) -> Drawn<Design> {
             return Err(format!("{key}: {font:?} is not the name of a font"));
         }
     }
-    let mut design = Design {
+    Ok(Design {
         colours: palette(colours),
         charts: charts
             .filter_map(|colour| colours.block(Some(colour)))
@@ -452,27 +454,8 @@ fn resolve(file: &DesignFile) -> Drawn<Design> {
         quotes: part(file.quotes.as_ref(), |quotes| quote_look(quotes, colours))?,
         code: part(file.code.as_ref(), |code| code_look(code, colours))?,
         numbered_headings: file.numbered_headings == Some(true),
-    };
-    if let Some(factor) = stretch(file) {
-        space_out(&mut design, factor);
-    }
-    Ok(design)
-}
-
-/// Changes all spaces in the text by the same factor, also those that the design leaves to each format.
-fn space_out(design: &mut Design, factor: f64) {
-    let rounded = |number: f64| (number * 1000.0).round() / 1000.0;
-    let body = design.body.get_or_insert_default();
-    let height = body.line_height.unwrap_or(USUAL_HEIGHT);
-    body.line_height = Some(rounded(1.0 + (height - 1.0) * factor));
-    body.space = Some(rounded(body.space.unwrap_or(USUAL_SPACE) * factor));
-    let levels = design.headings.get_or_insert_default();
-    for (level, look) in levels.each_mut().into_iter().enumerate() {
-        let look = look.get_or_insert_default();
-        let above = look.above.unwrap_or(if level < 2 { 1.6 } else { 1.2 });
-        look.above = Some(rounded(above * factor));
-        look.below = Some(rounded(look.below.unwrap_or(0.5) * factor));
-    }
+        spacing: stretch(file),
+    })
 }
 
 fn palette(colours: &Colours) -> Palette {
@@ -602,7 +585,7 @@ fn table_look(
         lines: tables.lines,
         line: line(tables.line.as_ref(), colours, "tables.line")?,
         header: part(tables.header.as_ref(), header)?,
-        stripes: colours.background(tables.stripes.as_ref()),
+        stripes: colours.stripes(tables.stripes.as_ref()),
     })
 }
 
@@ -670,6 +653,8 @@ mod tests {
         );
         if let Some(tables) = &design.tables {
             pairs.push(("stripes", text, tables.stripes.as_ref()));
+            let link = design.colours.link.as_ref();
+            pairs.push(("link on stripes", link, tables.stripes.as_ref()));
             let header = tables.header.iter();
             pairs.extend(header.map(|it| ("header", it.colour.as_ref(), it.fill.as_ref())));
         }
@@ -712,6 +697,9 @@ mod tests {
             for (primary, secondary) in &pairs {
                 let given = json!({ "extends": name, "primary": primary, "secondary": secondary, "text": secondary });
                 check_contrast(&read(&given).unwrap(), &given.to_string());
+                let mut striped = given;
+                striped["table_style"] = "striped".into();
+                check_contrast(&read(&striped).unwrap(), &striped.to_string());
             }
         }
     }

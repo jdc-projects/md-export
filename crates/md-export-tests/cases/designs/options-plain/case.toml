@@ -11,5 +11,5 @@ stderr = []
 
 [pdf]
 file = "everything.pdf"
-pages = 3
+pages = 2
 text = ["The harbour", "The end."]

@@ -268,6 +268,9 @@ export type Design = {
   code?: CodeLook | null;
   /** Whether headings have numbers. The core puts them there, so this is only to know. */
   numbered_headings?: boolean;
+  /** What to multiply all spaces in the text by: those above and below headings, those between paragraphs, and what the
+   * height of a line is above 1. It also applies to those that the design leaves to the format. */
+  spacing?: number | null;
 };
 
 /** The colours that the others are made from. As they are exact, not all are readable as text. */
