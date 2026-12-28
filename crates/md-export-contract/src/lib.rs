@@ -1,5 +1,6 @@
 //! The document tree that md-export and its plugins exchange: [mdast](https://github.com/syntax-tree/mdast).
 
+mod look;
 mod manifest;
 mod messages;
 mod schemas;
@@ -7,7 +8,8 @@ mod schemas;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-pub use manifest::{Download, Manifest, PluginKind, Runtime, platform};
+pub use look::{Colour, Look, Tone};
+pub use manifest::{Download, Manifest, Part, PluginKind, Runtime, platform};
 pub use messages::{
     CONTRACT, Drawn, File, FontFile, FontStyle, Form, Match, Matched, Message, Metadata, Need,
     Page, Problem, RenderRequest, RenderResponse, Replacement, Request, Response, Syntax,
@@ -73,6 +75,15 @@ pub struct Data {
     /// Those that start after the last line of a `code`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub end_names: Vec<String>,
+    /// For a `containerDirective`, its colours. Without any, it is a plain box.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub look: Option<Look>,
+    /// For a list, what is beside each item, and for a `containerDirective`, beside all of it, instead of a box. May be empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marker: Option<String>,
+    /// What it is for, such as `collapsible`. Only a hint: it must be right without.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<String>,
 }
 
 /// Named after its element in HTML.
@@ -89,8 +100,8 @@ pub enum Style {
     Mark,
 }
 
-/// The name of a `containerDirective` that a reader can open and close, where the format allows it.
-pub const DETAILS: &str = "details";
+/// The `role` of a `containerDirective` that a reader can open and close, where the format allows it.
+pub const COLLAPSIBLE: &str = "collapsible";
 
 #[expect(clippy::trivially_copy_pass_by_ref, reason = "what serde asks for")]
 fn is_false(value: &bool) -> bool {
@@ -131,7 +142,7 @@ pub enum Align {
 pub struct Attributes {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
-    /// For `details`, whether it is open at first.
+    /// For one that a reader can open and close, whether it is open at first.
     #[serde(default, skip_serializing_if = "is_false")]
     pub open: bool,
 }
@@ -316,6 +327,22 @@ impl Node {
     #[must_use]
     pub fn align(&self) -> Option<Align> {
         self.data.as_ref()?.align
+    }
+
+    /// What is beside it, or beside each of its items, if it says so.
+    #[must_use]
+    pub fn marker(&self) -> Option<&str> {
+        self.data.as_ref()?.marker.as_deref()
+    }
+
+    #[must_use]
+    pub fn look(&self) -> Option<&Look> {
+        self.data.as_ref()?.look.as_ref()
+    }
+
+    #[must_use]
+    pub fn role(&self) -> Option<&str> {
+        self.data.as_ref()?.role.as_deref()
     }
 
     #[must_use]

@@ -58,7 +58,7 @@ stderr_lines = 1
 file = "page.html"
 has = [
   "<a href=\"parts/two.md\">Beside</a> <img src=\"data:image/svg+xml;base64,…\" alt=\"\" style=\"width:20px\"/> x",
-  "<div class=\"box tip\">\n<p class=\"box-title\">Tip</p>\n<p>From <strong>HTML</strong></p>\n</div>",
+  "<div class=\"box\" style=\"--colour:light-dark(#1a7f37,#57d364)\">\n<p class=\"box-title\">Tip</p>\n<p>From <strong>HTML</strong></p>\n</div>",
   "<h1 id=\"two\" class=\"center\">Two</h1>\n<ul>\n<li>item\n</li>\n</ul>",
   "<summary>More</summary>\n<p class=\"center\">Inside</p>",
   "<tr><th class=\"center\">b</th><th class=\"right\">c</th></tr>",

@@ -10,11 +10,6 @@
   --picture: transparent;
   --formula: none;
   --mix: 7%;
-  --note: #0969da;
-  --tip: #1a7f37;
-  --important: #8250df;
-  --warning: #8a5c00;
-  --caution: #cf222e;
 }
 * {
   box-sizing: border-box;
@@ -259,20 +254,24 @@ input {
   color: var(--colour);
   font-weight: bold;
 }
-.note {
-  --colour: var(--note);
+.marked {
+  position: relative;
+  margin: 0 0 1em;
+  padding-inline-start: 1.4em;
 }
-.tip {
-  --colour: var(--tip);
+.marked > span:first-child {
+  position: absolute;
+  inset-inline-start: 0;
 }
-.important {
-  --colour: var(--important);
+.marked > :last-child {
+  margin-bottom: 0;
 }
-.warning {
-  --colour: var(--warning);
+.unmarked {
+  padding: 0;
+  list-style: none;
 }
-.caution {
-  --colour: var(--caution);
+li > .unmarked {
+  padding-inline-start: 1.2em;
 }
 nav {
   margin: 0 0 2em;

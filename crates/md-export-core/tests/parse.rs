@@ -423,13 +423,13 @@ fn what_markdown_cannot_say_is_in_the_data_of_nodes() {
             json!({"type": "containerDirective", "name": "details", "attributes": {"open": true}, "children": [
                 {"type": "paragraph", "children": [plain("a")], "data": {"directiveLabel": true}},
                 line(json!([plain("b")])),
-            ]}),
+            ], "data": {"marker": "▼", "role": "collapsible"}}),
         ),
         (
             "<details>b</details>",
-            json!({"type": "containerDirective", "name": "details", "attributes": {}, "children": [
+            json!({"type": "containerDirective", "name": "details", "attributes": {"title": "Details"}, "children": [
                 line(json!([plain("b")])),
-            ]}),
+            ], "data": {"marker": "▼", "role": "collapsible"}}),
         ),
     ] {
         let (found, warnings) = tree(html);

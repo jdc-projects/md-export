@@ -6,6 +6,15 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Added
+
+- For plugin authors: [parts](https://md-export.jdc-projects.dev/plugins/contract/#parts) that work in every format. A box can have colours of its own, and a list or box a marker of its own. Callouts and `<details>` are made of them too.
+- For plugin authors: a renderer can say what it draws, with `draws` in its manifest. md-export turns the rest into ordinary Markdown, so a renderer without boxes still gets every word.
+
+### Changed
+
+- In Word, the styles of callouts are only in documents that have them. Each colour of box is a style of its own.
+
 ## [2.3.0] - 2026-12-28
 
 ### Added

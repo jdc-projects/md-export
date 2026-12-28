@@ -49,6 +49,10 @@ pub struct Manifest {
     /// For a renderer: the types of image it takes besides SVG, PNG and JPEG. Without them, GIF and WebP images become PNG.
     #[serde(default)]
     pub images: Vec<ImageFormat>,
+    /// For a renderer: what it draws besides the nodes of Markdown. The core turns the rest into those. By default boxes.
+    #[serde(default = "boxes")]
+    #[schemars(with = "Vec<String>")]
+    pub draws: Vec<Part>,
     /// A program and its arguments, unless there is a `runtime`. One with a path separator is relative to the plugin's
     /// directory.
     #[serde(default)]
@@ -89,6 +93,17 @@ pub struct Download {
     pub sha256: Option<String>,
 }
 
+/// What a document can hold that Markdown has no node for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Part {
+    /// A `containerDirective`.
+    Box,
+    /// One that a later version of md-export knows.
+    #[serde(other)]
+    Unknown,
+}
+
 #[derive(Clone, Copy, Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum Runtime {
@@ -106,6 +121,11 @@ pub fn platform() -> String {
     format!("{}-{processor}", std::env::consts::OS)
 }
 
+/// Every renderer had to draw them before it could say what it draws.
+fn boxes() -> Vec<Part> {
+    vec![Part::Box]
+}
+
 fn yes() -> bool {
     true
 }
@@ -119,6 +139,9 @@ impl Manifest {
         match (self.kind, self.matches.is_empty(), &self.format) {
             (PluginKind::Transform, ..) if !self.images.is_empty() => {
                 return Err("only a renderer can have `images`".into());
+            }
+            (PluginKind::Transform, ..) if self.draws != boxes() => {
+                return Err("only a renderer can have `draws`".into());
             }
             (PluginKind::Transform, false, None) => {}
             (PluginKind::Transform, ..) => {

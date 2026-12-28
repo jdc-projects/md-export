@@ -29,8 +29,9 @@ export class Lists {
 
   /** What the paragraphs of a list have in common, and how much its marks take. */
   add({ ordered, start, count, mark, depth, indent, width }: List) {
-    const digits = ordered ? widthOf(`${start + Math.max(0, count - 1)}.`) + 0.5 : 0;
-    const hanging = roomIn(width, points(this.#size * Math.max(1.6, digits)));
+    const longest = ordered ? `${start + Math.max(0, count - 1)}.` : (mark ?? "");
+    const wide = longest ? widthOf(longest) + 0.5 : 0;
+    const hanging = roomIn(width, points(this.#size * Math.max(1.6, wide)));
     const level = Math.min(depth, LEVELS - 1);
     const shape = [ordered ? start : (mark ?? "bullet"), level, indent, hanging].join("-");
     const reference = `${this.#name}-${shape}`;
@@ -46,7 +47,8 @@ export class Lists {
       const left = Math.max(0, list.indent + (level - list.level) * list.hanging) + list.hanging;
       return {
         level,
-        format: list.ordered ? "decimal" : "bullet",
+        // Some programs show only the first character of a bullet.
+        format: list.ordered || (list.mark?.length ?? 0) > 1 ? "decimal" : "bullet",
         text: list.ordered
           ? `%${level + 1}.`
           : (list.mark ?? BULLETS[level % BULLETS.length] ?? "•"),

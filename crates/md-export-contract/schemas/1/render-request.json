@@ -640,7 +640,7 @@
         },
         "open": {
           "type": "boolean",
-          "description": "For `details`, whether it is open at first."
+          "description": "For one that a reader can open and close, whether it is open at first."
         }
       }
     },
@@ -748,6 +748,31 @@
             "type": "string"
           },
           "description": "Those that start after the last line of a `code`."
+        },
+        "look": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Look"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For a `containerDirective`, its colours. Without any, it is a plain box."
+        },
+        "marker": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "For a list, what is beside each item, and for a `containerDirective`, beside all of it, instead of a box. May be empty."
+        },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What it is for, such as `collapsible`. Only a hint: it must be right without."
         }
       },
       "description": "What mdast has no place for. A plugin that does not know one can ignore it."
@@ -797,6 +822,73 @@
         }
       ],
       "description": "Named after its element in HTML."
+    },
+    "Look": {
+      "type": "object",
+      "properties": {
+        "accent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Colour"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The bar at the side of a box, its title and, lightly, its background."
+        },
+        "fill": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Colour"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The background."
+        },
+        "border": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Colour"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A line around it."
+        }
+      },
+      "description": "Any may be left out."
+    },
+    "Colour": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Tone"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "light": {
+              "$ref": "#/$defs/Tone"
+            },
+            "dark": {
+              "$ref": "#/$defs/Tone"
+            }
+          },
+          "required": [
+            "light",
+            "dark"
+          ]
+        }
+      ],
+      "description": "The same everywhere, or one for a light page and one for a dark one."
+    },
+    "Tone": {
+      "type": "string",
+      "pattern": "^(#[0-9a-fA-F]{6}|text|quiet|link|line)$",
+      "description": "`#rrggbb`, or the name of one of the document's own colours."
     },
     "Metadata": {
       "type": "object",

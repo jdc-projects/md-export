@@ -1,0 +1,85 @@
+//! The colours and markers that plugins give, as attributes.
+
+use std::fmt::Write;
+
+use md_export_contract::{Colour, Look, Node, Tone};
+
+/// The class of a box, with its colours unless it is a plain one.
+pub(crate) fn box_style(node: &Node) -> String {
+    let plain = String::from(" class=\"box\"");
+    let Some(look) = node.look().filter(|look| **look != Look::default()) else {
+        return plain;
+    };
+    let mut css = match &look.accent {
+        Some(accent) => format!("--colour:{}", colour(accent)),
+        None => String::from("--colour:var(--text)"),
+    };
+    match (&look.border, &look.accent) {
+        (Some(border), Some(_)) => {
+            let border = colour(border);
+            let _ = write!(
+                css,
+                ";border-block:1px solid {border};border-inline-end:1px solid {border}"
+            );
+        }
+        (Some(border), None) => {
+            let _ = write!(css, ";border:1px solid {}", colour(border));
+        }
+        (None, Some(_)) => {}
+        (None, None) => css.push_str(";border:0"),
+    }
+    if let Some(fill) = &look.fill {
+        let _ = write!(css, ";background:{}", colour(fill));
+    } else if look.accent.is_none() {
+        css.push_str(";background:none");
+    }
+    format!("{plain} style=\"{css}\"")
+}
+
+/// For what has a marker beside it.
+pub(crate) fn marked(marker: &str) -> String {
+    match marker.chars().count() {
+        0 | 1 => " class=\"marked\"".into(),
+        length => format!(" class=\"marked\" style=\"padding-inline-start:{length}em\""),
+    }
+}
+
+/// What stands beside each item of a list, instead of what a browser would draw.
+pub(crate) fn list_marker(node: &Node) -> String {
+    match node.marker() {
+        None => String::new(),
+        // Some browsers would otherwise no longer say that it is a list.
+        Some("") => " class=\"unmarked\" role=\"list\"".into(),
+        Some(marker) => {
+            let room = marker.chars().count();
+            format!(
+                " style=\"list-style-type:'{} ';padding-inline-start:max(2.5em,{room}em)\"",
+                in_css(marker)
+            )
+        }
+    }
+}
+
+/// By their numbers, so that no character can end the text or the attribute.
+fn in_css(text: &str) -> String {
+    let mut css = String::new();
+    for character in text.chars() {
+        let _ = write!(css, "\\{:x} ", u32::from(character));
+    }
+    css
+}
+
+fn colour(colour: &Colour) -> String {
+    match colour {
+        Colour::One(tone) => self::tone(tone),
+        Colour::Two { light, dark } => format!("light-dark({},{})", tone(light), tone(dark)),
+    }
+}
+
+fn tone(tone: &Tone) -> String {
+    if tone.is_name() {
+        format!("var(--{})", tone.as_str())
+    } else {
+        tone.as_str().into()
+    }
+}

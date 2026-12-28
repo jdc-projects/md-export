@@ -41,10 +41,8 @@ sequenceDiagram
 
 ## Nodes
 
-Every renderer supports the nodes of CommonMark and GFM, and one more: `containerDirective`, from mdast's
-directive extension, for boxed content. Its `name` is `note`, `tip`, `important`, `warning` or `caution`,
-and `attributes.title` its heading, as plain text (not the extension's
-`directiveLabel` paragraph); without one, none is drawn. A renderer draws any other name as a plain box.
+Every renderer supports the nodes of CommonMark and GFM. What else a document can hold are [parts](#parts), which any transform can use, and which the core
+turns into those nodes for a renderer that does not draw them.
 
 What mdast has no place for is in a node's `data`. All of it is optional, and a plugin may ignore what it does not know: the words are
 the same without it. It never holds words, so nothing is lost. New parts of a document are added there, not as new types of node, which would need a new
@@ -57,7 +55,10 @@ version of the contract.
 | `headless`        | Tables                                 | The first row is not a header                                                                                                                       |
 | `align`           | Paragraphs, headings, tables and cells | `left`, `center` or `right`. A cell has it only if it differs from its column. `code` and `math` have it for what replaces them, not for themselves |
 | `style`           | `text`, `inlineCode`                   | A list of `sub`, `sup`, `kbd` and `mark`, the outermost first. Each node with `kbd` is a key of its own                                             |
-| `directiveLabel`  | First child of `details`               | It is what always shows, as in mdast's own directives                                                                                               |
+| `directiveLabel`  | First child of a box                   | It is what always shows of one that a reader can open and close, as in mdast's own directives                                                       |
+| `look`            | Boxes                                  | Its [colours](#parts)                                                                                                                               |
+| `marker`          | Lists, boxes                           | What is [beside it](#parts)                                                                                                                         |
+| `role`            | Any                                    | A [hint](#parts) of what it is for                                                                                                                  |
 | `names`           | Any                                    | The [places](overview.md#html-in-markdown) that start here, as the document wrote them: a list, as there may be several                             |
 | `endNames`        | `code`                                 | Those that start after its last line, such as "bottom" at the end of a document                                                                     |
 
@@ -73,8 +74,37 @@ A renderer lets a link lead to a name as to a heading. The name may be in the ve
 counts. Names can hold anything, so it must escape them and keep them apart from its own. A renderer that does not know `names` loses
 only the link.
 
-`<details>` is a `containerDirective` named `details`, with `open` in its `attributes` if it is open at first. A renderer that does not know
-the name draws a plain box, with every word in it.
+### Parts
+
+A part says something that documents have, such as a box, and not who made it. Transforms build with them, so that nobody has to write anything for one format,
+and no renderer has to know a transform.
+
+- **A box** is a `containerDirective`, from mdast's directive extension. `attributes.title` is its heading, as plain text; without one, none is drawn. Its `name`
+  is up to the plugin: Word calls the style after it.
+- **`look`** has its colours: `accent` for the bar at its side, its title and, lightly, its background, `fill` for the background, and `border` for a line around it.
+  It has nothing that its look does not say. Without a look, or with an empty one, it is a plain grey box.
+- **`marker`** is what stands beside a box, instead of the box, or beside each item of a list, instead of its bullet or number. It is up to 8 characters. Empty, there is nothing and
+  no space for it, except that a list in another is further in.
+- **`role`** is a hint, and a document must be right without it. One that is not known means nothing. With `collapsible`, HTML lets a reader open and close the box, and `attributes.open`
+  says whether it is open at first.
+- **A colour** is `#rrggbb`, or `{ "light": "#0969da", "dark": "#6cb6ff" }` for one on a light page and one on a dark one, or a name of the document's own: `text`, `quiet`, `link` or `line`.
+  Paper is always light.
+- **The core checks them.** A wrong value, or a look or marker on a node that cannot have it, is an error that names the plugin, so no renderer has to check any.
+
+A renderer lists what it draws in its [manifest](#manifest), as `draws: [box]`. For one that leaves out `box`, the core makes a quote of it that starts with its title, or, if it has a marker,
+puts what is in it in its place. So every word is there, and links still lead there. Without `draws`, a renderer gets boxes, as it did before it could say so. It may ignore
+`look`, `marker` and `role`, and draw every box the same.
+
+`<details>` is a box with the marker `▼` and the role `collapsible`.
+
+**Names of boxes** once said how they look: `note`, `tip`, `important`, `warning` and `caution` have their colours, and `details` can be opened and closed. Plugins may rely on it, so the core gives a
+box with one of these names, and no look or marker, what the name stands for. It is the only place that knows them. `<details>` and our callouts keep these names, for renderers that do.
+
+**What is added to the contract** follows three rules, so that every plugin can do what ours can:
+
+- Nothing is added for the sake of one plugin.
+- Every addition is in the public docs, and is tested with a transform and a renderer that are not ours.
+- No renderer names a plugin or what it makes, except in a role that it can do without.
 
 A transform can ask the parser for optional syntax with `syntax: [math]` in its manifest. While it is
 enabled, `$...$` and `$$...$$` become mdast's `inlineMath` and `math` nodes, for it to match and
@@ -148,6 +178,7 @@ defaults:
 - A renderer has `format: epub` instead of `match`. That is what `--format` takes, and the file extension, in
   lowercase letters and digits.
 - **`images`** lists the types of [image](#images) that a renderer takes besides SVG, PNG and JPEG.
+- **`draws`** lists the [parts](#parts) that a renderer draws, by default `[box]`. One that this version does not know is ignored, as a later one may.
 - **`combined: false`** says that a renderer cannot draw [several documents as one](configuration.md#combined-documents).
 
 ### Starting it
@@ -276,8 +307,8 @@ It has the options of the [PDF](#pdf), with the same checks, except that `font` 
 - **HTML has Word's own means:** raised and lowered text, the highlighter, the HTML Keyboard style, and the place of paragraphs and tables.
   Word has only one level of raised text, so deeper ones are smaller text in another place. A thin space keeps two keys apart,
   as Word draws one box around both. `<details>` is always open, as Word folds only headings: a triangle as a bullet, and the rest indented.
-- **Boxes are tables of one cell**: callouts, and quotes with more than text in them. Word has nothing else that can hold a
-  list or a table.
+- **Boxes are tables of one cell**, and so are quotes with more than text in them. Word has nothing else that can hold a
+  list or a table. Each look is a table style, named after the box, such as "Callout Note", so that a reader can change all with it at once.
 - **A table with more than 63 columns is an error**, as Word opens none. In narrow columns, cells have less padding and then
   smaller text, so that all of it shows.
 - **A note is where the text first refers to it.** Word has one reference for each note, and none inside a note, so others are
@@ -316,7 +347,7 @@ Runs Mermaid's own published bundle in Bun.
 ### Callouts
 
 A script in Bun, disabled by default. It turns a quote whose first line is only `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`,
-`[!WARNING]` or `[!CAUTION]`, in any case, into a [box](#nodes), including those inside other quotes. `titles` holds the
+`[!WARNING]` or `[!CAUTION]`, in any case, into a [box](#parts) in a colour of its own, including those inside other quotes. `titles` holds the
 heading of each, and an empty one draws none.
 
 - **Without anything after that line** it stays a quote, as on GitHub.

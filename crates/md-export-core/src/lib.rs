@@ -1,6 +1,7 @@
 //! Converts Markdown documents. Never prints, exits or reads arguments. Uses the environment only to pass it on to
 //! plugins, and the clock only for time limits.
 
+mod boxes;
 mod check;
 mod combine;
 mod config;
@@ -171,6 +172,7 @@ fn prepare(
         }
     }
     parse::remove_optional(&mut document.root);
+    boxes::simplify(&mut document.root, &renderer.program.manifest.draws);
     if let Some(links) = &source.links {
         links.follow(&mut document.root);
     }

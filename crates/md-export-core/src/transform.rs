@@ -12,7 +12,7 @@ use serde_json::Value;
 use tracing::Span;
 
 use crate::{
-    Assets, At, Error, Files, Warning,
+    Assets, At, Error, Files, Warning, boxes,
     html::{add, add_end, is_note, only_names, settle_all},
     images,
     limits::{self, Notes},
@@ -446,7 +446,8 @@ impl Names {
     }
 }
 
-/// Adds what the original node had and this one lacks, and what mdast lets a plugin leave out.
+/// Adds what the original node had and this one lacks, what the name of a box stands for, and what mdast lets a plugin
+/// leave out.
 fn finish(node: &mut Node, original: &Node, names: &HashMap<String, String>) -> Result<(), String> {
     // Together, as a line means nothing in another file.
     if node.position.is_none() {
@@ -464,6 +465,7 @@ fn finish(node: &mut Node, original: &Node, names: &HashMap<String, String>) -> 
     {
         start.get_or_insert(1);
     }
+    boxes::follow_name(node);
     if let Kind::Table { align, children } = &mut node.kind {
         fill_rows(align, children);
     }
@@ -598,6 +600,7 @@ fn check_place(node: &Node, place: Option<Place>) -> Result<(), String> {
     if !node.names().iter().chain(node.end_names()).all(is_usable) {
         return Err("gave a place an unusable name".into());
     }
+    boxes::check(node)?;
     match &node.kind {
         Kind::Heading { depth, .. } if !(1..=6).contains(depth) => {
             return Err(format!("made a heading of depth {depth}, not 1 to 6"));

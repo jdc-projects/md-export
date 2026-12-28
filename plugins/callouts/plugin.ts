@@ -12,6 +12,13 @@ import {
 const { options, nodes } = await readRequest<"blockquote", { titles: Record<string, string> }>();
 const { titles } = options;
 const warnings: Problem[] = [];
+const ACCENTS: Record<string, { light: string; dark: string }> = {
+  note: { light: "#0969da", dark: "#6cb6ff" },
+  tip: { light: "#1a7f37", dark: "#57d364" },
+  important: { light: "#8250df", dark: "#c297ff" },
+  warning: { light: "#976500", dark: "#e3b341" },
+  caution: { light: "#cf222e", dark: "#ff8a80" },
+};
 
 /** The type that a quote's first line gives, and the children without that line. */
 const read = ([first, ...rest]: Node[]): { type?: string; content?: Node[] } => {
@@ -43,7 +50,7 @@ const draw = (node: Node, id: string): NewNode => {
       attributes: { title: title.trim() || undefined },
       children: children(content),
       position,
-      data,
+      data: { ...data, look: { accent: ACCENTS[name] } },
     };
   }
   if (type && title === undefined) {

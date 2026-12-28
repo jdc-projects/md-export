@@ -10,9 +10,4 @@
   --picture: #fff;
   --formula: invert(1) hue-rotate(180deg);
   --mix: 14%;
-  --note: #6cb6ff;
-  --tip: #57d364;
-  --important: #c297ff;
-  --warning: #e3b341;
-  --caution: #ff8a80;
 }

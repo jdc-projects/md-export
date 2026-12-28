@@ -22,7 +22,7 @@ import { Pictures } from "./pictures.ts";
 import { type Look, type Place, roomIn } from "./place.ts";
 import type { Prepared, View } from "./prepared.ts";
 import {
-  boxOf,
+  Boxes,
   cellPadding,
   CODE_PADDING,
   codeSize,
@@ -41,12 +41,12 @@ type Of<Type extends View["type"]> = Extract<View, { type: Type }>;
 const LONGEST_TIP = 260;
 const HEADINGS = ["Heading1", "Heading2", "Heading3", "Heading4", "Heading5", "Heading6"] as const;
 const TASK_INDENT = 1.6;
-/** What is always shown is for what a reader could open elsewhere. */
-const OPEN = "▼";
+const BARE_INDENT = 1.2;
 /** Between keys, as Word would draw one box around both. */
 const THIN_SPACE = "\u2009";
 
 export class Writer {
+  readonly boxes = new Boxes();
   readonly lists;
   readonly notes;
   readonly warnings: Problem[] = [];
@@ -152,7 +152,9 @@ export class Writer {
       case "table":
         return [this.#table(node, place)];
       case "containerDirective":
-        return node.name === "details" ? this.#details(node, place) : [this.#callout(node, place)];
+        return typeof node.data?.marker === "string"
+          ? this.#marked(node, node.data.marker, place)
+          : [this.#callout(node, place)];
       // Their parents draw these.
       case "listItem":
       case "tableRow":
@@ -234,13 +236,17 @@ export class Writer {
     });
   }
 
-  /** Always open, as Word can only fold headings. */
-  #details(node: Of<"containerDirective">, place: Place): Block[] {
+  /** Its marker is a bullet. One that a reader could open elsewhere is always open, as Word can only fold headings. */
+  #marked(node: Of<"containerDirective">, mark: string, place: Place): Block[] {
+    const value = node.attributes.title;
+    const label: View[] = value ? [{ type: "paragraph", children: [{ type: "text", value }] }] : [];
+    const children = [...label, ...node.children];
+    if (!mark) return this.blocks(children, place);
     const { hanging, numbering } = this.lists.add({
       ordered: false,
       start: 1,
       count: 1,
-      mark: OPEN,
+      mark,
       depth: place.depth,
       indent: place.indent,
       width: place.width,
@@ -251,17 +257,12 @@ export class Writer {
       width: place.width - hanging,
       isTight: false,
     };
-    const value = node.attributes.title ?? "Details";
-    const label: View[] = node.children[0]?.data?.directiveLabel
-      ? []
-      : [{ type: "paragraph", children: [{ type: "text", value }] }];
-    const children = [...label, ...node.children];
     const first = { style: "DetailsLabel", numbering };
     return this.#item({ type: "listItem", checked: null, children }, inside, first);
   }
 
   #callout(node: Of<"containerDirective">, place: Place): Block {
-    const { style, colour } = boxOf(node.name);
+    const { style, colour } = this.boxes.add(node.name, node.data?.look);
     const title = node.attributes.title;
     const heading: Block[] = title
       ? [
@@ -338,16 +339,23 @@ export class Writer {
 
   #list(node: Of<"list">, place: Place): Block[] {
     const items = node.children.filter((item) => item.type === "listItem");
-    const list = this.lists.add({
-      ordered: node.ordered,
-      start: node.start ?? 1,
-      count: items.length,
-      depth: place.depth,
-      indent: place.indent,
-      width: place.width,
-    });
+    const mark = node.data?.marker ?? undefined;
+    const ordered = node.ordered && mark === undefined;
+    // Without a marker, only a list in another is further in.
+    const list =
+      mark === ""
+        ? { hanging: place.depth ? roomIn(place.width, points(place.size * BARE_INDENT)) : 0 }
+        : this.lists.add({
+            ordered,
+            mark,
+            start: node.start ?? 1,
+            count: items.length,
+            depth: place.depth,
+            indent: place.indent,
+            width: place.width,
+          });
     const blocks = items.flatMap((item) => {
-      const isTask = item.checked !== null && !node.ordered;
+      const isTask = item.checked !== null && !ordered;
       const room = isTask ? roomIn(place.width, points(place.size * TASK_INDENT)) : list.hanging;
       const inside: Place = {
         ...place,
@@ -356,9 +364,11 @@ export class Writer {
         depth: place.depth + 1,
         isTight: !node.spread,
       };
+      const lines =
+        "numbering" in list ? { numbering: list.numbering } : { indent: { left: inside.indent } };
       const first: IParagraphOptions = isTask
         ? { style: "TaskList", indent: { left: inside.indent, hanging: room } }
-        : { style: node.ordered ? "ListNumber" : "ListBullet", numbering: list.numbering };
+        : { style: ordered ? "ListNumber" : "ListBullet", ...lines };
       this.#startsAt(item);
       return this.#item(item, inside, {
         ...first,
@@ -576,4 +586,5 @@ const boxesIn = (node: View): number => {
   return inside + (isBox(node) ? 1 : 0);
 };
 const isBox = (node: View) =>
-  node.type === "blockquote" || (node.type === "containerDirective" && node.name !== "details");
+  node.type === "blockquote" ||
+  (node.type === "containerDirective" && typeof node.data?.marker !== "string");

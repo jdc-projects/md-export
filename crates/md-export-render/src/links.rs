@@ -113,6 +113,7 @@ pub fn collect_text<'a, S: BuildHasher>(
     if let Kind::ContainerDirective { attributes, .. } = &node.kind {
         texts.extend(attributes.title.as_deref());
     }
+    texts.extend(node.marker());
     for child in node.children() {
         collect_text(child, inline, texts);
     }

@@ -1,8 +1,9 @@
 //! Makes a box of what a reader can open and close.
 
-use md_export_contract::{Attributes, DETAILS, Data, Kind, Node};
+use md_export_contract::{Attributes, Data, Kind, Node};
 
 use super::{read::Reader, tree::Element};
+use crate::boxes::{DETAILS, follow_name};
 
 impl Reader<'_> {
     /// The first of its children is what always shows, if it says so.
@@ -19,7 +20,10 @@ impl Reader<'_> {
             .collect();
         let mut children: Vec<_> = label.into_iter().collect();
         children.extend(self.blocks(&others));
-        (!children.is_empty()).then(|| Node {
+        if children.is_empty() {
+            return None;
+        }
+        let mut node = Node {
             kind: Kind::ContainerDirective {
                 name: DETAILS.into(),
                 attributes: Attributes {
@@ -30,7 +34,9 @@ impl Reader<'_> {
             },
             position: Some(element.position),
             data: None,
-        })
+        };
+        follow_name(&mut node);
+        Some(node)
     }
 
     fn label(&mut self, summary: &Element) -> Option<Node> {

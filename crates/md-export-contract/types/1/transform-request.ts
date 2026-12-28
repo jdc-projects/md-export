@@ -113,7 +113,7 @@ export type Align = "left" | "center" | "right";
 
 export type Attributes = {
   title?: string | null;
-  /** For `details`, whether it is open at first. */
+  /** For one that a reader can open and close, whether it is open at first. */
   open?: boolean;
 };
 
@@ -150,6 +150,12 @@ export type Data = {
   names?: Array<string>;
   /** Those that start after the last line of a `code`. */
   endNames?: Array<string>;
+  /** For a `containerDirective`, its colours. Without any, it is a plain box. */
+  look?: Look | null;
+  /** For a list, what is beside each item, and for a `containerDirective`, beside all of it, instead of a box. May be empty. */
+  marker?: string | null;
+  /** What it is for, such as `collapsible`. Only a hint: it must be right without. */
+  role?: string | null;
 };
 
 /** In pixels, or as a part of the space there is. */
@@ -159,6 +165,25 @@ export type Width = number | {
 
 /** Named after its element in HTML. */
 export type Style = "sub" | "sup" | "kbd" | "mark";
+
+/** Any may be left out. */
+export type Look = {
+  /** The bar at the side of a box, its title and, lightly, its background. */
+  accent?: Colour | null;
+  /** The background. */
+  fill?: Colour | null;
+  /** A line around it. */
+  border?: Colour | null;
+};
+
+/** The same everywhere, or one for a light page and one for a dark one. */
+export type Colour = Tone | {
+  light: Tone;
+  dark: Tone;
+};
+
+/** `#rrggbb`, or the name of one of the document's own colours. */
+export type Tone = string;
 
 /** A file a transform asked for, in the forms it asked for, or why it cannot have it. */
 export type File = {

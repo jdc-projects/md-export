@@ -2,6 +2,7 @@
 
 mod code;
 mod fonts;
+mod look;
 mod notes;
 mod options;
 mod page;
