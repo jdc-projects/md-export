@@ -46,6 +46,10 @@ pub struct Node {
 /// What mdast has no place for. A plugin that does not know one can ignore it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is of its own, as they are in JSON"
+)]
 pub struct Data {
     /// The file a node is from, if not the main document.
     #[serde(default, skip_serializing_if = "Option::is_none")]
