@@ -139,7 +139,11 @@ pub(crate) fn rules(
         size.unwrap_or(USUAL)
     );
     body(&mut css, design.body.as_ref());
-    Rule::new(&mut css, ".box-title").put("color", Some("var(--title,var(--colour))"));
+    // On backgrounds of their own, whatever the colour of a heading or quote around them.
+    Rule::new(&mut css, "kbd,mark").put("color", Some("var(--text)"));
+    // Not that of a box around it.
+    Rule::new(&mut css, ".box").put("--title", Some("var(--colour)"));
+    Rule::new(&mut css, ".box-title").put("color", Some("var(--title)"));
     Rule::new(&mut css, ":is(h1,h2,h3,h4,h5,h6),.title").put("font-family", heading_font);
     Rule::new(&mut css, "code,kbd").put("font-family", code_font);
     if let Some(levels) = &design.headings {
@@ -187,6 +191,12 @@ fn body(css: &mut String, body: Option<&BodyLook<Colour, f64>>) {
             "@media print,(min-width:44rem){{:is(main,.part)>:not(h1,h2,.title,.part){{margin-inline-start:{}}}}}",
             em(indent)
         );
+        // Code runs from left to right there too, so its start is on the other side.
+        let _ = writeln!(
+            css,
+            "@media print,(min-width:44rem){{[dir=rtl] :is(main,.part)>pre{{margin-inline:0 {}}}}}",
+            em(indent)
+        );
     }
     if let Some(lead) = &body.lead {
         Rule::new(css, ":is(main,.part)>h1+p")
@@ -229,6 +239,16 @@ fn heading(css: &mut String, selector: &str, look: &HeadingLook<Colour, f64>) {
             }
         }
     }
+    drop(rule);
+    if look.fill.is_some() {
+        on_block(css, selector);
+    }
+}
+
+/// What is in text on a block of colour, where links and backgrounds of their own colours may be unreadable.
+fn on_block(css: &mut String, selector: &str) {
+    let _ = writeln!(css, ":is({selector}) a{{color:inherit}}");
+    let _ = writeln!(css, ":is({selector}) code{{background:none}}");
 }
 
 fn table(css: &mut String, look: &TableLook<Colour, f64>) {
@@ -253,6 +273,13 @@ fn table(css: &mut String, look: &TableLook<Colour, f64>) {
     Rule::new(css, "th,td")
         .put("border", look.lines.map(|_| "0"))
         .put("border", is(TableLines::All))
+        .put(
+            "border",
+            look.line
+                .as_ref()
+                .filter(|_| look.lines.is_none())
+                .map(|_| &edge),
+        )
         .put("border-bottom", is(TableLines::Rows));
     if let Some(header) = &look.header {
         let below = header.line.as_ref().filter(|line| line.width != Some(0.0));
@@ -260,6 +287,9 @@ fn table(css: &mut String, look: &TableLook<Colour, f64>) {
             .put("background", header.fill.as_ref().map(colour))
             .put("color", header.colour.as_ref().map(colour))
             .put("border-bottom", below.map(|below| own(Some(below))));
+        if header.fill.is_some() {
+            on_block(css, "th");
+        }
     }
     Rule::new(css, "tbody tr:nth-child(odd)").put("background", look.stripes.as_ref().map(colour));
 }

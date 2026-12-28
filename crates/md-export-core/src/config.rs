@@ -2,7 +2,7 @@
 
 use std::{
     cmp::Reverse,
-    collections::{BTreeMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
     fs,
     path::{Path, PathBuf},
     sync::Arc,
@@ -17,7 +17,7 @@ use crate::{
     Error, OnError, SettingsFormat,
     designs::{self, Designs},
     fonts,
-    format::{check_filled, join},
+    format::{Shown, check_filled, join},
     jobs::{self, Job},
     program::Program,
 };
@@ -244,13 +244,31 @@ impl Step {
         options
     }
 
+    /// Has these options show what the plugin takes from the design, and gives where each such value is from.
+    fn follow<'a>(
+        &'a self,
+        design: Option<&Design>,
+        options: &mut Table,
+    ) -> impl Iterator<Item = (&'a str, &'static str)> + use<'a> {
+        let origins = self.taken().map(|(option, from)| {
+            let own = design.and_then(|design| designs::option(design, from));
+            let origin = own.as_ref().map_or("default", |_| "design");
+            // Last, so that they do not come between the others.
+            if let Some(usual) = options.shift_remove(option) {
+                options.insert(option.clone(), own.unwrap_or(usual));
+            }
+            (option.as_str(), origin)
+        });
+        origins.collect::<Vec<_>>().into_iter()
+    }
+
     fn taken(&self) -> impl Iterator<Item = (&String, FromDesign)> {
         let design = self.program.manifest.design.iter();
         let design = design.filter(|(option, _)| !self.set.contains(*option));
         design.map(|(option, from)| (option, *from))
     }
 
-    /// Where the value of a wrong option is from.
+    /// Where the value of a wrong option is from. A plugin can also name a setting of the design that is no option of its own.
     pub(crate) fn wrong_option(
         &self,
         option: &str,
@@ -262,6 +280,11 @@ impl Step {
         };
         match self.taken().find(is_taken) {
             Some((_, from)) => wrong("design", format!("{}: {message}", designs::setting(from))),
+            None if !default_options(&self.program.manifest).contains_key(option)
+                && design.is_some_and(|design| designs::has(design, option)) =>
+            {
+                wrong("design", format!("{option}: {message}"))
+            }
             None => Error::option(self.name(), option, message),
         }
     }
@@ -431,11 +454,31 @@ impl Config {
         &self.plugins
     }
 
-    /// Every value in the format of the file, with whether it is from there or a default.
+    /// Every value in the format of the file, with whether it is from there, the design or a default. An option that follows the
+    /// design is a comment, as it would no longer do so if a config had it.
     #[must_use]
     pub fn describe(&self, file: &str) -> String {
+        let mut settings = self.settings.clone();
+        let mut followed = HashMap::new();
+        for step in self.steps.transforms.iter().chain(&self.steps.renderers) {
+            let options = &mut settings["plugins"][step.name()]["options"];
+            if let Some(options) = options.as_object_mut() {
+                let origins = step.follow(self.steps.design.as_deref(), options);
+                followed.extend(origins.map(|(option, origin)| ((step.name(), option), origin)));
+            }
+        }
         let mut found = vec![];
-        flatten(&self.settings, Some(&self.given), file, &[], &mut found);
+        flatten(&settings, Some(&self.given), file, &[], &mut found);
+        for shown in &mut found {
+            let origin = match shown.path[..] {
+                ["plugins", plugin, "options", option] => followed.get(&(plugin, option)),
+                _ => None,
+            };
+            if let Some(origin) = origin {
+                shown.origin = origin;
+                shown.is_comment = true;
+            }
+        }
         self.format.write(&found)
     }
 
@@ -715,7 +758,7 @@ fn flatten<'a>(
     given: Option<&Table>,
     file: &'a str,
     at: &[&'a str],
-    found: &mut Vec<(Vec<&'a str>, &'a Value, &'a str)>,
+    found: &mut Vec<Shown<'a>>,
 ) {
     for (name, value) in table {
         let path = [at, &[name]].concat();
@@ -725,7 +768,12 @@ fn flatten<'a>(
                 let given = given.and_then(Value::as_object);
                 flatten(inside, given, file, &path, found);
             }
-            None => found.push((path, value, given.map_or("default", |_| file))),
+            None => found.push(Shown {
+                path,
+                value,
+                origin: given.map_or("default", |_| file),
+                is_comment: false,
+            }),
         }
     }
 }

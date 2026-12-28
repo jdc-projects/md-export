@@ -10,6 +10,8 @@ const BRIGHT: f64 = 6.5;
 const CLEAR: f64 = 11.0;
 /// Of a line on a dark page.
 const VISIBLE: f64 = 1.8;
+/// Of the line around a box, as WCAG has it for what is not text.
+const CLEAR_LINE: f64 = 3.0;
 /// How much closer to its goal a colour gets at a time.
 const STEPS: u32 = 50;
 /// More names that lead to each other would be a circle.
@@ -275,6 +277,14 @@ impl<'a> Colours<'a> {
                 Mode::Light => own,
                 Mode::Dark => own.towards(WHITE, |it| it.contrast(DARK_PAGE) >= VISIBLE),
             })
+        })
+    }
+
+    /// The colour of a box, whose lines must be seen well enough to show where it ends.
+    pub(crate) fn frame(&self, shade: Option<&Shade>) -> Option<Colour> {
+        Self::both(|mode| {
+            let own = self.get(shade, mode)?;
+            Some(own.towards(mode.ink(), |it| it.contrast(mode.page()) >= CLEAR_LINE))
         })
     }
 

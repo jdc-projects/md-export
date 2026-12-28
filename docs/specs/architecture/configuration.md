@@ -188,9 +188,10 @@ One config file applies: the first of these that exists. The rest are ignored, n
 - Only a named config may be something other than an ordinary file, such as a pipe.
 - It may be up to 1 MB.
 
-`config check` says which file applies, then shows each value and where it came from, in the format of that file (YAML
-without one), once the enabled plugins have accepted their options. `convert` runs only the plugins a document needs, so
-it does not notice a bad option of another.
+`config check` says which file applies, then shows each value and where it came from: the file, the design or a default. An
+option that follows the design is a comment, so that the output can be used as a config and still follows it. All is in the
+format of that file (YAML without one), once the enabled plugins have accepted their options. `convert` runs only the plugins
+a document needs, so it does not notice a bad option of another.
 
 ## Safety
 

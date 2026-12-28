@@ -33,6 +33,8 @@ const DEEPEST: usize = 20;
 const SIZES: RangeInclusive<f64> = 0.5..=8.0;
 const SPACES: RangeInclusive<f64> = 0.0..=20.0;
 const TEXT_SIZES: RangeInclusive<f64> = 4.0..=48.0;
+/// In points: 200mm.
+const MARGINS: RangeInclusive<f64> = 0.0..=567.0;
 const WIDTHS: RangeInclusive<f64> = 0.0..=40.0;
 
 /// Where designs are.
@@ -93,8 +95,13 @@ impl Designs {
         let path = place.join(FILE);
         let fail = |message: &dyn Display| format!("{}: {message}", path.display());
         let real = place.canonicalize().map_err(|error| fail(&error))?;
-        if seen.contains(&real) || seen.len() > DEEPEST {
+        if seen.contains(&real) {
             return Err(fail(&"extends itself"));
+        }
+        if seen.len() > DEEPEST {
+            return Err(fail(&format!(
+                "more than {DEEPEST} designs extend each other"
+            )));
         }
         seen.push(real);
         let mut own = read_file(&path).map_err(|message| fail(&message))?;
@@ -235,7 +242,7 @@ fn join_all(key: &str, at: &[String]) -> String {
 
 /// What an option can take from a design, if that has it.
 pub(crate) fn option(design: &Design, from: FromDesign) -> Option<Value> {
-    let length = |points: f64| format!("{points}pt");
+    let length = |points: f64| format!("{}pt", (points * 1000.0).round() / 1000.0);
     let text = match from {
         FromDesign::BodyFont => design.body_font.clone(),
         FromDesign::HeadingFont => design.heading_font.clone(),
@@ -362,7 +369,7 @@ fn resolve(file: &DesignFile) -> Drawn<Design> {
         page: part(file.page.as_ref(), |page| {
             Ok(PageLook {
                 paper: page.paper.clone(),
-                margin: page.margin.map(|margin| margin.0),
+                margin: within(page.margin.map(|margin| margin.0), MARGINS, "page.margin")?,
             })
         })?,
         body: part(file.body.as_ref(), |body| body_look(body, colours))?,
@@ -396,7 +403,11 @@ fn boxes_look(
     colours: &Colours,
 ) -> Drawn<BoxesLook<Colour, f64>> {
     Ok(BoxesLook {
-        colour: colours.block(boxes.colour.as_ref()),
+        colour: if boxes.title_fill == Some(true) {
+            colours.block(boxes.colour.as_ref())
+        } else {
+            colours.frame(boxes.colour.as_ref())
+        },
         bar: width(boxes.bar, "boxes.bar")?,
         border: line(boxes.border.as_ref(), colours, "boxes.border")?,
         tint: boxes.tint,
@@ -513,6 +524,12 @@ fn line(
             colour: colours.line(line.colour.as_ref()),
         })
     })
+}
+
+/// Whether it says anything of `setting`, such as `heading_font`.
+pub(crate) fn has(design: &Design, setting: &str) -> bool {
+    let design = serde_json::to_value(design).unwrap_or_default();
+    design.get(setting).is_some_and(|value| !value.is_null())
 }
 
 fn width(given: Option<Length>, at: &str) -> Drawn<Option<f64>> {

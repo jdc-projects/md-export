@@ -70,7 +70,7 @@ md-export config check
 ```
 
 This finds mistakes, and shows which file applies, and every value with where it came from. It starts the enabled plugins,
-so that they can check their options.
+so that they can check their options. An option that follows your [design](designs.md) is shown as a comment.
 
 ## YAML slips
 

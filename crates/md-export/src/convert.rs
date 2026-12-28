@@ -55,10 +55,10 @@ pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
     };
     let document = |cause: &dyn std::fmt::Display| Failure::Document(format!("{name}: {cause}"));
 
-    let config = Source::find(config)?;
+    let mut config = Source::find(config)?;
     let mut settings = config.read_with_fonts()?;
     if let Some(design) = &args.design {
-        use_design(&mut settings, design)?;
+        config.use_design(&mut settings, design)?;
     }
     let format = format(args, &settings)?;
     let output = match &args.output {
@@ -131,12 +131,6 @@ pub(crate) fn warn_of_others(output: &Path, count: usize, is_ours: impl Fn(&Path
             other.display()
         );
     }
-}
-
-/// Has it look as `--design` says.
-pub(crate) fn use_design(config: &mut Config, name: &str) -> Result<(), Failure> {
-    let used = config.use_design(name);
-    used.map_err(|error| Failure::Usage(format!("--{error}")))
 }
 
 /// Why the document `name` could not be converted.

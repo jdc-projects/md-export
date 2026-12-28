@@ -27,7 +27,7 @@ use typst::{
     visualize::{ExchangeFormat, RasterImage, SvgImage},
 };
 
-use crate::page::{Options, Sources, Tree, choose_fonts, expand_tabs};
+use crate::page::{Options, Sources, Tree, choose_fonts, expand_tabs, other_fonts};
 use md_export_text::fonts::Choice;
 
 /// For drawings, as in a PDF. Those of our plugins name their own.
@@ -77,7 +77,7 @@ pub(crate) fn prepare(
 
     let Choice {
         fonts, fallbacks, ..
-    } = choose_fonts(FONTS[0], &[], request, warnings)?;
+    } = choose_fonts(FONTS[0], &[], &[], request, warnings)?;
     let families: Vec<_> = FONTS
         .into_iter()
         .chain(fallbacks.iter().map(String::as_str))
@@ -115,11 +115,14 @@ fn check_fonts(request: &RenderRequest, options: &Options) -> Result<(), Problem
         let message = format!("{:?} is not the name of a font", options.font);
         return Err(wrong("font", message));
     }
-    let design = request.design.iter();
-    let mut others = design.flat_map(|design| design.heading_font.iter().chain(&design.code_font));
-    others.find(|font| !is_name(font)).map_or(Ok(()), |font| {
-        Err(problem(format!("Word takes no font called {font:?}")))
-    })
+    let others = other_fonts(request.design.as_ref());
+    match others.into_iter().find(|(_, font)| !is_name(font)) {
+        Some((setting, font)) => {
+            let message = format!("Word takes no font called {font:?}");
+            Err(wrong(setting, message))
+        }
+        None => Ok(()),
+    }
 }
 
 fn height(view: &Value) -> Option<f64> {

@@ -1,0 +1,14 @@
+# The mistake is not in the config, which has a design of its own.
+args = ["convert", "page.md", "-o", "page.pdf", "--design", "./bad"]
+
+[files]
+"page.md" = "Text"
+"md-export.yaml" = "{ version: 1, design: modern }"
+"bad/design.yaml" = "{ version: 1, page: { paper: zz } }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR --design: page.paper: unknown paper \"zz\""]
+stderr_lines = 1
+absent = ["page.pdf"]

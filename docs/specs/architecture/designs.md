@@ -97,7 +97,8 @@ A name whose colour is not set counts as a setting that is left out. **The rest 
 
 - **Text is always readable**, with a contrast of at least 4.5 to 1. On a block of colour, it is black or white if the design's own
   is not. On the page, one that is too light is made darker, and in dark mode the other way round.
-- **Blocks and lines keep the exact colour**, but for lines that nobody could see in dark mode.
+  Links on a block have the colour of the text there, and marked text and keys that of the text of the document.
+- **Blocks and lines keep the exact colour**, but for lines that nobody could see in dark mode, and for those around boxes.
 - The page itself is white, or nearly black in dark mode, as Word does not print a colour by default.
 
 ## Ours

@@ -6,8 +6,8 @@ args = ["convert", "page.md", "-o", "page.pdf"]
 "md-export.yaml" = "{ version: 1, design: { extends: modern, heading_font: No Such Font } }"
 
 [expect]
-code = 1
+code = 2
 stdout = []
-stderr = ["No Such Font"]
+stderr = ["md-export.yaml: design: heading_font: no font named \"No Such Font\""]
 stderr_lines = 1
 absent = ["page.pdf"]

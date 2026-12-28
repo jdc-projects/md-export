@@ -86,7 +86,7 @@ const write = async (prepared: Prepared) => {
   const document = new Document({
     fonts: own.length ? own : undefined,
     styles: stylesOf(options, metadata.lang, theme),
-    externalStyles: otherStyles(metadata.lang, writer.boxes, theme),
+    externalStyles: otherStyles(metadata.lang, writer.boxes, theme, options.font_size),
     numbering: writer.lists.options,
     footnotes,
     sections: [

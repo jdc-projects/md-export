@@ -90,7 +90,7 @@ export const quoteIndent = (size: number, { design: { quotes } }: Theme) =>
 /** Beside a heading on a block of colour. */
 const FILL_PADDING = 6;
 /** Word has no line further from the text, in points. */
-const FURTHEST = 31;
+export const FURTHEST = 31;
 const LEFT = "left" as const;
 /** For what is not justified where the text is. */
 const startOf = ({ design: { body } }: Theme) =>
@@ -106,8 +106,8 @@ export const cellPadding = (kind: "box" | "table") =>
 
 const tableStyle = (id: string, name: string, properties: string) =>
   `<w:style w:type="table" w:customStyle="1" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="99"/>${properties}</w:style>`;
-const margins = (x: number, y: number) =>
-  `<w:tblCellMar><w:top w:w="${points(y)}" w:type="dxa"/><w:left w:w="${points(x)}" w:type="dxa"/><w:bottom w:w="${points(y)}" w:type="dxa"/><w:right w:w="${points(x)}" w:type="dxa"/></w:tblCellMar>`;
+const margins = (x: number, y: number, left = x) =>
+  `<w:tblCellMar><w:top w:w="${points(y)}" w:type="dxa"/><w:left w:w="${points(left)}" w:type="dxa"/><w:bottom w:w="${points(y)}" w:type="dxa"/><w:right w:w="${points(x)}" w:type="dxa"/></w:tblCellMar>`;
 const line = (side: string, edge: Edge | undefined) =>
   edge ? `<w:${side} w:val="single" w:sz="${edge.size}" w:space="0" w:color="${edge.color}"/>` : "";
 const shading = (fill: string | undefined) =>
@@ -173,11 +173,13 @@ const LINES: Record<"all" | "rows" | "ends" | "none", string[]> = {
 
 const documentTable = (theme: Theme) => {
   const own = theme.design.tables;
-  const edge = theme.edge(own ? own.line : { width: 0.5 });
+  // As usual, if it says nothing of the lines.
+  const edge = theme.edge(own?.line ?? (own?.lines ? undefined : { width: 0.5 }));
   const sides = LINES[own?.lines ?? "all"];
   const lines = GRID.map((side) => (sides.includes(side) ? line(side, edge) : "")).join("");
   const { fill, colour, line: below } = own?.header ?? {};
-  const head = own ? fill && theme.colour(fill) : "F6F8FA";
+  const usual = own?.lines ? undefined : "F6F8FA";
+  const head = fill ? theme.colour(fill) : usual;
   const ink = colour ? `<w:color w:val="${theme.colour(colour)}"/>` : "";
   const under = below ? `<w:tcBorders>${line("bottom", theme.edge(below))}</w:tcBorders>` : "";
   const stripes = own?.stripes
@@ -186,34 +188,37 @@ const documentTable = (theme: Theme) => {
   return tableStyle(
     "DocumentTable",
     "Document Table",
-    `<w:tblPr>${stripes && '<w:tblStyleRowBandSize w:val="1"/>'}${lines && `<w:tblBorders>${lines}</w:tblBorders>`}${margins(CELL_PADDING.x, CELL_PADDING.y)}</w:tblPr><w:tblStylePr w:type="firstRow"><w:rPr><w:b/><w:bCs/>${ink}</w:rPr><w:tcPr>${under}${shading(head || undefined)}</w:tcPr></w:tblStylePr>${stripes}`,
+    `<w:tblPr>${stripes && '<w:tblStyleRowBandSize w:val="1"/>'}${lines && `<w:tblBorders>${lines}</w:tblBorders>`}${margins(CELL_PADDING.x, CELL_PADDING.y)}</w:tblPr><w:tblStylePr w:type="firstRow"><w:rPr><w:b/><w:bCs/>${ink}</w:rPr><w:tcPr>${under}${shading(head)}</w:tcPr></w:tblStylePr>${stripes}`,
   );
 };
 
 /** The bar at the side of a quote. */
-const barOf = (theme: Theme) => {
+export const barOf = (theme: Theme) => {
   const { bar } = theme.design.quotes ?? {};
   return theme.edge(bar ?? { width: 2.25 });
 };
 
-const quoteBox = (theme: Theme) => {
-  const { weight, italic, colour } = theme.design.quotes ?? {};
+const quoteBox = (size: number, theme: Theme) => {
+  const { weight, italic, colour, size: scale } = theme.design.quotes ?? {};
+  const half = halves(size * (scale ?? 1));
+  const left = theme.design.quotes ? quoteIndent(size, theme) : BOX_PADDING;
   const bar = line("left", barOf(theme));
   const run = [
     weight === "bold" ? "<w:b/><w:bCs/>" : "",
     italic ? "<w:i/><w:iCs/>" : "",
     colour ? `<w:color w:val="${theme.colour(colour)}"/>` : "",
+    scale ? `<w:sz w:val="${half}"/><w:szCs w:val="${half}"/>` : "",
   ].join("");
   return tableStyle(
     "QuoteBox",
     "Quote Box",
-    `${run && `<w:rPr>${run}</w:rPr>`}<w:tblPr>${bar && `<w:tblBorders>${bar}</w:tblBorders>`}${margins(BOX_PADDING, 0)}</w:tblPr>`,
+    `${run && `<w:rPr>${run}</w:rPr>`}<w:tblPr>${bar && `<w:tblBorders>${bar}</w:tblBorders>`}${margins(theme.design.quotes ? 0 : BOX_PADDING, 0, left)}</w:tblPr>`,
   );
 };
 
-const tableStyles = (boxes: Boxes, theme: Theme) => [
+const tableStyles = (boxes: Boxes, theme: Theme, size: number) => [
   documentTable(theme),
-  quoteBox(theme),
+  quoteBox(size, theme),
   tableStyle("Columns", "Columns", `<w:tblPr>${margins(0, 0)}</w:tblPr>`),
   ...boxes.styles,
 ];
@@ -449,11 +454,11 @@ export const footerPlace = (options: Options) =>
 const isReversed = (language: string | null) => language !== null && isRightToLeft(language);
 
 /** Those that the library has no way to write. */
-export const otherStyles = (language: string | null, boxes: Boxes, theme: Theme) => {
+export const otherStyles = (language: string | null, boxes: Boxes, theme: Theme, size: number) => {
   const styles = [
     `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/>${isReversed(language) ? "<w:pPr><w:bidi/></w:pPr>" : ""}</w:style>`,
     '<w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont"><w:name w:val="Default Paragraph Font"/><w:uiPriority w:val="1"/><w:semiHidden/><w:unhideWhenUsed/></w:style>',
-    ...tableStyles(boxes, theme),
+    ...tableStyles(boxes, theme, size),
   ];
   return `<w:styles xmlns:w="${WORD}">${styles.join("")}</w:styles>`;
 };

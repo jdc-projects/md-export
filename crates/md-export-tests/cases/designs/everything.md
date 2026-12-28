@@ -11,6 +11,8 @@ The second paragraph is as the others are. It is long enough for two lines, so t
 
 - [Contents](#lists)
 
+## With a [link](#lists), `code`, <mark>a mark</mark> and <kbd>Ctrl</kbd>
+
 ## Level two, also long enough to go on to a second line of its own, if letters are large
 
 ### Level three
@@ -37,7 +39,7 @@ Text after it.
 
 ## Tables
 
-| Left           | Centre |   Right |
+| Left, `code` | [Centre](#lists) | <kbd>Right</kbd> <mark>x</mark> |
 | :------------- | :----: | ------: |
 | One            |  a, b  |   1,000 |
 | Two and `code` | [link](#lists) | 200 |
@@ -68,6 +70,9 @@ Text after it.
 
 > [!CAUTION]
 > Beware.
+>
+> > [!TIP]
+> > In another.
 
 <details open>
 <summary>Details</summary>
@@ -109,3 +114,8 @@ $$
 The end.
 
 [^1]: A note with `code` and a [link](#lists).
+
+> A quote with a list:
+>
+> - One
+> - Two

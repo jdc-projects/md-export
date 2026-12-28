@@ -477,6 +477,9 @@ impl Job {
             return error;
         };
         let at = join("jobs", &self.name);
+        if key == "design" && self.design.is_some() {
+            return wrong(&format!("{at}.design"), message);
+        }
         for (plugin, options) in &self.options {
             let rest = key.strip_prefix(&format!("{}.options.", join("plugins", plugin)));
             if let Some(rest) = rest

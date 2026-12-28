@@ -170,7 +170,13 @@ pub(crate) fn render(
     collect_text(&request.document, &HashMap::new(), &mut texts);
     let Choice {
         fonts, fallbacks, ..
-    } = choose_fonts(&options.font, &texts, request, warnings)?;
+    } = choose_fonts(
+        &options.font,
+        &other_fonts(request.design.as_ref()),
+        &texts,
+        request,
+        warnings,
+    )?;
     view["fallbacks"] = fallbacks.into();
 
     let inline = inline_images(request);
@@ -253,9 +259,23 @@ impl Tree {
     }
 }
 
-/// The fonts for `texts`, and for those in the drawings of the document.
+/// The fonts of a design besides that of the text, by the settings that name them.
+pub(crate) fn other_fonts(design: Option<&Design>) -> Vec<(&str, &str)> {
+    let fonts = design.into_iter().flat_map(|design| {
+        [
+            ("heading_font", &design.heading_font),
+            ("code_font", &design.code_font),
+        ]
+    });
+    fonts
+        .filter_map(|(setting, font)| Some((setting, font.as_deref()?)))
+        .collect()
+}
+
+/// The fonts for `texts`, some of which may be in `others`, and for those in the drawings of the document.
 pub(crate) fn choose_fonts(
     family: &str,
+    others: &[(&str, &str)],
     texts: &[&str],
     request: &RenderRequest,
     warnings: &mut Vec<Problem>,
@@ -275,21 +295,15 @@ pub(crate) fn choose_fonts(
         })
     });
     let named: Vec<_> = named.collect();
-    let design = request.design.as_ref();
-    let others = design.map(|design| [&design.heading_font, &design.code_font]);
-    let others: Vec<_> = others
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(String::as_str)
-        .collect();
-    let choice = fonts::choose_for(family, &others, &named, texts, &drawings);
+    let wanted: Vec<_> = others.iter().map(|(_, name)| *name).collect();
+    let choice = fonts::choose_for(family, &wanted, &named, texts, &drawings);
     let choice = choice.map_err(|error| match error {
         NoChoice::Unknown(name) => {
             let message = format!(
                 "no font named {name:?} here; one from Google Fonts must be in `fonts` in the config"
             );
-            if name == family { wrong("font", message) } else { problem(message) }
+            let setting = others.iter().find(|(_, other)| *other == name);
+            wrong(setting.map_or("font", |(setting, _)| setting), message)
         }
         NoChoice::Broken(message) => problem(message),
     })?;

@@ -1,0 +1,11 @@
+# Word only names it, as it does that of the text. The computer that shows it may have it.
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[files]
+"page.md" = "Text"
+"md-export.yaml" = "{ version: 1, design: { extends: modern, heading_font: No Such Font, code_font: Nor This } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []

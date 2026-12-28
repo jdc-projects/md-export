@@ -27,6 +27,12 @@
 #let indent = options.indent * 1pt
 #let line-width = options.line * 1pt - indent
 
+// Links in it are of the colour of the text there, as their own may be that of the block.
+#let on-block(look, body) = {
+  show link: set text(fill: light(look.colour)) if "fill" in look and "colour" in look
+  body
+}
+
 #let (language, ..subtags) = if doc.lang == none { ("en",) } else { doc.lang.split("-") }
 #let (side, other-side) = if lower(language) in ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi") { ("right", "left") } else { ("left", "right") }
 #set document(title: doc.title, author: doc.authors)
@@ -118,6 +124,7 @@
       })
       show heading.where(level: level): set align(center) if look.at("align", default: none) == "center"
       show heading.where(level: level): set par(leading: 0.5em, justify: false)
+      show heading.where(level: level): it => on-block(look, it)
       body
     }
   }
@@ -315,13 +322,15 @@
   )
   h(0.25em)
 }
+// What has a light background of its own is as readable in a heading on a block of colour as elsewhere.
+#let on-light(body) = if design.len() == 0 { body } else { text(fill: ink, body) }
 #let styled(node, body) = {
   for style in node.at("data", default: (:)).at("style", default: ()).rev() {
     // Not the font's own letters, as it lacks some in bold.
     body = if style == "sub" { sub(typographic: false, body) }
     else if style == "sup" { super(typographic: false, body) }
-    else if style == "kbd" { key(body, is-long: node.value.len() > 40) }
-    else { highlight(fill: rgb("#fff3a8"), body) }
+    else if style == "kbd" { key(on-light(body), is-long: node.value.len() > 40) }
+    else { highlight(fill: rgb("#fff3a8"), on-light(body)) }
   }
   let look = data-of(node, "look")
   if look == none { return body }
@@ -514,8 +523,8 @@
   let (head, stripe) = (light(header.at("fill", default: none)), colour("tables", "stripes"))
   let back(y) = if y == 0 and head != none { head } else if calc.odd(y + int(not has-header)) { stripe }
   (:
-    ..if lines != none or below != none or head != none or stripe != none { (stroke: (x, y) => {
-      if lines == "all" or lines == none { (rest: if lines == none { 0.5pt + line-colour(luma(200)) } else { edge }) }
+    ..if lines != none or of("tables", "line") != none or below != none or head != none or stripe != none { (stroke: (x, y) => {
+      if lines == "all" or lines == none { (rest: if lines == none { table-line("line", 0.5pt + line-colour(luma(200))) } else { edge }) }
       if lines == "rows" { (bottom: edge) }
       if lines == "ends" and y == 0 { (top: edge) }
       if y == 0 and below != none { (bottom: below) }
@@ -661,7 +670,7 @@
       if not has-header or height > 0.9 { head } else { (table.header(repeat: height < most, ..head),) }
     }
     let head-colour = colour(of("tables", "header", default: (:)), "colour", default: ink)
-    show table.cell.where(y: 0): it => if has-header { set text(fill: head-colour); strong(it) } else { it }
+    show table.cell.where(y: 0): it => if has-header { set text(fill: head-colour); on-block(of("tables", "header", default: (:)), strong(it)) } else { it }
     set par(justify: false)
     let place(body) = if side-of(node) == none and of("tables", "align") == "center" { align(center, body) } else { aligned(node, body) }
     let end = if of("tables", "lines") == "ends" { (table.hline(stroke: table-line("line", 0.75pt + line-colour(luma(200)))),) } else { () }
@@ -687,7 +696,7 @@
       if child.type == "heading" and is-out(child.depth) {
         // Only here, as one in a box is not.
         show heading: it => block(width: 100%, sticky: true,
-          pad(..((side): -indent), block(width: 100%, ..room-of(look-of(it.level), scale-of(it.level)), above: 0pt, below: 0pt, it.body)))
+          pad(..((side): -indent), block(width: 100%, ..room-of(look-of(it.level), scale-of(it.level)), above: 0pt, below: 0pt, on-block(look-of(it.level), it.body))))
         draw(child, width: width + indent)
       }
       else if lead != none and before == 1 and child.type == "paragraph" {

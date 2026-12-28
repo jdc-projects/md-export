@@ -152,7 +152,8 @@ impl TryFrom<String> for Length {
         ];
         let read = |(unit, points): (&str, f64)| {
             let number: f64 = text.strip_suffix(unit)?.trim_end().parse().ok()?;
-            (number.is_finite() && number >= 0.0).then_some(Self(number * points))
+            let length = number * points;
+            (length.is_finite() && length >= 0.0).then_some(Self(length))
         };
         units.into_iter().find_map(read).ok_or_else(|| {
             format!("{text:?} is not a length in mm, cm, in or pt, such as \"20mm\"")

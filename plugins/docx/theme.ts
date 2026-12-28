@@ -5,6 +5,7 @@ import type {
   HeadingLook,
   Line,
 } from "../../crates/md-export-contract/types/1/render-request.ts";
+import type { Place } from "./place.ts";
 import type { Options } from "./prepared.ts";
 
 export type BoxLook = NonNullable<Data["look"]>;
@@ -33,6 +34,7 @@ const like = (font: string) => LIKE[font.toLowerCase()] ?? font;
 
 export class Theme {
   readonly design: Design;
+  readonly hasDesign: boolean;
   /** The document's own colours, by the names that plugins have for them. */
   readonly tones;
   readonly fonts;
@@ -41,6 +43,7 @@ export class Theme {
 
   constructor(design: Design | null | undefined, options: Options) {
     this.design = design ?? {};
+    this.hasDesign = Boolean(design);
     const { text, quiet, link, line } = this.design.colours ?? {};
     const own = (colour: Colour | null | undefined, usual: string) =>
       colour ? hex(colour) : usual;
@@ -51,7 +54,7 @@ export class Theme {
       line: own(line, LINE),
     };
     const { body_font: body, heading_font: heading, code_font: code } = this.design;
-    // One that the user names is as they say.
+    // Another one that the user names is as they say.
     const font = body && body === options.font ? like(body) : options.font;
     this.fonts = {
       body: font,
@@ -74,6 +77,12 @@ export class Theme {
   heading(depth: number): HeadingLook {
     const levels = this.design.headings ?? {};
     return [levels[1], levels[2], levels[3], levels[4], levels[5], levels[6]][depth - 1] ?? {};
+  }
+
+  /** The block of colour that text of this look is on, if any. */
+  block({ fill, colour }: { fill?: Colour | null; colour?: Colour | null }): Place["block"] {
+    if (!fill) return undefined;
+    return { fill: this.colour(fill), ink: colour ? this.colour(colour) : this.tones.text };
   }
 
   headingSize(depth: number, size: number) {
