@@ -145,6 +145,11 @@ test("the docs name the version that is to be released, as the check wants", () 
       expect(named).toEqual([version]);
     }
   }
+  // Those of trunk may be about a version to come.
+  const action = read(`website/versioned_docs/version-${minor}/ci.md`).match(
+    /(?<=md-export@v)[\d.]+/g,
+  );
+  for (const named of action ?? []) expect(named).toBe(version);
 });
 
 test("waits for what becomes right, but not for ever", async () => {

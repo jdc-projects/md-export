@@ -6,6 +6,10 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Added
+
+- A [GitHub action](https://md-export.jdc-projects.dev/ci/) that installs md-export, runs the jobs of a repository's config, and shows warnings and errors on their lines in a pull request.
+
 ## [2.2.1] - 2026-12-28
 
 ### Fixed
