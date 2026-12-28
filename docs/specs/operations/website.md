@@ -19,7 +19,7 @@ who work on it.
   a release's address.
 - **Each page of the docs has a button that copies its Markdown**. Nothing sends a page to an AI service.
 - **Search engines are asked to leave out all but the latest release's docs**, as the others say much the same. The pages of `trunk` and of older versions do so themselves,
-  and `robots.txt` for their Markdown. They are not in the sitemap. A new release needs nothing more for this.
+  and `robots.txt` for their Markdown, which AI agents that follow it then leave out too. They are not in the sitemap. A new release needs nothing more for this.
 - **Old versions go in time.** GitHub Pages allows 1 GB for a site and 10 minutes to publish it.
 
 ## Logo

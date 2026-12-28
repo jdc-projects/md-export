@@ -59,7 +59,7 @@ manifest. The picture of the example is an approved page of the suites above. Ea
 a description.
 
 Building the website checks what it has for AI agents: `llms.txt` lists every page, and each page's Markdown is that of its own version, with
-links that work.
+links that work. It also checks that search engines are offered the latest release's docs, all of them and no others.
 
 ## Our own docs
 

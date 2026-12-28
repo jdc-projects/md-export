@@ -1,4 +1,4 @@
-// Checks what the build wrote for AI agents, as its plugin only logs its errors, and that the pictures are there.
+// Checks what the build wrote for AI agents, as its plugin only logs its errors, what it tells search engines, and that the pictures are there.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -45,14 +45,20 @@ for (const folder of ["changelog/", ...versions.map(([, prefix]) => prefix)])
 
 // Search engines get the latest release's docs, and none that say much the same.
 const sitemap = read("build", "sitemap.xml");
-const robots = read("static", "robots.txt")
-  .split("\n")
-  .filter((line) => line.startsWith("Disallow: "))
-  .map((line) => {
-    const pattern = line.slice("Disallow: ".length).replaceAll(".", "\\.").replaceAll("*", ".*");
-    return new RegExp(`^${pattern}`);
-  });
-const blocked = (path: string) => robots.some((rule) => rule.test(path));
+const robots = read("build", "robots.txt");
+assert.deepEqual(
+  robots.match(/^user-agent:.*$/gim),
+  ["User-agent: *"],
+  "robots.txt is for everybody",
+);
+const rules = [...robots.matchAll(/^disallow: *(.+)$/gim)].map(
+  ([, path = ""]) => new RegExp(`^${path.replaceAll(".", "\\.").replaceAll("*", ".*")}`),
+);
+const blocked = (path: string) => rules.some((rule) => rule.test(path));
+assert(!sitemap.includes("/search/"), "the page to search on is not one to find");
+for (const folder of ["assets/js", "assets/css", "img"])
+  for (const file of readdirSync(join(root, "build", folder)))
+    assert(!blocked(`/${folder}/${file}`), `search engines can load ${folder}/${file}`);
 assert.match(read("build", "index.html"), /<title[^>]*>Markdown to PDF, Word and HTML[^<]*</);
 
 for (const [docs, prefix] of versions) {
@@ -72,7 +78,8 @@ for (const [docs, prefix] of versions) {
       assert(read("build", html).includes(`>${title} | md-export<`), `${html} has its title`);
     assert(!blocked(`/${address}`), `robots.txt lets search engines see what ${html} asks`);
   }
-  assert.equal(blocked(`/${prefix}llms.txt`), prefix !== "", `robots.txt on ${prefix}llms.txt`);
+  for (const file of ["llms.txt", "llms-full.txt"])
+    assert.equal(blocked(`/${prefix}${file}`), prefix !== "", `robots.txt on ${prefix}${file}`);
   const index = read("build", prefix, "llms.txt");
   const listed = [...index.matchAll(/^- \[.+\]\((.+)\): (.+)$/gm)];
   assert.deepEqual(

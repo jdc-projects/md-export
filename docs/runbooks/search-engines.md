@@ -19,10 +19,12 @@ and Microsoft accounts, and access to `jdc-projects.dev` in Cloudflare. Nothing 
 **Bing**, in [Webmaster Tools](https://www.bing.com/webmasters), whose results other search engines show too:
 
 1. On the page "My Sites", choose "Import", and sign in with the same Google account.
-2. Select the website and import it. Its sitemap comes along.
+2. Select the website and import it. If `https://md-export.jdc-projects.dev/` is not in the list, add it by hand instead.
+3. Under "Sitemaps", submit the same sitemap if it is not there.
 
 ## Validation
 
+- Bing shows the sitemap without errors.
 - Search Console shows the sitemap with the status "Success", and as many pages as it has.
 - About two weeks later, "Pages" shows the latest docs as indexed. Those of older versions and of `trunk` are "Excluded by ‘noindex’ tag",
   as they should be.
