@@ -60,12 +60,14 @@ would, but starts no program except md-export. Only this and
 - **Its version is md-export's:** it installs the version in the `Cargo.toml` of the commit that it is used at. There is no moving tag such as `v2`,
   as tags that start with `v` make releases.
 - **It installs into the runner's tool cache**, with a folder for each version and processor, after checking the archive's checksum. So it downloads
-  a version once in a job, and once in all on a runner of one's own, where jobs side by side can use different versions. It counts a folder only once that is
-  complete. md-export itself is not in `actions/cache`, as that would be a download too.
+  a version once in a job, and once in all on a runner of one's own, where jobs side by side can use different versions. Each install has a folder of its own, and one file
+  names the one to use, so jobs never change what another uses. md-export itself is not in `actions/cache`, as that would be a download too.
 - **Plugins and fonts** are in `actions/cache`, by what is in the lock file.
-- **It never adds trust by itself.** It passes the config by `MD_EXPORT_CONFIG`, as `--config` would let one in the repository add plugins.
-- **What a workflow gives it never becomes part of a script**, only of its environment.
-- **It lasts for the job:** later steps have md-export on `PATH`, `SOURCE_DATE_EPOCH`, and warnings and errors on their lines.
+- **It never adds trust by itself**, and what a workflow gives holds for that step alone, not for the runner's user. It passes the config by `MD_EXPORT_CONFIG`, as `--config`
+  would let one in the repository add plugins. It refuses a whole path, which would too.
+- **Its user's own config is not used**, so a repository without a config is an error.
+- **What a workflow gives it never becomes part of a script**, only of its environment. What md-export prints cannot be a command to GitHub.
+- **It lasts for the job:** later steps have md-export on `PATH`, `SOURCE_DATE_EPOCH`, and warnings and errors on their lines, if they run at the top of the repository.
 
 ## Building once
 

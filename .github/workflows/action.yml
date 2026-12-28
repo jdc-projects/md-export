@@ -69,12 +69,26 @@ jobs:
         with:
           config: target/project/md-export.yaml
       - run: "[ -s target/project/pdf/page.pdf ]"
-      - name: Refuse a plugin that nobody trusts
+      - name: Trust a plugin
+        id: trusted
+        continue-on-error: true # there is none, so this gets further than the next, but fails too
+        uses: ./ # zizmor: ignore[self-repository] -- actionlint does not know $/ yet
+        with:
+          config: target/project/plugins.yaml
+          trust: .
+      - name: Refuse a plugin that nobody trusts now
         id: untrusted
         continue-on-error: true
         uses: ./ # zizmor: ignore[self-repository] -- actionlint does not know $/ yet
         with:
           config: target/project/plugins.yaml
+      - name: Refuse a whole path, which would need no trust
+        id: whole
+        continue-on-error: true
+        uses: ./ # zizmor: ignore[self-repository] -- actionlint does not know $/ yet
+        with:
+          config: ${{ github.workspace }}/target/project/md-export.yaml
       - env:
-          OUTCOME: ${{ steps.untrusted.outcome }}
-        run: '[ "$OUTCOME" = failure ] && [ ! -e target/project/plugins ]'
+          UNTRUSTED: ${{ steps.untrusted.outcome }}
+          WHOLE: ${{ steps.whole.outcome }}
+        run: '[ "$UNTRUSTED" = failure ] && [ "$WHOLE" = failure ] && [ ! -e target/project/plugins ]'

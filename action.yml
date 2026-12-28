@@ -13,12 +13,12 @@ inputs:
     description: "`false` to only install md-export, for steps of your own"
     default: "true"
   config:
-    description: The config file, if it is not `md-export.yaml`, `.yml` or `.toml` at the top of the repository
+    description: The path of the config from the top of the repository, if it is not `md-export.yaml`, `.yml` or `.toml` at the top of the repository
     default: ""
   trust:
     description: |
-      Who may bring plugins, which are programs, one on each line: an owner such as `github.com/someone`, or the
-      folder of the config, such as `.`. On pull requests from people you do not know, that runs their code
+      Who may bring plugins, which are programs, one on each line: an owner such as `github.com/someone`, or `.` for the
+      plugins in the repository itself. On pull requests from people you do not know, that runs their code. It holds for this step only
     default: ""
 
 runs:

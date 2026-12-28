@@ -26,14 +26,15 @@ jobs:
 ```
 
 The action works on Linux, macOS and Windows. It installs the md-export of the version that you name, with the plugins and fonts that the config
-uses, and runs the jobs. Warnings and errors appear on their lines in a pull request.
+uses, and runs the jobs. The first few warnings and errors, as many as GitHub allows, appear on their lines in a pull request. In a container, it
+needs `bash` and `curl`, and `git` for the date.
 
-| `with`   | What it does                                                                               | Default                                    |
-| -------- | ------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| `job`    | Runs only this job                                                                         | Every job                                  |
-| `run`    | `false` only installs, for steps of your own                                               | `true`                                     |
-| `config` | The config file, such as `docs/md-export.yaml`                                             | The one at the top of the repository       |
-| `trust`  | Who may bring plugins, one on each line: `github.com/someone`, or the folder of the config | Nobody, except those that md-export brings |
+| `with`   | What it does                                                                                    | Default                                    |
+| -------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `job`    | Runs only this job                                                                              | Every job                                  |
+| `run`    | `false` only installs, for steps of your own                                                    | `true`                                     |
+| `config` | The config file, such as `docs/md-export.yaml`                                                  | The one at the top of the repository       |
+| `trust`  | Who may bring plugins, one on each line: `github.com/someone`, or `.` for the repository itself | Nobody, except those that md-export brings |
 
 - **Use it as often as you like in a job.** It installs a version only once, and later steps can run `md-export` too:
 
@@ -45,8 +46,9 @@ uses, and runs the jobs. Warnings and errors appear on their lines in a pull req
   ```
 
 - **Name a version in full**, so that a new one does not change your documents unasked. Dependabot can suggest new ones.
-- **Trusting plugins lets them run** as part of the workflow. If you trust the folder of the config, so do the plugins that a pull
-  request adds to it, also from people you don't know.
+- **Trust holds for that step only.** A later step of your own that uses such plugins needs `md-export trust add` too.
+- **Trusting plugins lets them run** as part of the workflow. With `.`, that includes plugins which a pull request adds, also from people you
+  don't know.
 - **The same commit gives the same files**, as the action sets [`SOURCE_DATE_EPOCH`](command-line.md#the-same-file-every-time) to its date, unless you do.
 - **Keep `md-export.lock` in the repository**, if there is one, so that each run gets the same plugins and fonts. The action also keeps those between
   runs.
