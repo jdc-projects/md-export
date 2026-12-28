@@ -223,14 +223,16 @@ fn list_nameless<'a>(node: &'a mut Node, nameless: &mut Vec<&'a mut Node>) {
     }
 }
 
+/// Whether the image belongs in a line of text, as a formula does.
+pub(crate) fn is_inline(url: &str, assets: &Assets) -> bool {
+    let asset = url.strip_prefix("asset:").and_then(|name| assets.get(name));
+    asset.is_some_and(|asset| asset.inline.is_some())
+}
+
 /// With the source of formulas, as GitHub has it. Once drawn, that is the alternative text of an image that belongs in a line.
 pub(crate) fn text(node: &Node, assets: &Assets) -> String {
-    let is_inline = |url: &str| {
-        let asset = url.strip_prefix("asset:").and_then(|name| assets.get(name));
-        asset.is_some_and(|asset| asset.inline.is_some())
-    };
     match &node.kind {
-        Kind::Image { url, alt, .. } if is_inline(url) => alt.clone().unwrap_or_default(),
+        Kind::Image { url, alt, .. } if is_inline(url, assets) => alt.clone().unwrap_or_default(),
         Kind::Text { value } | Kind::InlineCode { value } | Kind::InlineMath { value } => {
             value.clone()
         }

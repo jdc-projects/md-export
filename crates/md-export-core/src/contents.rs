@@ -3,7 +3,7 @@
 use md_export_contract::{CONTENTS, Data, Kind, Node, Part};
 use serde_json::Value;
 
-use crate::{Assets, config::Step, html::is_note};
+use crate::{Assets, config::Step, headings::is_inline, html::is_note};
 
 /// The option of a renderer that says how deep headings can be to be listed, and what it is without.
 const DEPTH: &str = "contents_depth";
@@ -105,14 +105,10 @@ fn entry(heading: &Node, assets: &Assets) -> Node {
 
 /// What a heading says, with neither its notes, its links and its looks, nor its pictures, which may be of any size.
 fn brief(from: &Node, assets: &Assets) -> Vec<Node> {
-    let is_inline = |url: &str| {
-        let asset = url.strip_prefix("asset:").and_then(|name| assets.get(name));
-        asset.is_some_and(|asset| asset.inline.is_some())
-    };
     let text = |value| vec![node(Kind::Text { value })];
     match &from.kind {
         Kind::FootnoteReference { .. } => return vec![],
-        Kind::Image { url, alt, .. } if !is_inline(url) => {
+        Kind::Image { url, alt, .. } if !is_inline(url, assets) => {
             return text(alt.clone().unwrap_or_default());
         }
         Kind::Break => return text(" ".into()),
