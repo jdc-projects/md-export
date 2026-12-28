@@ -1,0 +1,80 @@
+name: Action
+
+on:
+  pull_request: # tries the action of the pull request, with the md-export that was released last
+    paths: [action.yml, action/**, .github/workflows/action.yml]
+
+permissions: {}
+
+concurrency:
+  group: action-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  action:
+    name: Action (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Write a project
+        run: |
+          mkdir -p target/project/plugin
+          cd target/project
+          printf '# Page\n\n[Nowhere](#nowhere)\n' > page.md
+          cat > md-export.yaml << END
+          version: 1
+          fonts: [Rambla]
+          jobs:
+            pdf: { files: [page.md], output: pdf, mode: files }
+            html: { files: [page.md], output: html, mode: files, format: html }
+          END
+          cat > plugins.yaml << END
+          version: 1
+          plugins: { ours: { path: ./plugin } }
+          jobs:
+            pdf: { files: [page.md], output: plugins, mode: files }
+          END
+      - name: Install only
+        uses: ./ # zizmor: ignore[self-repository] -- actionlint does not know $/ yet
+        with:
+          run: false
+          config: target/project/md-export.yaml
+      - name: Check that it ran nothing, and is ready for our own steps
+        run: |
+          [ "$(md-export --version)" = "md-export $(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)" ]
+          [ "$SOURCE_DATE_EPOCH" = "$(git log -1 --format=%ct)" ]
+          [ ! -e target/project/pdf ]
+      - name: Run one job, without downloading md-export again
+        uses: ./ # zizmor: ignore[self-repository] -- actionlint does not know $/ yet
+        env:
+          MD_EXPORT_RELEASES: https://127.0.0.1:1
+        with:
+          job: html
+          config: target/project/md-export.yaml
+      - run: "[ -s target/project/html/page.html ] && [ ! -e target/project/pdf ]"
+      - name: Run every job
+        uses: ./ # zizmor: ignore[self-repository] -- actionlint does not know $/ yet
+        with:
+          config: target/project/md-export.yaml
+      - run: "[ -s target/project/pdf/page.pdf ]"
+      - name: Refuse a plugin that nobody trusts
+        id: untrusted
+        continue-on-error: true
+        uses: ./ # zizmor: ignore[self-repository] -- actionlint does not know $/ yet
+        with:
+          config: target/project/plugins.yaml
+      - env:
+          OUTCOME: ${{ steps.untrusted.outcome }}
+        run: '[ "$OUTCOME" = failure ] && [ ! -e target/project/plugins ]'

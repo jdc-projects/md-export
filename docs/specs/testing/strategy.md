@@ -46,6 +46,11 @@ supported: it installs, updates from an older version, converts a document and r
 
 `scripts/check-published.test.ts` tries the [check of a published release](../operations/releases.md) on pretend ones, right and wrong.
 
+## GitHub action
+
+The Action workflow uses the action as others would, on each system. `scripts/action.test.ts` checks that GitHub would find the line of what
+md-export really prints.
+
 ## Website
 
 `website/tests` checks the [website](../operations/website.md)'s docs of `trunk` against the program: the files they show

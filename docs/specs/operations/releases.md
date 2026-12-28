@@ -53,6 +53,20 @@ would, but starts no program except md-export. Only this and
 - **1.1.0** instead runs the newest release's install script, which must therefore go on updating.
 - **What cannot change or start an update** is in the [safety rules](../architecture/configuration.md#safety).
 
+## GitHub action
+
+`action.yml` makes this repository a GitHub action, which installs md-export and runs a config's jobs.
+
+- **Its version is md-export's:** it installs the version in the `Cargo.toml` of the commit that it is used at. There is no moving tag such as `v2`,
+  as tags that start with `v` make releases.
+- **It installs into the runner's tool cache**, with a folder for each version and processor, after checking the archive's checksum. So it downloads
+  a version once in a job, and once in all on a runner of one's own, where jobs side by side can use different versions. It counts a folder only once that is
+  complete. md-export itself is not in `actions/cache`, as that would be a download too.
+- **Plugins and fonts** are in `actions/cache`, by what is in the lock file.
+- **It never adds trust by itself.** It passes the config by `MD_EXPORT_CONFIG`, as `--config` would let one in the repository add plugins.
+- **What a workflow gives it never becomes part of a script**, only of its environment.
+- **It lasts for the job:** later steps have md-export on `PATH`, `SOURCE_DATE_EPOCH`, and warnings and errors on their lines.
+
 ## Building once
 
 A version tag publishes the archives that its pull request built and tested, rather than building the same code again.

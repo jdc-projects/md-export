@@ -4,8 +4,9 @@ description: Make your documents on each push with md-export in GitHub Actions o
 
 # In CI
 
-This GitHub Actions workflow makes the PDFs of the [jobs](jobs.md) in a repository's config on each push, and keeps them for
-download:
+## GitHub Actions
+
+This workflow makes the PDFs of the [jobs](jobs.md) in a repository's config on each push, and keeps them for download:
 
 ```yaml
 name: Documents
@@ -17,27 +18,53 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Install md-export
-        run: |
-          curl -fsSL https://github.com/jdc-projects/md-export/releases/download/v2.2.1/install.sh | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Make the documents
-        run: |
-          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
-          md-export
+      - uses: jdc-projects/md-export@v2.3.0
       - uses: actions/upload-artifact@v7
         with:
           name: documents
           path: dist
 ```
 
-- **Name a version** in the address, as here, so that a new one does not change your documents unasked.
-- **`SOURCE_DATE_EPOCH`** makes the [same commit give the same file](command-line.md#the-same-file-every-time).
-- **`strict: true`** in a job, or `--strict`, fails on warnings, such as a link that leads nowhere.
-- **If the config takes plugins from Git**, run `md-export trust add github.com/someone` for each owner, then
-  `md-export install --yes`. Keep `md-export.lock` in the repository, so that each run gets the same ones.
-- **If the config names [fonts](fonts.md#from-google-fonts)**, `md-export install --yes` gets those too, and no trust is needed.
+The action works on Linux, macOS and Windows. It installs the md-export of the version that you name, with the plugins and fonts that the config
+uses, and runs the jobs. Warnings and errors appear on their lines in a pull request.
+
+| `with`   | What it does                                                                               | Default                                    |
+| -------- | ------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| `job`    | Runs only this job                                                                         | Every job                                  |
+| `run`    | `false` only installs, for steps of your own                                               | `true`                                     |
+| `config` | The config file, such as `docs/md-export.yaml`                                             | The one at the top of the repository       |
+| `trust`  | Who may bring plugins, one on each line: `github.com/someone`, or the folder of the config | Nobody, except those that md-export brings |
+
+- **Use it as often as you like in a job.** It installs a version only once, and later steps can run `md-export` too:
+
+  ```yaml
+  - uses: jdc-projects/md-export@v2.3.0
+    with:
+      run: false
+  - run: md-export convert notes.md -o notes.pdf
+  ```
+
+- **Name a version in full**, so that a new one does not change your documents unasked. Dependabot can suggest new ones.
+- **Trusting plugins lets them run** as part of the workflow. If you trust the folder of the config, so do the plugins that a pull
+  request adds to it, also from people you don't know.
+- **The same commit gives the same files**, as the action sets [`SOURCE_DATE_EPOCH`](command-line.md#the-same-file-every-time) to its date, unless you do.
+- **Keep `md-export.lock` in the repository**, if there is one, so that each run gets the same plugins and fonts. The action also keeps those between
+  runs.
+- **`strict: true`** in a job fails on warnings, such as a link that leads nowhere.
+
+## Elsewhere
+
+On any Linux with `curl` and [new enough libraries](install.md):
+
+```bash
+curl -fsSL https://github.com/jdc-projects/md-export/releases/download/v2.2.1/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+md-export install --yes
+md-export
+```
+
+- **`md-export install --yes`** gets the plugins and [fonts](fonts.md#from-google-fonts) that the config takes from elsewhere. For plugins from Git, first run
+  `md-export trust add github.com/someone` for each owner.
 - **If the config adds plugins from a folder**, run `md-export trust add .` first. On pull requests from people you don't know, that runs
   their code.
-
-Elsewhere, the same commands work on any Linux with `curl` and [new enough libraries](install.md).
