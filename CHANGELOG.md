@@ -6,6 +6,8 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-28
+
 ### Added
 
 - [Contents](https://md-export.jdc-projects.dev/plugins/contents/): a `contents` block becomes a list of the headings after it, with page numbers in a PDF, and a table of contents of Word's own in Word. It is off until you turn it on.
@@ -13,12 +15,14 @@ What changed for those who use md-export or write plugins for it, in the format 
 - For plugin authors: a renderer can say what it draws, with `draws` in its manifest. md-export turns the rest into ordinary Markdown, so a renderer without boxes still gets every word.
 - For plugin authors: every heading has the name that links lead to it by, as `id` in its `data`, so that no plugin has to work it out.
 - For plugin authors: a link can show the number of the page that it leads to, with dots before it. A renderer that has `draws` in its manifest gets the list of contents of a combined document from md-export.
+- For plugin authors: [two complete plugins](https://md-export.jdc-projects.dev/plugins/examples/) to copy, for cards and for an entry of an API reference.
 
 ### Changed
 
 - Links to a heading still lead there if a plugin changes its text, adds one with the same text above it, or replaces it. If an included file has a heading like one of the document's own further down, `#setup` now leads to the document's own, as on GitHub.
 - Warning callouts have the same colour in every format, slightly darker than before in a PDF and lighter in HTML.
 - In Word, the styles of callouts are only in documents that have them. Each colour of box is a style of its own.
+- In the contents of a combined PDF or PNG, headings below a level that a document leaves out are one step further in, not two.
 
 ### Fixed
 
@@ -158,7 +162,8 @@ The first release. md-export turns a Markdown document into a PDF, with nothing 
 - **Jobs**, which convert a set of files, or combine them into one document with its own contents.
 - **Plugins in any language**, to change a document or write another format. A downloaded project can add them only once you trust it.
 
-[Unreleased]: https://github.com/jdc-projects/md-export/compare/v2.2.1...trunk
+[Unreleased]: https://github.com/jdc-projects/md-export/compare/v2.4.0...trunk
+[2.4.0]: https://github.com/jdc-projects/md-export/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/jdc-projects/md-export/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/jdc-projects/md-export/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/jdc-projects/md-export/compare/v2.1.0...v2.2.0
