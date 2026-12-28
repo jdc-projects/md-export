@@ -34,5 +34,5 @@ stderr = []
 file = "page.docx"
 has = [
   '<w:docPartGallery w:val="Table of Contents"/>',
-  ' TOC \o &quot;2-3&quot; \h \z \u ',
+  ' TOC \o &quot;2-3&quot; \b contents_1 \h \z \u ',
 ]

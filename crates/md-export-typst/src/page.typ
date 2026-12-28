@@ -529,7 +529,7 @@
 }
 #if is-combined {
   front
-  // Only the title, in the language of the document, as nothing has this label.
-  if doc.root.children.any(node => data-of(node, "role") == "contents") { outline(target: <md-export-none>) }
+  // Only the title, in the language of the document, as there is nothing like this.
+  if doc.root.children.any(node => data-of(node, "role") == "contents") { outline(target: metadata.where(value: "nothing")) }
 }
 #draw(doc.root)

@@ -4,9 +4,7 @@ import {
   messageOf,
   type NewNode,
   type Node,
-  PlacedError,
   type Problem,
-  problemOf,
   readRequest,
   type Replacement,
   withFields,
@@ -22,6 +20,7 @@ const USUAL_DEPTH = 3;
 
 const warnings: Problem[] = [];
 const errors: Problem[] = [];
+const mistakes: Problem[] = [];
 
 const childrenOf = (node: Node) => ("children" in node ? node.children : []);
 
@@ -103,7 +102,8 @@ const walk = (node: Node, after: Heading[]): NewNode[] => {
       return contents(node, after.toReversed());
     } catch (error) {
       const place = { line: node.position?.start.line, file: node.data?.file };
-      throw new PlacedError(messageOf(error), place);
+      mistakes.push({ message: messageOf(error), ...place });
+      return [node];
     }
   }
   if (!("children" in node)) return [node];
@@ -119,10 +119,11 @@ const walk = (node: Node, after: Heading[]): NewNode[] => {
 
 const replacements: Replacement[] = [];
 for (const { id, node } of nodes) {
-  try {
-    replacements.push({ id, nodes: walk(node, []) });
-  } catch (error) {
-    errors.push(problemOf(id, error));
-  }
+  const replacement = { id, nodes: walk(node, []) };
+  // The document is one node, which can have one error, so the others are warnings.
+  const [first, ...others] = mistakes.splice(0).toReversed();
+  warnings.push(...others.toReversed());
+  if (first) errors.push({ ...first, id });
+  else replacements.push(replacement);
 }
 await answer({ contract: 1, replacements, errors, warnings: warnings.toReversed() });

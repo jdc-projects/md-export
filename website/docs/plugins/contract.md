@@ -285,7 +285,7 @@ Draw the nodes of ordinary Markdown, and every word is there. For the [parts](#p
 - **`draws: []`**: md-export turns boxes into quotes that start with the title, and what has a marker into ordinary nodes.
 - **`draws: [box]`**, or nothing: you get boxes as they are. You can ignore `look`, `marker` and `role`. Values are checked before you get them.
 - **`page` in `draws`**: you get links with `page`, and text with `filler`. Without it, they are ordinary links, and the dots are left out.
-- **Any `draws`**, also an empty one: a [combined document](../jobs.md#combined-documents) comes with its list of contents, as the first node, so don't make one. Its depth is your option `contents_depth`, if you have one, or else 3. Without `draws`, you make the list yourself, as before md-export 2.4.
+- **Any `draws`**, also an empty one: a [combined document](../jobs.md#combined-documents) comes with its list of contents, as the first node, so don't make one. Its depth is your option `contents_depth`, if you have one, or else 3. If you have an option `contents`, `true` gives you the list for a single document too. Without `draws`, you make the list yourself, as before md-export 2.4.
 - **`draws: [box, columns]`**: you get columns too, as a `containerDirective` whose `data` has `columns` and which has nothing else to draw. Without `columns`, what is in them comes one after the other.
 
 The response has `output`, the file in base64, or `errors`. For a file for each page, it has `pages`, a list of them in base64,

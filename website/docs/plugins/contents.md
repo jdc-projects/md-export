@@ -37,7 +37,9 @@ An empty block works too.
 
 - **Only headings after the block** are listed, so the title above it is not.
 - **PDF**, and [PNG](png.md) with `pages: separate`, show page numbers. HTML and one long PNG have none.
-- **In Word**, it is a table of contents of Word's own. To add the page numbers, or headings that you wrote in Word, click the list and press `F9`.
+- **In Word**, it is a table of contents of Word's own, unless the block is inside something else, such as a quote. To add the page numbers, or headings that you wrote in Word, click the list and press `F9`.
 - **Headings from [included files](includes.md)** are listed too.
 - **In a [combined document](../jobs.md#combined-documents)**, which starts with a list of all headings, a block lists those of its own document.
 - **A block with no headings after it** draws nothing, with a warning.
+- **A mistake in a block** stops the conversion. With `on_error: warn`, none of the document's `contents` blocks becomes a list.
+- **A plugin that changes headings**, such as one that numbers them, needs a `priority` above 50 for the list to have the change.

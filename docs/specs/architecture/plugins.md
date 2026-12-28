@@ -344,8 +344,9 @@ It has the options of the [PDF](#pdf), with the same checks, except that `font` 
   smaller text, so that all of it shows.
 - **A note is where the text first refers to it.** Word has one reference for each note, and none inside a note, so others are
   fields that show its number. Notes that only notes refer to follow the one that leads to them.
-- **A list with the role `contents` is Word's own table of contents**, unless it is inside another block. It has no page numbers until Word updates it, as only Word knows its pages, and nothing
-  asks for that when the file opens. If there are headings before it that Word would list too, a bookmark from the list to the end of the document, or of its part of a combined one, keeps Word to those after it.
+- **A list with the role `contents` is Word's own table of contents**, unless it is inside another block, or has anything but links to headings after it, each with only dots and its page number. Word would drop the rest when it updates the list, so that is then an ordinary list.
+  It has no page numbers until Word updates it, as only Word knows its pages, and nothing asks for that when the file opens. If there are headings before it, or other documents beside its own, a bookmark from the list to the end of
+  its document keeps Word to the headings between.
 - **Links are to the web, email or a relative path**, as in a PDF. Nothing else leads out of the file, and its fields
   only number pages and notes and list headings.
 - **The same input and date give the same bytes**: the clock is stopped, and the library's random names come from a seed.
@@ -430,7 +431,8 @@ list of links to the headings after it, made of [parts](#parts), so any plugin c
 - **It matches `root`**, as it needs the headings, so once enabled it starts for every document. Its priority is between that of includes, so that it lists what they bring in, and that of maths, so that formulas in
   headings are drawn in the list too.
 - **`depth` counts levels** from the largest heading after the block, not from level 1, as the title of a document is usually above the block.
-- **Entries have what a heading says**, without its links, notes and looks. A picture is its alternative text there, unless it is made for a line of text.
+- **Entries have what a heading says**, without its links, notes and looks. A picture is its alternative text there. The core's list also draws those made for a line of text, which a transform cannot tell apart.
+- **One mistake leaves all blocks** as they are with `on_error: warn`, as the document is one node. The other mistakes are warnings.
 - **Headings in footnotes** are not listed.
 
 **The core lists the headings of a combined document**, and of any for a renderer whose option `contents` is `true`, from the same parts, so that every renderer has it. How deep is the renderer's option

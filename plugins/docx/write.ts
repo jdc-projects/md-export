@@ -127,8 +127,13 @@ export class Writer {
   #around(list: View) {
     const { root } = this.#prepared;
     const all = "children" in root ? root.children : [];
-    const parts = [all, ...all.map((node) => (node.type === "part" ? node.children : []))];
-    return parts.find((nodes) => nodes.includes(list));
+    const parts = all.flatMap((node) => (node.type === "part" ? [node.children] : []));
+    const part = parts.find((nodes) => nodes.includes(list));
+    if (part) return { nodes: part, isPart: true, depth: undefined };
+    if (!all.includes(list)) return undefined;
+    // That of a combined document is the core's.
+    const depth = parts.length ? this.#prepared.options.contents_depth : undefined;
+    return { nodes: all, isPart: false, depth };
   }
 
   /** What goes after all of a document: places that nothing else came after, and the end of what is listed. */
@@ -175,11 +180,14 @@ export class Writer {
         return [this.#quote(node, place)].flat();
       case "list": {
         const around = node.data?.role === "contents" && this.#around(node);
-        if (!around) return this.#list(node, place);
-        return this.#contents.add(node, around, {
-          runs: (title) => this.#title(title),
-          bookmark: (id) => this.bookmark(id),
-        });
+        const contents =
+          around &&
+          this.#contents.add(node, around, {
+            runs: (title) => this.#title(title),
+            bookmark: (id) => this.bookmark(id),
+            starts: () => this.#places.splice(0),
+          });
+        return contents || this.#list(node, place);
       }
       case "code":
         return [this.#code(node, place)];
@@ -212,18 +220,13 @@ export class Writer {
 
   /** What a paragraph has by where it is. */
   #lines(node: View, place: Place) {
-    return { ...indented(place), alignment: this.#side(node.data?.align) };
+    return { ...indented(place), alignment: this.#side(node.data?.align), ...dotsTo(node, place) };
   }
 
   #paragraph(node: Of<"paragraph">, place: Place): Block[] {
     const [first, ...more] = node.children;
     const children = this.#runs(node.children, place);
-    const lines = {
-      ...this.#lines(node, place),
-      ...(node.children.some(({ data }) => data?.filler) && {
-        tabStops: [{ type: "right", leader: "dot", position: place.indent + place.width } as const],
-      }),
-    };
+    const lines = this.#lines(node, place);
     if (first?.type !== "image" || more.length) return [{ paragraph: { children, ...lines } }];
     if (this.#pictures.isInline(first.url))
       return [
@@ -273,6 +276,7 @@ export class Writer {
           children: this.#runs("children" in child ? child.children : [], inside),
           alignment: this.#side(child.data?.align),
           ...((place.indent || room < points(QUOTE_INDENT)) && { indent }),
+          ...dotsTo(child, place),
         },
       };
     });
@@ -541,6 +545,7 @@ export class Writer {
         const paragraph = {
           style: "TableText",
           alignment: this.#side(cell?.data?.align ?? node.align[index]),
+          ...(cell && dotsTo(cell, inside)),
           children,
         };
         return new TableCell({
@@ -673,6 +678,23 @@ export class Writer {
     return [new ExternalHyperlink({ link, children, tooltip })];
   }
 }
+
+const fillersIn = (node: View): View[] =>
+  node.data?.filler ? [node] : "children" in node ? node.children.flatMap(fillersIn) : [];
+
+/** Where dots end: at the end of the line, or if there are several, with as much of it for each. */
+const dotsTo = (node: View, { indent, width }: Place) => {
+  const count = fillersIn(node).length;
+  return (
+    count && {
+      tabStops: Array.from({ length: count }, (_, index) => ({
+        type: "right" as const,
+        leader: "dot" as const,
+        position: Math.round(indent + (width * (index + 1)) / count),
+      })),
+    }
+  );
+};
 
 const textOf = (node: View): string => {
   if ("value" in node) return node.value;

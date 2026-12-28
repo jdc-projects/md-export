@@ -31,7 +31,7 @@ export const readSettings = <Known extends Record<string, keyof Kinds>>(
   const settings: unknown = document.toJS();
   const [first = ""] = Object.keys(known);
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- none is needed
-  if (canBeEmpty && !node.value.trim()) return {} as Settings<Known>;
+  if (canBeEmpty && !document.contents) return {} as Settings<Known>;
   if (!isMap(document.contents) || !isObject(settings))
     throw new Error(`needs a line such as \`${first}: ${first === "file" ? "name" : "2"}\``);
 

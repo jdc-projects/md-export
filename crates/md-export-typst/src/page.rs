@@ -76,7 +76,6 @@ impl Options {
     pub(crate) fn view(&self, is_whole: bool) -> Result<Value, Problem> {
         let paper = Paper::from_str(&self.paper)
             .map_err(|_| wrong("paper", format!("unknown paper {:?}", self.paper)))?;
-        contents_depth(&self.contents_depth)?; // the core makes the list
         let margin = length("margin", &self.margin)?;
         let space = paper.width().min(paper.height()) - margin * 2.0;
         if margin < Abs::zero() {
@@ -108,6 +107,8 @@ impl Options {
             "font": self.font,
             "font_size": size,
             "page_numbers": self.page_numbers && !is_whole,
+            // For Word, as the core makes the list.
+            "contents_depth": contents_depth(&self.contents_depth)?,
             "dark_code": is_dark("code_theme", &self.code_theme)?,
         }))
     }

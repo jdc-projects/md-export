@@ -1,0 +1,50 @@
+# A role is only a hint, so nothing is lost of a list that Word's own table of contents could not hold. Dots work in any line.
+args = ["convert", "page.md", "-o", "page.docx"]
+trust = ["."]
+
+[files]
+"page.md" = "```odd\n```\n\n# Below\n"
+"md-export.yaml" = "{ version: 1, plugins: { odd: { path: odd } } }"
+"odd/md-export-plugin.yaml" = "{ contract: 1, name: odd, kind: transform, command: [python, odd.py], match: [{ type: code, lang: odd }] }"
+"odd/odd.py" = '''
+import json, sys
+
+
+def node(kind, *children, **fields):
+    return {"type": kind, "children": children, **fields}
+
+
+def text(value, **data):
+    return {"type": "text", "value": value, "data": data}
+
+
+def contents(*lines):
+    items = [node("listItem", node("paragraph", *line)) for line in lines]
+    return node("list", *items, data={"marker": "", "role": "contents"})
+
+
+below = node("link", text("Below"), url="#below")
+dots = [text("Dotted"), text("", filler=True), node("link", url="#below", data={"page": True})]
+nodes = [
+    contents([text("Part one")], [below, *dots[1:]]),
+    contents([node("link", text("Elsewhere"), url="https://example.com")]),
+    contents([text("by "), below, text(" me")]),
+    contents([node("strong", below)]),
+    node("blockquote", node("paragraph", *dots)),
+    node("heading", *dots, depth=2),
+    node("table", node("tableRow", node("tableCell", *dots)), align=[None]),
+]
+request = json.load(sys.stdin.buffer)
+replacements = [{"id": asked["id"], "nodes": nodes} for asked in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = ["Part one", "Elsewhere", "by ", " me", '<w:pStyle w:val="Quote"/><w:tabs><w:tab w:val="right"']
+absent = ["Table of Contents"]
