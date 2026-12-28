@@ -23,7 +23,10 @@ type Matcher = {
   pattern: [{ regexp: string; file: number; line: number; message: number }];
 };
 
-test("GitHub finds the line of what md-export warns of", () => {
+// The Release workflow has only packed files here, not the md-export that `mise run dist` makes. CI tries this for it.
+const released = Boolean(process.env.MD_EXPORT_RELEASE_FILES);
+
+test.skipIf(released)("GitHub finds the line of what md-export warns of", () => {
   const text = readFileSync(join(repository, "action/problems.json"), "utf8");
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- our own file
   const { problemMatcher } = JSON.parse(text) as { problemMatcher: Matcher[] };

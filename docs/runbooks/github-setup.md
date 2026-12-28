@@ -58,17 +58,23 @@ for name in homebrew-tap scoop-bucket; do
 done
 ```
 
-The release workflow writes to the Homebrew tap and the Scoop bucket, each with a key of its own that only version tags can
+The release workflow writes to the Homebrew tap and the Scoop bucket, each with a key of its own that only `trunk` can
 use. This makes both keys, or replaces them:
 
 ```bash
 R=repos/jdc-projects/md-export
 TITLE="md-export's release workflow"
-while read -r environment repository secret; do
-  gh api -X PUT $R/environments/$environment --input - \
+only_trunk() { # lets nothing else use an environment's secrets
+  gh api -X PUT "$R/environments/$1" --input - \
     <<<'{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
-  policies=$R/environments/$environment/deployment-branch-policies
-  gh api $policies --jq '.branch_policies[].name' | grep -qxF 'v*' || gh api -X POST $policies -f name='v*' -f type=tag
+  policies=$R/environments/$1/deployment-branch-policies
+  for id in $(gh api "$policies" --jq '.branch_policies[] | select(.name != "trunk" or .type != "branch") | .id'); do
+    gh api -X DELETE "$policies/$id"
+  done
+  gh api "$policies" --jq '.branch_policies[].name' | grep -qxF trunk || gh api -X POST "$policies" -f name=trunk -f type=branch
+}
+while read -r environment repository secret; do
+  only_trunk $environment
 
   folder=$(mktemp -d)
   ssh-keygen -q -t ed25519 -N "" -C "$TITLE" -f "$folder/key"
@@ -89,9 +95,7 @@ installed with `apt` or `dnf` would have to trust the new one by hand. This sets
 
 ```bash
 R=repos/jdc-projects/md-export
-gh api -X PUT $R/environments/linux --input - \
-  <<<'{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
-gh api -X POST $R/environments/linux/deployment-branch-policies -f name='v*' -f type=tag
+only_trunk linux # from above
 gh secret set LINUX_SIGNING_KEY -R jdc-projects/md-export --env linux <"<file>"
 ```
 
@@ -114,7 +118,7 @@ gh api $R/rulesets --jq '.[].name'               # one for each file in .github/
 gh api $R/immutable-releases                     # enabled is true
 gh api $R/private-vulnerability-reporting        # enabled is true
 gh api $R/environments/github-pages/deployment-branch-policies --jq '.branch_policies[].name' # only trunk
-for name in homebrew scoop linux; do            # only v* tags, and one secret each
+for name in homebrew scoop linux; do            # only the branch trunk, and one secret each
   gh api $R/environments/$name/deployment-branch-policies --jq '.branch_policies[] | [.name, .type]'
   gh api $R/environments/$name/secrets --jq '.secrets[].name'
 done

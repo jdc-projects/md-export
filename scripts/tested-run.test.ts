@@ -9,6 +9,11 @@ const write = (name: string, text: string) =>
 
 beforeAll(() => {
   write("git", "#!/bin/sh\ncase $2 in HEAD) echo tagged ;; *) echo tree ;; esac\n");
+  // GitHub may record a merge only after a while.
+  write(
+    "sleep",
+    `#!/bin/sh\n[ ! -f "${folder}/later" ] || mv "${folder}/later" "${folder}/pulls"\n`,
+  );
   // Answers from files, named by the last parts of the address.
   write(
     "gh",
@@ -37,6 +42,7 @@ type Given = {
   runs?: Array<{ id: number }>;
   started?: string;
   broken?: string;
+  late?: boolean;
 };
 function find({
   merge = "tagged",
@@ -48,7 +54,11 @@ function find({
   const { runFrom = "us/it", artifacts = [{ expired: false }], runs = [{ id: 7 }] } = run;
   const created_at = run.started ?? "2026-01-01T00:00:00Z";
   const head = { sha: "last", repo: { full_name: from } };
-  write("pulls", JSON.stringify([{ merge_commit_sha: merge, merged_at: merged, head }]));
+  if (run.late) write("pulls", "[]");
+  write(
+    run.late ? "later" : "pulls",
+    JSON.stringify([{ merge_commit_sha: merge, merged_at: merged, head }]),
+  );
   write("commit", JSON.stringify({ tree: { sha: tree } }));
   const workflow_runs = runs.map((one) => ({
     ...one,
@@ -69,6 +79,10 @@ function find({
 test.skipIf(process.platform === "win32")("finds the run that tested the same code", () => {
   expect(find({})).toEqual({ code: 0, out: "run=7\n" });
   expect(find({ runs: [{ id: 7 }, { id: 7 }] })).toEqual({ code: 0, out: "run=7\n" });
+});
+
+test.skipIf(process.platform === "win32")("waits for GitHub to record the merge", () => {
+  expect(find({ late: true })).toEqual({ code: 0, out: "run=7\n" });
 });
 
 test.skipIf(process.platform === "win32").each(["pulls", "commit", "runs", "artifacts"])(
