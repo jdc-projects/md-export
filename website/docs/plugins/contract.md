@@ -174,7 +174,7 @@ Two boxes beside each other:
 - **Boxes in a row** are as tall as the tallest, and a row stays on one page, unless it is almost as tall as that.
 - **On a narrow screen**, HTML puts the columns below each other.
 - **Many columns are for short things**, such as numbers. A list, quote or table needs more room.
-- **Nothing is drawn around columns**, unless the same node has a `title`, `look` or `marker`: then it is a box with columns in it.
+- **Nothing is drawn around columns**, unless the same node has a `title`, `look` or `marker`: then it is a box with columns in it. The name of a callout, such as `note`, gives them a look too.
 
 A `role` in `data` is a hint that a format can do more with. The only one is `collapsible`: in HTML, a reader can open and close the box, and `"open": true` in its `attributes`
 has it start open. What always shows is its `title`, or its first node if the `data` of that has `"directiveLabel": true`.
