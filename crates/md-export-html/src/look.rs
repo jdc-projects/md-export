@@ -4,9 +4,43 @@ use std::fmt::Write;
 
 use md_export_contract::{Colour, Look, Node, Tone};
 
+/// Around text with a look of its own. One with a background has space beside it, as a badge has.
+pub(crate) fn text_style(node: &Node) -> Option<String> {
+    let look = node.look()?;
+    let mut css = vec![];
+    css.extend(look.colour.iter().map(|it| format!("color:{}", colour(it))));
+    css.extend(look.size.map(|size| format!("font-size:{size}em")));
+    css.extend(
+        look.fill
+            .iter()
+            .map(|it| format!("background:{}", colour(it))),
+    );
+    let class = look.fill.as_ref().map_or("", |_| " class=\"badge\"");
+    (!css.is_empty()).then(|| format!("{class} style=\"{}\"", css.join(";")))
+}
+
+/// What stands before a block that starts a page, or has space of its own before it.
+pub(crate) fn gap(node: &Node) -> String {
+    let page = if node.is_on_new_page() {
+        " class=\"new-page\""
+    } else {
+        ""
+    };
+    match node.space() {
+        None if page.is_empty() => String::new(),
+        None => format!("<div{page}></div>\n"),
+        Some(space) => format!("<div{page} style=\"height:{space}em\"></div>\n"),
+    }
+}
+
 /// The class of a box, with its colours unless it is a plain one.
 pub(crate) fn box_style(node: &Node) -> String {
-    let plain = String::from(" class=\"box\"");
+    let plain = if node.is_group() {
+        " class=\"box group\""
+    } else {
+        " class=\"box\""
+    };
+    let plain = String::from(plain);
     let Some(look) = node.look().filter(|look| **look != Look::default()) else {
         return plain;
     };

@@ -152,6 +152,12 @@ mark {
   background: var(--mark);
   color: inherit;
 }
+.badge {
+  padding: 0.1em 0.4em;
+  border-radius: 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
 kbd {
   padding: 0.15em 0.4em;
   border: 1px solid var(--line);
@@ -378,6 +384,7 @@ sup:target {
   code,
   kbd,
   mark,
+  .badge,
   .box {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
@@ -394,8 +401,12 @@ sup:target {
   }
   img,
   tr,
+  .group,
   .columns > div {
     break-inside: avoid;
+  }
+  .new-page {
+    break-before: page;
   }
   .part {
     break-before: page;

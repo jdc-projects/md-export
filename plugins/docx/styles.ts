@@ -41,7 +41,7 @@ type Colour = NonNullable<BoxLook["accent"]>;
 
 const isTone = (tone: string): tone is keyof typeof TONES => Object.hasOwn(TONES, tone);
 /** As Word writes it. Paper is always light. */
-const colourOf = (colour: Colour) => {
+export const colourOf = (colour: Colour) => {
   const tone = typeof colour === "string" ? colour : colour.light;
   return isTone(tone) ? TONES[tone] : tone.slice(1).toUpperCase();
 };

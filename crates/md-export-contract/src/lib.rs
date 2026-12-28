@@ -78,7 +78,7 @@ pub struct Data {
     /// Those that start after the last line of a `code`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub end_names: Vec<String>,
-    /// For a `containerDirective`, its colours. Without any, it is a plain box.
+    /// For a `containerDirective`, its colours: without any, it is a plain box. For `text` and `inlineCode`, how it looks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub look: Option<Look>,
     /// For a list, what is beside each item, and for a `containerDirective`, beside all of it, instead of a box. May be empty.
@@ -88,6 +88,15 @@ pub struct Data {
     /// row starts after the last column.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub columns: Vec<f64>,
+    /// For a `containerDirective`, whether it stays on one page if it fits there. It has no box without a look or title.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub group: bool,
+    /// For a block that is in no other, whether it starts a page.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub new_page: bool,
+    /// For a block, the space before it, more than there is anyway, as a multiple of the size of text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub space: Option<f64>,
     /// What it is for, such as `collapsible`. Only a hint: it must be right without.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<String>,
@@ -351,6 +360,24 @@ impl Node {
     #[must_use]
     pub fn look(&self) -> Option<&Look> {
         self.data.as_ref()?.look.as_ref()
+    }
+
+    /// Whether it stays on one page.
+    #[must_use]
+    pub fn is_group(&self) -> bool {
+        self.data.as_ref().is_some_and(|data| data.group)
+    }
+
+    /// Whether it starts a page.
+    #[must_use]
+    pub fn is_on_new_page(&self) -> bool {
+        self.data.as_ref().is_some_and(|data| data.new_page)
+    }
+
+    /// More than there is anyway, before it.
+    #[must_use]
+    pub fn space(&self) -> Option<f64> {
+        self.data.as_ref()?.space
     }
 
     /// Whether its children are beside each other.

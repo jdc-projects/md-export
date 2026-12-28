@@ -45,6 +45,11 @@ export const finish = (blocks: Block[], after?: number) => {
   });
 };
 
+/** Space of its own before what comes next, in points. */
+export const space = (size: number): Block => ({
+  paragraph: { style: "Gap", spacing: { before: Math.round(size * 20) } },
+});
+
 export const onNewPage = ([first, ...more]: Block[]): Block[] => {
   if (!first) return [];
   if ("table" in first)

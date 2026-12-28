@@ -790,7 +790,7 @@
               "type": "null"
             }
           ],
-          "description": "For a `containerDirective`, its colours. Without any, it is a plain box."
+          "description": "For a `containerDirective`, its colours: without any, it is a plain box. For `text` and `inlineCode`, how it looks."
         },
         "marker": {
           "type": [
@@ -806,6 +806,22 @@
             "format": "double"
           },
           "description": "For a `containerDirective`, puts its children beside each other, in columns with these shares of the width. The next\nrow starts after the last column."
+        },
+        "group": {
+          "type": "boolean",
+          "description": "For a `containerDirective`, whether it stays on one page if it fits there. It has no box without a look or title."
+        },
+        "newPage": {
+          "type": "boolean",
+          "description": "For a block that is in no other, whether it starts a page."
+        },
+        "space": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "For a block, the space before it, more than there is anyway, as a multiple of the size of text."
         },
         "role": {
           "type": [
@@ -886,7 +902,7 @@
               "type": "null"
             }
           ],
-          "description": "The background."
+          "description": "The background, of a box or of text."
         },
         "border": {
           "anyOf": [
@@ -898,6 +914,25 @@
             }
           ],
           "description": "A line around it."
+        },
+        "colour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Colour"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "That of text."
+        },
+        "size": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "How large text is, as a multiple of that around it."
         }
       },
       "description": "Any may be left out."

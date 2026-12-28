@@ -9,7 +9,7 @@ use md_export_render::{Places, problem_at};
 
 use crate::{
     code::highlight,
-    look::{box_style, column_widths, list_marker, marked},
+    look::{box_style, column_widths, gap, list_marker, marked, text_style},
     notes::Notes,
     page::Ids,
 };
@@ -155,6 +155,7 @@ impl<'a> Writer<'a> {
     }
 
     pub(crate) fn draw(&mut self, node: &'a Node) {
+        self.put(&gap(node));
         if let Kind::Text { .. }
         | Kind::InlineCode { .. }
         | Kind::Break
@@ -228,12 +229,20 @@ impl<'a> Writer<'a> {
             Style::Kbd => "kbd",
             Style::Mark => "mark",
         });
+        // The contents list what a heading says, not how it looks.
+        let look = text_style(node).filter(|_| !self.is_brief);
+        if let Some(look) = &look {
+            let _ = write!(self.html, "<span{look}>");
+        }
         for name in names.clone() {
             let _ = write!(self.html, "<{name}>");
         }
         self.put(html);
         for name in names.rev() {
             let _ = write!(self.html, "</{name}>");
+        }
+        if look.is_some() {
+            self.put("</span>");
         }
     }
 
@@ -509,6 +518,7 @@ impl<'a> Writer<'a> {
         }
         let style = match node.marker() {
             None => box_style(node),
+            Some("") if node.is_group() => " class=\"group\"".into(),
             Some("") => String::new(),
             Some(marker) => marked(marker),
         };

@@ -13,10 +13,10 @@ import {
   TextRun,
 } from "docx";
 import type { Problem } from "../../crates/md-export-contract/types/1/render-response.ts";
-import { type Block, finish } from "./blocks.ts";
+import { type Block, finish, onNewPage, space } from "./blocks.ts";
 import { addressOf, bookmarkOf } from "./links.ts";
 import { Lists } from "./lists.ts";
-import { isKeyAt, styled, stylesOf } from "./look.ts";
+import { coloured, isKeyAt, styled, stylesOf } from "./look.ts";
 import { Notes } from "./notes.ts";
 import { Pictures } from "./pictures.ts";
 import { type Look, type Place, roomIn } from "./place.ts";
@@ -45,6 +45,8 @@ const TASK_INDENT = 1.6;
 const BARE_INDENT = 1.2;
 /** Between keys, as Word would draw one box around both. */
 const THIN_SPACE = "\u2009";
+/** At both ends of a badge, in its colour. No line breaks there. */
+const BADGE_SPACE = "\u202f";
 
 export class Writer {
   readonly boxes = new Boxes();
@@ -77,7 +79,12 @@ export class Writer {
   }
 
   blocks(nodes: View[], place: Place): Block[] {
-    return nodes.flatMap((node) => this.#block(node, place));
+    return nodes.flatMap((node) => {
+      const { space: before, newPage } = node.data ?? {};
+      const own = this.#block(node, place);
+      const blocks = before ? [space(before * this.#prepared.options.font_size), ...own] : own;
+      return newPage ? onNewPage(blocks) : blocks;
+    });
   }
 
   /** The notes by number, in the order that the text refers to them. */
@@ -154,6 +161,7 @@ export class Writer {
         return [this.#table(node, place)];
       case "containerDirective":
         if (node.data?.columns?.length) return this.#columns(node, node.data.columns, place);
+        if (node.data?.group && node.data.marker === "") return this.#group(node, place);
         return typeof node.data?.marker === "string"
           ? this.#marked(node, node.data.marker, place)
           : [this.#callout(node, place)];
@@ -265,6 +273,12 @@ export class Writer {
     return this.#item({ type: "listItem", checked: null, children }, inside, first);
   }
 
+  /** A table of one cell, as Word keeps only the lines of a row on one page. */
+  #group(node: Of<"containerDirective">, place: Place): Block[] {
+    const inside: View = { ...node, place: null, data: { marker: "" } };
+    return this.#columns({ ...node, children: [inside] }, [1], place);
+  }
+
   #callout(node: Of<"containerDirective">, place: Place): Block {
     const { style, colour } = this.boxes.add(node.name, node.data?.look);
     return this.#box(node, style, place, this.#titleOf(node, colour));
@@ -343,7 +357,7 @@ export class Writer {
         layout: "fixed",
         ...(padding < cellPadding("box") && { margins: { left: padding, right: padding } }),
         // Columns that have to go on the next page would leave a sliver of the box on this one.
-        rows: [new TableRow({ children: [cell], cantSplit: node.children.some(hasColumns) })],
+        rows: [new TableRow({ children: [cell], cantSplit: Boolean(node.data?.group) || node.children.some(hasColumns) })],
         ...this.#tablePlace(place),
       },
     };
@@ -578,10 +592,16 @@ export class Writer {
     const style = styles.includes("kbd") ? "HTMLKeyboard" : own;
     // Text can only have one style.
     const link = look.style === "Hyperlink" && style !== look.style ? LINK_LOOK : {};
-    const isOther = place.size !== this.#prepared.options.font_size;
+    const scale = node.data?.look?.size;
+    const around = place.size * (scale ?? 1);
+    const isOther = around !== this.#prepared.options.font_size;
     const isCode = style === "HTMLKeyboard" || style === "Code";
-    const size = isCode && isOther ? codeSize(place.size) : look.size;
-    return textRuns(node.value, styled({ ...look, ...link, style, size }, styles, place.size));
+    const size = isCode && isOther ? codeSize(around) : scale ? halves(around) : look.size;
+    // The contents list what a heading says, not how it looks.
+    if (this.#isBrief) return textRuns(node.value, styled({ ...look, style }, styles, place.size));
+    const all = styled({ ...look, ...link, style, size, ...coloured(node) }, styles, around);
+    const pad = node.data?.look?.fill ? textRuns(BADGE_SPACE, all) : [];
+    return [...pad, ...textRuns(node.value, all), ...(pad.length ? textRuns(BADGE_SPACE, all) : [])];
   }
 
   #image(node: Of<"image">, place: Place, look: Look): ParagraphChild[] {

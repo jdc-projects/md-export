@@ -27,6 +27,10 @@ const DEEPEST_COLUMNS: usize = 4;
 /// Beyond these, one would have no width.
 const SHARES: RangeInclusive<f64> = 0.1..=100.0;
 
+/// Of text, and of the space before a block.
+const SIZES: RangeInclusive<f64> = 0.25..=8.0;
+const SPACES: RangeInclusive<f64> = 0.0..=40.0;
+
 /// Gives each box what its name stood for before a box could say how it looks, unless it does. Only after the last transform,
 /// as one that is older may give a box another name, or make something else of it.
 pub(crate) fn follow_names(node: &mut Node) {
@@ -76,6 +80,15 @@ pub(crate) fn check(node: &Node) -> Result<(), String> {
             SHARES.end()
         ));
     }
+    let size = node.look().and_then(|look| look.size);
+    for (name, value, range) in [("size", size, SIZES), ("space", node.space(), SPACES)] {
+        if value.is_some_and(|value| !range.contains(&value)) {
+            let (least, most) = (range.start(), range.end());
+            return Err(format!(
+                "gave a `{name}` that is not a number from {least} to {most}"
+            ));
+        }
+    }
     let Some(marker) = node.marker() else {
         return Ok(());
     };
@@ -102,6 +115,43 @@ pub(crate) fn check_nesting(root: &Node) -> Result<(), String> {
 fn nesting(node: &Node) -> usize {
     let inside = node.children().iter().map(nesting).max();
     inside.unwrap_or_default() + usize::from(node.has_columns())
+}
+
+/// Leaves flow only where it can be, so that no renderer has to know: a new page at a block of the document itself, and space
+/// before a block, unless that is beside a marker or a column. A group that has no box gets an empty marker.
+pub(crate) fn settle_flow(node: &mut Node) {
+    let is_document = matches!(node.kind, Kind::Root { .. });
+    let is_list_item = matches!(
+        node.kind,
+        Kind::ListItem { .. } | Kind::FootnoteDefinition { .. }
+    );
+    let holds_blocks = is_document
+        || is_list_item
+        || matches!(
+            node.kind,
+            Kind::Blockquote { .. } | Kind::ContainerDirective { .. }
+        );
+    let can_have_space = holds_blocks && !node.has_columns();
+    let has_marker = is_list_item || node.marker().is_some_and(|marker| !marker.is_empty());
+    for (index, child) in node.children_mut().into_iter().flatten().enumerate() {
+        if let Some(data) = &mut child.data {
+            data.new_page &= is_document;
+            data.space = data
+                .space
+                .filter(|space| *space > 0.0 && can_have_space && !(has_marker && index == 0));
+            data.group &= matches!(child.kind, Kind::ContainerDirective { .. });
+        }
+        if child.is_group() && !has_box(child) && child.marker().is_none() {
+            child.data.get_or_insert_default().marker = Some(String::new());
+        }
+        settle_flow(child);
+    }
+}
+
+/// Whether a group says that it has a box.
+fn has_box(node: &Node) -> bool {
+    let is_titled = matches!(&node.kind, Kind::ContainerDirective { attributes, .. } if attributes.title.is_some());
+    is_titled || node.look().is_some()
 }
 
 /// Leaves nothing in a node with columns but what is in them. If it has a title or a look of its own, that is a box around
@@ -149,12 +199,11 @@ fn without_box_or_notes(mut node: Node) -> (Node, Vec<Node>) {
         data: Some(Data {
             columns: columns.unwrap_or_default(),
             file,
-            names: if is_box {
-                vec![]
+            ..if is_box {
+                Data::default()
             } else {
-                node.data.take().unwrap_or_default().names
-            },
-            ..Data::default()
+                outside(node.data.take())
+            }
         }),
     };
     if !is_box {
@@ -163,6 +212,22 @@ fn without_box_or_notes(mut node: Node) -> (Node, Vec<Node>) {
     children.extend(label);
     children.push(inside);
     (node, notes)
+}
+
+/// What a node has by where it is, and not by how it is drawn.
+fn outside(data: Option<Data>) -> Data {
+    let Data {
+        names,
+        new_page,
+        space,
+        ..
+    } = data.unwrap_or_default();
+    Data {
+        names,
+        new_page,
+        space,
+        ..Data::default()
+    }
 }
 
 /// Turns what the renderer does not draw into the nodes of Markdown. Columns need boxes too, as what is in one with a marker
@@ -216,14 +281,29 @@ fn without_part(mut node: Node) -> Vec<Node> {
         }));
         nodes.append(children);
     }
-    let names = node.names().to_vec();
-    if node.marker().is_none() && !node.has_columns() {
+    let is_box = node.marker().is_none() && !node.has_columns();
+    let Data {
+        names,
+        new_page,
+        space,
+        ..
+    } = outside(node.data.take());
+    let flow = |node: &mut Node| {
+        if new_page || space.is_some() {
+            let data = node.data.get_or_insert_default();
+            data.new_page |= new_page;
+            data.space = data.space.or(space);
+        }
+    };
+    if is_box {
         let mut quote = new(Kind::Blockquote { children: nodes });
         add(&mut quote, names);
+        flow(&mut quote);
         return vec![quote];
     }
     if let Some(first) = nodes.iter_mut().find(|node| !is_note(node)) {
         add(first, names);
+        flow(first);
     } else if !names.is_empty() {
         nodes.push(only_names(names));
     }

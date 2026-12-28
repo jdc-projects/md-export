@@ -153,13 +153,19 @@ export type Data = {
   names?: Array<string>;
   /** Those that start after the last line of a `code`. */
   endNames?: Array<string>;
-  /** For a `containerDirective`, its colours. Without any, it is a plain box. */
+  /** For a `containerDirective`, its colours: without any, it is a plain box. For `text` and `inlineCode`, how it looks. */
   look?: Look | null;
   /** For a list, what is beside each item, and for a `containerDirective`, beside all of it, instead of a box. May be empty. */
   marker?: string | null;
   /** For a `containerDirective`, puts its children beside each other, in columns with these shares of the width. The next
    * row starts after the last column. */
   columns?: Array<number>;
+  /** For a `containerDirective`, whether it stays on one page if it fits there. It has no box without a look or title. */
+  group?: boolean;
+  /** For a block that is in no other, whether it starts a page. */
+  newPage?: boolean;
+  /** For a block, the space before it, more than there is anyway, as a multiple of the size of text. */
+  space?: number | null;
   /** What it is for, such as `collapsible`. Only a hint: it must be right without. */
   role?: string | null;
 };
@@ -176,10 +182,14 @@ export type Style = "sub" | "sup" | "kbd" | "mark";
 export type Look = {
   /** The bar at the side of a box, its title and, lightly, its background. */
   accent?: Colour | null;
-  /** The background. */
+  /** The background, of a box or of text. */
   fill?: Colour | null;
   /** A line around it. */
   border?: Colour | null;
+  /** That of text. */
+  colour?: Colour | null;
+  /** How large text is, as a multiple of that around it. */
+  size?: number | null;
 };
 
 /** The same everywhere, or one for a light page and one for a dark one. */

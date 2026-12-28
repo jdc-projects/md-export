@@ -224,7 +224,20 @@
     else if style == "kbd" { key(body, is-long: node.value.len() > 40) }
     else { highlight(fill: rgb("#fff3a8"), body) }
   }
-  body
+  let look = data-of(node, "look")
+  if look == none { return body }
+  let (colour, fill) = ("colour", "fill").map(key => colour-of(look, key))
+  // Like a key, it can go on in the next line.
+  if fill != none { body = { h(0.35em); highlight(fill: fill, radius: 2pt, extent: 0.3em, top-edge: 0.95em, bottom-edge: -0.3em, body); h(0.35em) } }
+  if colour != none { body = text(fill: colour, body) }
+  let scale = look.at("size", default: none)
+  if scale != none { text(size: scale * 1em, body) } else { body }
+}
+// How large the largest text in it is, of that around it.
+#let largest(node) = {
+  let look = data-of(node, "look")
+  let own = if look == none { none } else { look.at("size", default: none) }
+  calc.max(1, if own == none { 1 } else { own }, ..node.at("children", default: ()).map(largest))
 }
 
 // With the marker beside its title, or else the first of its nodes.
@@ -277,9 +290,16 @@
     for child in node.at("children", default: ()) { draw(child, width: width - 20pt) }
   })
 }
+// A group is on one page if it fits there. Typst cuts off what cannot break and is longer. One in another is on one page if
+// that is.
+#let grouped(node, style, body) = {
+  let whole = block.with(width: 100%, ..style, body)
+  if data-of(node, "group") == none or node.is_inside or options.is_whole { return whole() }
+  layout(area => whole(breakable: measure(width: area.width, whole()).height >= 0.9 * options.height * 1pt))
+}
 #let boxed(node, width, draw) = {
   let (style, body) = box-of(node, width, draw)
-  block(width: 100%, ..style, body)
+  grouped(node, style, body)
 }
 
 // Where links can lead, other than headings.
@@ -323,7 +343,7 @@
   anchor(item)
   for (index, child) in item.at("children", default: ()).enumerate() {
     if index == 0 and child.type == "paragraph" {
-      aligned(child, fit(width, child.text, { anchor(child); for part in child.children { draw(part) } }))
+      aligned(child, fit(width, child.text, { anchor(child); for part in child.children { draw(part) } }, scale: largest(child)))
       if item.children.len() > 1 and item.children.at(1).type != "list" { parbreak() }
     } else { draw(child) }
   }
@@ -343,6 +363,10 @@
 #let draw(node, width: line-width, is-inside: false) = {
   let kind = node.type
   let inner(narrower: 0pt) = for child in node.at("children", default: ()) { draw(child, width: width - narrower) }
+  if data-of(node, "newPage") == true and not options.is_whole { pagebreak(weak: true) }
+  let space = data-of(node, "space")
+  // Typst has the space between blocks on both sides of it.
+  if space != none { v((space - 1.2) * size) }
   if kind != "paragraph" { anchor(node) }
   if kind == "text" { styled(node, starts(node.at("from", default: 0), node.value)) }
   else if kind == "paragraph" {
@@ -351,11 +375,11 @@
       if node.children.first().url in doc.inline and side-of(node) == none { align(center, block(picture)) } // a formula of its own
       else { aligned(node, block(picture)) }
     }
-    else { aligned(node, par(fit(width, node.text, { anchor(node); inner() }))) }
+    else { aligned(node, par(fit(width, node.text, { anchor(node); inner() }, scale: largest(node)))) }
   }
   else if kind == "heading" {
     // Inside the heading, `fit` would keep the text out of its bookmark.
-    aligned(node, fit(width, node.text, [#heading(level: node.depth, inner())#label(node.id)], scale: 1.4))
+    aligned(node, fit(width, node.text, [#heading(level: node.depth, inner())#label(node.id)], scale: 1.4 * largest(node)))
   }
   else if kind == "emphasis" { emph(inner()) }
   else if kind == "strong" { strong(inner()) }
@@ -384,8 +408,7 @@
     else if mark == none { boxed(node, width, draw) }
     else if mark == "" {
       let title = node.at("title", default: none)
-      if title != none { block(sticky: true, fit-text(width, title)) }
-      inner()
+      grouped(node, (:), { if title != none { block(sticky: true, fit-text(width, title)) }; inner() })
     }
     else { marked(node, mark, width, draw) }
   }

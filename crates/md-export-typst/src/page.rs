@@ -233,7 +233,7 @@ impl Tree {
         };
         let mut root = tree_of(&request.document);
         split(&mut root, &request.parts);
-        mark_columns(&mut root, false);
+        mark_whole(&mut root, false);
         let (mut notes, leads) = take_notes(&mut root);
         links.follow(&mut root, &mut notes, warnings);
         Self {
@@ -476,15 +476,15 @@ fn take_all_names(view: &mut Value, names: &mut Vec<String>) {
     }
 }
 
-/// Says which columns are in others.
-fn mark_columns(view: &mut Value, mut is_inside: bool) {
-    if !view["data"]["columns"].is_null() {
+/// Says which columns and groups are in others.
+fn mark_whole(view: &mut Value, mut is_inside: bool) {
+    if !view["data"]["columns"].is_null() || !view["data"]["group"].is_null() {
         view["is_inside"] = is_inside.into();
         is_inside = true;
     }
     let children = view.get_mut("children").and_then(Value::as_array_mut);
     for child in children.into_iter().flatten() {
-        mark_columns(child, is_inside);
+        mark_whole(child, is_inside);
     }
 }
 
