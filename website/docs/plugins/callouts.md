@@ -1,4 +1,5 @@
 ---
+search_title: GitHub callouts in Markdown
 description: Draw GitHub's callouts, such as notes and warnings, as coloured boxes, and set their titles.
 ---
 

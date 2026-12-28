@@ -1,12 +1,13 @@
 ---
+search_title: Markdown to PDF, Word and HTML, with Mermaid
 slug: /
 sidebar_label: Introduction
-description: md-export turns Markdown into polished PDFs, web pages and images, Mermaid diagrams included, with nothing else to install.
+description: Convert Markdown to polished PDFs, Word files, web pages and images, Mermaid diagrams included, with nothing else to install.
 ---
 
 # md-export
 
-md-export turns Markdown into a polished PDF or web page, Mermaid diagrams included. It is one download, with no browser, LaTeX or
+md-export turns Markdown into a polished PDF, Word file or web page, Mermaid diagrams included. It is one download, with no browser, LaTeX or
 anything else to install, and it needs no network.
 
 ```bash

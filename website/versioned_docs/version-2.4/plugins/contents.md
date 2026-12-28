@@ -1,4 +1,5 @@
 ---
+search_title: Table of contents in Markdown
 description: Put a table of contents where you want it in a Markdown document, with page numbers in a PDF.
 ---
 

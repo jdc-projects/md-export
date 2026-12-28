@@ -1,4 +1,5 @@
 ---
+search_title: Markdown to PDF
 description: Turn Markdown into a PDF, and set its paper, margins, font, page numbers and code colours.
 ---
 

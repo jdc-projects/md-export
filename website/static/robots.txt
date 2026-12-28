@@ -1,6 +1,9 @@
-# Its pages ask for this themselves, which Markdown cannot do.
+# trunk's pages and those of older versions ask for this themselves, which Markdown cannot do.
+# Older versions are the folders with a dot in their name, such as /2.3/.
 User-agent: *
 Disallow: /trunk/*.md$
 Disallow: /trunk/llms
+Disallow: /*.*/*.md$
+Disallow: /*.*/llms
 
 Sitemap: https://md-export.jdc-projects.dev/sitemap.xml

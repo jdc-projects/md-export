@@ -1,4 +1,5 @@
 ---
+search_title: Mermaid diagrams in Markdown
 description: Draw Mermaid diagrams in a PDF, web page or image made from Markdown, and set their theme.
 ---
 

@@ -6,3 +6,4 @@ validation, and is safe to repeat.
 - [Local development](local-development.md)
 - [GitHub setup](github-setup.md)
 - [Releasing](releasing.md)
+- [Search engines](search-engines.md)

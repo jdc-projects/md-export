@@ -4,6 +4,7 @@ import type { Config } from "@docusaurus/types";
 import type { PluginOptions as Search } from "@easyops-cn/docusaurus-search-local";
 import type { PluginOptions as Pages } from "docusaurus-plugin-llms";
 import { themes } from "prism-react-renderer";
+import released from "./versions.json";
 
 // Their docs are gone, as search engines went on showing them.
 const removed = ["1.1", "1.2", "1.3"];
@@ -13,7 +14,7 @@ const repository = "https://github.com/jdc-projects/md-export";
 
 export default {
   title: "md-export",
-  tagline: "Turns Markdown into polished PDFs, web pages and images",
+  tagline: "Turns Markdown into polished PDFs, Word files and web pages",
   url,
   favicon: "img/logo.svg",
   headTags: [
@@ -81,9 +82,14 @@ export default {
           routeBasePath: "/",
           sidebarPath: "./sidebars.ts",
           editUrl: `${repository}/edit/trunk/website/`,
-          versions: { current: { label: "trunk", path: "trunk", noIndex: true } },
+          versions: {
+            current: { label: "trunk", path: "trunk", noIndex: true },
+            // Search engines would show these beside the latest release's, which say much the same.
+            ...Object.fromEntries(released.slice(1).map((version) => [version, { noIndex: true }])),
+          },
         },
         blog: false,
+        sitemap: { ignorePatterns: ["/search/"] },
         theme: { customCss: "./src/css/custom.css" },
       } satisfies Options,
     ],

@@ -1,4 +1,5 @@
 ---
+search_title: Markdown tables from CSV and JSON
 description: Make tables in Markdown from the data in CSV, TSV and JSON files.
 ---
 

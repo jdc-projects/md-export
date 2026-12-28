@@ -11,6 +11,9 @@ repository root.
 R=repos/jdc-projects/md-export
 
 gh repo edit jdc-projects/md-export --delete-branch-on-merge --allow-update-branch
+gh repo edit jdc-projects/md-export --homepage https://md-export.jdc-projects.dev/ \
+  --description "Convert Markdown to PDF, Word, HTML and PNG, with Mermaid diagrams. One download, no browser or LaTeX." \
+  --add-topic cli,converter,docx,html,markdown,markdown-converter,markdown-to-docx,markdown-to-html,markdown-to-pdf,mermaid,pdf,typst
 gh repo edit jdc-projects/md-export --enable-secret-scanning
 gh repo edit jdc-projects/md-export --enable-secret-scanning-push-protection
 gh api -X PUT $R/actions/permissions -F enabled=true -f allowed_actions=all -F sha_pinning_required=true
@@ -22,7 +25,8 @@ gh api -X PUT $R/immutable-releases
 gh api -X PUT $R/private-vulnerability-reporting
 
 # The website. Its domain points at jdc-projects.github.io, through Cloudflare's proxy in Full (strict) mode. Cloudflare has the
-# domain's certificate and GitHub has none for it, so GitHub cannot enforce HTTPS.
+# domain's certificate and GitHub has none for it, so GitHub cannot enforce HTTPS:
+# "Always Use HTTPS" in Cloudflare does, under SSL/TLS, Edge Certificates.
 gh api $R/pages >/dev/null 2>&1 || gh api -X POST $R/pages -f build_type=workflow
 gh api -X PUT $R/pages -f build_type=workflow -f cname=md-export.jdc-projects.dev
 
@@ -113,8 +117,10 @@ gh pr merge <number> --squash --admin
 
 ```bash
 R=repos/jdc-projects/md-export
+curl -sI http://md-export.jdc-projects.dev/ | grep -i ^location # the same address with https
 gh api $R/rules/branches/trunk --jq '.[].type'   # every rule in .github/rulesets/trunk.json
 gh api $R/rulesets --jq '.[].name'               # one for each file in .github/rulesets
+gh api $R --jq '{description, homepage, topics}'
 gh api $R/immutable-releases                     # enabled is true
 gh api $R/private-vulnerability-reporting        # enabled is true
 gh api $R/environments/github-pages/deployment-branch-policies --jq '.branch_policies[].name' # only trunk

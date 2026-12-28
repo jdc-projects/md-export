@@ -1,4 +1,5 @@
 ---
+search_title: LaTeX formulas in Markdown
 description: Draw LaTeX formulas in Markdown with MathJax, and define macros for them.
 ---
 
