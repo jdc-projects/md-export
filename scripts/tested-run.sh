@@ -9,8 +9,17 @@ say() { echo "$*" >&2; }
 
 # Each answer goes into a variable first, so that a failure of GitHub's stops this, rather than building for nothing.
 # shellcheck disable=SC2016 # for jq to expand
-merged=$(COMMIT=$commit gh api "repos/$GH_REPO/commits/$commit/pulls" --jq \
-  '.[] | select(.merge_commit_sha == env.COMMIT and .merged_at and .head.repo.full_name == env.GH_REPO) | "\(.head.sha) \(.merged_at)"')
+find_merged() {
+  COMMIT=$commit gh api "repos/$GH_REPO/commits/$commit/pulls" --jq \
+    '.[] | select(.merge_commit_sha == env.COMMIT and .merged_at and .head.repo.full_name == env.GH_REPO) | "\(.head.sha) \(.merged_at)"'
+}
+merged=$(find_merged)
+# This runs seconds after the merge, which GitHub may not have recorded yet.
+for _ in 1 2 3 4 5 6; do
+  [ -z "$merged" ] || break
+  sleep 10
+  merged=$(find_merged)
+done
 if [ -z "$merged" ]; then
   say "No pull request of this repository became $commit"
   exit

@@ -30,7 +30,7 @@ afterAll(() => rmSync(folder, { recursive: true }));
 test
   .skipIf(process.platform === "win32" || !Bun.which("yq"))
   .each<[string, { version: string; env: Record<string, string> }, boolean]>([
-    ["a tag", { version: "1.0.0", env: { BASE: "" } }, true],
+    ["a merge into trunk", { version: "1.0.0", env: { BASE: "" } }, true],
     ["a pull request that releases", { version: "1.1.0-rc.1", env: { BASE: "HEAD" } }, true],
     ["a label", { version: "1.0.0", env: { BASE: "HEAD", LABELLED: "true" } }, true],
     [

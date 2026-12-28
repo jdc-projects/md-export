@@ -8,7 +8,7 @@
 
 - Semantic versioning. The plugin contract and config carry versions of their own.
 - **Merging a new version releases it.** When the version in `Cargo.toml` changes on `trunk`, the Release workflow publishes it and adds its tag. It
-  leaves alone a version that is out, and refuses one lower than the highest.
+  refuses a version lower than the highest, or with a tag on another commit, and checks that again just before it publishes.
 - A release has an archive for each platform on GitHub Releases, with checksums and
   build provenance, once each is [built and tested](#building-once). Each holds the [whole folder](../architecture/overview.md#installation), and every test runs against
   that folder once unpacked. A version such as `1.2.0-rc.1` is a pre-release.

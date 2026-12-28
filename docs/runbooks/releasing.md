@@ -12,14 +12,22 @@ release, so try a pre-release first when the packaging has changed.
    - In `CHANGELOG.md`, turn "Unreleased" into that version with the date, put an empty "Unreleased" above it, and update
      the addresses at the end.
    - For a new minor or major version, name it in the addresses in `website/docs`, then run `mise run website-version 1.2`, which gives it its own docs on the
-     [website](../specs/operations/website.md). They become the default as soon as this is merged. For a patch, name it in the addresses in `website/docs` and in its minor version's copy, and bring what changed into that copy.
+     [website](../specs/operations/website.md). They become the default as soon as this is merged, shortly before the release is out. For a patch, name it in the addresses in `website/docs` and in its minor version's copy, and bring what changed into that copy.
    - For a new major version, the one before is no longer supported: say so in `SECURITY.md`, and
      [move its docs](../specs/operations/website.md) off the website.
-2. Merge it once its Release run has passed too, which is not a required check. **This publishes it.** Merge nothing else until it is out.
+2. Merge it once its Release run has passed too, which is not a required check. **This publishes it.** Merge nothing else until it is out: once another merge has
+   changed a workflow, GitHub does not let this one add its tag.
 
 The Release workflow does the rest on `trunk`, [publishing what the pull request tested](../specs/operations/releases.md#building-once) and adding the tag. If it fails before
 publishing for a passing reason, re-run its failed jobs. If the code is at fault, fix it in a pull request that also raises the version, as only a new
 version is published.
+
+If a workflow did change meanwhile, an administrator adds the tag, on the commit of that run, and then re-runs its failed jobs:
+
+```bash
+git fetch origin
+git tag "v<version>" <commit> && git push origin "v<version>"
+```
 
 After a new major version is out, and not before, put this at the top of the notes of each release of the one before, which GitHub allows for
 immutable releases too. For 1.x:

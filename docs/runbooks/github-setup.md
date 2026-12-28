@@ -64,11 +64,17 @@ use. This makes both keys, or replaces them:
 ```bash
 R=repos/jdc-projects/md-export
 TITLE="md-export's release workflow"
-while read -r environment repository secret; do
-  gh api -X PUT $R/environments/$environment --input - \
+only_trunk() { # lets nothing else use an environment's secrets
+  gh api -X PUT "$R/environments/$1" --input - \
     <<<'{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
-  policies=$R/environments/$environment/deployment-branch-policies
-  gh api $policies --jq '.branch_policies[].name' | grep -qxF trunk || gh api -X POST $policies -f name=trunk -f type=branch
+  policies=$R/environments/$1/deployment-branch-policies
+  for id in $(gh api "$policies" --jq '.branch_policies[] | select(.name != "trunk" or .type != "branch") | .id'); do
+    gh api -X DELETE "$policies/$id"
+  done
+  gh api "$policies" --jq '.branch_policies[].name' | grep -qxF trunk || gh api -X POST "$policies" -f name=trunk -f type=branch
+}
+while read -r environment repository secret; do
+  only_trunk $environment
 
   folder=$(mktemp -d)
   ssh-keygen -q -t ed25519 -N "" -C "$TITLE" -f "$folder/key"
@@ -89,9 +95,7 @@ installed with `apt` or `dnf` would have to trust the new one by hand. This sets
 
 ```bash
 R=repos/jdc-projects/md-export
-gh api -X PUT $R/environments/linux --input - \
-  <<<'{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
-gh api -X POST $R/environments/linux/deployment-branch-policies -f name=trunk -f type=branch
+only_trunk linux # from above
 gh secret set LINUX_SIGNING_KEY -R jdc-projects/md-export --env linux <"<file>"
 ```
 
