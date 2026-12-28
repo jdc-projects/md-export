@@ -36,6 +36,15 @@ pub(crate) fn box_style(node: &Node) -> String {
     format!("{plain} style=\"{css}\"")
 }
 
+/// A property, so that a narrow screen can have one column instead.
+pub(crate) fn column_widths(shares: &[f64]) -> String {
+    let widths: Vec<_> = shares
+        .iter()
+        .map(|share| format!("minmax(0,{share}fr)"))
+        .collect();
+    format!(" style=\"--columns:{}\"", widths.join(" "))
+}
+
 /// For what has a marker beside it.
 pub(crate) fn marked(marker: &str) -> String {
     match marker.chars().count() {

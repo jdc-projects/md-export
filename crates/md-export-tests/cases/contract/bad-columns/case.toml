@@ -1,0 +1,20 @@
+args = ["convert", "page.md"]
+trust = ["."]
+
+[files]
+"page.md" = "```looks\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { looks: { path: looks } } }"
+"looks/md-export-plugin.yaml" = "{ contract: 1, name: looks, kind: transform, command: [python, looks.py], match: [{ type: code, lang: looks }] }"
+"looks/looks.py" = '''
+import json, sys
+
+nodes = [{"type": "containerDirective", "name": "a", "children": [], "data": {"columns": [1, 0]}}]
+request = json.load(sys.stdin.buffer)
+replacements = [{"id": node["id"], "nodes": nodes} for node in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+
+[expect]
+code = 3
+stdout = []
+stderr = ["ERROR page.md: looks: gave `columns` that are not at most 12 numbers from 0.1 to 100"]

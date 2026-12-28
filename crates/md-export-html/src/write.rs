@@ -9,7 +9,7 @@ use md_export_render::{Places, problem_at};
 
 use crate::{
     code::highlight,
-    look::{box_style, list_marker, marked},
+    look::{box_style, column_widths, list_marker, marked},
     notes::Notes,
     page::Ids,
 };
@@ -504,6 +504,9 @@ impl<'a> Writer<'a> {
     }
 
     fn container(&mut self, node: &'a Node, title: Option<&str>) {
+        if node.has_columns() {
+            return self.columns(node);
+        }
         let style = match node.marker() {
             None => box_style(node),
             Some("") => String::new(),
@@ -525,6 +528,18 @@ impl<'a> Writer<'a> {
             let _ = writeln!(self.html, "{title}</p>");
         }
         self.inside(node);
+        self.put("</div>\n");
+    }
+
+    /// Each child has an element around it, as some make more than one of their own.
+    fn columns(&mut self, node: &'a Node) {
+        let (widths, id) = (column_widths(node.columns()), self.id(node));
+        let _ = writeln!(self.html, "<div class=\"columns\"{widths}{id}>");
+        for child in node.children() {
+            self.put("<div>");
+            self.draw(child);
+            self.put("</div>\n");
+        }
         self.put("</div>\n");
     }
 }

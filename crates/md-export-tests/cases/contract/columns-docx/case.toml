@@ -1,0 +1,51 @@
+# A table for each row, whose cells are the boxes in it.
+args = ["convert", "page.md", "--format", "docx"]
+trust = ["."]
+
+[files]
+"page.md" = "[a](#there) [b](#around)\n\n```looks\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { looks: { path: looks } } }"
+"looks/md-export-plugin.yaml" = "{ contract: 1, name: looks, kind: transform, command: [python, looks.py], match: [{ type: code, lang: looks }] }"
+"looks/looks.py" = '''
+import json, sys
+
+def text(value):
+    return {"type": "text", "value": value}
+
+
+def line(*children):
+    return {"type": "paragraph", "children": [text(child) if isinstance(child, str) else child for child in children]}
+
+
+def box(title, data, *children):
+    attributes = {"title": title} if title else {}
+    return {"type": "containerDirective", "name": "card", "attributes": attributes, "data": data, "children": children}
+
+
+def columns(shares, *children, **data):
+    return box(None, {"columns": shares, **data}, *children)
+
+
+note = {"type": "footnoteDefinition", "identifier": "own", "children": [line("The note")]}
+refer = {"type": "footnoteReference", "identifier": "own"}
+nodes = [
+    columns([1, 2], box("First", {"names": ["there"]}, line("One")), note, line("Two", refer), line("Three")),
+    box("Title", {"columns": [1], "names": ["around"]}, line("Four")),
+    box(None, {"columns": [1], "marker": "*"}, line("Five")),
+]
+request = json.load(sys.stdin.buffer)
+replacements = [{"id": node["id"], "nodes": nodes} for node in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = [
+  '<w:gridCol w:w="3139"/><w:gridCol w:w="220"/><w:gridCol w:w="6278"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:type="dxa" w:w="3139"/><w:tcBorders>',
+  '<w:tcW w:type="dxa" w:w="9278"/></w:tcPr><w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Four</w:t>',
+]

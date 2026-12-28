@@ -81,6 +81,10 @@ pub struct Data {
     /// For a list, what is beside each item, and for a `containerDirective`, beside all of it, instead of a box. May be empty.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub marker: Option<String>,
+    /// For a `containerDirective`, puts its children beside each other, in columns with these shares of the width. The next
+    /// row starts after the last column.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub columns: Vec<f64>,
     /// What it is for, such as `collapsible`. Only a hint: it must be right without.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<String>,
@@ -338,6 +342,18 @@ impl Node {
     #[must_use]
     pub fn look(&self) -> Option<&Look> {
         self.data.as_ref()?.look.as_ref()
+    }
+
+    /// Whether its children are beside each other.
+    #[must_use]
+    pub fn has_columns(&self) -> bool {
+        matches!(self.kind, Kind::ContainerDirective { .. }) && !self.columns().is_empty()
+    }
+
+    /// The share of the width that each has.
+    #[must_use]
+    pub fn columns(&self) -> &[f64] {
+        self.data.as_ref().map_or(&[], |data| &data.columns)
     }
 
     #[must_use]
