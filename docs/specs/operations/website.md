@@ -42,6 +42,7 @@ A page with a `#`, as Markdown makes a heading. It has no name in it, and stands
   setting, is for whoever adds it to show.
 - **The documents to open are what the latest release makes of its own examples**, each time the website is published. So nothing unreleased is there, and none of
   them are in the repository. The pictures are, as part of each version's docs.
+- **The name of an output never changes**, and none is removed, as the docs of older versions link to it. Those of a new example work once it is released.
 - **They use the settings that people start with**, and nothing that only we have.
 
 ## Released versions

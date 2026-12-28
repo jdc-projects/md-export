@@ -60,7 +60,7 @@ else we looked at.
 ## What we suggest
 
 1. **Run two boats from June to August.** One could not carry everybody on 23 days.
-2. **Add a boat at 20:30** on weekdays, as a trial of six months.
+2. **Add a boat at 20:30** on weekdays, as a trial of one year.
 3. **Dredge the north pier** before the summer, which would end most of the delays.
 
 | Suggestion   | Cost in a year | When       |

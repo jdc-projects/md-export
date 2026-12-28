@@ -1,6 +1,6 @@
 # Examples
 
-Documents that show what md-export can do. [The website](https://md-export.jdc-projects.dev/examples/) shows what they look like.
+Documents that show what md-export can do. [The website](https://md-export.jdc-projects.dev/trunk/examples/) shows what they look like.
 
 | Folder      | Shows                                                                   |
 | ----------- | ----------------------------------------------------------------------- |

@@ -46,7 +46,9 @@ jobs:
       - id: latest
         env:
           GH_TOKEN: ${{ github.token }}
-        run: echo "tag=$(gh release view --json tagName --jq .tagName)" >> "$GITHUB_OUTPUT"
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.latest.outputs.tag }}
@@ -58,7 +60,10 @@ jobs:
       - name: Make the examples of the latest release with it
         run: |
           examples=latest/examples
-          [ -d $examples ] || examples=examples # 2.4.0 has none, but can make these
+          if [ ! -d $examples ]; then
+            echo "The latest release has none" # as before 2.5.0
+            exit
+          fi
           md-export --config $examples/md-export.yaml
           md-export --config $examples/cards/md-export.yaml
           mkdir -p website/build/examples

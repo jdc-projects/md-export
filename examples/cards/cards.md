@@ -6,7 +6,7 @@ date: 2026-03-16
 
 # The ferry in figures
 
-The first year of the harbour crossing, on one page. [The report](../report/report.md) has the details.
+The first year of the harbour crossing, on one page. [The report](https://md-export.jdc-projects.dev/examples/files/report/report.pdf) has the details.
 
 ```cards
 - figure: 412,000

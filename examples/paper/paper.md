@@ -7,7 +7,7 @@ date: 2026-01-20
 # How long does a cup of tea stay warm?
 
 **Summary.** We measured how a cup of tea cools, and compared it with Newton's law of cooling. A lid keeps tea warm for almost twice as
-long. A warmed cup makes no difference that we could measure.
+long. A warmed cup makes hardly any difference.
 
 ## The model
 

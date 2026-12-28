@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 setDefaultTimeout(60_000);
 
@@ -23,11 +23,16 @@ afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 const examples = join(scratch, "examples");
 cpSync(join(website, "../examples"), examples, {
   recursive: true,
-  filter: (path) => !path.endsWith("out"),
+  filter: (path) => basename(path) !== "out",
 });
 
 const run = async (...args: string[]) => {
-  const env = { ...process.env, XDG_CONFIG_HOME: scratch, APPDATA: scratch };
+  const env = {
+    ...process.env,
+    XDG_CONFIG_HOME: scratch,
+    APPDATA: scratch,
+    SOURCE_DATE_EPOCH: "1767225600",
+  };
   const { exited, stdout, stderr } = Bun.spawn([program, ...args], {
     env,
     stdout: "pipe",
@@ -100,11 +105,17 @@ test("each transform that comes with md-export changes an example", async () => 
   );
   const names = (await plugins()).filter(({ kind }) => kind === "transform");
   expect(names.length).toBeGreaterThan(6);
-  const all = await runChanged("all", { ...main, jobs });
+  const [all, again] = await Promise.all([
+    runChanged("all", { ...main, jobs }),
+    runChanged("again", { ...main, jobs }),
+  ]);
+  // Or every transform would seem to change something.
+  expect(again).toEqual(all);
   const unused = await Promise.all(
     names.map(async ({ name }) => {
       const without = { ...main.plugins, [name]: { enabled: false } };
       const outputs = await runChanged(`without-${name}`, { ...main, plugins: without, jobs });
+      expect([...outputs.keys()]).toEqual([...all.keys()]);
       return [...all].every(([file, text]) => outputs.get(file)?.equals(text)) ? [name] : [];
     }),
   );
@@ -117,6 +128,17 @@ const page = readFileSync(join(website, "docs/examples.md"), "utf8");
 test("the page on examples has each output, and only those", () => {
   const linked = page.matchAll(/https:\/\/md-export\.jdc-projects\.dev\/examples\/files\/([^)]+)/g);
   expect([...linked].map(([, name]) => name).sort()).toEqual(made);
+});
+
+test("no example links to a file that is not made", () => {
+  const pages = made.filter((name) => name.endsWith(".html"));
+  expect(pages.length).toBeGreaterThan(3);
+  const links = pages.flatMap((name) =>
+    [...readFileSync(join(examples, "out", name), "utf8").matchAll(/<a [^>]*href="([^"#]+)/g)]
+      .map(([, link = ""]) => link)
+      .filter((link) => !/^(https|mailto):/.test(link)),
+  );
+  expect(links).toEqual([]);
 });
 
 test("the pictures on the page on examples are what they look like", async () => {

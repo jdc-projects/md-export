@@ -1,6 +1,6 @@
 # Your first week
 
-You will not bake alone this week. Watch, ask, and write down what surprises you.
+You will not bake alone before Friday. Watch, ask, and write down what surprises you.
 
 ```mermaid
 flowchart LR
