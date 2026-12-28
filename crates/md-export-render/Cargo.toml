@@ -8,7 +8,6 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-comrak.workspace = true
 md-export-contract = { path = "../md-export-contract" }
 percent-encoding.workspace = true
 serde_json.workspace = true

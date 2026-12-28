@@ -69,6 +69,9 @@ pub struct Data {
     /// For the first child of a `containerDirective`, whether it is the heading of that, as in mdast's own.
     #[serde(default, skip_serializing_if = "is_false")]
     pub directive_label: bool,
+    /// For a heading, the name that links lead to it by, such as `next-steps` for `#next-steps`. The core gives it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
     /// The places that start here, which links lead to as they do to headings. Of two with the same name, the first counts.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub names: Vec<String>,
@@ -331,6 +334,12 @@ impl Node {
     #[must_use]
     pub fn align(&self) -> Option<Align> {
         self.data.as_ref()?.align
+    }
+
+    /// The name of a heading, for links.
+    #[must_use]
+    pub fn id(&self) -> Option<&str> {
+        self.data.as_ref()?.id.as_deref()
     }
 
     /// What is beside it, or beside each of its items, if it says so.

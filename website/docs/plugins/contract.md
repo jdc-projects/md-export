@@ -90,8 +90,8 @@ Each has a `url`, and optionally the archive's `sha256`. The names are `linux-ar
 - **[Parts](#parts)**, such as boxes, work in every format.
 - **`data`** on a node holds what Markdown can't say. You can ignore all of it, but keep it on a node that you change:
   `width` and `height` of an image, in pixels, or `{ "percent": 50 }` for the width; `headless` on a table whose first row is not a header;
-  `align` on a paragraph, heading, table or cell; `style` on text, a list of `sub`, `sup`, `kbd` and `mark`; and
-  `names`, a list of the places that start at the node, which links can lead to as they do to headings, or `endNames` for those after the last line of `code`.
+  `align` on a paragraph, heading, table or cell; `style` on text, a list of `sub`, `sup`, `kbd` and `mark`;
+  `id`, [the name of a heading](#links-to-headings); and `names`, a list of the places that start at the node, which links can lead to as they do to headings, or `endNames` for those after the last line of `code`.
   The [parts](#parts) have more.
 
 ### Parts
@@ -180,6 +180,20 @@ A `role` in `data` is a hint that a format can do more with. The only one is `co
 has it start open. What always shows is its `title`, or its first node if the `data` of that has `"directiveLabel": true`.
 
 Boxes named `note`, `tip`, `important`, `warning`, `caution` and `details`, without a `look` or `marker`, look like [callouts](callouts.md) and `<details>`.
+
+### Links to headings
+
+Every heading has the name that links lead to it by, from md-export 2.4, so you need not work it out:
+
+```json
+{ "type": "heading", "depth": 2, "data": { "id": "next-steps" }, "children": [{ "type": "text", "value": "Next steps" }] }
+```
+
+A link to it is a `link` with the `url` `#next-steps`.
+
+- **A heading keeps its name**, also if a plugin changes its text. Links to one that you replace lead to what you put there.
+- **A heading that you add** needs no `id`: it gets the next free name after your plugin, such as `setup-1`. To link to it yourself, put `"names": ["my-plugin:setup"]` in its `data`, and link to `#my-plugin:setup`.
+- **A renderer** gets each name only once, also in a combined document.
 
 ### Pictures
 

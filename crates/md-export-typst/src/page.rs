@@ -166,7 +166,7 @@ pub(crate) fn render(
         mut notes,
         leads,
         names,
-    } = Tree::of(request, &inline, warnings);
+    } = Tree::of(request, warnings);
     place_text(&mut root);
     notes.values_mut().for_each(place_text);
     let mut contents = Map::new();
@@ -226,16 +226,12 @@ pub(crate) struct Tree {
 }
 
 impl Tree {
-    pub(crate) fn of(
-        request: &RenderRequest,
-        inline: &HashMap<String, Inline>,
-        warnings: &mut Vec<Problem>,
-    ) -> Self {
+    pub(crate) fn of(request: &RenderRequest, warnings: &mut Vec<Problem>) -> Self {
         let mut links = Links {
-            places: Places::new(inline.clone()),
+            places: Places::default(),
             names: vec![],
         };
-        let mut root = links.view(&request.document);
+        let mut root = tree_of(&request.document);
         split(&mut root, &request.parts);
         mark_columns(&mut root, false);
         let (mut notes, leads) = take_notes(&mut root);
@@ -342,38 +338,35 @@ fn datetime(date: Timestamp) -> Option<Datetime> {
 
 /// Turns the tree into what the template reads: the same nodes, with an `id` on each heading, and a `place` on what starts
 /// one that HTML names.
+fn tree_of(node: &Node) -> Value {
+    let mut view = json!(Node {
+        kind: match &node.kind {
+            Kind::Root { .. } => Kind::Root { children: vec![] },
+            other => other.clone(),
+        },
+        position: None,
+        data: node.data.clone(),
+    });
+    if let Kind::Heading { .. } = node.kind {
+        view["id"] = node.id().unwrap_or_default().into();
+    }
+    if let (Kind::Link { .. }, Some(position)) = (&node.kind, node.position) {
+        view["line"] = position.start.line.into();
+        view["file"] = node.file().into();
+    }
+    if !node.children().is_empty() {
+        view["children"] = node.children().iter().map(tree_of).collect();
+    }
+    view
+}
+
+/// Finds where links lead.
 struct Links {
     places: Places,
     names: Vec<(String, String)>,
 }
 
 impl Links {
-    fn view(&mut self, node: &Node) -> Value {
-        let mut view = json!(Node {
-            kind: match &node.kind {
-                Kind::Root { .. } => Kind::Root { children: vec![] },
-                other => other.clone(),
-            },
-            position: None,
-            data: node.data.clone(),
-        });
-        if let Kind::Heading { .. } = node.kind {
-            view["id"] = self.places.name(node).into();
-        }
-        if let (Kind::Link { .. }, Some(position)) = (&node.kind, node.position) {
-            view["line"] = position.start.line.into();
-            view["file"] = node.file().into();
-        }
-        if !node.children().is_empty() {
-            view["children"] = node
-                .children()
-                .iter()
-                .map(|child| self.view(child))
-                .collect();
-        }
-        view
-    }
-
     /// Finds where each link leads, among what is drawn.
     fn follow(
         &mut self,

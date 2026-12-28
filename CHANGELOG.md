@@ -10,9 +10,11 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 - For plugin authors: [parts](https://md-export.jdc-projects.dev/plugins/contract/#parts) that work in every format. A box can have colours of its own, a list or box a marker of its own, and boxes and other blocks can be beside each other in columns. Callouts and `<details>` are made of them too.
 - For plugin authors: a renderer can say what it draws, with `draws` in its manifest. md-export turns the rest into ordinary Markdown, so a renderer without boxes still gets every word.
+- For plugin authors: every heading has the name that links lead to it by, as `id` in its `data`, so that no plugin has to work it out.
 
 ### Changed
 
+- Links to a heading still lead there if a plugin changes its text, adds one with the same text above it, or replaces it. If an included file has a heading like one of the document's own further down, `#setup` now leads to the document's own, as on GitHub.
 - Warning callouts have the same colour in every format, slightly darker than before in a PDF and lighter in HTML.
 - In Word, the styles of callouts are only in documents that have them. Each colour of box is a style of its own.
 

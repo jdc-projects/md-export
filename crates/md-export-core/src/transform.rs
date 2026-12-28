@@ -13,6 +13,7 @@ use tracing::Span;
 
 use crate::{
     Assets, At, Error, Files, Warning, boxes,
+    headings::keep_names,
     html::{add, add_end, is_note, only_names, settle_all},
     images,
     limits::{self, Notes},
@@ -119,7 +120,7 @@ pub fn apply(
     let names = accept_assets(&request, response.assets, assets, removed).map_err(failed)?;
     let mut swaps = Swaps::new();
     for replacement in response.replacements {
-        let (id, nodes) = prepare(replacement, &request, &names).map_err(failed)?;
+        let (id, nodes) = prepare(replacement, &request, &names, assets).map_err(failed)?;
         swaps.insert(id, nodes);
     }
     swap_root(root, transform.matches(), swaps);
@@ -389,6 +390,7 @@ fn prepare(
     replacement: Replacement,
     request: &Request,
     names: &HashMap<String, String>,
+    assets: &Assets,
 ) -> Result<(String, Vec<Node>), String> {
     let Replacement { id, mut nodes } = replacement;
     let original = request.nodes.iter().find(|matched| matched.id == id);
@@ -404,6 +406,7 @@ fn prepare(
             place_at(node, align);
         }
     }
+    keep_names(&mut nodes, original, assets);
     if place != Some(Place::Root) {
         keep_places(&mut nodes, original);
     }

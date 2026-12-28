@@ -6,12 +6,12 @@ use std::{
     path::Path,
 };
 
-use comrak::html::Anchorizer;
 use md_export_contract::{Kind, Node};
 use percent_encoding::{percent_decode_str, utf8_percent_encode};
 
 use crate::{
     Assets, At, Prepared, Warning,
+    headings::{Names, text},
     images::add,
     jobs::{file_name, folder_of, resolve},
     limits::Notes,
@@ -42,11 +42,11 @@ pub(crate) fn combine(
     mut parts: Vec<Part>,
     warnings: &mut Vec<Warning>,
 ) -> (Node, Assets, Vec<usize>) {
-    let mut anchors = Anchorizer::new();
+    let mut headings = Names::default();
     let mut used = BTreeSet::new();
     let places: Vec<_> = parts
         .iter_mut()
-        .map(|part| place(part, &mut anchors, &mut used))
+        .map(|part| place(part, &mut headings, &mut used))
         .collect();
     let mut by_name = BTreeMap::new();
     for (part, place) in parts.iter().zip(&places) {
@@ -81,67 +81,57 @@ pub(crate) fn combine(
     (root, assets, starts)
 }
 
-/// Names the part's headings as a renderer will, which takes the whole as one document. One that does not start with a
-/// title gets it, for the list of contents.
-fn place(part: &mut Part, anchors: &mut Anchorizer, used: &mut BTreeSet<String>) -> Place {
+/// Names the part's headings anew, as those of the whole. One that does not start with a title gets it, for the list of
+/// contents.
+fn place(part: &mut Part, headings: &mut Names, used: &mut BTreeSet<String>) -> Place {
     let Prepared {
         document, assets, ..
     } = &mut part.prepared;
-    let mut texts = vec![];
-    headings(&document.root, assets, &mut texts);
     let mut children = document.root.children().iter();
-    let mut before = vec![];
-    let first = children.find(|node| {
-        let is_first = !is_aside(node, assets);
-        if !is_first {
-            headings(node, assets, &mut before);
-        }
-        is_first
-    });
-    let is_titled = first.is_some_and(|node| {
+    let first = children.position(|node| !is_aside(node, assets));
+    let is_titled = first.is_some_and(|first| {
+        let node = &document.root.children()[first];
         matches!(node.kind, Kind::Heading { depth: 1, .. }) && !text(node, assets).trim().is_empty()
     });
-    let start = (!is_titled).then(|| {
+    if !is_titled {
         let title = document.metadata.title.clone();
         let title = title.filter(|title| !title.trim().is_empty());
         let title = title.unwrap_or_else(|| {
             let stem = Path::new(file_name(&part.name)).file_stem();
             stem.unwrap_or_default().to_string_lossy().into_owned()
         });
-        let start = anchors.anchorize(&title);
         if let Some(children) = document.root.children_mut() {
             children.insert(0, heading(title));
         }
-        start
-    });
-    let mut alone = Anchorizer::new();
-    let headings: Vec<_> = texts
-        .iter()
-        .map(|text| (alone.anchorize(text), anchors.anchorize(text)))
-        .collect();
-    let start = start.unwrap_or_else(|| headings[before.len()].1.clone());
+    }
     let mut place = Place {
-        start,
+        start: String::new(),
         names: HashMap::new(),
         others: HashMap::new(),
     };
-    place.add(&document.root, &part.name, &mut headings.into_iter(), used);
+    place.add(&mut document.root, &part.name, assets, headings, used);
+    let start = first.filter(|_| is_titled).unwrap_or_default();
+    let start = document.root.children()[start].id();
+    place.start = start.unwrap_or_default().into();
     place
 }
 
 impl Place {
-    /// `headings` are the names of those that are still to come, alone and in the whole.
     fn add(
         &mut self,
-        node: &Node,
+        node: &mut Node,
         part: &str,
-        headings: &mut impl Iterator<Item = (String, String)>,
+        assets: &Assets,
+        headings: &mut Names,
         used: &mut BTreeSet<String>,
     ) {
-        if let Kind::Heading { .. } = node.kind
-            && let Some((alone, whole)) = headings.next()
-        {
-            self.names.entry(alone).or_insert(whole);
+        if let Kind::Heading { .. } = node.kind {
+            let whole = headings.next(&text(node, assets));
+            let id = &mut node.data.get_or_insert_default().id;
+            // The title that a part gets has none, as nothing in it can link there.
+            if let Some(alone) = id.replace(whole.clone()) {
+                self.names.entry(alone).or_insert(whole);
+            }
         }
         for name in node.names().iter().chain(node.end_names()) {
             let new = self.others.entry(name.clone());
@@ -150,8 +140,8 @@ impl Place {
                 .entry(name.clone())
                 .or_insert_with(|| new.clone());
         }
-        for child in node.children() {
-            self.add(child, part, headings, used);
+        for child in node.children_mut().into_iter().flatten() {
+            self.add(child, part, assets, headings, used);
         }
     }
 }
@@ -184,32 +174,6 @@ fn heading(title: String) -> Node {
         depth: 1,
         children: vec![node(Kind::Text { value: title })],
     })
-}
-
-fn headings(node: &Node, assets: &Assets, texts: &mut Vec<String>) {
-    if let Kind::Heading { .. } = node.kind {
-        texts.push(text(node, assets));
-    }
-    for child in node.children() {
-        headings(child, assets, texts);
-    }
-}
-
-/// With the alternative text of images that belong in a line, such as formulas, as renderers have it in link names.
-fn text(node: &Node, assets: &Assets) -> String {
-    let is_inline = |url: &str| {
-        let asset = url.strip_prefix("asset:").and_then(|name| assets.get(name));
-        asset.is_some_and(|asset| asset.inline.is_some())
-    };
-    match &node.kind {
-        Kind::Image { url, alt, .. } if is_inline(url) => alt.clone().unwrap_or_default(),
-        Kind::Text { value } | Kind::InlineCode { value } => value.clone(),
-        _ => node
-            .children()
-            .iter()
-            .map(|child| text(child, assets))
-            .collect(),
-    }
 }
 
 /// A new name for each footnote, as two documents may use the same.
