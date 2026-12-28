@@ -267,7 +267,7 @@
   let title = node.at("title", default: none)
   let stroke = (:)
   if border != none { stroke.rest = 0.75pt + border }
-  if accent != none { stroke.insert(side, 3pt + accent) }
+  if accent != none { stroke.insert(side, std.stroke(paint: accent, thickness: 3pt, cap: "butt")) }
   let style = (
     inset: 10pt, radius: 2pt, stroke: stroke,
     fill: if fill != none { fill } else if accent != none { accent.lighten(93%) },
@@ -285,32 +285,30 @@
 // Where links can lead, other than headings.
 #let anchor(node, key: "place") = if node.at(key, default: none) != none [#metadata(none)#label(node.at(key))]
 
-// The children beside each other. Boxes in a row are as tall as the tallest, and a row is on one page if it fits there.
+// The children beside each other. A box is the cell itself, so that all in a row are as tall.
 #let beside-each-other(node, width, draw) = {
   let shares = node.data.columns
-  let gap(width) = calc.min(size, width / (4 * shares.len()))
-  let widths(width) = shares.map(share => (width - (shares.len() - 1) * gap(width)) * share / shares.sum())
-  let most = widths(width)
-  // Drawn outside `layout`, whose function would otherwise hold `draw`, and so `doc`.
+  let count = shares.len()
+  let gap = calc.min(size, width / (4 * count))
   let cells = node.at("children", default: ()).enumerate().map(((index, child)) => {
-    let width = most.at(calc.rem(index, shares.len()))
+    let width = (width - (count - 1) * gap) * shares.at(calc.rem(index, count)) / shares.sum()
     let is-box = child.type == "containerDirective" and data-of(child, "marker") == none and data-of(child, "columns") == none
-    if is-box { box-of(child, width, draw) + (anchor: anchor(child)) } else { (style: none, body: draw(child, width: width)) }
+    if not is-box { return (style: (:), body: draw(child, width: width)) }
+    let (style, body) = box-of(child, width, draw)
+    let _ = style.remove("radius") // which a cell cannot have
+    (style: style, body: { anchor(child); body })
   })
-  layout(area => {
-    let widths = widths(area.width)
-    grid(columns: widths, column-gutter: gap(area.width), row-gutter: size, ..cells.chunks(shares.len()).map(row => {
-      let heights = row.zip(widths).map((((style, body, ..), width)) => measure(width: width, block(width: 100%, ..if style != none { style }, body)).height)
-      let height = calc.max(..heights)
-      let fits = height < 0.85 * options.height * 1pt
-      let cell(content) = grid.cell(breakable: not fits, content)
-      let drawn = row.map(it => cell(if it.style == none { it.body } else {
-        it.anchor
-        block(width: 100%, height: if fits { height } else { auto }, ..it.style, it.body)
-      }))
-      drawn + range(shares.len() - row.len()).map(_ => [])
-    }).flatten())
-  })
+  let rows = cells.chunks(count)
+  let grid = grid.with(columns: shares.map(share => share * 1fr), column-gutter: gap, row-gutter: size)
+  let row(cells, breakable) = cells.map(it => std.grid.cell(breakable: breakable, ..it.style, it.body)) + range(count - cells.len()).map(_ => [])
+  // One in another is on one page if that is.
+  if node.is_inside or options.is_whole { return grid(..rows.map(cells => row(cells, auto)).flatten()) }
+  // Typst cuts off what cannot break and is longer than a page. Drawn outside `layout`, whose function would otherwise hold
+  // `draw`, and so `doc`.
+  layout(area => grid(..rows.map(cells => {
+    let height = measure(width: area.width, grid(..row(cells, false))).height
+    row(cells, if height < 0.9 * options.height * 1pt { false } else { auto })
+  }).flatten()))
 }
 
 #let is-combined = doc.root.at("children", default: ()).any(node => node.type == "part")

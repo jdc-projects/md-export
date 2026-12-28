@@ -22,13 +22,15 @@ const UNNAMED: &str = "Details";
 /// In characters. A longer one would be text.
 const LONGEST_MARKER: usize = 8;
 const MOST_COLUMNS: usize = 12;
+/// In each other. Typst has a limit of its own, and nothing could be read long before it.
+const DEEPEST_COLUMNS: usize = 4;
 /// Beyond these, one would have no width.
 const SHARES: RangeInclusive<f64> = 0.1..=100.0;
 
 /// Gives each box what its name stood for before a box could say how it looks, unless it does. Only after the last transform,
 /// as one that is older may give a box another name, or make something else of it.
 pub(crate) fn follow_names(node: &mut Node) {
-    if node.look().is_none() && node.marker().is_none() {
+    if node.look().is_none() && node.marker().is_none() && !node.has_columns() {
         follow_name(node);
     }
     for child in node.children_mut().into_iter().flatten() {
@@ -86,6 +88,20 @@ pub(crate) fn check(node: &Node) -> Result<(), String> {
         ));
     }
     Ok(())
+}
+
+pub(crate) fn check_nesting(root: &Node) -> Result<(), String> {
+    if nesting(root) > DEEPEST_COLUMNS {
+        return Err(format!(
+            "put more than {DEEPEST_COLUMNS} columns in each other"
+        ));
+    }
+    Ok(())
+}
+
+fn nesting(node: &Node) -> usize {
+    let inside = node.children().iter().map(nesting).max();
+    inside.unwrap_or_default() + usize::from(node.has_columns())
 }
 
 /// Leaves nothing in a node with columns but what is in them. If it has a title or a look of its own, that is a box around
@@ -149,32 +165,24 @@ fn without_box_or_notes(mut node: Node) -> (Node, Vec<Node>) {
     (node, notes)
 }
 
-/// Turns what the renderer does not draw into the nodes of Markdown.
+/// Turns what the renderer does not draw into the nodes of Markdown. Columns need boxes too, as what is in one with a marker
+/// would otherwise be in several.
 pub(crate) fn simplify(root: &mut Node, draws: &[Part]) {
-    if ![Part::Box, Part::Columns]
-        .iter()
-        .all(|part| draws.contains(part))
-    {
-        without_parts(root, draws);
+    let has_boxes = draws.contains(&Part::Box);
+    if !has_boxes || !draws.contains(&Part::Columns) {
+        without_parts(root, has_boxes);
         settle_all(root);
     }
 }
 
-fn without_parts(node: &mut Node, draws: &[Part]) {
+fn without_parts(node: &mut Node, has_boxes: bool) {
     let Some(children) = node.children_mut() else {
         return;
     };
     for mut child in mem::take(children) {
-        without_parts(&mut child, draws);
-        let part = match child.kind {
-            Kind::ContainerDirective { .. } if child.has_columns() => Part::Columns,
-            Kind::ContainerDirective { .. } => Part::Box,
-            _ => {
-                children.push(child);
-                continue;
-            }
-        };
-        if draws.contains(&part) {
+        without_parts(&mut child, has_boxes);
+        let is_box = matches!(child.kind, Kind::ContainerDirective { .. });
+        if !is_box || has_boxes && !child.has_columns() {
             children.push(child);
         } else {
             children.append(&mut without_part(child));

@@ -170,9 +170,10 @@ Two boxes beside each other:
 
 - **`columns`** has the share of the width that each gets, from 0.1 to 100, for up to 12. Each of the `children` is in one, and after the last column comes a next row. To have more than one
   node in a column, put them in a box with an empty `marker`.
-- **Any block can be in a column**, also other columns. A width in per cent, such as that of a picture, is of the column.
-- **Boxes in a row** are as tall as the tallest, and a row stays on one page if it fits there.
+- **Any block can be in a column**, also other columns, up to 4 in each other. A width in per cent, such as that of a picture, is of the column.
+- **Boxes in a row** are as tall as the tallest, and a row stays on one page, unless it is almost as tall as that.
 - **On a narrow screen**, HTML puts the columns below each other.
+- **Many columns are for short things**, such as numbers. A list, quote or table needs more room.
 - **Nothing is drawn around columns**, unless the same node has a `title`, `look` or `marker`: then it is a box with columns in it.
 
 A `role` in `data` is a hint that a format can do more with. The only one is `collapsible`: in HTML, a reader can open and close the box, and `"open": true` in its `attributes`

@@ -150,11 +150,15 @@ fn check_result(name: &str, root: &Node) -> Result<(), Error> {
         at,
         message: format!("{name}: {message}"),
     })?;
+    let failed = |message| Error::Plugin {
+        name: name.into(),
+        message,
+    };
+    boxes::check_nesting(root).map_err(failed)?;
     match Notes::of(root).missing() {
-        Some(note) => Err(Error::Plugin {
-            name: name.into(),
-            message: format!("left a reference to the footnote {note:?}, but not the footnote"),
-        }),
+        Some(note) => Err(failed(format!(
+            "left a reference to the footnote {note:?}, but not the footnote"
+        ))),
         None => Ok(()),
     }
 }
