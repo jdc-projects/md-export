@@ -8,7 +8,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Added
 
-- For plugin authors: [parts](https://md-export.jdc-projects.dev/plugins/contract/#parts) that work in every format. A box can have colours of its own, a list or box a marker of its own, and boxes and other blocks can be beside each other in columns. Callouts and `<details>` are made of them too.
+- For plugin authors: [parts](https://md-export.jdc-projects.dev/plugins/contract/#parts) that work in every format. A box can have colours of its own, a list or box a marker of its own, and boxes and other blocks can be beside each other in columns. Text can have a colour, a size and a background, and a block can start a page, have space before it, or stay on one page. Callouts and `<details>` are made of them too.
 - For plugin authors: a renderer can say what it draws, with `draws` in its manifest. md-export turns the rest into ordinary Markdown, so a renderer without boxes still gets every word.
 - For plugin authors: every heading has the name that links lead to it by, as `id` in its `data`, so that no plugin has to work it out.
 

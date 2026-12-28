@@ -82,7 +82,7 @@ export class Writer {
     return nodes.flatMap((node) => {
       const { space: before, newPage } = node.data ?? {};
       const own = this.#block(node, place);
-      const blocks = before ? [space(before * this.#prepared.options.font_size), ...own] : own;
+      const blocks = before ? [space(before, this.#prepared.options.font_size), ...own] : own;
       return newPage ? onNewPage(blocks) : blocks;
     });
   }
@@ -357,7 +357,12 @@ export class Writer {
         layout: "fixed",
         ...(padding < cellPadding("box") && { margins: { left: padding, right: padding } }),
         // Columns that have to go on the next page would leave a sliver of the box on this one.
-        rows: [new TableRow({ children: [cell], cantSplit: Boolean(node.data?.group) || node.children.some(hasColumns) })],
+        rows: [
+          new TableRow({
+            children: [cell],
+            cantSplit: Boolean(node.data?.group) || node.children.some(hasColumns),
+          }),
+        ],
         ...this.#tablePlace(place),
       },
     };
@@ -601,7 +606,11 @@ export class Writer {
     if (this.#isBrief) return textRuns(node.value, styled({ ...look, style }, styles, place.size));
     const all = styled({ ...look, ...link, style, size, ...coloured(node) }, styles, around);
     const pad = node.data?.look?.fill ? textRuns(BADGE_SPACE, all) : [];
-    return [...pad, ...textRuns(node.value, all), ...(pad.length ? textRuns(BADGE_SPACE, all) : [])];
+    return [
+      ...pad,
+      ...textRuns(node.value, all),
+      ...(pad.length ? textRuns(BADGE_SPACE, all) : []),
+    ];
   }
 
   #image(node: Of<"image">, place: Place, look: Look): ParagraphChild[] {

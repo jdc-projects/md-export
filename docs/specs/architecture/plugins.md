@@ -48,20 +48,22 @@ What mdast has no place for is in a node's `data`. All of it is optional, and a 
 the same without it. It never holds words, so nothing is lost. New parts of a document are added there, not as new types of node, which would need a new
 version of the contract.
 
-| `data`            | On                                     | Means                                                                                                                                               |
-| ----------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `file`            | Any                                    | The [file](#files) it is from, if not the main document                                                                                             |
-| `width`, `height` | Images                                 | The size to draw it at, in pixels. A width may be `{ "percent": 50 }` of the space. With one of them, it keeps its shape                            |
-| `headless`        | Tables                                 | The first row is not a header                                                                                                                       |
-| `align`           | Paragraphs, headings, tables and cells | `left`, `center` or `right`. A cell has it only if it differs from its column. `code` and `math` have it for what replaces them, not for themselves |
-| `style`           | `text`, `inlineCode`                   | A list of `sub`, `sup`, `kbd` and `mark`, the outermost first. Each node with `kbd` is a key of its own                                             |
-| `directiveLabel`  | First child of a box                   | It is what always shows of one that a reader can open and close, as in mdast's own directives                                                       |
-| `look`            | Boxes                                  | Its [colours](#parts)                                                                                                                               |
-| `marker`          | Lists, boxes                           | What is [beside it](#parts)                                                                                                                         |
-| `role`            | Any                                    | A [hint](#parts) of what it is for                                                                                                                  |
-| `id`              | Headings                               | The name that [links](#names-of-headings) lead to it by                                                                                             |
-| `names`           | Any                                    | The [places](overview.md#html-in-markdown) that start here, as the document wrote them: a list, as there may be several                             |
-| `endNames`        | `code`                                 | Those that start after its last line, such as "bottom" at the end of a document                                                                     |
+| `data`             | On                                     | Means                                                                                                                                               |
+| ------------------ | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `file`             | Any                                    | The [file](#files) it is from, if not the main document                                                                                             |
+| `width`, `height`  | Images                                 | The size to draw it at, in pixels. A width may be `{ "percent": 50 }` of the space. With one of them, it keeps its shape                            |
+| `headless`         | Tables                                 | The first row is not a header                                                                                                                       |
+| `align`            | Paragraphs, headings, tables and cells | `left`, `center` or `right`. A cell has it only if it differs from its column. `code` and `math` have it for what replaces them, not for themselves |
+| `style`            | `text`, `inlineCode`                   | A list of `sub`, `sup`, `kbd` and `mark`, the outermost first. Each node with `kbd` is a key of its own                                             |
+| `directiveLabel`   | First child of a box                   | It is what always shows of one that a reader can open and close, as in mdast's own directives                                                       |
+| `look`             | Boxes, `text`, `inlineCode`            | Its [colours](#parts), and the size of text                                                                                                         |
+| `marker`           | Lists, boxes                           | What is [beside it](#parts)                                                                                                                         |
+| `newPage`, `space` | Blocks                                 | [Where it starts](#parts)                                                                                                                           |
+| `group`            | Boxes                                  | It stays [on one page](#parts)                                                                                                                      |
+| `role`             | Any                                    | A [hint](#parts) of what it is for                                                                                                                  |
+| `names`            | Any                                    | The [places](overview.md#html-in-markdown) that start here, as the document wrote them: a list, as there may be several                             |
+| `endNames`         | `code`                                 | Those that start after its last line, such as "bottom" at the end of a document                                                                     |
+| `id`               | Headings                               | The name that [links](#names-of-headings) lead to it by                                                                                             |
 
 A transform that changes a node should keep its `data`. A new one without a position gets the original's `file`, and text
 also its `style`, as what is around a node in Markdown stays too. For the same reason, what replaces a node that has
@@ -104,6 +106,11 @@ and no renderer has to know a transform.
   is a title, look or marker too. The core then makes a box with columns in it, so a renderer has only one of both to draw. Footnotes in one take no column.
   - Boxes in a row are as tall as the tallest, and a row stays on one page, unless it is almost as tall as that.
   - What is in a column fits its width. Columns can be in columns, up to 4 in each other, as Typst fails beyond some depth. On a screen narrower than 34rem, HTML puts them below each other.
+- **`look` of `text` and `inlineCode`** has `colour`, `size`, from 0.25 to 8 times that of the text around it, and `fill`, a background with some space beside it, as a badge has. Lists of contents leave it out.
+- **Flow** is for blocks. Each renderer follows what it has pages for, and the core removes it where it cannot be, so that none has to know.
+  - `newPage` starts a page. It is only for a block that is in no other, and means nothing in one long PNG, nor in HTML until that is printed.
+  - `space` is extra space before the block, up to 40 times the size of text. Beside a marker or column there is none.
+  - `group` on a box keeps it on one page, unless it is almost as tall as that. With no title or look, nothing is drawn around it: the core gives it an empty marker.
 - **`role`** is a hint, and a document must be right without it. One that is not known means nothing. With `collapsible`, HTML lets a reader open and close the box, and `attributes.open`
   says whether it is open at first.
 - **A colour** is `#rrggbb`, or `{ "light": "#0969da", "dark": "#6cb6ff" }` for one on a light page and one on a dark one, or a name of the document's own: `text`, `quiet`, `link` or `line`.
@@ -113,7 +120,7 @@ and no renderer has to know a transform.
 
 A renderer lists what it draws in its [manifest](#manifest), as `draws: [box, columns]`. For one that leaves out `columns` or `box`, the core puts what is in columns one after the other. For one that leaves out `box`, it also makes a quote of a box that starts with its title, or, if it has a marker,
 puts what is in it in its place. So every word is there, and links still lead there. Without `draws`, a renderer gets boxes, as it did before it could say so. It may ignore
-`look`, `marker` and `role`, and draw every box the same.
+`look`, `marker`, `role` and flow, and draw every box the same.
 
 **Names of boxes** once said how they look: `note`, `tip`, `important`, `warning` and `caution` have their colours, and `details` can be opened and closed. Plugins may rely on it, so after the last transform the core gives a
 box with one of these names, and no look or marker, what the name stands for: an accent, or the marker `▼` and the role `collapsible`. It is the only place that knows them. `<details>` and our

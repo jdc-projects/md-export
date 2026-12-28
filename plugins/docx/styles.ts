@@ -87,6 +87,8 @@ const tint = (colour: string, share: number) =>
     .join("")
     .toUpperCase();
 
+/** Of the size of text. */
+export const GAP_HEIGHT = 0.7;
 /** Space around code, in the colour of its background. */
 export const CODE_PADDING = 6;
 export const QUOTE_INDENT = 12;
@@ -248,7 +250,9 @@ const paragraphStyles = (options: Options, isReversed: boolean): IParagraphStyle
     {
       id: "Gap",
       name: "Gap",
-      paragraph: { spacing: { before: 0, after: 0, line: points(size * 0.7), lineRule: "exact" } },
+      paragraph: {
+        spacing: { before: 0, after: 0, line: points(size * GAP_HEIGHT), lineRule: "exact" },
+      },
       run: { size: 4 },
     },
     {
