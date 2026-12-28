@@ -1,0 +1,15 @@
+args = ["convert", "everything.md"]
+shared = ["everything.md"]
+
+[files]
+"md-export.yaml" = "{ version: 1, design: { extends: modern, corners: square, align: justified, spacing: tight, table_style: striped }, plugins: { callouts: { enabled: true }, maths: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "everything.pdf"
+pages = 3
+text = ["The harbour", "The end."]

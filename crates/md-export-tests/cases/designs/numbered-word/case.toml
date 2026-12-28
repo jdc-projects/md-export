@@ -1,0 +1,43 @@
+# Word counts by itself, so that the numbers stay right when it is edited.
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[files]
+"page.md" = '''
+# Title
+
+```contents
+```
+
+See [First](#first), [the first](#first) and [Deeper](#deeper).
+
+## First
+
+### Deeper
+
+> #### In a quote
+
+> [!NOTE]
+> ##### In a note
+
+## Second
+
+##### Skips
+
+### After it
+
+Text[^1]
+
+[^1]: A note.
+
+    ## Not in the order
+'''
+"md-export.yaml" = "{ version: 1, design: { extends: swiss, numbered_headings: true }, plugins: { callouts: { enabled: true }, contents: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = ['w:lvlText w:val="%1.%2.%3"', '<w:pStyle w:val="Heading2"/>']

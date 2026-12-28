@@ -17,6 +17,7 @@ mod html;
 mod images;
 mod jobs;
 mod limits;
+mod numbers;
 mod parse;
 mod parts;
 mod program;
@@ -245,6 +246,14 @@ fn draw(
     let Document { mut root, metadata } = prepared.document;
     let mut parts = parts;
     contents::add(step, &mut root, &prepared.assets, &mut parts);
+    numbers::remove(&mut root);
+    if design.is_some_and(|design| design.numbered_headings) {
+        let is_drawn = step
+            .program
+            .manifest
+            .is_drawing(md_export_contract::Part::Numbers);
+        numbers::add(&mut root, &prepared.assets, is_drawn);
+    }
     let request = RenderRequest {
         date: prepared.date.to_string(),
         format: step.program.manifest.format.clone().unwrap_or_default(),

@@ -276,6 +276,7 @@ export class Writer {
         heading,
         children: [new Bookmark({ id, children })],
         ...(isOut && { indent: { left: place.indent } }),
+        ...(node.data?.number && { numbering: this.lists.heading(node.data.number) }),
         ...this.#lines(node, place),
       },
     };

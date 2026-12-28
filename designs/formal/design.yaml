@@ -1,5 +1,21 @@
 version: 1
+options:
+  [
+    primary,
+    secondary,
+    accent,
+    text,
+    charts,
+    heading_font,
+    body_font,
+    code_font,
+    align,
+    spacing,
+    table_style,
+    numbered_headings,
+  ]
 primary: "#1e3a5f"
+numbered_headings: true
 text: { light: "#1f2328", dark: "#e6edf3" }
 heading_font: Libertinus Serif
 body_font: Libertinus Serif

@@ -31,15 +31,25 @@ design: ./acme # one's own: a folder with a design.yaml
 
 Those that users of a design may change, in the config or in a design that extends it.
 
-| Option                                   | Used for                                | If left out                                  |
-| ---------------------------------------- | --------------------------------------- | -------------------------------------------- |
-| `primary`                                | Title, headings, headers of tables      | The design's own                             |
-| `secondary`                              | Notes, quotes                           | `primary`, if that is set                    |
-| `accent`                                 | Links                                   | `secondary`, if that is set, or `primary`    |
-| `text`                                   | The text                                | The design's own                             |
-| `charts`                                 | A list of colours, for several series   | Up to the plugin                             |
-| `heading_font`, `body_font`, `code_font` | A font of md-export or from the `fonts` | The design's own, or else that of the format |
+| Option                                   | Used for                                              | If left out                                  |
+| ---------------------------------------- | ----------------------------------------------------- | -------------------------------------------- |
+| `primary`                                | Title, headings, headers of tables                    | The design's own                             |
+| `secondary`                              | Notes, quotes                                         | `primary`, if that is set                    |
+| `accent`                                 | Links                                                 | `secondary`, if that is set, or `primary`    |
+| `text`                                   | The text                                              | The design's own                             |
+| `charts`                                 | A list of colours, for several series                 | Up to the plugin                             |
+| `heading_font`, `body_font`, `code_font` | A font of md-export or from the `fonts`               | The design's own, or else that of the format |
+| `corners`                                | `square` or `round`, of boxes and code                | The design's own                             |
+| `align`                                  | `left` or `justified` text                            | The design's own                             |
+| `spacing`                                | `tight`, `normal` or `roomy`                          | `normal`, which is the design's own          |
+| `table_style`                            | `minimal`, `lines`, `striped` or `grid`               | The design's own                             |
+| `numbered_headings`                      | Whether [headings have numbers](#numbers-of-headings) | The design's own                             |
 
+- **The last five are short ways** to set several of the settings below, and the core works these out. So renderers get only
+  those, and need nothing for an option. In one file, a setting of its own wins over an option.
+- `spacing` makes all spaces between lines, paragraphs and headings smaller or larger, in the proportions of the design.
+- `table_style` changes lines and stripes. A header keeps its colours, but for `minimal`, which has no backgrounds.
+- **Which of ours offers what** goes by its look: `swiss` is set flush left, and only `plain`, `modern` and `compact` can have round corners.
 - A design lists those it offers in `options`. Without a list, they are those of the design it extends. Another one is an error
   that names those there are.
 - The config takes only these. All other settings are for a `design.yaml`, which can change them whatever the design that it
@@ -71,16 +81,16 @@ tables:
 
 A design that extends another changes only what it sets. One that extends itself, also through others, is an error.
 
-| Setting    | Holds                                                                                                                                                                                    |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `colours`  | `quiet` for text that matters less, `line` and `soft`, a background                                                                                                                      |
-| `page`     | `paper` and `margin`, for formats with pages                                                                                                                                             |
-| `body`     | `size`, `line_height`, `align` (`start` or `justify`), `indent` from where headings start, and `lead`, a paragraph right after the title: its `size` and `colour`                        |
-| `headings` | By level, from 1 to 6: `size`, `weight` (`regular` or `bold`), `italic`, `colour`, `align` (`start` or `center`), `letter_spacing`, `above`, `below`, `fill`, `line_above`, `line_below` |
-| `tables`   | `width` (`auto` or `full`), `align`, `lines` (`all`, `rows`, `ends` or `none`), `line`, `header` with `fill`, `colour` and `line`, and `stripes`                                         |
-| `boxes`    | `colour` of notes and plain boxes, `bar`, `border`, `tint`, `title_fill` and `radius`                                                                                                    |
-| `quotes`   | `size`, `weight`, `italic`, `colour`, `bar` and `indent`                                                                                                                                 |
-| `code`     | `fill`, `border` (`all`, `ends` or `none`), `line` and `radius`                                                                                                                          |
+| Setting    | Holds                                                                                                                                                                                         |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `colours`  | `quiet` for text that matters less, `line` and `soft`, a background                                                                                                                           |
+| `page`     | `paper` and `margin`, for formats with pages                                                                                                                                                  |
+| `body`     | `size`, `line_height`, `space` between paragraphs, `align` (`start` or `justify`), `indent` from where headings start, and `lead`, a paragraph right after the title: its `size` and `colour` |
+| `headings` | By level, from 1 to 6: `size`, `weight` (`regular` or `bold`), `italic`, `colour`, `align` (`start` or `center`), `letter_spacing`, `above`, `below`, `fill`, `line_above`, `line_below`      |
+| `tables`   | `width` (`auto` or `full`), `align`, `lines` (`all`, `rows`, `ends` or `none`), `line`, `header` with `fill`, `colour` and `line`, and `stripes`                                              |
+| `boxes`    | `colour` of notes and plain boxes, `bar`, `border`, `tint`, `title_fill` and `radius`                                                                                                         |
+| `quotes`   | `size`, `weight`, `italic`, `colour`, `bar` and `indent`                                                                                                                                      |
+| `code`     | `fill`, `border` (`all`, `ends` or `none`), `line` and `radius`                                                                                                                               |
 
 - **Lengths** such as `10.5pt` are in `mm`, `cm`, `in` or `pt`. Other sizes and spaces are multiples of the size of text.
 - **A line** has a `width` and a `colour`.
@@ -114,6 +124,19 @@ A name whose colour is not set counts as a setting that is left out. **The rest 
 | `datasheet` | Small sans-serif, white headings on black bars, tables with every line, yellow titles on notes             |
 
 They are files like any other, use only fonts that md-export has, and no code knows them by name.
+
+## Numbers of headings
+
+With `numbered_headings: true`, headings have numbers such as `1.2`.
+
+- **The title has none.** That is the heading of level 1, if there is only one. With several, as in most combined documents, they
+  are numbered too, and numbers go on from one file to the next.
+- One that skips a level counts as if it did not, so that no number has a zero. Headings in quotes and boxes count, those in
+  notes do not.
+- **A link that names a heading** has its number too: any whose text is that of the heading, and all in a list of contents.
+- **The core puts them there** as text, after all transforms, so every renderer has the same. Names for links stay as they were. A
+  renderer that draws `numbers` gets them in `data` instead. Word does, so that its own numbering keeps them right when
+  somebody edits the document.
 
 ## What plugins get
 

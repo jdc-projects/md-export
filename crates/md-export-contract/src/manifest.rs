@@ -120,6 +120,8 @@ pub enum Part {
     Columns,
     /// The number of the page that a link leads to, and dots before it.
     Page,
+    /// The numbers of headings, which others get as text.
+    Numbers,
     /// One that a later version of md-export knows.
     #[serde(other)]
     Unknown,

@@ -48,6 +48,19 @@ export class Lists {
     return { numbering: { reference, level, instance: ordered ? this.#count : 0 }, hanging };
   }
 
+  /** Word counts by itself, and comes to the same number as long as nobody changes a heading. */
+  heading(number: string) {
+    const reference = `${this.#name}-headings`;
+    if (!this.#shapes.has(reference)) {
+      const levels = Array.from({ length: LEVELS }, (_, level): ILevelsOptions => {
+        const text = Array.from({ length: level + 1 }, (_, above) => `%${above + 1}`).join(".");
+        return { level, format: "decimal", text, alignment: "left", suffix: "space", start: 1 };
+      });
+      this.#shapes.set(reference, levels);
+    }
+    return { reference, level: number.split(".").length - 1, instance: 0 };
+  }
+
   /** The level that the list is on, and others for whoever moves an item in or out. */
   #levels(list: Omit<List, "count" | "depth" | "width"> & { level: number; hanging: number }) {
     return Array.from({ length: LEVELS }, (_, level): ILevelsOptions => {

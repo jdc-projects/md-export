@@ -2,8 +2,8 @@
 args = ["convert", "page.md", "--config", "settings/mine.yaml", "-o", "-", "--format", "TXT"]
 
 [files]
-"page.md" = "---\ntitle: Héllo\n---\n\nOne *two*\n\n<details><summary>Three</summary><p align=center>Four<sup>5</sup> <kbd>Six</kbd></details>\n"
-"settings/mine.yaml" = "{ version: 1, design: bold, plugins: { words: { path: ../words, options: { join: '|' } } } }"
+"page.md" = "---\ntitle: Héllo\n---\n\nOne *two*\n\n## Part\n\n<details><summary>Three</summary><p align=center>Four<sup>5</sup> <kbd>Six</kbd></details>\n"
+"settings/mine.yaml" = "{ version: 1, design: formal, plugins: { words: { path: ../words, options: { join: '|' } } } }"
 "words/md-export-plugin.yaml" = '''
 contract: 1
 name: words
@@ -38,6 +38,6 @@ print(json.dumps(answer))
 
 [expect]
 code = 0
-stdout = ["txt|Héllo|One |two|Three|Four|5| |Six"]
+stdout = ["txt|Héllo|One |two|1 |Part|Three|Four|5| |Six"]
 stderr = ["WARN page.md: line 5: plain text only"]
 stderr_lines = 1

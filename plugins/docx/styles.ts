@@ -469,7 +469,7 @@ export const stylesOf = (
   theme: Theme,
 ): IStylesOptions => {
   const size = options.font_size;
-  const { line_height: height, align } = theme.design.body ?? {};
+  const { line_height: height, space, align } = theme.design.body ?? {};
   const first = theme.heading(1);
   const { soft } = theme.design.colours ?? {};
   const region = language === null ? undefined : withRegion(language);
@@ -486,7 +486,7 @@ export const stylesOf = (
         },
         paragraph: {
           spacing: {
-            after: points(size * 0.7),
+            after: points(size * (space ?? 0.7)),
             line: height ? Math.round((height / SINGLE) * 240) : 271,
           },
           ...(align === "justify" && { alignment: "both" }),

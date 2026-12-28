@@ -4,7 +4,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{Colour, Tone};
+use crate::{Colour, Tone, is_false};
 
 /// The version of `design.yaml`.
 pub const DESIGN: u32 = 1;
@@ -31,6 +31,15 @@ pub struct DesignFile {
     pub heading_font: Option<String>,
     pub body_font: Option<String>,
     pub code_font: Option<String>,
+    /// Of boxes and blocks of code.
+    pub corners: Option<Corners>,
+    /// Where lines of text end.
+    pub align: Option<Alignment>,
+    /// How much space there is between lines, paragraphs and headings. By default `normal`, which is the design's own.
+    pub spacing: Option<Spacing>,
+    pub table_style: Option<TableStyle>,
+    /// Whether headings have numbers, such as `1.2`.
+    pub numbered_headings: Option<bool>,
     /// The other colours.
     pub colours: Option<OtherColours>,
     pub page: Option<PageLook<Length>>,
@@ -53,6 +62,11 @@ pub enum DesignOption {
     HeadingFont,
     BodyFont,
     CodeFont,
+    Corners,
+    Align,
+    Spacing,
+    TableStyle,
+    NumberedHeadings,
 }
 
 impl DesignOption {
@@ -67,8 +81,54 @@ impl DesignOption {
             Self::HeadingFont => "heading_font",
             Self::BodyFont => "body_font",
             Self::CodeFont => "code_font",
+            Self::Corners => "corners",
+            Self::Align => "align",
+            Self::Spacing => "spacing",
+            Self::TableStyle => "table_style",
+            Self::NumberedHeadings => "numbered_headings",
         }
     }
+}
+
+/// How corners look.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Corners {
+    Square,
+    Round,
+}
+
+/// Where lines of text end, as an option.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Alignment {
+    /// Wherever the last word does. In text that runs from right to left, they start on the right.
+    Left,
+    /// At the same place, but for the last of a paragraph.
+    Justified,
+}
+
+/// How much space there is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Spacing {
+    Tight,
+    Normal,
+    Roomy,
+}
+
+/// Which lines and backgrounds tables have.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum TableStyle {
+    /// Only a line below the header.
+    Minimal,
+    /// One below each row.
+    Lines,
+    /// A background for every other row.
+    Striped,
+    /// Lines around every cell.
+    Grid,
 }
 
 /// The names of a design's colours.
@@ -205,6 +265,9 @@ pub struct BodyLook<C, L> {
     /// From one line to the next, as a multiple of the size of text.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line_height: Option<f64>,
+    /// Between paragraphs, besides that between lines, as a multiple of the size of text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub space: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub align: Option<TextAlign>,
     /// How much further in than headings of levels 1 and 2 all else starts, as a multiple of the size of text.
@@ -272,6 +335,65 @@ pub struct Levels<C, L> {
     pub h5: Option<HeadingLook<C, L>>,
     #[serde(rename = "6", skip_serializing_if = "Option::is_none")]
     pub h6: Option<HeadingLook<C, L>>,
+}
+
+impl<C, L> Default for BodyLook<C, L> {
+    fn default() -> Self {
+        Self {
+            size: None,
+            line_height: None,
+            space: None,
+            align: None,
+            indent: None,
+            lead: None,
+        }
+    }
+}
+
+impl<C, L> Default for HeadingLook<C, L> {
+    fn default() -> Self {
+        Self {
+            size: None,
+            weight: None,
+            italic: None,
+            colour: None,
+            align: None,
+            letter_spacing: None,
+            above: None,
+            below: None,
+            fill: None,
+            line_above: None,
+            line_below: None,
+        }
+    }
+}
+
+impl<C, L> Default for Levels<C, L> {
+    fn default() -> Self {
+        Self {
+            h1: None,
+            h2: None,
+            h3: None,
+            h4: None,
+            h5: None,
+            h6: None,
+        }
+    }
+}
+
+impl<C, L> Levels<C, L> {
+    /// From the first.
+    pub fn each_mut(&mut self) -> [&mut Option<HeadingLook<C, L>>; 6] {
+        let Self {
+            h1,
+            h2,
+            h3,
+            h4,
+            h5,
+            h6,
+        } = self;
+        [h1, h2, h3, h4, h5, h6]
+    }
 }
 
 /// Tables.
@@ -458,6 +580,9 @@ pub struct Design {
     pub quotes: Option<QuoteLook<Colour, f64>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<CodeLook<Colour, f64>>,
+    /// Whether headings have numbers. The core puts them there, so this is only to know.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub numbered_headings: bool,
 }
 
 fn is_empty(palette: &Palette) -> bool {

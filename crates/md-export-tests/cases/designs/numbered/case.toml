@@ -1,0 +1,44 @@
+# The title has none, a skipped level counts as none, and links that name a heading have its number.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+# Title
+
+```contents
+```
+
+See [First](#first), [the first](#first) and [Deeper](#deeper).
+
+## First
+
+### Deeper
+
+> #### In a quote
+
+> [!NOTE]
+> ##### In a note
+
+## Second
+
+##### Skips
+
+### After it
+
+Text[^1]
+
+[^1]: A note.
+
+    ## Not in the order
+'''
+"md-export.yaml" = "{ version: 1, design: { extends: swiss, numbered_headings: true }, plugins: { callouts: { enabled: true }, contents: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["1 First", "1.1 Deeper", "1.1.1 In a quote", "1.1.1.1 In a note", "2 Second", "2.1 Skips", "2.2 After it", "See 1 First, the first and 1.1 Deeper."]

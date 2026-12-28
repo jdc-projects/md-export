@@ -123,7 +123,7 @@ and no renderer has to know a transform.
   make something else of a box and keep its `data`.
 
 A renderer lists what it draws in its [manifest](#manifest), as `draws: [box, columns]`. For one that leaves out `columns` or `box`, the core puts what is in columns one after the other. For one that leaves out `box`, it also makes a quote of a box that starts with its title, or, if it has a marker,
-puts what is in it in its place. So every word is there, and links still lead there. For one that leaves out `page`, it makes ordinary links of those with `page`, and leaves out dots. Without `draws`, a renderer gets boxes, as it did before it could say so. It may ignore
+puts what is in it in its place. So every word is there, and links still lead there. For one that leaves out `page`, it makes ordinary links of those with `page`, and leaves out dots. For one that leaves out `numbers`, the [numbers of headings](designs.md#numbers-of-headings) are text. Without `draws`, a renderer gets boxes, as it did before it could say so. It may ignore
 `look`, `marker`, `role` and flow, and draw every box the same.
 
 **Names of boxes** once said how they look: `note`, `tip`, `important`, `warning` and `caution` have their colours, and `details` can be opened and closed. Plugins may rely on it, so after the last transform the core gives a

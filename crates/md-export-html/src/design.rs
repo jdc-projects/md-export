@@ -179,6 +179,8 @@ fn body(css: &mut String, body: Option<&BodyLook<Colour, f64>>) {
     Rule::new(css, "body").put("font-size", Some("var(--em)"));
     let Some(body) = body else { return };
     Rule::new(css, "body").put("line-height", body.line_height);
+    Rule::new(css, "p,ul,ol,pre,blockquote,.table,.box,details")
+        .put("margin-bottom", body.space.map(em));
     let is_justified = body.align.map(|align| align == TextAlign::Justify);
     let justify = is_justified.filter(|is_justified| *is_justified);
     Rule::new(css, "p:not(.title,.box-title,[class]),li")

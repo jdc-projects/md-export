@@ -11,10 +11,10 @@ use std::{
 use md_export_contract::{
     BodyLook, BoxesLook, CodeLook, Colour, DESIGN, Design, DesignFile, DesignOption, FromDesign,
     HeadingLook, LeadLook, Length, Levels, Line, OtherColours, PageLook, Palette, QuoteLook, Shade,
-    TableHeader, TableLook,
+    Spacing, TableHeader, TableLook,
 };
 use serde::{Serialize, de::DeserializeOwned};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::{
     Error, SettingsFormat,
@@ -33,6 +33,9 @@ const DEEPEST: usize = 20;
 const SIZES: RangeInclusive<f64> = 0.5..=8.0;
 const SPACES: RangeInclusive<f64> = 0.0..=20.0;
 const TEXT_SIZES: RangeInclusive<f64> = 4.0..=48.0;
+/// Of text in a design that does not say.
+const USUAL_HEIGHT: f64 = 1.5;
+const USUAL_SPACE: f64 = 0.7;
 /// In points: 200mm.
 const MARGINS: RangeInclusive<f64> = 0.0..=567.0;
 const WIDTHS: RangeInclusive<f64> = 0.0..=40.0;
@@ -207,7 +210,66 @@ fn lay(mut lower: Table, upper: Table) -> Table {
     if (sets("primary") || sets("secondary")) && !sets("accent") {
         lower.shift_remove("accent");
     }
+    let mut upper = upper;
+    let options = ["corners", "align", "table_style"];
+    let options = options.map(|option| (option, upper.shift_remove(option)));
+    for (option, choice) in options {
+        if let Some(choice) = choice.as_ref().and_then(Value::as_str) {
+            let has_soft = [&lower, &upper].iter().any(|it| has_soft(it));
+            lower = put_over(
+                without_old(lower, choice),
+                details(option, choice, has_soft),
+            );
+        }
+    }
     put_over(lower, upper)
+}
+
+fn has_soft(settings: &Table) -> bool {
+    let colours = settings.get("colours");
+    colours.is_some_and(|colours| colours.get("soft").is_some())
+}
+
+/// Takes from a design what tables of another style do not have.
+fn without_old(mut design: Table, choice: &str) -> Table {
+    let is_table_style = ["minimal", "lines", "striped", "grid"].contains(&choice);
+    if is_table_style && let Some(Value::Object(tables)) = design.get_mut("tables") {
+        tables.shift_remove("stripes");
+        if choice == "minimal"
+            && let Some(Value::Object(header)) = tables.get_mut("header")
+        {
+            header.shift_remove("fill");
+        }
+    }
+    design
+}
+
+/// The settings that a choice of an option stands for.
+fn details(option: &str, choice: &str, has_soft: bool) -> Table {
+    let line = json!({ "width": "0.75pt", "colour": "line" });
+    let soft = if has_soft {
+        json!("soft")
+    } else {
+        json!({ "light": "#f2f4f6", "dark": "#1b212a" })
+    };
+    let settings = match (option, choice) {
+        ("corners", choice) => {
+            let radius = if choice == "round" { "6pt" } else { "0pt" };
+            json!({ "boxes": { "radius": radius }, "code": { "radius": radius } })
+        }
+        ("align", "justified") => json!({ "body": { "align": "justify" } }),
+        ("align", _) => json!({ "body": { "align": "start" } }),
+        (_, "minimal") => json!({ "tables": { "lines": "none", "header": { "line": line } } }),
+        (_, "striped") => {
+            json!({ "tables": { "lines": "none", "stripes": soft, "header": { "line": line } } })
+        }
+        (_, "grid") => json!({ "tables": { "lines": "all", "line": line } }),
+        _ => json!({ "tables": { "lines": "rows", "line": line } }),
+    };
+    match settings {
+        Value::Object(settings) => settings,
+        _ => Table::new(),
+    }
 }
 
 fn check_offered(
@@ -341,6 +403,15 @@ fn part<A, B: Serialize>(given: Option<&A>, work: impl FnOnce(&A) -> Drawn<B>) -
     Ok(given.map(work).transpose()?.and_then(filled))
 }
 
+/// What spacing does to spaces.
+fn stretch(file: &DesignFile) -> Option<f64> {
+    match file.spacing? {
+        Spacing::Tight => Some(0.75),
+        Spacing::Normal => None,
+        Spacing::Roomy => Some(1.3),
+    }
+}
+
 /// Works out all that plugins get.
 fn resolve(file: &DesignFile) -> Drawn<Design> {
     let colours = &Colours::new(file)?;
@@ -358,7 +429,7 @@ fn resolve(file: &DesignFile) -> Drawn<Design> {
             return Err(format!("{key}: {font:?} is not the name of a font"));
         }
     }
-    Ok(Design {
+    let mut design = Design {
         colours: palette(colours),
         charts: charts
             .filter_map(|colour| colours.block(Some(colour)))
@@ -380,7 +451,28 @@ fn resolve(file: &DesignFile) -> Drawn<Design> {
         boxes: part(file.boxes.as_ref(), |boxes| boxes_look(boxes, colours))?,
         quotes: part(file.quotes.as_ref(), |quotes| quote_look(quotes, colours))?,
         code: part(file.code.as_ref(), |code| code_look(code, colours))?,
-    })
+        numbered_headings: file.numbered_headings == Some(true),
+    };
+    if let Some(factor) = stretch(file) {
+        space_out(&mut design, factor);
+    }
+    Ok(design)
+}
+
+/// Changes all spaces in the text by the same factor, also those that the design leaves to each format.
+fn space_out(design: &mut Design, factor: f64) {
+    let rounded = |number: f64| (number * 1000.0).round() / 1000.0;
+    let body = design.body.get_or_insert_default();
+    let height = body.line_height.unwrap_or(USUAL_HEIGHT);
+    body.line_height = Some(rounded(1.0 + (height - 1.0) * factor));
+    body.space = Some(rounded(body.space.unwrap_or(USUAL_SPACE) * factor));
+    let levels = design.headings.get_or_insert_default();
+    for (level, look) in levels.each_mut().into_iter().enumerate() {
+        let look = look.get_or_insert_default();
+        let above = look.above.unwrap_or(if level < 2 { 1.6 } else { 1.2 });
+        look.above = Some(rounded(above * factor));
+        look.below = Some(rounded(look.below.unwrap_or(0.5) * factor));
+    }
 }
 
 fn palette(colours: &Colours) -> Palette {
@@ -449,6 +541,7 @@ fn body_look(body: &BodyLook<Shade, Length>, colours: &Colours) -> Drawn<BodyLoo
     Ok(BodyLook {
         size: within(body.size.map(|size| size.0), TEXT_SIZES, "body.size")?,
         line_height: within(body.line_height, 1.0..=3.0, "body.line_height")?,
+        space: within(body.space, SPACES, "body.space")?,
         align: body.align,
         indent: within(body.indent, SPACES, "body.indent")?,
         lead: part(body.lead.as_ref(), lead)?,

@@ -66,6 +66,41 @@
     "code_font": {
       "type": "string"
     },
+    "corners": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Corners"
+        }
+      ],
+      "description": "Of boxes and blocks of code."
+    },
+    "align": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Alignment"
+        }
+      ],
+      "description": "Where lines of text end."
+    },
+    "spacing": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Spacing"
+        }
+      ],
+      "description": "How much space there is between lines, paragraphs and headings. By default `normal`, which is the design's own."
+    },
+    "table_style": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TableStyle"
+        }
+      ]
+    },
+    "numbered_headings": {
+      "type": "boolean",
+      "description": "Whether headings have numbers, such as `1.2`."
+    },
     "colours": {
       "anyOf": [
         {
@@ -141,7 +176,12 @@
         "charts",
         "heading_font",
         "body_font",
-        "code_font"
+        "code_font",
+        "corners",
+        "align",
+        "spacing",
+        "table_style",
+        "numbered_headings"
       ]
     },
     "Shade": {
@@ -171,6 +211,63 @@
       "type": "string",
       "pattern": "^(#[0-9a-fA-F]{6}|(primary|secondary|accent)(-light|-dark)?|text|quiet|line|soft|page)$",
       "description": "`#rrggbb`, or the name of one of the design's colours, some of which also have a tint and a shade."
+    },
+    "Corners": {
+      "type": "string",
+      "enum": [
+        "square",
+        "round"
+      ],
+      "description": "How corners look."
+    },
+    "Alignment": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "left",
+          "description": "Wherever the last word does. In text that runs from right to left, they start on the right."
+        },
+        {
+          "type": "string",
+          "const": "justified",
+          "description": "At the same place, but for the last of a paragraph."
+        }
+      ],
+      "description": "Where lines of text end, as an option."
+    },
+    "Spacing": {
+      "type": "string",
+      "enum": [
+        "tight",
+        "normal",
+        "roomy"
+      ],
+      "description": "How much space there is."
+    },
+    "TableStyle": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "minimal",
+          "description": "Only a line below the header."
+        },
+        {
+          "type": "string",
+          "const": "lines",
+          "description": "One below each row."
+        },
+        {
+          "type": "string",
+          "const": "striped",
+          "description": "A background for every other row."
+        },
+        {
+          "type": "string",
+          "const": "grid",
+          "description": "Lines around every cell."
+        }
+      ],
+      "description": "Which lines and backgrounds tables have."
     },
     "OtherColours": {
       "type": "object",
@@ -242,6 +339,11 @@
           "type": "number",
           "format": "double",
           "description": "From one line to the next, as a multiple of the size of text."
+        },
+        "space": {
+          "type": "number",
+          "format": "double",
+          "description": "Between paragraphs, besides that between lines, as a multiple of the size of text."
         },
         "align": {
           "anyOf": [

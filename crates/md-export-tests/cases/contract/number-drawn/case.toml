@@ -1,0 +1,30 @@
+# A renderer that draws numbers itself gets them in `data`, and one that a plugin makes up is left out.
+args = ["convert", "page.md", "-o", "-", "--format", "json"]
+trust = ["."]
+
+[files]
+"page.md" = "# Title\n\n## Part\n\n[Part](#part)\n"
+"md-export.yaml" = "{ version: 1, design: formal, plugins: { out: { path: out }, wild: { path: wild } } }"
+"wild/md-export-plugin.yaml" = "{ contract: 1, name: wild, kind: transform, command: [python, wild.py], match: [{ type: heading }] }"
+"wild/wild.py" = '''
+import json, sys
+
+request = json.load(sys.stdin.buffer)
+for node in request["nodes"]:
+    node["node"].setdefault("data", {})["number"] = "7"
+print(json.dumps({"contract": 1, "replacements": [{"id": node["id"], "nodes": [node["node"]]} for node in request["nodes"]]}))
+'''
+"out/md-export-plugin.yaml" = "{ contract: 1, name: out, kind: renderer, command: [python, out.py], format: json, draws: [box, numbers] }"
+"out/out.py" = '''
+import base64, json, sys
+
+request = json.load(sys.stdin.buffer)
+title, part, link = request["document"]["children"]
+shown = [title["data"].get("number"), part["data"]["number"], part["children"][0]["value"], link["children"][0]["children"][0]["value"].strip()]
+print(json.dumps({"contract": 1, "output": base64.b64encode(json.dumps(shown).encode()).decode()}))
+'''
+
+[expect]
+code = 0
+stdout = ['[null, "1", "Part", "1"]']
+stderr = []

@@ -1,4 +1,20 @@
 version: 1
+options:
+  [
+    primary,
+    secondary,
+    accent,
+    text,
+    charts,
+    heading_font,
+    body_font,
+    code_font,
+    corners,
+    align,
+    spacing,
+    table_style,
+    numbered_headings,
+  ]
 primary: "#0f766e"
 text: { light: "#1f2328", dark: "#e6edf3" }
 heading_font: Arimo

@@ -61,7 +61,7 @@
 // The space between lines, and between paragraphs.
 #let (leading, spacing) = {
   let height = of("body", "line_height")
-  if height == none { (0.65, 1.2) } else { (height - 0.7, height - 0.15) } // as letters without a tail are about 0.7 tall
+  if height == none { (0.65, 1.2) } else { (height - 0.7, height - 0.7 + of("body", "space", default: 0.55)) } // as letters without a tail are about 0.7 tall
 }
 #set par(leading: leading * 1em, spacing: spacing * 1em, justify: of("body", "align") == "justify")
 #set raw(tab-size: 4)
