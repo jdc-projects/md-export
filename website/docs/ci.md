@@ -59,7 +59,7 @@ needs `bash` and `curl`, and `git` for the date.
 On any Linux with `curl` and [new enough libraries](install.md):
 
 ```bash
-curl -fsSL https://github.com/jdc-projects/md-export/releases/download/v2.2.1/install.sh | sh
+curl -fsSL https://github.com/jdc-projects/md-export/releases/download/v2.3.0/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
 export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
 md-export install --yes

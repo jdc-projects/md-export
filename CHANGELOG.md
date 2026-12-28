@@ -6,6 +6,8 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-28
+
 ### Added
 
 - A [GitHub action](https://md-export.jdc-projects.dev/ci/) that installs md-export, runs the jobs of a repository's config, and shows warnings and errors on their lines in a pull request.
@@ -139,6 +141,7 @@ The first release. md-export turns a Markdown document into a PDF, with nothing 
 - **Plugins in any language**, to change a document or write another format. A downloaded project can add them only once you trust it.
 
 [Unreleased]: https://github.com/jdc-projects/md-export/compare/v2.2.1...trunk
+[2.3.0]: https://github.com/jdc-projects/md-export/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/jdc-projects/md-export/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/jdc-projects/md-export/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/jdc-projects/md-export/compare/v2.0.0...v2.1.0
