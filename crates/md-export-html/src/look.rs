@@ -4,9 +4,36 @@ use std::fmt::Write;
 
 use md_export_contract::{Colour, Look, Node, Tone};
 
+/// Around text with a look of its own. One with a background has space beside it, as a badge has.
+pub(crate) fn text_style(node: &Node) -> Option<String> {
+    let look = node.look()?;
+    let mut css = vec![];
+    css.extend(look.colour.iter().map(|it| format!("color:{}", colour(it))));
+    css.extend(look.size.map(|size| format!("font-size:{size}em")));
+    css.extend(
+        look.fill
+            .iter()
+            .map(|it| format!("background:{}", colour(it))),
+    );
+    let class = look.fill.as_ref().map_or("", |_| " class=\"badge\"");
+    (!css.is_empty()).then(|| format!("{class} style=\"{}\"", css.join(";")))
+}
+
+/// The space that a block has of its own before it.
+pub(crate) fn gap(node: &Node) -> String {
+    node.space().map_or_else(String::new, |space| {
+        format!("<div style=\"height:{space}em\"></div>\n")
+    })
+}
+
 /// The class of a box, with its colours unless it is a plain one.
 pub(crate) fn box_style(node: &Node) -> String {
-    let plain = String::from(" class=\"box\"");
+    let plain = if node.is_group() {
+        " class=\"box group\""
+    } else {
+        " class=\"box\""
+    };
+    let plain = String::from(plain);
     let Some(look) = node.look().filter(|look| **look != Look::default()) else {
         return plain;
     };

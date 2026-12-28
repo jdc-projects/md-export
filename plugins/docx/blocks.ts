@@ -1,5 +1,6 @@
 // What is in a page, a cell or a note, one below the other, and the space between.
 import { type IParagraphOptions, type ITableOptions, Paragraph, Table } from "docx";
+import { GAP_HEIGHT, points } from "./styles.ts";
 
 export type Block =
   | { table: ITableOptions }
@@ -44,6 +45,11 @@ export const finish = (blocks: Block[], after?: number) => {
     );
   });
 };
+
+/** Space of its own before what comes next, as a multiple of the `size` of text, of which the gap itself takes some. */
+export const space = (times: number, size: number): Block => ({
+  paragraph: { style: "Gap", spacing: { before: points(Math.max(0, times - GAP_HEIGHT) * size) } },
+});
 
 export const onNewPage = ([first, ...more]: Block[]): Block[] => {
   if (!first) return [];

@@ -41,7 +41,7 @@ type Colour = NonNullable<BoxLook["accent"]>;
 
 const isTone = (tone: string): tone is keyof typeof TONES => Object.hasOwn(TONES, tone);
 /** As Word writes it. Paper is always light. */
-const colourOf = (colour: Colour) => {
+export const colourOf = (colour: Colour) => {
   const tone = typeof colour === "string" ? colour : colour.light;
   return isTone(tone) ? TONES[tone] : tone.slice(1).toUpperCase();
 };
@@ -87,6 +87,8 @@ const tint = (colour: string, share: number) =>
     .join("")
     .toUpperCase();
 
+/** Of the size of text. */
+export const GAP_HEIGHT = 0.7;
 /** Space around code, in the colour of its background. */
 export const CODE_PADDING = 6;
 export const QUOTE_INDENT = 12;
@@ -248,7 +250,9 @@ const paragraphStyles = (options: Options, isReversed: boolean): IParagraphStyle
     {
       id: "Gap",
       name: "Gap",
-      paragraph: { spacing: { before: 0, after: 0, line: points(size * 0.7), lineRule: "exact" } },
+      paragraph: {
+        spacing: { before: 0, after: 0, line: points(size * GAP_HEIGHT), lineRule: "exact" },
+      },
       run: { size: 4 },
     },
     {

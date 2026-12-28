@@ -1,21 +1,27 @@
-//! The colours that a plugin gives a node.
+//! How a plugin has a node look.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// Any may be left out.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Look {
     /// The bar at the side of a box, its title and, lightly, its background.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accent: Option<Colour>,
-    /// The background.
+    /// The background, of a box or of text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fill: Option<Colour>,
     /// A line around it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub border: Option<Colour>,
+    /// That of text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colour: Option<Colour>,
+    /// How large text is, as a multiple of that around it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<f64>,
 }
 
 /// The same everywhere, or one for a light page and one for a dark one.

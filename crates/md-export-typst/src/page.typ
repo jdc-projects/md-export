@@ -224,7 +224,40 @@
     else if style == "kbd" { key(body, is-long: node.value.len() > 40) }
     else { highlight(fill: rgb("#fff3a8"), body) }
   }
-  body
+  let look = data-of(node, "look")
+  if look == none { return body }
+  let (colour, fill) = ("colour", "fill").map(key => colour-of(look, key))
+  // It is drawn in pieces, such as one for each font, so none may reach over another. Its ends are spaces without a break.
+  if fill != none {
+    let part = highlight.with(fill: fill, extent: 0pt, top-edge: 0.95em, bottom-edge: -0.3em)
+    let end(side) = part(radius: ((side): 2pt), "\u{202f}")
+    body = { end("left"); part(extent: 0.06em, body); end("right") } // or a line would show between them
+  }
+  if colour != none { body = text(fill: colour, body) }
+  let scale = look.at("size", default: none)
+  if scale != none { text(size: scale * 1em, body) } else { body }
+}
+// How large the largest text in it is, of that around it.
+#let largest(node) = {
+  let look = data-of(node, "look")
+  let own = if look == none { none } else { look.at("size", default: none) }
+  calc.max(1, if own == none { 1 } else { own }, ..node.at("children", default: ()).map(largest))
+}
+
+// How large the smallest text in it is, if there is any.
+#let smallest(node) = {
+  if node.type in ("text", "inlineCode") {
+    let look = data-of(node, "look")
+    let own = if look != none { look.at("size", default: none) }
+    return if own == none { 1 } else { own }
+  }
+  let sizes = node.at("children", default: ()).map(smallest).filter(size => size != none)
+  if sizes.len() > 0 { calc.min(..sizes) }
+}
+// Lines of nothing but large text are further apart, and further from what is below.
+#let spaced(node, body) = {
+  let scale = smallest(node)
+  if scale == none or scale <= 1 { body } else { set par(leading: 0.65em * scale, spacing: 0.95em + 0.25em * scale); body }
 }
 
 // With the marker beside its title, or else the first of its nodes.
@@ -277,9 +310,24 @@
     for child in node.at("children", default: ()) { draw(child, width: width - 20pt) }
   })
 }
+// Keeps on one page what fits there. Typst cuts off what cannot break and is longer, so that has to be measured. What is in
+// it is whole then too, and is not measured again.
+#let whole(body) = { set block(breakable: false); body }
+#let fits(width, body) = measure(width: width, body).height < 0.9 * options.height * 1pt
+#let grouped(node, style, body) = {
+  let drawn = block(width: 100%, ..style, body)
+  if data-of(node, "group") == none or options.is_whole { return drawn }
+  context if not block.breakable { drawn } else {
+    layout(area => {
+      // Typst would leave the footnotes of a block on the page before, but not those of a cell.
+      let one = grid(columns: (1fr,), std.grid.cell(breakable: false, whole(drawn)))
+      if fits(area.width, one) { one } else { drawn }
+    })
+  }
+}
 #let boxed(node, width, draw) = {
   let (style, body) = box-of(node, width, draw)
-  block(width: 100%, ..style, body)
+  grouped(node, style, body)
 }
 
 // Where links can lead, other than headings.
@@ -300,15 +348,15 @@
   })
   let rows = cells.chunks(count)
   let grid = grid.with(columns: shares.map(share => share * 1fr), column-gutter: gap, row-gutter: size)
-  let row(cells, breakable) = cells.map(it => std.grid.cell(breakable: breakable, ..it.style, it.body)) + range(count - cells.len()).map(_ => [])
-  // One in another is on one page if that is.
-  if node.is_inside or options.is_whole { return grid(..rows.map(cells => row(cells, auto)).flatten()) }
-  // Typst cuts off what cannot break and is longer than a page. Drawn outside `layout`, whose function would otherwise hold
-  // `draw`, and so `doc`.
-  layout(area => grid(..rows.map(cells => {
-    let height = measure(width: area.width, grid(..row(cells, false))).height
-    row(cells, if height < 0.9 * options.height * 1pt { false } else { auto })
-  }).flatten()))
+  let row(cells, is-whole) = cells.map(it => {
+    if is-whole { std.grid.cell(breakable: false, ..it.style, whole(it.body)) } else { std.grid.cell(..it.style, it.body) }
+  }) + range(count - cells.len()).map(_ => [])
+  let all(is-whole) = grid(..rows.map(cells => row(cells, is-whole(cells))).flatten())
+  if options.is_whole { return all(_ => false) }
+  // Drawn outside `layout`, whose function would otherwise hold `draw`, and so `doc`.
+  context if not block.breakable { all(_ => false) } else {
+    layout(area => all(cells => fits(area.width, grid(..row(cells, true)))))
+  }
 }
 
 #let is-combined = doc.root.at("children", default: ()).any(node => node.type == "part")
@@ -323,7 +371,7 @@
   anchor(item)
   for (index, child) in item.at("children", default: ()).enumerate() {
     if index == 0 and child.type == "paragraph" {
-      aligned(child, fit(width, child.text, { anchor(child); for part in child.children { draw(part) } }))
+      aligned(child, fit(width, child.text, { anchor(child); for part in child.children { draw(part) } }, scale: largest(child)))
       if item.children.len() > 1 and item.children.at(1).type != "list" { parbreak() }
     } else { draw(child) }
   }
@@ -343,6 +391,9 @@
 #let draw(node, width: line-width, is-inside: false) = {
   let kind = node.type
   let inner(narrower: 0pt) = for child in node.at("children", default: ()) { draw(child, width: width - narrower) }
+  if data-of(node, "newPage") == true and not options.is_whole { pagebreak(weak: true) }
+  let space = data-of(node, "space")
+  if space != none { v(space * size) }
   if kind != "paragraph" { anchor(node) }
   if kind == "text" { styled(node, starts(node.at("from", default: 0), node.value)) }
   else if kind == "paragraph" {
@@ -351,11 +402,11 @@
       if node.children.first().url in doc.inline and side-of(node) == none { align(center, block(picture)) } // a formula of its own
       else { aligned(node, block(picture)) }
     }
-    else { aligned(node, par(fit(width, node.text, { anchor(node); inner() }))) }
+    else { aligned(node, spaced(node, par(fit(width, node.text, { anchor(node); inner() }, scale: largest(node))))) }
   }
   else if kind == "heading" {
     // Inside the heading, `fit` would keep the text out of its bookmark.
-    aligned(node, fit(width, node.text, [#heading(level: node.depth, inner())#label(node.id)], scale: 1.4))
+    aligned(node, spaced(node, fit(width, node.text, [#heading(level: node.depth, inner())#label(node.id)], scale: 1.4 * largest(node))))
   }
   else if kind == "emphasis" { emph(inner()) }
   else if kind == "strong" { strong(inner()) }
@@ -384,8 +435,7 @@
     else if mark == none { boxed(node, width, draw) }
     else if mark == "" {
       let title = node.at("title", default: none)
-      if title != none { block(sticky: true, fit-text(width, title)) }
-      inner()
+      grouped(node, (:), { if title != none { block(sticky: true, fit-text(width, title)) }; inner() })
     }
     else { marked(node, mark, width, draw) }
   }

@@ -1,0 +1,63 @@
+# A cover, key figures, badges and a signature. A group that does not fit goes to the next page.
+args = ["convert", "page.md"]
+trust = ["."]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { looks: { path: looks } } }"
+"looks/md-export-plugin.yaml" = "{ contract: 1, name: looks, kind: transform, command: [python, looks.py], match: [{ type: code, lang: looks }] }"
+"looks/looks.py" = '''
+import json, sys
+
+
+def text(value, **look):
+    return {"type": "text", "value": value, **({"data": {"look": look}} if look else {})}
+
+
+def line(*children, **data):
+    children = [text(child) if isinstance(child, str) else child for child in children]
+    return {"type": "paragraph", "children": children, "data": data}
+
+
+def box(title, data, *children):
+    attributes = {"title": title} if title else {}
+    return {"type": "containerDirective", "name": "card", "attributes": attributes, "data": data, "children": children}
+
+
+WORDS = "Some words that go on for long enough to need a second line on a page of this width. "
+teal = {"light": "#0f766e", "dark": "#5eead4"}
+pale = {"light": "#ccfbf1", "dark": "#134e4a"}
+
+
+def figure(number, label):
+    return box(None, {"look": {"border": "line"}}, line(text(number, size=2.5, colour=teal)), line(text(label, size=0.85, colour="quiet")))
+
+
+link = {"type": "link", "url": "https://example.com", "children": [text("a red link", colour="#cf222e")]}
+strong = {"type": "strong", "children": [text("bold red", colour="#cf222e")]}
+item = {"type": "listItem", "children": [line(text("Large ", size=1.6), "item"), line("After space", space=1)]}
+nodes = [
+    line(text("Annual report", size=3, colour=teal), space=6),
+    line(text("For everybody", size=1.4, colour="quiet")),
+    {"type": "heading", "depth": 2, "children": [text("Figures "), text("new", fill=pale, size=0.5)], "data": {"newPage": True}},
+    box(None, {"columns": [1, 1, 1]}, figure("42%", "Growth"), figure("1,204", "Users"), figure("9.8", "Score")),
+    line(text("GET", fill=teal, colour="#ffffff"), " ", {"type": "inlineCode", "value": "/users"}, " has ", strong, " and ", link, ".", space=2),
+    line(text("Donaudampfschifffahrtsgesellschaftskapitän", size=3)),
+    {"type": "list", "children": [item]},
+    *[line(WORDS * 5) for _ in range(5)],
+    box(None, {"group": True}, line(WORDS * 6), line(WORDS * 6), line("Signed", space=3), line("Name")),
+    box("On one page", {"group": True, "look": {"accent": teal}}, *[line(WORDS * 3) for _ in range(5)]),
+]
+request = json.load(sys.stdin.buffer)
+replacements = [{"id": node["id"], "nodes": nodes} for node in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 3
+text = ["Annual report", "42%", "GET", "Signed", "On one page"]

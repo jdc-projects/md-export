@@ -491,10 +491,13 @@ fn finish(node: &mut Node, original: &Node, names: &HashMap<String, String>) -> 
 
 /// What is around a node in Markdown, such as bold, stays when a plugin that does not know of it replaces the node. So does this.
 fn keep_look(kind: &Kind, data: &mut Data, original: &Node) {
-    if let (Kind::Text { .. } | Kind::InlineCode { .. }, Some(before)) = (kind, &original.data)
-        && data.style.is_empty()
-    {
-        data.style.clone_from(&before.style);
+    if let (Kind::Text { .. } | Kind::InlineCode { .. }, Some(before)) = (kind, &original.data) {
+        if data.style.is_empty() {
+            data.style.clone_from(&before.style);
+        }
+        if data.look.is_none() {
+            data.look.clone_from(&before.look);
+        }
     }
 }
 

@@ -3,7 +3,7 @@ import type { IRunPropertiesOptions } from "docx";
 import type { Style } from "../../crates/md-export-contract/types/1/render-request.ts";
 import type { View } from "./prepared.ts";
 import type { Look } from "./place.ts";
-import { halves } from "./styles.ts";
+import { colourOf, halves } from "./styles.ts";
 
 /** Of the size of the text that it belongs to: how high or low it is, and how large. */
 const RISE = { sup: 0.35, sub: -0.15 };
@@ -35,6 +35,19 @@ const raised = (levels: Array<keyof typeof RISE>, size: number): Look => {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Word counts in half-points, which the type leaves out
   const position = String(Math.round(rise * 2)) as IRunPropertiesOptions["position"];
   return { position, size: halves(own) };
+};
+
+/** The colours of text with a look of its own. */
+export const coloured = (node: View): Look => {
+  const { colour, fill } = node.data?.look ?? {};
+  return {
+    ...(colour && { color: colourOf(colour) }),
+    // Word would draw a highlight over it.
+    ...(fill && {
+      highlight: undefined,
+      shading: { type: "clear", color: "auto", fill: colourOf(fill) } as const,
+    }),
+  };
 };
 
 export const stylesOf = (node: View) => node.data?.style ?? [];
