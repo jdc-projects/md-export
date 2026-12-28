@@ -293,6 +293,22 @@ impl<'a> Colours<'a> {
         self.background_for(shade, READABLE)
     }
 
+    /// One that links are readable on too.
+    pub(crate) fn stripes(&self, own: Option<&Shade>) -> Option<Colour> {
+        let link = shade("accent");
+        Self::both(|mode| {
+            let text = self.body(mode);
+            let link = self
+                .get(Some(&link), mode)
+                .map(|link| readable(link, mode.page()));
+            let is_clear = |back: Rgb| {
+                let mut inks = [Some(text), link].into_iter().flatten();
+                inks.all(|ink| ink.contrast(back) >= READABLE)
+            };
+            Some(self.get(own, mode)?.towards(mode.page(), is_clear))
+        })
+    }
+
     /// One for code.
     pub(crate) fn code_background(&self, shade: Option<&Shade>) -> Option<Colour> {
         self.background_for(shade, CLEAR)

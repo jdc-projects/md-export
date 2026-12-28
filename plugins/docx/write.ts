@@ -76,10 +76,13 @@ export class Writer {
   #isInLink = false;
   #isAfterTitle = false;
   #isInNote = false;
+  /** Whether Word cannot count the headings itself, as a paragraph has only one number or bullet. */
+  readonly #hasNumberInText;
 
   constructor(prepared: Prepared, theme: Theme, name: string, isRightToLeft: boolean) {
     this.#prepared = prepared;
     this.#theme = theme;
+    this.#hasNumberInText = hasHeadingAtMark(prepared.root);
     this.boxes = new Boxes(theme);
     const { line, font_size: size } = prepared.options;
     const width = points(line - theme.indent);
@@ -267,7 +270,10 @@ export class Writer {
     const size = this.#theme.headingSize(node.depth, place.size);
     const isOut = place !== this.page && this.#theme.isOut(node.depth);
     const block = this.#theme.block(this.#theme.heading(node.depth));
-    const children = this.#runs(node.children, { ...place, size, block });
+    const number = node.data?.number;
+    const isText = number && this.#hasNumberInText;
+    const text: View[] = isText ? [{ type: "text", value: `${number}\u00A0` }] : [];
+    const children = this.#runs([...text, ...node.children], { ...place, size, block });
     const heading: (typeof HeadingLevel)[keyof typeof HeadingLevel] =
       HEADINGS[node.depth - 1] ?? "Heading6";
     const id = this.bookmark(node.id);
@@ -276,6 +282,7 @@ export class Writer {
         heading,
         children: [new Bookmark({ id, children })],
         ...(isOut && { indent: { left: place.indent } }),
+        ...(number && !isText && { numbering: this.lists.heading(number) }),
         ...this.#lines(node, place),
       },
     };
@@ -772,6 +779,17 @@ const textOf = (node: View): string => {
 };
 
 const HEAD_MARGINS = { top: points(3), bottom: points(3) };
+/** Whether a heading starts beside a bullet, a number or a marker. */
+const hasHeadingAtMark = (node: View): boolean => {
+  if (!("children" in node)) return false;
+  const isMarked = node.type === "listItem" || Boolean(node.data?.marker);
+  return (isMarked && startsWithHeading(node.children)) || node.children.some(hasHeadingAtMark);
+};
+
+const startsWithHeading = ([first]: View[]): boolean =>
+  first !== undefined &&
+  (first.type === "heading" || ("children" in first && startsWithHeading(first.children)));
+
 /** Above and below what is in one, as in the style of a box. */
 const BOX_MARGINS = { top: points(6), bottom: points(6) };
 

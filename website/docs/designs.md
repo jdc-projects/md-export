@@ -82,23 +82,46 @@ design:
   secondary: "#c8102e"
 ```
 
-| Option         | Changes                                                 | If you leave it out                                |
-| -------------- | ------------------------------------------------------- | -------------------------------------------------- |
-| `primary`      | The title, headings and headers of tables               | The design's own                                   |
-| `secondary`    | Notes and quotes                                        | Your `primary`, or the design's own                |
-| `accent`       | Links                                                   | Your `secondary` or `primary`, or the design's own |
-| `text`         | The text                                                | The design's own                                   |
-| `charts`       | A list of colours, for plugins that draw several series | Up to the plugin                                   |
-| `heading_font` | The font of headings                                    | The design's own                                   |
-| `body_font`    | The font of text                                        | The design's own                                   |
-| `code_font`    | The font of code                                        | The design's own                                   |
+| Option              | Changes                                                 | If you leave it out                                |
+| ------------------- | ------------------------------------------------------- | -------------------------------------------------- |
+| `primary`           | The title, headings and headers of tables               | The design's own                                   |
+| `secondary`         | Notes and quotes                                        | Your `primary`, or the design's own                |
+| `accent`            | Links                                                   | Your `secondary` or `primary`, or the design's own |
+| `text`              | The text                                                | The design's own                                   |
+| `charts`            | A list of colours, for plugins that draw several series | Up to the plugin                                   |
+| `heading_font`      | The font of headings                                    | The design's own                                   |
+| `body_font`         | The font of text                                        | The design's own                                   |
+| `code_font`         | The font of code                                        | The design's own                                   |
+| `corners`           | `square` or `round`, for boxes and code                 | The design's own                                   |
+| `align`             | `left` or `justified` text                              | The design's own                                   |
+| `spacing`           | `tight`, `normal` or `roomy`                            | `normal`                                           |
+| `table_style`       | `minimal`, `lines`, `striped` or `grid`                 | The design's own                                   |
+| `numbered_headings` | `true` for numbers such as `1.2`                        | `false`, but `true` in `formal`                    |
 
 - **A colour** is `"#rrggbb"` in quotes, or `{ light: "#12355b", dark: "#9ec5fe" }` for a page that is light or [dark](plugins/html.md).
 - **Text stays readable.** Where text would be too faint in your colour, such as yellow on white, it gets a darker shade of it. Lines and
   backgrounds keep the exact colour, and text on them is black or white if it has to be.
 - **`plain` can be changed too**, for the usual look in your own colours.
+- **Every design** offers these, but for `corners`, which only `plain`, `modern` and `compact` have, and `align`, which `swiss` does not.
+- **Numbers** are also in lists of contents, and in links whose text is that of the heading. The title has none, unless there are several headings of level 1.
 - **A font** is one that [comes with md-export](fonts.md#built-in-fonts), one [from Google Fonts](fonts.md#from-google-fonts) that you list in `fonts`,
   or one on your computer.
+
+For example, `modern` with other corners, more space, stripes and numbers:
+
+```yaml title="md-export.yaml"
+version: 1
+design:
+  extends: modern
+  corners: square
+  spacing: roomy
+  table_style: striped
+  numbered_headings: true
+```
+
+![The same page with numbered headings, more space, a striped table and square boxes](images/examples/design-options.png)
+
+Open it as [PDF](https://md-export.jdc-projects.dev/examples/files/designs/options/review.pdf), [HTML](https://md-export.jdc-projects.dev/examples/files/designs/options/review.html) or [Word](https://md-export.jdc-projects.dev/examples/files/designs/options/review.docx).
 
 ## Your own design
 
@@ -139,18 +162,18 @@ A design is only settings, not a program, so it needs no [trust](safety.md).
 
 `version: 1` is required. The options above are settings here too. The others:
 
-| Setting    | What it has                                                                                                                                                                                                      |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `extends`  | The design to start from: a name, or a folder that starts from this one. By default `plain`                                                                                                                      |
-| `options`  | A list of the options that others may change                                                                                                                                                                     |
-| `colours`  | `quiet`, for less important text, `line`, and `soft`, a background                                                                                                                                               |
-| `page`     | `paper` and `margin`, as for a [PDF](plugins/pdf.md)                                                                                                                                                             |
-| `body`     | `size`, `line_height`, `align` (`start` or `justify`), `indent`, which sets all but the largest headings in, and `lead`, the `size` and `colour` of a paragraph right after the title                            |
-| `headings` | For each level from `1`, the title, to `6`: `size`, `weight` (`regular` or `bold`), `italic`, `colour`, `align` (`start` or `center`), `letter_spacing`, `above`, `below`, `fill`, `line_above` and `line_below` |
-| `tables`   | `width` (`auto` or `full`), `align` (`start` or `center`), `lines` (`all`, `rows`, `ends` or `none`), `line`, `stripes`, and `header`, with `fill`, `colour` and `line`                                          |
-| `boxes`    | `colour`, `bar`, the width of the one at the side, `border`, `tint`, `title_fill` and `radius`, for [callouts](plugins/callouts.md) and other boxes                                                              |
-| `quotes`   | `size`, `weight`, `italic`, `colour`, `bar` and `indent`                                                                                                                                                         |
-| `code`     | `fill`, `border` (`all`, `ends` or `none`), `line` and `radius`                                                                                                                                                  |
+| Setting    | What it has                                                                                                                                                                                                       |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `extends`  | The design to start from: a name, or a folder that starts from this one. By default `plain`                                                                                                                       |
+| `options`  | A list of the options that others may change                                                                                                                                                                      |
+| `colours`  | `quiet`, for less important text, `line`, and `soft`, a background                                                                                                                                                |
+| `page`     | `paper` and `margin`, as for a [PDF](plugins/pdf.md)                                                                                                                                                              |
+| `body`     | `size`, `line_height`, `space` between paragraphs, `align` (`start` or `justify`), `indent`, which sets all but the largest headings in, and `lead`, the `size` and `colour` of a paragraph right after the title |
+| `headings` | For each level from `1`, the title, to `6`: `size`, `weight` (`regular` or `bold`), `italic`, `colour`, `align` (`start` or `center`), `letter_spacing`, `above`, `below`, `fill`, `line_above` and `line_below`  |
+| `tables`   | `width` (`auto` or `full`), `align` (`start` or `center`), `lines` (`all`, `rows`, `ends` or `none`), `line`, `stripes`, and `header`, with `fill`, `colour` and `line`                                           |
+| `boxes`    | `colour`, `bar`, the width of the one at the side, `border`, `tint`, `title_fill` and `radius`, for [callouts](plugins/callouts.md) and other boxes                                                               |
+| `quotes`   | `size`, `weight`, `italic`, `colour`, `bar` and `indent`                                                                                                                                                          |
+| `code`     | `fill`, `border` (`all`, `ends` or `none`), `line` and `radius`                                                                                                                                                   |
 
 - **Lengths** have a unit: `body.size`, `margin`, `radius`, and the `width` of a line, such as `1.5pt` or `2mm`. Other sizes and spaces are multiples of the size of text, so `size: 2` is twice as large.
 - **`line`, `line_above`, `line_below`, `border`** of a box and **`bar`** of a quote have a `width` and a `colour`: `{ width: 1pt, colour: primary }`.

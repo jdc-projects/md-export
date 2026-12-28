@@ -29,6 +29,8 @@ pub(crate) fn with_similar(name: &str, css: &str) -> String {
     like.map_or_else(|| css.into(), |(_, others)| format!("{css},{others}"))
 }
 
+const PARAGRAPHS: &str = "p,ul,ol,pre,blockquote,.table,.box,details";
+
 /// The rules for one selector.
 struct Rule<'a> {
     css: &'a mut String,
@@ -172,6 +174,9 @@ pub(crate) fn rules(
     if let Some(look) = &design.code {
         code(&mut css, look);
     }
+    if let Some(factor) = design.spacing {
+        stretch(&mut css, design, factor);
+    }
     css
 }
 
@@ -179,6 +184,7 @@ fn body(css: &mut String, body: Option<&BodyLook<Colour, f64>>) {
     Rule::new(css, "body").put("font-size", Some("var(--em)"));
     let Some(body) = body else { return };
     Rule::new(css, "body").put("line-height", body.line_height);
+    Rule::new(css, PARAGRAPHS).put("margin-bottom", body.space.map(em));
     let is_justified = body.align.map(|align| align == TextAlign::Justify);
     let justify = is_justified.filter(|is_justified| *is_justified);
     Rule::new(css, "p:not(.title,.box-title,[class]),li")
@@ -203,6 +209,44 @@ fn body(css: &mut String, body: Option<&BodyLook<Colour, f64>>) {
             .put("font-size", lead.size.map(em))
             .put("line-height", lead.size.map(|_| "1.45"))
             .put("color", lead.colour.as_ref().map(colour));
+    }
+}
+
+/// The spaces of `page.css` that a design may leave as they are: those of paragraphs, above and below headings, and lines.
+const SPACE: f64 = 1.0;
+const AROUND_HEADING: [f64; 2] = [1.6, 0.6];
+const LINE_HEIGHT: f64 = 1.6;
+
+/// Makes all spaces larger or smaller.
+fn stretch(css: &mut String, design: &Design, factor: f64) {
+    let rounded = |number: f64| (number * 1000.0).round() / 1000.0;
+    // What the page has by itself is of the size of the text there.
+    let space = |own: Option<f64>, usual: f64| {
+        own.map_or_else(
+            || format!("{}em", rounded(usual * factor)),
+            |own| em(rounded(own * factor)),
+        )
+    };
+    let body = design.body.as_ref();
+    let height = body
+        .and_then(|body| body.line_height)
+        .unwrap_or(LINE_HEIGHT);
+    let height = rounded(1.0 + (height - 1.0) * factor);
+    Rule::new(css, "body").put("line-height", Some(height));
+    Rule::new(css, PARAGRAPHS).put(
+        "margin-bottom",
+        Some(space(body.and_then(|body| body.space), SPACE)),
+    );
+    let levels = design.headings.clone().unwrap_or_default();
+    let levels = [
+        levels.h1, levels.h2, levels.h3, levels.h4, levels.h5, levels.h6,
+    ];
+    for (index, look) in levels.into_iter().enumerate() {
+        let look = look.unwrap_or_default();
+        let [above, below] = AROUND_HEADING;
+        Rule::new(css, &format!("h{}", index + 1))
+            .put("margin-top", Some(space(look.above, above)))
+            .put("margin-bottom", Some(space(look.below, below)));
     }
 }
 
@@ -291,7 +335,7 @@ fn table(css: &mut String, look: &TableLook<Colour, f64>) {
             on_block(css, "th");
         }
     }
-    Rule::new(css, "tbody tr:nth-child(odd)").put("background", look.stripes.as_ref().map(colour));
+    Rule::new(css, "tbody tr:nth-child(even)").put("background", look.stripes.as_ref().map(colour));
 }
 
 fn boxes(css: &mut String, look: &BoxesLook<Colour, f64>) {

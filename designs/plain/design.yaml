@@ -1,6 +1,21 @@
 # What each format looks like by itself, but for the colours and fonts that its users choose.
 version: 1
-options: [primary, secondary, accent, text, charts, heading_font, body_font, code_font]
+options:
+  [
+    primary,
+    secondary,
+    accent,
+    text,
+    charts,
+    heading_font,
+    body_font,
+    code_font,
+    corners,
+    align,
+    spacing,
+    table_style,
+    numbered_headings,
+  ]
 headings:
   1: { colour: primary }
   2: { colour: primary }

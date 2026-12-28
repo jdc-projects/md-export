@@ -150,6 +150,8 @@ export type Data = {
   directiveLabel?: boolean;
   /** For a heading, the name that links lead to it by, such as `next-steps` for `#next-steps`. The core gives it. */
   id?: string | null;
+  /** For a heading, its number, such as `1.2`, for a renderer that draws `numbers`. In others, the text starts with it. */
+  number?: string | null;
   /** The places that start here, which links lead to as they do to headings. Of two with the same name, the first counts. */
   names?: Array<string>;
   /** Those that start after the last line of a `code`. */
@@ -232,6 +234,11 @@ export type Design = {
   boxes?: BoxesLook | null;
   quotes?: QuoteLook | null;
   code?: CodeLook | null;
+  /** Whether headings have numbers. The core puts them there, so this is only to know. */
+  numbered_headings?: boolean;
+  /** What to multiply all spaces in the text by: those above and below headings, those between paragraphs, and what the
+   * height of a line is above 1. It also applies to those that the design leaves to the format. */
+  spacing?: number | null;
 };
 
 /** The colours that the others are made from. As they are exact, not all are readable as text. */
@@ -262,6 +269,8 @@ export type BodyLook = {
   size?: number | null;
   /** From one line to the next, as a multiple of the size of text. */
   line_height?: number | null;
+  /** Between paragraphs, besides that between lines, as a multiple of the size of text. */
+  space?: number | null;
   align?: TextAlign | null;
   /** How much further in than headings of levels 1 and 2 all else starts, as a multiple of the size of text. */
   indent?: number | null;

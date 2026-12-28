@@ -58,10 +58,14 @@
 #set text(lang: lower(language), region: subtags.find(tag => tag.len() == 2), fill: ink)
 #let mono = (of(design, "code_font", default: "DejaVu Sans Mono"), ..others)
 #show raw: set text(font: mono, size: 0.85em)
+// What all spaces in the text are multiplied by.
+#let stretch = of(design, "spacing", default: 1)
 // The space between lines, and between paragraphs.
 #let (leading, spacing) = {
   let height = of("body", "line_height")
-  if height == none { (0.65, 1.2) } else { (height - 0.7, height - 0.15) } // as letters without a tail are about 0.7 tall
+  if height == none { height = 1.35 }
+  let leading = 1 + (height - 1) * stretch - 0.7 // as letters without a tail are about 0.7 tall
+  (leading, leading + of("body", "space", default: 0.55) * stretch)
 }
 #set par(leading: leading * 1em, spacing: spacing * 1em, justify: of("body", "align") == "justify")
 #set raw(tab-size: 4)
@@ -74,7 +78,7 @@
     if places.len() > 0 { link(places.first().location(), it.body) } else { it.body }
   }
 }
-#show heading: set block(above: 1.4em, below: 0.8em, sticky: true)
+#show heading: set block(above: 1.4em * stretch, below: 0.8em * stretch, sticky: true)
 #let is-bold(look, default) = if "weight" in look { look.weight == "bold" } else { default }
 // How the text of a heading looks, and the block that it is in.
 #let letters-of(look, scale) = (:
@@ -90,8 +94,8 @@
   let (above, below) = ("line_above", "line_below").map(key => line-of(look.at(key, default: none), paint: ink))
   let fill = light(look.at("fill", default: none))
   (:
-    ..if "above" in look { (above: (look.above + around-lines(scale)) * size) },
-    ..if "below" in look { (below: (look.below + around-lines(scale)) * size) },
+    ..if "above" in look { (above: (look.above * stretch + around-lines(scale)) * size) },
+    ..if "below" in look { (below: (look.below * stretch + around-lines(scale)) * size) },
     ..if fill != none or above != none or below != none { (
       width: 100%, fill: fill, stroke: (top: above, bottom: below),
       inset: (x: if fill != none { 0.3em + 4pt } else { 0pt }, top: if fill != none { 0.3em + 2pt } else if above != none { 0.4em } else { 0pt },
@@ -521,7 +525,7 @@
   let edge = table-line("line", 0.75pt + line-colour(luma(200)))
   let below = line-of(header.at("line", default: none))
   let (head, stripe) = (light(header.at("fill", default: none)), colour("tables", "stripes"))
-  let back(y) = if y == 0 and head != none { head } else if calc.odd(y + int(not has-header)) { stripe }
+  let back(y) = if y == 0 and head != none { head } else if calc.even(y + int(not has-header)) and y > 0 { stripe }
   (:
     ..if lines != none or of("tables", "line") != none or below != none or head != none or stripe != none { (stroke: (x, y) => {
       if lines == "all" or lines == none { (rest: if lines == none { table-line("line", 0.5pt + line-colour(luma(200))) } else { edge }) }

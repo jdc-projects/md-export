@@ -11,10 +11,10 @@ use std::{
 use md_export_contract::{
     BodyLook, BoxesLook, CodeLook, Colour, DESIGN, Design, DesignFile, DesignOption, FromDesign,
     HeadingLook, LeadLook, Length, Levels, Line, OtherColours, PageLook, Palette, QuoteLook, Shade,
-    TableHeader, TableLook,
+    Spacing, TableHeader, TableLook,
 };
 use serde::{Serialize, de::DeserializeOwned};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::{
     Error, SettingsFormat,
@@ -207,7 +207,66 @@ fn lay(mut lower: Table, upper: Table) -> Table {
     if (sets("primary") || sets("secondary")) && !sets("accent") {
         lower.shift_remove("accent");
     }
+    let mut upper = upper;
+    let options = ["corners", "align", "table_style"];
+    let options = options.map(|option| (option, upper.shift_remove(option)));
+    for (option, choice) in options {
+        if let Some(choice) = choice.as_ref().and_then(Value::as_str) {
+            let has_soft = [&lower, &upper].iter().any(|it| has_soft(it));
+            lower = put_over(
+                without_old(lower, choice),
+                details(option, choice, has_soft),
+            );
+        }
+    }
     put_over(lower, upper)
+}
+
+fn has_soft(settings: &Table) -> bool {
+    let colours = settings.get("colours");
+    colours.is_some_and(|colours| colours.get("soft").is_some())
+}
+
+/// Takes from a design what tables of another style do not have.
+fn without_old(mut design: Table, choice: &str) -> Table {
+    let is_table_style = ["minimal", "lines", "striped", "grid"].contains(&choice);
+    if is_table_style && let Some(Value::Object(tables)) = design.get_mut("tables") {
+        tables.shift_remove("stripes");
+        if choice == "minimal"
+            && let Some(Value::Object(header)) = tables.get_mut("header")
+        {
+            header.shift_remove("fill");
+        }
+    }
+    design
+}
+
+/// The settings that a choice of an option stands for.
+fn details(option: &str, choice: &str, has_soft: bool) -> Table {
+    let line = json!({ "width": "0.75pt", "colour": "line" });
+    let soft = if has_soft {
+        json!("soft")
+    } else {
+        json!({ "light": "#f2f4f6", "dark": "#1b212a" })
+    };
+    let settings = match (option, choice) {
+        ("corners", choice) => {
+            let radius = if choice == "round" { "6pt" } else { "0pt" };
+            json!({ "boxes": { "radius": radius }, "code": { "radius": radius } })
+        }
+        ("align", "justified") => json!({ "body": { "align": "justify" } }),
+        ("align", _) => json!({ "body": { "align": "start" } }),
+        (_, "minimal") => json!({ "tables": { "lines": "none", "header": { "line": line } } }),
+        (_, "striped") => {
+            json!({ "tables": { "lines": "none", "stripes": soft, "header": { "line": line } } })
+        }
+        (_, "grid") => json!({ "tables": { "lines": "all", "line": line } }),
+        _ => json!({ "tables": { "lines": "rows", "line": line } }),
+    };
+    match settings {
+        Value::Object(settings) => settings,
+        _ => Table::new(),
+    }
 }
 
 fn check_offered(
@@ -316,7 +375,12 @@ fn read_as<T: DeserializeOwned>(settings: Table, at: &[&str]) -> Result<(), Mist
     let read = serde_json::from_value::<T>(settings.into());
     read.map(drop).map_err(|error| {
         let at = at.iter().map(|name| (*name).to_owned()).collect();
+        // A choice has no more to it than its name.
         let message = error.to_string();
+        let message = message.replace(
+            "expected string or map",
+            "expected one of its choices, as text",
+        );
         // The key says which.
         let known = message
             .strip_prefix("unknown field `")
@@ -339,6 +403,15 @@ type Drawn<T> = Result<T, String>;
 /// What `work` makes of a part of a design, if there is one and it sets anything.
 fn part<A, B: Serialize>(given: Option<&A>, work: impl FnOnce(&A) -> Drawn<B>) -> Drawn<Option<B>> {
     Ok(given.map(work).transpose()?.and_then(filled))
+}
+
+/// What spacing does to spaces.
+fn stretch(file: &DesignFile) -> Option<f64> {
+    match file.spacing? {
+        Spacing::Tight => Some(0.75),
+        Spacing::Normal => None,
+        Spacing::Roomy => Some(1.3),
+    }
 }
 
 /// Works out all that plugins get.
@@ -380,6 +453,8 @@ fn resolve(file: &DesignFile) -> Drawn<Design> {
         boxes: part(file.boxes.as_ref(), |boxes| boxes_look(boxes, colours))?,
         quotes: part(file.quotes.as_ref(), |quotes| quote_look(quotes, colours))?,
         code: part(file.code.as_ref(), |code| code_look(code, colours))?,
+        numbered_headings: file.numbered_headings == Some(true),
+        spacing: stretch(file),
     })
 }
 
@@ -449,6 +524,7 @@ fn body_look(body: &BodyLook<Shade, Length>, colours: &Colours) -> Drawn<BodyLoo
     Ok(BodyLook {
         size: within(body.size.map(|size| size.0), TEXT_SIZES, "body.size")?,
         line_height: within(body.line_height, 1.0..=3.0, "body.line_height")?,
+        space: within(body.space, SPACES, "body.space")?,
         align: body.align,
         indent: within(body.indent, SPACES, "body.indent")?,
         lead: part(body.lead.as_ref(), lead)?,
@@ -509,7 +585,7 @@ fn table_look(
         lines: tables.lines,
         line: line(tables.line.as_ref(), colours, "tables.line")?,
         header: part(tables.header.as_ref(), header)?,
-        stripes: colours.background(tables.stripes.as_ref()),
+        stripes: colours.stripes(tables.stripes.as_ref()),
     })
 }
 
@@ -577,6 +653,8 @@ mod tests {
         );
         if let Some(tables) = &design.tables {
             pairs.push(("stripes", text, tables.stripes.as_ref()));
+            let link = design.colours.link.as_ref();
+            pairs.push(("link on stripes", link, tables.stripes.as_ref()));
             let header = tables.header.iter();
             pairs.extend(header.map(|it| ("header", it.colour.as_ref(), it.fill.as_ref())));
         }
@@ -619,6 +697,9 @@ mod tests {
             for (primary, secondary) in &pairs {
                 let given = json!({ "extends": name, "primary": primary, "secondary": secondary, "text": secondary });
                 check_contrast(&read(&given).unwrap(), &given.to_string());
+                let mut striped = given;
+                striped["table_style"] = "striped".into();
+                check_contrast(&read(&striped).unwrap(), &striped.to_string());
             }
         }
     }

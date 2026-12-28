@@ -120,6 +120,41 @@ jobs:
     format: docx
     design: datasheet
 
+  # With options
+  options:
+    files: [review.md]
+    output: ../out/designs/options
+    mode: files
+    format: pdf
+    design:
+      extends: modern
+      corners: square
+      spacing: roomy
+      table_style: striped
+      numbered_headings: true
+  options-html:
+    files: [review.md]
+    output: ../out/designs/options
+    mode: files
+    format: html
+    design:
+      extends: modern
+      corners: square
+      spacing: roomy
+      table_style: striped
+      numbered_headings: true
+  options-word:
+    files: [review.md]
+    output: ../out/designs/options
+    mode: files
+    format: docx
+    design:
+      extends: modern
+      corners: square
+      spacing: roomy
+      table_style: striped
+      numbered_headings: true
+
   # Of one's own: a folder with a `design.yaml`
   own:
     files: [review.md]

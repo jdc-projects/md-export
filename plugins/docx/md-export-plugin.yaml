@@ -2,7 +2,7 @@ contract: 1
 name: docx
 kind: renderer
 sample: sample.md
-draws: [box, columns, page]
+draws: [box, columns, page, numbers]
 format: docx
 runtime: bun
 main: plugin.ts

@@ -72,7 +72,14 @@ const IN_ORDER: &[(&str, &[&str])] = &[
     ),
     (
         "w:lvl",
-        &["w:start", "w:numFmt", "w:lvlText", "w:lvlJc", "w:pPr"],
+        &[
+            "w:start",
+            "w:numFmt",
+            "w:suff",
+            "w:lvlText",
+            "w:lvlJc",
+            "w:pPr",
+        ],
     ),
     ("w:num", &["w:abstractNumId", "w:lvlOverride"]),
     ("w:numPr", &["w:ilvl", "w:numId"]),

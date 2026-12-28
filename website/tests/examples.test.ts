@@ -188,7 +188,7 @@ test("the pictures on the page on examples are what they look like", async () =>
         ]),
     ),
   });
-  const looks = [...ours, "own"];
+  const looks = [...ours, "options", "own"];
   const [documents, own, styled] = await Promise.all([
     runChanged("pictures", pictures(main, ["pdf", "handbook-pdf"])),
     runChanged("pictures-cards", pictures(cards, ["pdf"]), "cards"),

@@ -1,0 +1,23 @@
+# Word has one number or bullet for a line, so here all numbers are text.
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[files]
+"page.md" = '''
+# Title
+
+## One
+
+- ## Two in a list
+
+## Three
+'''
+"md-export.yaml" = "{ version: 1, design: { extends: plain, numbered_headings: true } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = ['1 ', '2 ', '3 ']

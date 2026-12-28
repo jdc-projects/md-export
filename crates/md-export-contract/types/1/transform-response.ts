@@ -156,6 +156,8 @@ export type Data = {
   directiveLabel?: boolean;
   /** For a heading, the name that links lead to it by, such as `next-steps` for `#next-steps`. The core gives it. */
   id?: string | null;
+  /** For a heading, its number, such as `1.2`, for a renderer that draws `numbers`. In others, the text starts with it. */
+  number?: string | null;
   /** The places that start here, which links lead to as they do to headings. Of two with the same name, the first counts. */
   names?: Array<string>;
   /** Those that start after the last line of a `code`. */

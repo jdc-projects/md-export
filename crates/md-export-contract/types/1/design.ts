@@ -19,6 +19,15 @@ export type DesignFile = {
   heading_font?: string;
   body_font?: string;
   code_font?: string;
+  /** Of boxes and blocks of code. */
+  corners?: Corners;
+  /** Where lines of text end. */
+  align?: Alignment;
+  /** How much space there is between lines, paragraphs and headings. By default `normal`, which is the design's own. */
+  spacing?: Spacing;
+  table_style?: TableStyle;
+  /** Whether headings have numbers, such as `1.2`. */
+  numbered_headings?: boolean;
   /** The other colours. */
   colours?: OtherColours;
   page?: PageLook;
@@ -30,7 +39,7 @@ export type DesignFile = {
   code?: CodeLook;
 };
 
-export type DesignOption = "primary" | "secondary" | "accent" | "text" | "charts" | "heading_font" | "body_font" | "code_font";
+export type DesignOption = "primary" | "secondary" | "accent" | "text" | "charts" | "heading_font" | "body_font" | "code_font" | "corners" | "align" | "spacing" | "table_style" | "numbered_headings";
 
 /** A colour in a `design.yaml`: `#rrggbb`, the name of one of the design's, or one for each of `light` and `dark`. */
 export type Shade = Named | {
@@ -40,6 +49,18 @@ export type Shade = Named | {
 
 /** `#rrggbb`, or the name of one of the design's colours, some of which also have a tint and a shade. */
 export type Named = string;
+
+/** How corners look. */
+export type Corners = "square" | "round";
+
+/** Where lines of text end, as an option. */
+export type Alignment = "left" | "justified";
+
+/** How much space there is. */
+export type Spacing = "tight" | "normal" | "roomy";
+
+/** Which lines and backgrounds tables have. */
+export type TableStyle = "minimal" | "lines" | "striped" | "grid";
 
 /** The other colours of a `design.yaml`. */
 export type OtherColours = {
@@ -68,6 +89,8 @@ export type BodyLook = {
   size?: Length;
   /** From one line to the next, as a multiple of the size of text. */
   line_height?: number;
+  /** Between paragraphs, besides that between lines, as a multiple of the size of text. */
+  space?: number;
   align?: TextAlign;
   /** How much further in than headings of levels 1 and 2 all else starts, as a multiple of the size of text. */
   indent?: number;

@@ -12,7 +12,8 @@ use serde::{Deserialize, Serialize};
 pub use design::{
     BodyLook, BoxesLook, CodeBorder, CodeLook, DESIGN, Design, DesignFile, DesignOption,
     HeadingAlign, HeadingLook, LeadLook, Length, Levels, Line, Named, OtherColours, PageLook,
-    Palette, QuoteLook, Shade, TableHeader, TableLines, TableLook, TableWidth, TextAlign, Weight,
+    Palette, QuoteLook, Shade, Spacing, TableHeader, TableLines, TableLook, TableWidth, TextAlign,
+    Weight,
 };
 pub use look::{Colour, Look, Tone};
 pub use manifest::{Download, FromDesign, Manifest, Part, PluginKind, Runtime, platform};
@@ -82,6 +83,9 @@ pub struct Data {
     /// For a heading, the name that links lead to it by, such as `next-steps` for `#next-steps`. The core gives it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
+    /// For a heading, its number, such as `1.2`, for a renderer that draws `numbers`. In others, the text starts with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub number: Option<String>,
     /// The places that start here, which links lead to as they do to headings. Of two with the same name, the first counts.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub names: Vec<String>,

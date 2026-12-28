@@ -1,4 +1,18 @@
 version: 1
+options:
+  [
+    primary,
+    secondary,
+    accent,
+    text,
+    charts,
+    heading_font,
+    body_font,
+    code_font,
+    spacing,
+    table_style,
+    numbered_headings,
+  ]
 primary: text
 secondary: "#e30613"
 text: { light: "#000000", dark: "#f2f2f2" }

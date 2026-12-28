@@ -1,0 +1,17 @@
+# Several headings of level 1 are the parts, and numbers go on from one file to the next.
+args = ["run", "all"]
+
+[files]
+"md-export.yaml" = "{ version: 1, design: formal, jobs: { all: { files: [a.md, b.md], output: all.pdf, mode: combined, title: Two of them } } }"
+"a.md" = "# One\n\n## More\n\nSee [Two](b.md).\n"
+"b.md" = "# Two\n\n## Even more\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "all.pdf"
+pages = 3
+text = ["Two of them", "1 One", "1.1 More", "2 Two", "2.1 Even more"]

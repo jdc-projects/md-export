@@ -747,6 +747,13 @@
           ],
           "description": "For a heading, the name that links lead to it by, such as `next-steps` for `#next-steps`. The core gives it."
         },
+        "number": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "For a heading, its number, such as `1.2`, for a renderer that draws `numbers`. In others, the text starts with it."
+        },
         "names": {
           "type": "array",
           "items": {
@@ -1092,6 +1099,18 @@
               "type": "null"
             }
           ]
+        },
+        "numbered_headings": {
+          "type": "boolean",
+          "description": "Whether headings have numbers. The core puts them there, so this is only to know."
+        },
+        "spacing": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "What to multiply all spaces in the text by: those above and below headings, those between paragraphs, and what the\nheight of a line is above 1. It also applies to those that the design leaves to the format."
         }
       },
       "description": "A design as plugins get it. What is left out is up to the plugin. Each colour can be used as it is: text is readable where\nthe design has it. Lengths are in points."
@@ -1225,6 +1244,14 @@
           ],
           "format": "double",
           "description": "From one line to the next, as a multiple of the size of text."
+        },
+        "space": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "Between paragraphs, besides that between lines, as a multiple of the size of text."
         },
         "align": {
           "anyOf": [
