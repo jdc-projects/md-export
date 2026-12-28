@@ -28,6 +28,7 @@ jobs:
       - website/docs/plugins/maths.md
       - website/docs/plugins/tables.md
       - website/docs/plugins/writing.md
+      - website/docs/plugins/examples.md
       - website/docs/plugins/contract.md
       - website/docs/reference/commands.md
     output: target/docs/website.html
