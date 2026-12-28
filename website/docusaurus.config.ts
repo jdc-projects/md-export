@@ -15,12 +15,27 @@ export default {
   title: "md-export",
   tagline: "Turns Markdown into polished PDFs, web pages and images",
   url,
+  favicon: "img/logo.svg",
+  headTags: [
+    // For programs that take no SVG, and for the home screen of a phone.
+    { tagName: "link", attributes: { rel: "icon", href: "/favicon.ico", sizes: "32x32" } },
+    { tagName: "link", attributes: { rel: "apple-touch-icon", href: "/img/made/phone.png" } },
+  ],
   baseUrl: "/",
   trailingSlash: true, // GitHub Pages would otherwise redirect each page there
   onBrokenLinks: "throw",
   onBrokenAnchors: "throw",
   onDuplicateRoutes: "throw",
-  future: { v4: true, faster: true },
+  future: {
+    v4: {
+      removeLegacyPostBuildHeadAttribute: true,
+      useCssCascadeLayers: false, // as for older browsers, it makes Docusaurus's own colours win over ours
+      siteStorageNamespacing: true,
+      fasterByDefault: true,
+      mdx1CompatDisabledByDefault: true,
+    },
+    faster: true,
+  },
   markdown: {
     format: "detect", // a .md file is ordinary Markdown, where < and { mean nothing
     mermaid: true,
@@ -74,9 +89,16 @@ export default {
     ],
   ],
   themeConfig: {
+    image: "img/made/preview.png",
+    metadata: [
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "The logo of md-export, a page with a #" },
+    ],
     colorMode: { respectPrefersColorScheme: true },
     navbar: {
       title: "md-export",
+      logo: { alt: "", src: "img/logo.svg" },
       items: [
         { type: "docSidebar", sidebarId: "docs", label: "Docs", position: "left" },
         { to: "/changelog/", label: "Changelog", position: "left" },

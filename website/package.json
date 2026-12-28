@@ -2,8 +2,8 @@
   "name": "md-export-website",
   "private": true,
   "scripts": {
-    "start": "docusaurus start",
-    "build": "docusaurus build && node check-build.mts",
+    "start": "node pictures.mts && docusaurus start",
+    "build": "node pictures.mts && docusaurus build && node check-build.mts",
     "docusaurus": "docusaurus"
   },
   "dependencies": {
@@ -26,6 +26,7 @@
   },
   "devDependencies": {
     "@docusaurus/module-type-aliases": "^3.10.2",
-    "@docusaurus/types": "^3.10.2"
+    "@docusaurus/types": "^3.10.2",
+    "@resvg/resvg-wasm": "~2.6.2"
   }
 }

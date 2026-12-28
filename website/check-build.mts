@@ -1,4 +1,4 @@
-// Checks what the build wrote for AI agents, as its plugin only logs its errors.
+// Checks what the build wrote for AI agents, as its plugin only logs its errors, and that the pictures are there.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -28,6 +28,20 @@ const versions: Array<[docs: string, prefix: string]> = [
   ...older.map((version): [string, string] => [`versioned_docs/version-${version}`, `${version}/`]),
   ["docs", "trunk/"],
 ];
+
+for (const folder of ["changelog/", ...versions.map(([, prefix]) => prefix)])
+  for (const picture of [
+    "img/logo.svg",
+    "favicon.ico",
+    "img/made/phone.png",
+    "img/made/preview.png",
+  ]) {
+    assert(
+      read("build", folder, "index.html").includes(`/${picture}`),
+      `${folder} names ${picture}`,
+    );
+    assert(existsSync(join(root, "build", picture)), `${picture} is there`);
+  }
 
 for (const [docs, prefix] of versions) {
   const expected = pages(docs, prefix);
