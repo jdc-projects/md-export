@@ -2,6 +2,7 @@
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 /// Any may be left out.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -19,7 +20,8 @@ pub struct Look {
 
 /// The same everywhere, or one for a light page and one for a dark one.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(untagged, try_from = "AnyColour")]
+#[serde(untagged, try_from = "Value")]
+#[schemars(!try_from)]
 pub enum Colour {
     One(Tone),
     Two { light: Tone, dark: Tone },
@@ -73,30 +75,25 @@ impl TryFrom<String> for Tone {
     }
 }
 
-/// Before it is checked, so that what is wrong can be said.
-#[derive(Deserialize, JsonSchema)]
-#[serde(untagged)]
-#[schemars(rename = "Colour")]
-enum AnyColour {
-    One(#[schemars(with = "Tone")] String),
-    Two {
-        #[schemars(with = "Tone")]
-        light: String,
-        #[schemars(with = "Tone")]
-        dark: String,
-    },
-}
-
-impl TryFrom<AnyColour> for Colour {
+impl TryFrom<Value> for Colour {
     type Error = String;
 
-    fn try_from(colour: AnyColour) -> Result<Self, String> {
-        Ok(match colour {
-            AnyColour::One(tone) => Self::One(tone.try_into()?),
-            AnyColour::Two { light, dark } => Self::Two {
-                light: light.try_into()?,
-                dark: dark.try_into()?,
-            },
+    fn try_from(value: Value) -> Result<Self, String> {
+        let tone = |value: &Value| match value {
+            Value::String(text) => Tone::try_from(text.clone()),
+            _ => Err(format!("{value} is not a colour")),
+        };
+        let Value::Object(both) = &value else {
+            return tone(&value).map(Self::One);
+        };
+        let (Some(light), Some(dark)) = (both.get("light"), both.get("dark")) else {
+            return Err(format!(
+                "{value} is not a colour: it needs `light` and `dark`"
+            ));
+        };
+        Ok(Self::Two {
+            light: tone(light)?,
+            dark: tone(dark)?,
         })
     }
 }

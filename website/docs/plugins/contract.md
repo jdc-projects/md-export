@@ -139,7 +139,7 @@ A list with a marker of its own:
 }
 ```
 
-- **`marker`** is up to 8 characters, instead of the bullet or number. An empty one, `""`, draws nothing.
+- **`marker`** is up to 8 characters, instead of the bullet or number. An empty one, `""`, draws nothing. It is only for show, and some formats may leave it out, so don't let a year or number be there alone.
 - **On a box**, it stands beside the title or the first line, and there is no box. So a box has a `look` or a `marker`, not both.
 
 A `role` in `data` is a hint that a format can do more with. The only one is `collapsible`: in HTML, a reader can open and close the box, and `"open": true` in its `attributes`

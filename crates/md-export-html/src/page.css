@@ -235,6 +235,9 @@ pre > code ~ span {
 input {
   margin-inline-end: 0.4em;
 }
+.unmarked > .task {
+  padding-inline-start: 1.4em;
+}
 .task > input,
 .task > p:first-child > input {
   margin: 0 0.4em 0 -1.4em;
@@ -256,6 +259,7 @@ input {
 }
 .marked {
   position: relative;
+  min-height: 1.6em;
   margin: 0 0 1em;
   padding-inline-start: 1.4em;
 }

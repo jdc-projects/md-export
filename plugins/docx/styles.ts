@@ -13,7 +13,7 @@ export const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/mai
 /** Which Word has on Windows and macOS. */
 export const CODE_FONT = "Consolas";
 /** Of a style, without the number. Word shortens longer ones. */
-const LONGEST_STYLE = 200;
+const LONGEST_STYLE = 100;
 /** It looks larger than others. */
 const CODE_SCALE = 0.9;
 /** As in a PDF, the sizes of headings go with that of the text. */
@@ -49,6 +49,8 @@ const colourOf = (colour: Colour) => {
 /** The styles of the boxes in the document. Each look has one, so that a reader can change all boxes with it at once. */
 export class Boxes {
   readonly #styles = new Map<string, { id: string; name: string; look: BoxLook }>();
+  /** In small letters. The first is that of the titles of boxes. */
+  readonly #ids = new Set(["callouttitle"]);
 
   /** The style of a box, and the colour of its title. */
   add(box: string, look: BoxLook | null | undefined) {
@@ -64,11 +66,12 @@ export class Boxes {
   #name(box: string, look: BoxLook) {
     const words = box.match(/[\p{L}\p{N}]+/gu) ?? [];
     const own = words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
-    const base = `Callout ${own}`.trim().slice(0, LONGEST_STYLE);
-    const names = new Set([...this.#styles.values()].map((style) => style.name.toLowerCase()));
+    const base = [..."Callout ", ...own].slice(0, LONGEST_STYLE).join("").trim();
+    const idOf = (name: string) => name.replaceAll(" ", "");
     let name = base;
-    for (let count = 2; names.has(name.toLowerCase()); count++) name = `${base} ${count}`;
-    return { id: name.replaceAll(" ", ""), name, look };
+    for (let count = 2; this.#ids.has(idOf(name).toLowerCase()); count++) name = `${base} ${count}`;
+    this.#ids.add(idOf(name).toLowerCase());
+    return { id: idOf(name), name, look };
   }
 
   get styles() {

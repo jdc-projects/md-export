@@ -446,8 +446,7 @@ impl Names {
     }
 }
 
-/// Adds what the original node had and this one lacks, what the name of a box stands for, and what mdast lets a plugin
-/// leave out.
+/// Adds what the original node had and this one lacks, and what mdast lets a plugin leave out.
 fn finish(node: &mut Node, original: &Node, names: &HashMap<String, String>) -> Result<(), String> {
     // Together, as a line means nothing in another file.
     if node.position.is_none() {
@@ -465,7 +464,6 @@ fn finish(node: &mut Node, original: &Node, names: &HashMap<String, String>) -> 
     {
         start.get_or_insert(1);
     }
-    boxes::follow_name(node);
     if let Kind::Table { align, children } = &mut node.kind {
         fill_rows(align, children);
     }

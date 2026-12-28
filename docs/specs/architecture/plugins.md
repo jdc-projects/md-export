@@ -85,20 +85,21 @@ and no renderer has to know a transform.
   It has nothing that its look does not say. Without a look, or with an empty one, it is a plain grey box.
 - **`marker`** is what stands beside a box, instead of the box, or beside each item of a list, instead of its bullet or number. It is up to 8 characters. Empty, there is nothing and
   no space for it, except that a list in another is further in.
+  A task has its check box instead. It is for show: a renderer may leave it out, and programs that read aloud do not say it, so it must not be all that says something.
 - **`role`** is a hint, and a document must be right without it. One that is not known means nothing. With `collapsible`, HTML lets a reader open and close the box, and `attributes.open`
   says whether it is open at first.
 - **A colour** is `#rrggbb`, or `{ "light": "#0969da", "dark": "#6cb6ff" }` for one on a light page and one on a dark one, or a name of the document's own: `text`, `quiet`, `link` or `line`.
   Paper is always light.
-- **The core checks them.** A wrong value, or a look or marker on a node that cannot have it, is an error that names the plugin, so no renderer has to check any.
+- **The core checks them.** A wrong value is an error that names the plugin, so no renderer has to check any. A look or marker on a node that cannot have it means nothing, as a plugin may
+  make something else of a box and keep its `data`.
 
 A renderer lists what it draws in its [manifest](#manifest), as `draws: [box]`. For one that leaves out `box`, the core makes a quote of it that starts with its title, or, if it has a marker,
 puts what is in it in its place. So every word is there, and links still lead there. Without `draws`, a renderer gets boxes, as it did before it could say so. It may ignore
 `look`, `marker` and `role`, and draw every box the same.
 
-`<details>` is a box with the marker `▼` and the role `collapsible`.
-
-**Names of boxes** once said how they look: `note`, `tip`, `important`, `warning` and `caution` have their colours, and `details` can be opened and closed. Plugins may rely on it, so the core gives a
-box with one of these names, and no look or marker, what the name stands for. It is the only place that knows them. `<details>` and our callouts keep these names, for renderers that do.
+**Names of boxes** once said how they look: `note`, `tip`, `important`, `warning` and `caution` have their colours, and `details` can be opened and closed. Plugins may rely on it, so after the last transform the core gives a
+box with one of these names, and no look or marker, what the name stands for: an accent, or the marker `▼` and the role `collapsible`. It is the only place that knows them. `<details>` and our
+callouts are boxes with these names, as anyone's can be.
 
 **What is added to the contract** follows three rules, so that every plugin can do what ours can:
 
@@ -347,7 +348,7 @@ Runs Mermaid's own published bundle in Bun.
 ### Callouts
 
 A script in Bun, disabled by default. It turns a quote whose first line is only `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`,
-`[!WARNING]` or `[!CAUTION]`, in any case, into a [box](#parts) in a colour of its own, including those inside other quotes. `titles` holds the
+`[!WARNING]` or `[!CAUTION]`, in any case, into a [box](#parts) with that name, including those inside other quotes. `titles` holds the
 heading of each, and an empty one draws none.
 
 - **Without anything after that line** it stays a quote, as on GitHub.

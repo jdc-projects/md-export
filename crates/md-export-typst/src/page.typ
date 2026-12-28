@@ -227,31 +227,35 @@
   body
 }
 
-// How much of the line a marker takes, and the space after it.
-#let marker-room(mark) = if mark == "▼" { size } else { (0.7 * mark.clusters().len() + 0.7) * size }
-
 // With the marker beside its title, or else the first of its nodes.
 #let marked(node, mark, width, draw) = {
-  let room = marker-room(mark)
-  let width = width - room
   let title = node.at("title", default: none)
   let children = node.at("children", default: ())
-  let (first, others) = if title != none { (fit-text(width, title), children) }
-    else if children.len() > 0 { (draw(children.first(), width: width), children.slice(1)) }
-    else { (none, ()) }
-  let is-heading = title == none and children.len() > 0 and children.first().type == "heading"
-  let scale = if is-heading { (1.4, 1.2).at(children.first().depth - 1, default: 1) } else { 1 }
-  // No font of ours for text has this one.
-  let drawn = if mark == "▼" { polygon(fill: luma(90), (0pt, 0pt), (0.6 * size, 0pt), (0.3 * size, 0.45 * size)) } else { text(size: scale * 1em, mark) }
-  let down = if mark == "▼" { (0.5 * scale - 0.35) * size } else { 0pt }
-  block(width: 100%, inset: ((side): room), {
-    let out = if side == "left" { -room } else { room }
-    block(width: 100%, sticky: others.len() > 0, {
-      place(if side == "left" { left } else { right }, dx: out, dy: down, pdf.artifact(drawn))
-      first
+  let start = if title == none and children.len() > 0 { children.first() }
+  let is-heading = start != none and start.type == "heading"
+  let scale = if is-heading { (1.4, 1.2).at(start.depth - 1, default: 1) } else { 1 }
+  let is-triangle = mark == "▼" // which no font of ours for text has
+  // No character is wider.
+  let width = width - if is-triangle { size } else { (1.3 * scale * mark.clusters().len() + 0.5) * size }
+  let first = if title != none { fit-text(width, title) } else if start != none { draw(start, width: width) }
+  let others = if start != none { children.slice(1) } else { children }
+  let is-title = title != none or is-heading or start != none and data-of(start, "directiveLabel") == true
+  let drawn = if is-triangle { polygon(fill: luma(90), (0pt, 0pt), (0.6 * size, 0pt), (0.3 * size, 0.45 * size)) } else { text(size: scale * size, mark) }
+  let down = if is-triangle { (0.5 * scale - 0.35) * size } else { 0pt }
+  let rest = for child in others { draw(child, width: width) }
+  let has-rest = others.len() > 0
+  // It holds only what is drawn, as others do.
+  context {
+    let room = if is-triangle { size } else { measure(drawn).width + 0.5 * size }
+    block(width: 100%, inset: ((side): room), {
+      let out = if side == "left" { -room } else { room }
+      block(width: 100%, sticky: has-rest and is-title, {
+        place(if side == "left" { left } else { right }, dx: out, dy: down, pdf.artifact(drawn))
+        first
+      })
+      rest
     })
-    for child in others { draw(child, width: width) }
-  })
+  }
 }
 
 // Without a look, it is a plain box. Otherwise it has only what that says.
@@ -364,8 +368,8 @@
     let indent = if mark == "" and is-inside { 1.2 * size } else { 0pt }
     // A little more than what the markers take.
     let digits = if node.ordered { str(node.start + node.children.len()).len() } else { 0 }
-    let marker = if mark == "" or mark == none and tasks and not node.ordered { 0 }
-      else if mark != none { 0.7 * mark.clusters().len() + 0.7 }
+    let marker = if mark == "" or tasks and not node.ordered { 0 }
+      else if mark != none { 1.3 * mark.clusters().len() + 0.5 }
       else { 1.3 + 0.6 * digits }
     let checkbox-room = if node.children.any(item => item.checked != none) { 1.3 } else { 0 }
     let width = width - (marker + checkbox-room) * size - indent
@@ -374,10 +378,13 @@
       if item.checked == none { beside(item) }
       else { grid(columns: (0.75em, 1fr), column-gutter: 0.5em, checkbox(item.checked), beside(item)) }
     })
-    if mark == "" { list(marker: none, indent: indent, body-indent: 0pt, tight: not node.spread, ..items) }
+    if mark == "" {
+      let bare = list(marker: none, indent: indent, body-indent: 0pt, tight: not node.spread, ..items)
+      if is-inside { bare } else { block(bare) } // or its first line would look like one of the paragraph before
+    }
+    else if tasks and not node.ordered { list(marker: none, body-indent: 0pt, tight: not node.spread, ..items) }
     else if mark != none { list(marker: mark, tight: not node.spread, ..items) }
     else if node.ordered { enum(start: node.start, tight: not node.spread, ..items) }
-    else if tasks { list(marker: none, body-indent: 0pt, tight: not node.spread, ..items) }
     else { list(tight: not node.spread, ..items) }
   }
   else if kind == "table" {

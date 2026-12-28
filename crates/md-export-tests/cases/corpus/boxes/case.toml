@@ -33,7 +33,7 @@ nodes = [
     box("All of them", {"look": {"accent": "link", "fill": orange, "border": "quiet"}}),
     box("Empty", {"look": {}}, box("Inside", {"look": {"accent": teal}})),
     box("A star", {"marker": "★"}, line("One"), items("✓", "Done", "Too")),
-    box(None, {"marker": "2024"}, line("Longer, without a title")),
+    box(None, {"marker": "»»»"}, line("Longer, without a title")),
     box("Nothing beside", {"marker": ""}),
     items("", [line("One"), items("", [line("Two"), items("", "Three")])], "Four"),
     items("→", "Instead of 1", ordered=True),
@@ -53,4 +53,4 @@ stderr = []
 [pdf]
 file = "page.pdf"
 pages = 1
-text = ["Accent", "Inside", "2024", "Nothing beside", "Three", "Folds", "Unknown role"]
+text = ["Accent", "Inside", "Nothing beside", "Three", "Folds", "Unknown role"]

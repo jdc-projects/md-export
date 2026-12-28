@@ -13,6 +13,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Changed
 
+- Warning callouts have the same colour in every format, slightly darker than before in a PDF and lighter in HTML.
 - In Word, the styles of callouts are only in documents that have them. Each colour of box is a style of its own.
 
 ## [2.3.0] - 2026-12-28

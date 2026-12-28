@@ -3,7 +3,7 @@
 use md_export_contract::{Attributes, Data, Kind, Node};
 
 use super::{read::Reader, tree::Element};
-use crate::boxes::{DETAILS, follow_name};
+use crate::boxes::DETAILS;
 
 impl Reader<'_> {
     /// The first of its children is what always shows, if it says so.
@@ -20,10 +20,7 @@ impl Reader<'_> {
             .collect();
         let mut children: Vec<_> = label.into_iter().collect();
         children.extend(self.blocks(&others));
-        if children.is_empty() {
-            return None;
-        }
-        let mut node = Node {
+        (!children.is_empty()).then(|| Node {
             kind: Kind::ContainerDirective {
                 name: DETAILS.into(),
                 attributes: Attributes {
@@ -34,9 +31,7 @@ impl Reader<'_> {
             },
             position: Some(element.position),
             data: None,
-        };
-        follow_name(&mut node);
-        Some(node)
+        })
     }
 
     fn label(&mut self, summary: &Element) -> Option<Node> {

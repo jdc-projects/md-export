@@ -242,11 +242,13 @@ export class Writer {
     const label: View[] = value ? [{ type: "paragraph", children: [{ type: "text", value }] }] : [];
     const children = [...label, ...node.children];
     if (!mark) return this.blocks(children, place);
+    const [start] = children;
     const { hanging, numbering } = this.lists.add({
       ordered: false,
       start: 1,
       count: 1,
       mark,
+      scale: start?.type === "heading" ? headingSize(start.depth, 1) : 1,
       depth: place.depth,
       indent: place.indent,
       width: place.width,
@@ -355,7 +357,7 @@ export class Writer {
             width: place.width,
           });
     const blocks = items.flatMap((item) => {
-      const isTask = item.checked !== null && !ordered;
+      const isTask = item.checked !== null && !node.ordered;
       const room = isTask ? roomIn(place.width, points(place.size * TASK_INDENT)) : list.hanging;
       const inside: Place = {
         ...place,

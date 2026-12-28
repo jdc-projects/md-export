@@ -22,11 +22,18 @@ const UNNAMED: &str = "Details";
 /// In characters. A longer one would be text.
 const LONGEST_MARKER: usize = 8;
 
-/// Gives a box what its name stood for before a box could say how it looks, unless it does.
-pub(crate) fn follow_name(node: &mut Node) {
-    if node.look().is_some() || node.marker().is_some() {
-        return;
+/// Gives each box what its name stood for before a box could say how it looks, unless it does. Only after the last transform,
+/// as one that is older may give a box another name, or make something else of it.
+pub(crate) fn follow_names(node: &mut Node) {
+    if node.look().is_none() && node.marker().is_none() {
+        follow_name(node);
     }
+    for child in node.children_mut().into_iter().flatten() {
+        follow_names(child);
+    }
+}
+
+fn follow_name(node: &mut Node) {
     let Kind::ContainerDirective {
         name,
         attributes,
@@ -56,19 +63,10 @@ pub(crate) fn follow_name(node: &mut Node) {
 
 /// Whether what a transform says of the look of a node can be drawn.
 pub(crate) fn check(node: &Node) -> Result<(), String> {
-    let is_box = matches!(node.kind, Kind::ContainerDirective { .. });
-    let is_list = matches!(node.kind, Kind::List { .. });
-    let kind = node.kind.name();
-    if node.look().is_some() && !is_box {
-        return Err(format!("gave a `look` to a node of type {kind:?}"));
-    }
     let Some(marker) = node.marker() else {
         return Ok(());
     };
-    if !is_box && !is_list {
-        return Err(format!("gave a `marker` to a node of type {kind:?}"));
-    }
-    if node.look().is_some() {
+    if node.look().is_some() && matches!(node.kind, Kind::ContainerDirective { .. }) {
         return Err("gave a box both a `look` and a `marker`".into());
     }
     if marker.chars().count() > LONGEST_MARKER || marker.contains(char::is_control) {
