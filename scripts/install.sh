@@ -197,6 +197,7 @@ download() {
     if [ -t 2 ]; then progress=--progress-bar; fi
     curl --fail --location --show-error "$progress" --proto '=https,file' --proto-redir '=https' \
       --connect-timeout 30 --speed-limit 1 --speed-time 60 --retry 3 --globoff --output "$temporary/$1" "$url" || fail "cannot download $url"
+    [ -f "$temporary/$1" ] || fail "cannot download $url" # with --retry, curl 8.14.1 of macOS 27.3 says that all is well
   elif command -v wget > /dev/null; then
     # It cannot refuse redirects to plain HTTP, so they go to a proxy that is not there.
     # BusyBox's sends HTTPS there too, and so fails: it does not check certificates.

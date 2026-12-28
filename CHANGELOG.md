@@ -16,6 +16,10 @@ What changed for those who use md-export or write plugins for it, in the format 
 - Warning callouts have the same colour in every format, slightly darker than before in a PDF and lighter in HTML.
 - In Word, the styles of callouts are only in documents that have them. Each colour of box is a style of its own.
 
+### Fixed
+
+- On macOS 27.3, the install script and the GitHub action say so when a download fails. That version's `curl` reports success then, so they blamed the release.
+
 ## [2.3.0] - 2026-12-28
 
 ### Added

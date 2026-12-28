@@ -44,6 +44,7 @@ else
   for file in SHA256SUMS "$name.$ending"; do
     curl --fail --location --silent --show-error --proto '=https,file' --proto-redir '=https' --retry 3 --connect-timeout 30 \
       --output "$work/$file" "$releases/download/v$version/$file" || fail "cannot download $file of md-export $version"
+    [ -f "$work/$file" ] || fail "cannot download $file of md-export $version" # with --retry, curl 8.14.1 of macOS 27.3 says that all is well
   done
   grep -qxF "$(sum "$work/$name.$ending")  $name.$ending" "$work/SHA256SUMS" || fail "the checksum of $name.$ending is wrong. Try again"
   # Git for Windows has a tar that cannot read a zip, before Windows' own, which can.
