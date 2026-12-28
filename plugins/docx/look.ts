@@ -42,7 +42,11 @@ export const coloured = (node: View): Look => {
   const { colour, fill } = node.data?.look ?? {};
   return {
     ...(colour && { color: colourOf(colour) }),
-    ...(fill && { shading: { type: "clear", color: "auto", fill: colourOf(fill) } as const }),
+    // Word would draw a highlight over it.
+    ...(fill && {
+      highlight: undefined,
+      shading: { type: "clear", color: "auto", fill: colourOf(fill) } as const,
+    }),
   };
 };
 

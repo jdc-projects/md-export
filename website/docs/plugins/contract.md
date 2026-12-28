@@ -193,12 +193,12 @@ A large figure, and a badge beside it:
 }
 ```
 
-- **`look`** of `text` and `inlineCode` can have a `colour`, a `size` from 0.25 to 8 times that of the text around it, and a `fill`, which makes it a badge. Put a space between two badges.
+- **`look`** of `text` and `inlineCode` can have a `colour`, a `size` from 0.25 to 8 times that of the text around it, and a `fill`, which makes it a badge. Put a space between two badges. Lists of contents show headings without it.
 
 Where a block goes, in its `data`:
 
 - **`"newPage": true`** starts a page, for a block that is not in another. In HTML it does so when printed, and one long PNG has no pages.
-- **`"space": 2`** adds space before the block, here twice the size of text, up to 40 times. What is directly in a column has none.
+- **`"space": 2`** adds space before the block, here twice the size of text, up to 40 times. What is directly in a column has none, nor has what starts beside a marker or bullet.
 - **`"group": true`** on a box keeps all of it on one page, unless it is almost as tall as that. Without a `title` or `look`, nothing is drawn around it.
 
 A `role` in `data` is a hint that a format can do more with. The only one is `collapsible`: in HTML, a reader can open and close the box, and `"open": true` in its `attributes`

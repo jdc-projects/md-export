@@ -118,33 +118,73 @@ fn nesting(node: &Node) -> usize {
 }
 
 /// Leaves flow only where it can be, so that no renderer has to know: a new page at a block of the document itself, and space
-/// before a block, unless that is beside a marker or a column. A group that has no box gets an empty marker.
-pub(crate) fn settle_flow(node: &mut Node) {
+/// before a block, unless that is beside a marker or a column. A group without a box, or with a marker, is one with an empty
+/// marker, around what it is without the group.
+pub(crate) fn settle_flow(root: &mut Node) {
+    settle_inside(root, false);
+}
+
+/// `is_beside` is whether a marker stands beside where the node starts.
+fn settle_inside(node: &mut Node, is_beside: bool) {
     let is_document = matches!(node.kind, Kind::Root { .. });
-    let is_list_item = matches!(
-        node.kind,
-        Kind::ListItem { .. } | Kind::FootnoteDefinition { .. }
-    );
-    let holds_blocks = is_document
-        || is_list_item
-        || matches!(
-            node.kind,
-            Kind::Blockquote { .. } | Kind::ContainerDirective { .. }
-        );
-    let can_have_space = holds_blocks && !node.has_columns();
-    let has_marker = is_list_item || node.marker().is_some_and(|marker| !marker.is_empty());
+    let is_beside = match &node.kind {
+        Kind::ListItem { .. } | Kind::FootnoteDefinition { .. } => true,
+        Kind::ContainerDirective { attributes, .. } => {
+            let marker = node.marker().filter(|_| attributes.title.is_none());
+            marker.is_some_and(|marker| is_beside || !marker.is_empty())
+        }
+        _ => false,
+    };
+    let has_columns = node.has_columns();
     for (index, child) in node.children_mut().into_iter().flatten().enumerate() {
+        let is_beside = is_beside && index == 0;
+        let can_have_space = !is_note(child) && !has_columns && !is_beside;
         if let Some(data) = &mut child.data {
-            data.new_page &= is_document;
-            data.space = data
-                .space
-                .filter(|space| *space > 0.0 && can_have_space && !(has_marker && index == 0));
+            data.new_page &= is_document && can_have_space;
+            data.space = data.space.filter(|space| *space > 0.0 && can_have_space);
             data.group &= matches!(child.kind, Kind::ContainerDirective { .. });
         }
-        if child.is_group() && !has_box(child) && child.marker().is_none() {
-            child.data.get_or_insert_default().marker = Some(String::new());
+        if child.is_group() {
+            settle_group(child);
         }
-        settle_flow(child);
+        settle_inside(child, is_beside);
+    }
+}
+
+fn settle_group(node: &mut Node) {
+    match node.marker() {
+        Some("") => {}
+        None if has_box(node) => {}
+        None => node.data.get_or_insert_default().marker = Some(String::new()),
+        Some(_) => {
+            let own = node.data.take().unwrap_or_default();
+            let group = Data {
+                group: true,
+                marker: Some(String::new()),
+                file: own.file.clone(),
+                ..outside(Some(own.clone()))
+            };
+            let around = Node {
+                kind: Kind::ContainerDirective {
+                    name: String::new(),
+                    attributes: Attributes::default(),
+                    children: vec![],
+                },
+                position: node.position,
+                data: Some(group),
+            };
+            let mut inside = mem::replace(node, around);
+            inside.data = Some(Data {
+                names: vec![],
+                new_page: false,
+                space: None,
+                group: false,
+                ..own
+            });
+            node.children_mut()
+                .expect("a box has children")
+                .push(inside);
+        }
     }
 }
 

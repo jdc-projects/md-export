@@ -19,18 +19,11 @@ pub(crate) fn text_style(node: &Node) -> Option<String> {
     (!css.is_empty()).then(|| format!("{class} style=\"{}\"", css.join(";")))
 }
 
-/// What stands before a block that starts a page, or has space of its own before it.
+/// The space that a block has of its own before it.
 pub(crate) fn gap(node: &Node) -> String {
-    let page = if node.is_on_new_page() {
-        " class=\"new-page\""
-    } else {
-        ""
-    };
-    match node.space() {
-        None if page.is_empty() => String::new(),
-        None => format!("<div{page}></div>\n"),
-        Some(space) => format!("<div{page} style=\"height:{space}em\"></div>\n"),
-    }
+    node.space().map_or_else(String::new, |space| {
+        format!("<div style=\"height:{space}em\"></div>\n")
+    })
 }
 
 /// The class of a box, with its colours unless it is a plain one.

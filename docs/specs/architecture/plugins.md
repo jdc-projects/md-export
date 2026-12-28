@@ -109,8 +109,8 @@ and no renderer has to know a transform.
 - **`look` of `text` and `inlineCode`** has `colour`, `size`, from 0.25 to 8 times that of the text around it, and `fill`, a background with some space beside it, as a badge has. Lists of contents leave it out.
 - **Flow** is for blocks. Each renderer follows what it has pages for, and the core removes it where it cannot be, so that none has to know.
   - `newPage` starts a page. It is only for a block that is in no other, and means nothing in one long PNG, nor in HTML until that is printed.
-  - `space` is extra space before the block, up to 40 times the size of text. Beside a marker or column there is none.
-  - `group` on a box keeps it on one page, unless it is almost as tall as that. With no title or look, nothing is drawn around it: the core gives it an empty marker.
+  - `space` is extra space before the block, up to 40 times the size of text. What is directly in a column, or starts beside a marker or bullet, has none.
+  - `group` on a box keeps it on one page, unless it is almost as tall as that. With no title or look, nothing is drawn around it: the core gives it an empty marker. One with a marker of its own becomes a group around that.
 - **`role`** is a hint, and a document must be right without it. One that is not known means nothing. With `collapsible`, HTML lets a reader open and close the box, and `attributes.open`
   says whether it is open at first.
 - **A colour** is `#rrggbb`, or `{ "light": "#0969da", "dark": "#6cb6ff" }` for one on a light page and one on a dark one, or a name of the document's own: `text`, `quiet`, `link` or `line`.

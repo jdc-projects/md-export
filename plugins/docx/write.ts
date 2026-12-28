@@ -34,7 +34,7 @@ import {
   QUOTE_INDENT,
 } from "./styles.ts";
 import { columnsOf, stretched } from "./tables.ts";
-import { clean, textRuns } from "./text.ts";
+import { clean, runsLeft, textRuns } from "./text.ts";
 
 type Of<Type extends View["type"]> = Extract<View, { type: Type }>;
 
@@ -226,6 +226,7 @@ export class Writer {
     const isPlain = node.children.every(
       (child) =>
         child.type === "paragraph" &&
+        !child.data?.space &&
         !(child.children.length === 1 && child.children[0]?.type === "image"),
     );
     if (!isPlain) return this.#box(node, "QuoteBox", place);
@@ -604,13 +605,14 @@ export class Writer {
     const size = isCode && isOther ? codeSize(around) : scale ? halves(around) : look.size;
     // The contents list what a heading says, not how it looks.
     if (this.#isBrief) return textRuns(node.value, styled({ ...look, style }, styles, place.size));
-    const all = styled({ ...look, ...link, style, size, ...coloured(node) }, styles, around);
-    const pad = node.data?.look?.fill ? textRuns(BADGE_SPACE, all) : [];
-    return [
-      ...pad,
-      ...textRuns(node.value, all),
-      ...(pad.length ? textRuns(BADGE_SPACE, all) : []),
-    ];
+    const all = {
+      ...styled({ ...look, ...link, style, size }, styles, around),
+      ...coloured(node),
+    };
+    const { fill } = node.data?.look ?? {};
+    const pad = (beside: string | undefined) =>
+      fill ? [new TextRun({ ...all, text: BADGE_SPACE, rightToLeft: runsLeft(beside) })] : [];
+    return [...pad(node.value[0]), ...textRuns(node.value, all), ...pad(node.value.at(-1))];
   }
 
   #image(node: Of<"image">, place: Place, look: Look): ParagraphChild[] {

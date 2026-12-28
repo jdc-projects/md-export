@@ -155,7 +155,18 @@ impl<'a> Writer<'a> {
     }
 
     pub(crate) fn draw(&mut self, node: &'a Node) {
+        // Around the block, or a heading that goes to the next page with what is below would leave a page for the break.
+        if node.is_on_new_page() {
+            self.put("<div class=\"new-page\">\n");
+        }
         self.put(&gap(node));
+        self.draw_node(node);
+        if node.is_on_new_page() {
+            self.put("</div>\n");
+        }
+    }
+
+    fn draw_node(&mut self, node: &'a Node) {
         if let Kind::Text { .. }
         | Kind::InlineCode { .. }
         | Kind::Break

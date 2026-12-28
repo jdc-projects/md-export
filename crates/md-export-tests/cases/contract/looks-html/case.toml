@@ -30,6 +30,9 @@ nodes = [
     line("Next", newPage=True),
     box(None, {"group": True, "names": ["there"]}, line("Together"), line("Signed", space=1, newPage=True)),
     box("Titled", {"group": True}, line("In a box")),
+    box(None, {"group": True, "marker": "*", "names": ["marked"]}, line("Beside", space=1)),
+    box("Title", {"marker": "*"}, line("Below", space=1)),
+    {"type": "footnoteDefinition", "identifier": "a", "children": [line("Unused")], "data": {"newPage": True, "space": 7}},
     box(None, {"columns": [1, 1], "space": 2}, line("One", space=2), line("Two")),
 ]
 request = json.load(sys.stdin.buffer)
@@ -47,14 +50,26 @@ file = "page.html"
 has = [
   '''<div style="height:3em"></div>
 <p><span style="color:light-dark(#0f766e,#5eead4);font-size:2.5em">Large</span> <span class="badge" style="color:#134e4a;font-size:0.85em;background:#ccfbf1">beta</span></p>''',
-  '''<div class="new-page"></div>
-<p>Next</p>''',
+  '''<div class="new-page">
+<p>Next</p>
+</div>''',
   '''<div class="group" id="there">
 <p>Together</p>
 <div style="height:1em"></div>
 <p>Signed</p>
 </div>''',
   '<div class="box group">',
+  '''<div class="group" id="marked">
+<div class="marked">
+<span aria-hidden="true">*</span>
+<p>Beside</p>
+</div>
+</div>''',
+  '''<p>Title</p>
+<div style="height:1em"></div>
+<p>Below</p>
+</div>
+<div style="height:2em"></div>''',
   '''<div style="height:2em"></div>
 <div class="columns" style="--columns:minmax(0,1fr) minmax(0,1fr)">
 <div><p>One</p>''',

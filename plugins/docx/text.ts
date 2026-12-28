@@ -25,6 +25,10 @@ export const withRegion = (language: string) => {
 
 export const isRightToLeft = (language: string) => SCRIPTS.includes(locale(language)?.script ?? "");
 
+/** Whether a character is of a script that runs from right to left. */
+export const runsLeft = (character = "") =>
+  /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/u.test(character) || undefined;
+
 /** The text in runs, each of which runs one way. */
 export const textRuns = (text: string, look: IRunPropertiesOptions = {}) => {
   const words = clean(text).replace(/[\t\n\r]/g, " ");
