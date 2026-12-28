@@ -2,18 +2,21 @@
 
 use std::{
     cmp::Reverse,
-    collections::BTreeMap,
+    collections::{BTreeMap, HashSet},
     fs,
     path::{Path, PathBuf},
+    sync::Arc,
     time::Duration,
 };
 
 use jiff::SignedDuration;
-use md_export_contract::{FontFile, Manifest, PluginKind};
+use md_export_contract::{Design, FontFile, FromDesign, Manifest, PluginKind};
 use serde_json::{Map, Value};
 
 use crate::{
-    Error, OnError, SettingsFormat, fonts,
+    Error, OnError, SettingsFormat,
+    designs::{self, Designs},
+    fonts,
     format::{check_filled, join},
     jobs::{self, Job},
     program::Program,
@@ -32,6 +35,7 @@ pub struct Installed {
     /// Where the default config is.
     folder: PathBuf,
     settings: Table,
+    designs: Designs,
 }
 
 impl Installed {
@@ -53,6 +57,9 @@ impl Installed {
             runtimes: root.join("runtimes"),
             folder,
             settings,
+            designs: Designs {
+                installed: root.join("designs"),
+            },
         })
     }
 }
@@ -117,6 +124,41 @@ pub fn git_plugins(text: &str, format: SettingsFormat) -> Result<Vec<GitPlugin>,
     found.filter_map(Result::transpose).collect()
 }
 
+/// The default config, without the plugins that `given` replaces.
+fn base_for(given: &Table, installed: &Installed) -> Table {
+    let mut base = installed.settings.clone();
+    for (name, plugin) in plugins(given) {
+        if is_added(plugin)
+            && let Some(plugins) = base.get_mut("plugins").and_then(Value::as_object_mut)
+        {
+            plugins.shift_remove(name);
+        }
+    }
+    base
+}
+
+fn merge_all(
+    programs: &BTreeMap<String, Program>,
+    base: Table,
+    mut given: Table,
+) -> Result<Table, Error> {
+    // It is a name or a table, which no default says.
+    let design = given.shift_remove("design");
+    let mut settings = merge(&defaults(programs), put_over(base, given), "")?;
+    if let Some(design) = design {
+        settings["design"] = design;
+    }
+    Ok(settings)
+}
+
+/// The options that a config sets of a plugin.
+fn set_options(given: &Table, name: &str) -> HashSet<String> {
+    let options = given
+        .get("plugins")
+        .and_then(|plugins| plugins.get(name)?.get("options")?.as_object());
+    options.into_iter().flat_map(Map::keys).cloned().collect()
+}
+
 /// Whether a config says where a plugin is, and so adds or replaces it.
 fn is_added(plugin: &Value) -> bool {
     plugin.get("path").is_some() || plugin.get("git").is_some()
@@ -145,6 +187,7 @@ pub struct Config {
     settings: Table,
     given: Table,
     plugins: Vec<Plugin>,
+    designs: Designs,
     /// The names of those from Google Fonts.
     pub(crate) fonts: Vec<String>,
     pub(crate) steps: Steps,
@@ -159,6 +202,7 @@ pub(crate) struct Steps {
     pub(crate) transforms: Vec<Step>,
     /// Those with the highest priority first.
     pub(crate) renderers: Vec<Step>,
+    pub(crate) design: Option<Arc<Design>>,
 }
 
 /// What there is to know of a plugin without starting it.
@@ -177,6 +221,8 @@ pub struct Plugin {
 pub(crate) struct Step {
     pub(crate) program: Program,
     pub(crate) options: Value,
+    /// The names of those that the user set, which a design does not change.
+    pub(crate) set: HashSet<String>,
     /// Only for renderers.
     pub(crate) fonts: Vec<FontFile>,
     priority: i64,
@@ -185,6 +231,39 @@ pub(crate) struct Step {
 impl Step {
     fn name(&self) -> &str {
         &self.program.manifest.name
+    }
+
+    /// With what the plugin takes from the design.
+    pub(crate) fn options_in(&self, design: Option<&Design>) -> Value {
+        let mut options = self.options.clone();
+        for (option, from) in self.taken() {
+            if let Some(value) = design.and_then(|design| designs::option(design, from)) {
+                options[option] = value;
+            }
+        }
+        options
+    }
+
+    fn taken(&self) -> impl Iterator<Item = (&String, FromDesign)> {
+        let design = self.program.manifest.design.iter();
+        let design = design.filter(|(option, _)| !self.set.contains(*option));
+        design.map(|(option, from)| (option, *from))
+    }
+
+    /// Where the value of a wrong option is from.
+    pub(crate) fn wrong_option(
+        &self,
+        option: &str,
+        message: String,
+        design: Option<&Design>,
+    ) -> Error {
+        let is_taken = |(name, from): &(&String, FromDesign)| {
+            *name == option && design.is_some_and(|design| designs::option(design, *from).is_some())
+        };
+        match self.taken().find(is_taken) {
+            Some((_, from)) => wrong("design", format!("{}: {message}", designs::setting(from))),
+            None => Error::option(self.name(), option, message),
+        }
     }
 }
 
@@ -233,20 +312,15 @@ impl Config {
         installed: &Installed,
         locate: Locate,
     ) -> Result<Self, Error> {
-        let mut base = installed.settings.clone();
-        for (name, plugin) in plugins(&given) {
-            if is_added(plugin)
-                && let Some(plugins) = base.get_mut("plugins").and_then(Value::as_object_mut)
-            {
-                plugins.shift_remove(name);
-            }
-        }
+        let base = base_for(&given, installed);
         let programs = find_programs(
             &[(&base, &installed.folder), (&given, folder)],
             installed,
             locate,
         )?;
-        let mut settings = merge(&defaults(&programs), put_over(base, given.clone()), "")?;
+        let mut settings = merge_all(&programs, base, given.clone())?;
+        let designs = installed.designs.clone();
+        let design = designs.read(&settings["design"], "design", folder)?;
 
         let on_error = read_on_error(&settings["on_error"], "on_error")?;
         let fonts = fonts::names(&settings["fonts"])?;
@@ -260,8 +334,10 @@ impl Config {
             let manifest = &program.manifest;
             let (kind, purpose) = (manifest.kind, manifest.purpose());
             let mut step = prepare(&name, program, plugin)?;
-            if let Some(step) = step.as_mut().filter(|_| kind == PluginKind::Renderer) {
-                step.fonts = fonts::unlocated(&fonts);
+            if let Some(step) = &mut step {
+                step.set = set_options(&given, &name);
+                let own = fonts.iter().filter(|_| kind == PluginKind::Renderer);
+                step.fonts = fonts::unlocated(&own.cloned().collect::<Vec<_>>());
             }
             listed.push(Plugin {
                 name,
@@ -283,15 +359,41 @@ impl Config {
             settings,
             given,
             plugins: listed,
+            designs,
             fonts,
-            steps: Steps::new(on_error, steps)?,
+            steps: Steps {
+                design: design.map(Arc::new),
+                ..Steps::new(on_error, steps)?
+            },
             jobs: vec![],
         };
         let jobs = jobs
             .into_iter()
-            .map(|(name, job)| Job::new(name, &job, &config));
+            .map(|(name, job)| Job::new(name, &job, &config, folder));
         config.jobs = jobs.collect::<Result<_, _>>()?;
         Ok(config)
+    }
+
+    /// The design that a config or job asks for with `key`.
+    pub(crate) fn read_design(
+        &self,
+        given: &Value,
+        key: &str,
+        folder: &Path,
+    ) -> Result<Option<Arc<Design>>, Error> {
+        Ok(self.designs.read(given, key, folder)?.map(Arc::new))
+    }
+
+    /// Has every document look so, whatever the config and its jobs say. A relative path starts in the current directory.
+    ///
+    /// # Errors
+    /// If there is no such design, or it has a mistake.
+    pub fn use_design(&mut self, name: &str) -> Result<(), Error> {
+        let design = self.read_design(&name.into(), "design", Path::new(""))?;
+        self.settings["design"] = name.into();
+        self.steps.design = design;
+        self.jobs.iter_mut().for_each(Job::forget_design);
+        Ok(())
     }
 
     /// In the order they were written.
@@ -356,6 +458,7 @@ impl Steps {
             on_error,
             transforms,
             renderers,
+            design: None,
         })
     }
 
@@ -438,6 +541,7 @@ fn defaults(programs: &BTreeMap<String, Program>) -> Table {
     Table::from_iter([
         ("version".into(), VERSION.into()),
         ("on_error".into(), "fail".into()),
+        ("design".into(), "plain".into()),
         ("fonts".into(), Value::Array(vec![])),
         ("plugins".into(), plugins.collect::<Table>().into()),
         ("jobs".into(), Table::new().into()),
@@ -518,6 +622,7 @@ fn prepare(name: &str, mut program: Program, plugin: &mut Value) -> Result<Optio
     Ok(is_enabled.then_some(Step {
         program,
         options,
+        set: HashSet::new(),
         fonts: vec![],
         priority,
     }))

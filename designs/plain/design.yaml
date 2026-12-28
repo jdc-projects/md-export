@@ -1,0 +1,13 @@
+# What each format looks like by itself, but for the colours and fonts that its users choose.
+version: 1
+options: [primary, secondary, accent, text, charts, heading_font, body_font, code_font]
+headings:
+  1: { colour: primary }
+  2: { colour: primary }
+  3: { colour: primary }
+  4: { colour: primary }
+  5: { colour: primary }
+  6: { colour: primary }
+tables:
+  header: { colour: primary }
+boxes: { colour: secondary }

@@ -51,7 +51,7 @@ pub(crate) fn prepare(
     options: &Options,
     warnings: &mut Vec<Problem>,
 ) -> Result<Vec<u8>, Problem> {
-    let view = options.view(false)?;
+    let view = options.view(false, request.design.as_ref())?;
     let sides = [view["width"].as_f64(), height(&view)];
     if sides.into_iter().flatten().any(|side| side > LARGEST_PAPER) {
         let message = format!(
@@ -60,15 +60,7 @@ pub(crate) fn prepare(
         );
         return Err(wrong("paper", message));
     }
-    let is_name = |name: &str| {
-        !name.trim().is_empty()
-            && name.chars().count() <= LONGEST_NAME
-            && !name.contains(|character: char| character.is_control() || character == ';')
-    };
-    if !is_name(&options.font) {
-        let message = format!("{:?} is not the name of a font", options.font);
-        return Err(wrong("font", message));
-    }
+    check_fonts(request, options)?;
     let is_dark = is_dark("code_theme", &options.code_theme)?;
     check_tables(&request.document, &request.document)?;
     let inline = inline_images(request);
@@ -106,10 +98,28 @@ pub(crate) fn prepare(
         "notes": notes,
         "leads": leads,
         "options": view,
+        "design": request.design,
         "pictures": pictures?,
         "inline": inline,
     });
     serde_json::to_vec(&prepared).map_err(|error| problem(error.to_string()))
+}
+
+fn check_fonts(request: &RenderRequest, options: &Options) -> Result<(), Problem> {
+    let is_name = |name: &str| {
+        !name.trim().is_empty()
+            && name.chars().count() <= LONGEST_NAME
+            && !name.contains(|character: char| character.is_control() || character == ';')
+    };
+    if !is_name(&options.font) {
+        let message = format!("{:?} is not the name of a font", options.font);
+        return Err(wrong("font", message));
+    }
+    let design = request.design.iter();
+    let mut others = design.flat_map(|design| design.heading_font.iter().chain(&design.code_font));
+    others.find(|font| !is_name(font)).map_or(Ok(()), |font| {
+        Err(problem(format!("Word takes no font called {font:?}")))
+    })
 }
 
 fn height(view: &Value) -> Option<f64> {

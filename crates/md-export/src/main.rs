@@ -47,6 +47,9 @@ enum Command {
     Run {
         /// Its name in the config
         job: String,
+        /// How it looks: the name of a design, or the directory of one. Replaces those in the config
+        #[arg(long, value_name = "NAME")]
+        design: Option<String>,
     },
     /// Works with the config file
     #[command(subcommand)]
@@ -129,7 +132,7 @@ fn main() -> ExitCode {
     let config = cli.config.as_deref();
     let result = match cli.command {
         Some(Command::Convert(args)) => convert::run(&args, config),
-        Some(Command::Run { job }) => jobs::run(&job, config),
+        Some(Command::Run { job, design }) => jobs::run(&job, design.as_deref(), config),
         Some(Command::Config(config::Command::Check)) => config::check(config),
         Some(Command::Plugins(command)) => plugins::run(&command, config),
         Some(Command::Fonts(command)) => fonts::run(&command, config),

@@ -55,6 +55,9 @@ pub(crate) fn box_style(node: &Node) -> String {
         (None, Some(_)) => {}
         (None, None) => css.push_str(";border:0"),
     }
+    if let Some(title) = &look.title {
+        let _ = write!(css, ";--title:{}", colour(title));
+    }
     if let Some(fill) = &look.fill {
         let _ = write!(css, ";background:{}", colour(fill));
     } else if look.accent.is_none() {
@@ -105,7 +108,7 @@ fn in_css(text: &str) -> String {
     css
 }
 
-fn colour(colour: &Colour) -> String {
+pub(crate) fn colour(colour: &Colour) -> String {
     match colour {
         Colour::One(tone) => self::tone(tone),
         Colour::Two { light, dark } => format!("light-dark({},{})", tone(light), tone(dark)),

@@ -1,0 +1,531 @@
+//! Reads designs, which say how documents look in every format.
+
+use std::{
+    fmt::Display,
+    fs,
+    io::Read,
+    ops::RangeInclusive,
+    path::{Path, PathBuf},
+};
+
+use md_export_contract::{
+    BodyLook, BoxesLook, CodeLook, Colour, DESIGN, Design, DesignFile, DesignOption, FromDesign,
+    HeadingLook, LeadLook, Length, Levels, Line, OtherColours, PageLook, Palette, QuoteLook, Shade,
+    TableHeader, TableLook,
+};
+use serde::{Serialize, de::DeserializeOwned};
+use serde_json::Value;
+
+use crate::{
+    Error, SettingsFormat,
+    colours::{Colours, shade},
+    config::{Table, kind, put_over, wrong},
+    format::{check_filled, join},
+};
+
+/// What a design that names no other starts from, and what applies without one.
+const PLAIN: &str = "plain";
+const FILE: &str = "design.yaml";
+const LARGEST: u64 = 1 << 20;
+/// Of designs that extend each other.
+const DEEPEST: usize = 20;
+
+const SIZES: RangeInclusive<f64> = 0.5..=8.0;
+const SPACES: RangeInclusive<f64> = 0.0..=20.0;
+const TEXT_SIZES: RangeInclusive<f64> = 4.0..=48.0;
+const WIDTHS: RangeInclusive<f64> = 0.0..=40.0;
+
+/// Where designs are.
+#[derive(Clone, Debug)]
+pub(crate) struct Designs {
+    /// Of those that came with md-export, each in a folder with its name.
+    pub(crate) installed: PathBuf,
+}
+
+/// The settings of a design and of all that it extends.
+struct Layers {
+    settings: Table,
+    offered: Vec<DesignOption>,
+}
+
+impl Designs {
+    /// The design that `given` names or changes. Relative paths start in `folder`. There is none for one that sets nothing.
+    pub(crate) fn read(
+        &self,
+        given: &Value,
+        key: &str,
+        folder: &Path,
+    ) -> Result<Option<Design>, Error> {
+        let fail = |message: String| wrong(key, message);
+        let (name, changes) = match given {
+            Value::String(name) => (name.clone(), Table::new()),
+            Value::Object(changes) => {
+                let mut changes = changes.clone();
+                match changes.shift_remove("extends") {
+                    None => (PLAIN.into(), changes),
+                    Some(Value::String(name)) => (name, changes),
+                    Some(other) => {
+                        let message = format!("expected a string, not {}", kind(&other));
+                        return Err(wrong(&join(key, "extends"), message));
+                    }
+                }
+            }
+            other => {
+                return Err(fail(format!(
+                    "expected a name or a table, not {}",
+                    kind(other)
+                )));
+            }
+        };
+        let Layers { settings, offered } = self.layers(&name, folder, &mut vec![]).map_err(fail)?;
+        check_offered(&changes, &offered, &name, key)?;
+        check(&changes).map_err(|(at, message)| wrong(&join_all(key, &at), message))?;
+        let settings = lay(settings, changes);
+        let file: DesignFile =
+            serde_json::from_value(settings.into()).map_err(|error| fail(error.to_string()))?;
+        let design = resolve(&file).map_err(fail)?;
+        Ok((design != Design::default()).then_some(design))
+    }
+
+    /// `seen` has the folders of those that led here.
+    fn layers(&self, name: &str, folder: &Path, seen: &mut Vec<PathBuf>) -> Result<Layers, String> {
+        let place = self.locate(name, folder)?;
+        let path = place.join(FILE);
+        let fail = |message: &dyn Display| format!("{}: {message}", path.display());
+        let real = place.canonicalize().map_err(|error| fail(&error))?;
+        if seen.contains(&real) || seen.len() > DEEPEST {
+            return Err(fail(&"extends itself"));
+        }
+        seen.push(real);
+        let mut own = read_file(&path).map_err(|message| fail(&message))?;
+        let file: DesignFile =
+            serde_json::from_value(own.clone().into()).map_err(|error| fail(&error))?;
+        let base = match own.shift_remove("extends") {
+            Some(Value::String(base)) => self.layers(&base, &place, seen)?,
+            // The one that all others start from.
+            _ if place == self.installed.join(PLAIN) => Layers {
+                settings: Table::new(),
+                offered: vec![],
+            },
+            _ => self.layers(PLAIN, &place, seen)?,
+        };
+        let merged = lay(base.settings, own);
+        // Also here, as a mistake may only show with what it extends, and this file is then the one to change.
+        let whole: DesignFile =
+            serde_json::from_value(merged.clone().into()).map_err(|error| fail(&error))?;
+        resolve(&whole).map_err(|message| fail(&message))?;
+        Ok(Layers {
+            settings: merged,
+            offered: file.options.unwrap_or(base.offered),
+        })
+    }
+
+    fn locate(&self, name: &str, folder: &Path) -> Result<PathBuf, String> {
+        if is_path(name) {
+            let place = folder.join(name);
+            return if place.is_dir() {
+                Ok(place)
+            } else {
+                Err(format!("{}: no such directory", place.display()))
+            };
+        }
+        let names = self.names();
+        if names.iter().any(|known| known == name) {
+            return Ok(self.installed.join(name));
+        }
+        let names = names.join(", ");
+        Err(format!(
+            "no design is called {name:?}, only: {names}; for a folder, write ./{name}"
+        ))
+    }
+
+    fn names(&self) -> Vec<String> {
+        let entries = fs::read_dir(&self.installed)
+            .into_iter()
+            .flatten()
+            .flatten();
+        let mut names: Vec<_> = entries
+            .filter_map(|entry| entry.file_name().into_string().ok())
+            .collect();
+        names.sort_unstable();
+        names
+    }
+}
+
+fn is_path(name: &str) -> bool {
+    name.starts_with('.') || name.contains(['/', '\\'])
+}
+
+fn read_file(path: &Path) -> Result<Table, String> {
+    if !fs::metadata(path)
+        .map_err(|error| error.to_string())?
+        .is_file()
+    {
+        return Err("not an ordinary file".into());
+    }
+    let mut text = String::new();
+    let file = fs::File::open(path).map_err(|error| error.to_string())?;
+    let length = file
+        .take(LARGEST + 1)
+        .read_to_string(&mut text)
+        .map_err(|error| error.to_string())?;
+    if length as u64 > LARGEST {
+        return Err("larger than 1 MB".into());
+    }
+    let settings = SettingsFormat::Yaml
+        .read(&text)
+        .map_err(|error| error.to_string())?;
+    // First, as nothing else can be judged without it.
+    match settings.get("version") {
+        Some(version) if *version == DESIGN => {}
+        Some(other) => {
+            return Err(format!(
+                "version: {:.20} is not supported, only {DESIGN}",
+                other.to_string()
+            ));
+        }
+        None => return Err(format!("version: missing; add `version: {DESIGN}`")),
+    }
+    check_filled(&settings, "").map_err(|error| error.to_string())?;
+    check(&settings).map_err(|(at, message)| format!("{}: {message}", join_all("", &at)))?;
+    Ok(settings)
+}
+
+/// Puts a design over the one that it extends. Colours that go by another then go by the new one.
+fn lay(mut lower: Table, upper: Table) -> Table {
+    let sets = |name: &str| upper.contains_key(name);
+    if sets("primary") && !sets("secondary") {
+        lower.shift_remove("secondary");
+    }
+    if (sets("primary") || sets("secondary")) && !sets("accent") {
+        lower.shift_remove("accent");
+    }
+    put_over(lower, upper)
+}
+
+fn check_offered(
+    changes: &Table,
+    offered: &[DesignOption],
+    name: &str,
+    key: &str,
+) -> Result<(), Error> {
+    let names: Vec<_> = offered.iter().map(|option| option.name()).collect();
+    match changes
+        .keys()
+        .find(|change| !names.contains(&change.as_str()))
+    {
+        None => Ok(()),
+        Some(change) if names.is_empty() => Err(wrong(
+            &join(key, change),
+            format!("{name} has nothing to change"),
+        )),
+        Some(change) => {
+            let message = format!(
+                "not something to change in {name}, only: {}",
+                names.join(", ")
+            );
+            Err(wrong(&join(key, change), message))
+        }
+    }
+}
+
+fn join_all(key: &str, at: &[String]) -> String {
+    at.iter().fold(key.to_owned(), |key, name| join(&key, name))
+}
+
+/// What an option can take from a design, if that has it.
+pub(crate) fn option(design: &Design, from: FromDesign) -> Option<Value> {
+    let length = |points: f64| format!("{points}pt");
+    let text = match from {
+        FromDesign::BodyFont => design.body_font.clone(),
+        FromDesign::HeadingFont => design.heading_font.clone(),
+        FromDesign::CodeFont => design.code_font.clone(),
+        FromDesign::Size => design.body.as_ref()?.size.map(length),
+        FromDesign::Paper => design.page.as_ref()?.paper.clone(),
+        FromDesign::Margin => design.page.as_ref()?.margin.map(length),
+    };
+    text.map(Value::from)
+}
+
+/// What a `design.yaml` calls it.
+pub(crate) fn setting(from: FromDesign) -> &'static str {
+    match from {
+        FromDesign::BodyFont => "body_font",
+        FromDesign::HeadingFont => "heading_font",
+        FromDesign::CodeFont => "code_font",
+        FromDesign::Size => "body.size",
+        FromDesign::Paper => "page.paper",
+        FromDesign::Margin => "page.margin",
+    }
+}
+
+type Mistake = (Vec<String>, String);
+
+/// Checks each setting by itself, to say which is wrong.
+fn check(settings: &Table) -> Result<(), Mistake> {
+    for (name, value) in settings {
+        if let Value::Object(inside) = value {
+            check_section(&[name], inside)?;
+        }
+        let alone = Table::from_iter([
+            ("version".into(), DESIGN.into()),
+            (name.clone(), value.clone()),
+        ]);
+        read_as::<DesignFile>(alone, &[name])?;
+    }
+    Ok(())
+}
+
+fn check_section(at: &[&str], settings: &Table) -> Result<(), Mistake> {
+    for (name, value) in settings {
+        let inner = [at, &[name]].concat();
+        if let Value::Object(inside) = value {
+            check_section(&inner, inside)?;
+        }
+        let alone = Table::from_iter([(name.clone(), value.clone())]);
+        match at {
+            ["colours"] => read_as::<OtherColours>(alone, &inner)?,
+            ["colours", ..] => {} // `light` and `dark`, which are read as one
+            ["page"] => read_as::<PageLook<Length>>(alone, &inner)?,
+            ["body"] => read_as::<BodyLook<Shade, Length>>(alone, &inner)?,
+            ["body", "lead"] => read_as::<LeadLook<Shade>>(alone, &inner)?,
+            ["headings"] => read_as::<Levels<Shade, Length>>(alone, &inner)?,
+            ["headings", _] => read_as::<HeadingLook<Shade, Length>>(alone, &inner)?,
+            ["tables"] => read_as::<TableLook<Shade, Length>>(alone, &inner)?,
+            ["tables", "header"] => read_as::<TableHeader<Shade, Length>>(alone, &inner)?,
+            ["boxes"] => read_as::<BoxesLook<Shade, Length>>(alone, &inner)?,
+            ["quotes"] => read_as::<QuoteLook<Shade, Length>>(alone, &inner)?,
+            ["code"] => read_as::<CodeLook<Shade, Length>>(alone, &inner)?,
+            [.., "line" | "bar" | "border" | "line_above" | "line_below"] => {
+                read_as::<Line<Shade, Length>>(alone, &inner)?;
+            }
+            _ => {} // what is around it is wrong too, or a colour
+        }
+    }
+    Ok(())
+}
+
+fn read_as<T: DeserializeOwned>(settings: Table, at: &[&str]) -> Result<(), Mistake> {
+    let read = serde_json::from_value::<T>(settings.into());
+    read.map(drop).map_err(|error| {
+        let at = at.iter().map(|name| (*name).to_owned()).collect();
+        let message = error.to_string();
+        // The key says which.
+        let known = message
+            .strip_prefix("unknown field `")
+            .and_then(|rest| rest.split_once("`, "));
+        (
+            at,
+            known.map_or(message.clone(), |(_, known)| format!("unknown, {known}")),
+        )
+    })
+}
+
+/// Nothing for what sets nothing, so that plugins see only what there is.
+fn filled<T: Serialize>(look: T) -> Option<T> {
+    let is_empty = serde_json::to_value(&look).is_ok_and(|look| look == Value::from(Table::new()));
+    (!is_empty).then_some(look)
+}
+
+type Drawn<T> = Result<T, String>;
+
+/// What `work` makes of a part of a design, if there is one and it sets anything.
+fn part<A, B: Serialize>(given: Option<&A>, work: impl FnOnce(&A) -> Drawn<B>) -> Drawn<Option<B>> {
+    Ok(given.map(work).transpose()?.and_then(filled))
+}
+
+/// Works out all that plugins get.
+fn resolve(file: &DesignFile) -> Drawn<Design> {
+    let colours = &Colours::new(file)?;
+    let charts = file.charts.iter().flatten();
+    for (key, font) in [
+        ("heading_font", &file.heading_font),
+        ("body_font", &file.body_font),
+        ("code_font", &file.code_font),
+    ] {
+        // Formats put it in styles, where other characters could start something else.
+        let is_safe = |character: char| character.is_alphanumeric() || " -_.".contains(character);
+        if let Some(font) = font
+            && (font.trim().is_empty() || !font.chars().all(is_safe))
+        {
+            return Err(format!("{key}: {font:?} is not the name of a font"));
+        }
+    }
+    Ok(Design {
+        colours: palette(colours),
+        charts: charts
+            .filter_map(|colour| colours.block(Some(colour)))
+            .collect(),
+        heading_font: file.heading_font.clone(),
+        body_font: file.body_font.clone(),
+        code_font: file.code_font.clone(),
+        page: part(file.page.as_ref(), |page| {
+            Ok(PageLook {
+                paper: page.paper.clone(),
+                margin: page.margin.map(|margin| margin.0),
+            })
+        })?,
+        body: part(file.body.as_ref(), |body| body_look(body, colours))?,
+        headings: part(file.headings.as_ref(), |levels| {
+            levels_look(levels, colours)
+        })?,
+        tables: part(file.tables.as_ref(), |tables| table_look(tables, colours))?,
+        boxes: part(file.boxes.as_ref(), |boxes| boxes_look(boxes, colours))?,
+        quotes: part(file.quotes.as_ref(), |quotes| quote_look(quotes, colours))?,
+        code: part(file.code.as_ref(), |code| code_look(code, colours))?,
+    })
+}
+
+fn palette(colours: &Colours) -> Palette {
+    let exact = |name: &str| colours.block(Some(&shade(name)));
+    let ink = |name: &str| colours.ink(Some(&shade(name)));
+    Palette {
+        primary: exact("primary"),
+        secondary: exact("secondary"),
+        accent: exact("accent"),
+        text: ink("text"),
+        link: ink("accent"),
+        quiet: ink("quiet"),
+        line: colours.line(Some(&shade("line"))),
+        soft: colours.background(Some(&shade("soft"))),
+    }
+}
+
+fn boxes_look(
+    boxes: &BoxesLook<Shade, Length>,
+    colours: &Colours,
+) -> Drawn<BoxesLook<Colour, f64>> {
+    Ok(BoxesLook {
+        colour: colours.block(boxes.colour.as_ref()),
+        bar: width(boxes.bar, "boxes.bar")?,
+        border: line(boxes.border.as_ref(), colours, "boxes.border")?,
+        tint: boxes.tint,
+        title_fill: boxes.title_fill,
+        radius: width(boxes.radius, "boxes.radius")?,
+    })
+}
+
+fn quote_look(
+    quotes: &QuoteLook<Shade, Length>,
+    colours: &Colours,
+) -> Drawn<QuoteLook<Colour, f64>> {
+    Ok(QuoteLook {
+        size: within(quotes.size, SIZES, "quotes.size")?,
+        weight: quotes.weight,
+        italic: quotes.italic,
+        colour: colours.ink(quotes.colour.as_ref()),
+        bar: line(quotes.bar.as_ref(), colours, "quotes.bar")?,
+        indent: within(quotes.indent, SPACES, "quotes.indent")?,
+    })
+}
+
+fn code_look(code: &CodeLook<Shade, Length>, colours: &Colours) -> Drawn<CodeLook<Colour, f64>> {
+    Ok(CodeLook {
+        fill: colours.code_background(code.fill.as_ref()),
+        border: code.border,
+        line: line(code.line.as_ref(), colours, "code.line")?,
+        radius: width(code.radius, "code.radius")?,
+    })
+}
+
+fn body_look(body: &BodyLook<Shade, Length>, colours: &Colours) -> Drawn<BodyLook<Colour, f64>> {
+    let lead = |lead: &LeadLook<Shade>| {
+        Ok(LeadLook {
+            size: within(lead.size, SIZES, "body.lead.size")?,
+            colour: colours.ink(lead.colour.as_ref()),
+        })
+    };
+    Ok(BodyLook {
+        size: within(body.size.map(|size| size.0), TEXT_SIZES, "body.size")?,
+        line_height: within(body.line_height, 1.0..=3.0, "body.line_height")?,
+        align: body.align,
+        indent: within(body.indent, SPACES, "body.indent")?,
+        lead: part(body.lead.as_ref(), lead)?,
+    })
+}
+
+fn levels_look(levels: &Levels<Shade, Length>, colours: &Colours) -> Drawn<Levels<Colour, f64>> {
+    let level = |level: u8, look: &Option<HeadingLook<Shade, Length>>| {
+        part(look.as_ref(), |look| {
+            heading_look(look, colours, &format!("headings.{level}"))
+        })
+    };
+    Ok(Levels {
+        h1: level(1, &levels.h1)?,
+        h2: level(2, &levels.h2)?,
+        h3: level(3, &levels.h3)?,
+        h4: level(4, &levels.h4)?,
+        h5: level(5, &levels.h5)?,
+        h6: level(6, &levels.h6)?,
+    })
+}
+
+fn heading_look(
+    look: &HeadingLook<Shade, Length>,
+    colours: &Colours,
+    at: &str,
+) -> Drawn<HeadingLook<Colour, f64>> {
+    let at = |name: &str| format!("{at}.{name}");
+    Ok(HeadingLook {
+        size: within(look.size, SIZES, &at("size"))?,
+        weight: look.weight,
+        italic: look.italic,
+        colour: colours.ink_on(look.colour.as_ref(), look.fill.as_ref()),
+        align: look.align,
+        letter_spacing: within(look.letter_spacing, -0.1..=1.0, &at("letter_spacing"))?,
+        above: within(look.above, SPACES, &at("above"))?,
+        below: within(look.below, SPACES, &at("below"))?,
+        fill: colours.block(look.fill.as_ref()),
+        line_above: line(look.line_above.as_ref(), colours, &at("line_above"))?,
+        line_below: line(look.line_below.as_ref(), colours, &at("line_below"))?,
+    })
+}
+
+fn table_look(
+    tables: &TableLook<Shade, Length>,
+    colours: &Colours,
+) -> Drawn<TableLook<Colour, f64>> {
+    let header = |header: &TableHeader<Shade, Length>| {
+        Ok(TableHeader {
+            fill: colours.block(header.fill.as_ref()),
+            colour: colours.ink_on(header.colour.as_ref(), header.fill.as_ref()),
+            line: line(header.line.as_ref(), colours, "tables.header.line")?,
+        })
+    };
+    Ok(TableLook {
+        width: tables.width,
+        align: tables.align,
+        lines: tables.lines,
+        line: line(tables.line.as_ref(), colours, "tables.line")?,
+        header: part(tables.header.as_ref(), header)?,
+        stripes: colours.background(tables.stripes.as_ref()),
+    })
+}
+
+fn line(
+    given: Option<&Line<Shade, Length>>,
+    colours: &Colours,
+    at: &str,
+) -> Drawn<Option<Line<Colour, f64>>> {
+    part(given, |line| {
+        Ok(Line {
+            width: width(line.width, &format!("{at}.width"))?,
+            colour: colours.line(line.colour.as_ref()),
+        })
+    })
+}
+
+fn width(given: Option<Length>, at: &str) -> Drawn<Option<f64>> {
+    within(given.map(|width| width.0), WIDTHS, at)
+}
+
+fn within(given: Option<f64>, range: RangeInclusive<f64>, at: &str) -> Drawn<Option<f64>> {
+    match given {
+        Some(value) if !range.contains(&value) => Err(format!(
+            "{at}: must be from {} to {}",
+            range.start(),
+            range.end()
+        )),
+        given => Ok(given),
+    }
+}

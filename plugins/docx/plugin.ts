@@ -7,10 +7,11 @@ import type {
 import type { RenderResponse } from "../../crates/md-export-contract/types/1/render-response.ts";
 import { setNow } from "../shared/clock.ts";
 import { finish, onNewPage } from "./blocks.ts";
-import { embedded, fontTable } from "./fonts.ts";
+import { embeddedIn, fontTable } from "./fonts.ts";
 import { type Options, prepare, type Prepared } from "./prepared.ts";
 import { footerPlace, otherStyles, points, stylesOf } from "./styles.ts";
 import { isRightToLeft, textRuns } from "./text.ts";
+import { Theme } from "./theme.ts";
 import { Writer } from "./write.ts";
 import { escape } from "./xml.ts";
 
@@ -39,15 +40,16 @@ const properties = ({ title, authors, lang }: Metadata) => {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${parts.filter(Boolean).join("")}</cp:coreProperties>`;
 };
 
-const pageOf = (options: Options) => {
+const pageOf = (options: Options, isReversed: boolean) => {
   const margin = points(options.margin);
+  const further = points(options.margin + options.indent);
   return {
     size: { width: points(options.width), height: points(options.height + 2 * options.margin) },
     margin: {
       top: margin,
-      right: margin,
+      right: isReversed ? further : margin,
       bottom: margin,
-      left: margin,
+      left: isReversed ? margin : further,
       header: footerPlace(options),
       footer: footerPlace(options),
       gutter: 0,
@@ -63,12 +65,12 @@ const pageNumbers = () => {
 };
 
 const write = async (prepared: Prepared) => {
-  const { root } = prepared;
-  const font = await embedded(prepared.options.font, fonts);
-  const options = font ? { ...prepared.options, font: font.name } : prepared.options;
+  const { root, options, design } = prepared;
+  const theme = new Theme(design, options);
+  const own = await embeddedIn(theme.fonts, fonts);
   const name = Bun.hash(input).toString(36);
   const isReversed = metadata.lang !== null && isRightToLeft(metadata.lang);
-  const writer = new Writer(prepared, name, isReversed);
+  const writer = new Writer(prepared, theme, name, isReversed);
   const nodes = "children" in root ? root.children : [];
   const isCombined = Boolean(parts?.length);
   const title = (isCombined && metadata.title?.trim()) || undefined;
@@ -82,14 +84,14 @@ const write = async (prepared: Prepared) => {
   body.push(...writer.end());
   const footnotes = writer.footnotes();
   const document = new Document({
-    fonts: font && [font],
-    styles: stylesOf(options, metadata.lang),
-    externalStyles: otherStyles(metadata.lang, writer.boxes),
+    fonts: own.length ? own : undefined,
+    styles: stylesOf(options, metadata.lang, theme),
+    externalStyles: otherStyles(metadata.lang, writer.boxes, theme),
     numbering: writer.lists.options,
     footnotes,
     sections: [
       {
-        properties: { page: pageOf(options) },
+        properties: { page: pageOf(options, isReversed) },
         footers: options.page_numbers ? { default: pageNumbers() } : {},
         children: [...front, ...finish(body)],
       },
@@ -97,7 +99,7 @@ const write = async (prepared: Prepared) => {
   });
   const file = await Packer.toBuffer(document, undefined, [
     { path: "docProps/core.xml", data: properties(metadata) },
-    { path: "word/fontTable.xml", data: fontTable(document) },
+    { path: "word/fontTable.xml", data: fontTable(document, theme.fonts.code) },
   ]);
   return { output: file.toString("base64"), warnings: writer.warnings };
 };

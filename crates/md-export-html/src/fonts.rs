@@ -27,6 +27,7 @@ pub(crate) fn embed(
     family: &str,
     fonts: &[FontFile],
     body: &str,
+    name: &str,
 ) -> Result<Option<String>, Problem> {
     let own = fonts.iter().filter(|font| {
         let is_own = font.family.eq_ignore_ascii_case(family);
@@ -49,7 +50,8 @@ pub(crate) fn embed(
     }
     let mut css = String::new();
     for (font, text) in needed {
-        let rule = rule(font, &text).map_err(|error| problem(format!("{family}: {error}")))?;
+        let rule =
+            rule(font, &text, name).map_err(|error| problem(format!("{family}: {error}")))?;
         css.push_str(&rule);
     }
     Ok(Some(css))
@@ -107,14 +109,14 @@ fn texts(body: &str) -> [String; 4] {
     }
 }
 
-fn rule(font: &FontFile, text: &str) -> Result<String, String> {
+fn rule(font: &FontFile, text: &str, name: &str) -> Result<String, String> {
     let path = font.path.as_deref().unwrap_or_default();
     let data = fs::read(path).map_err(|error| format!("{path}: {error}"))?;
     let broken = |error: &dyn std::fmt::Display| format!("{path}: not a font that works: {error}");
     let may_change = font.licence.as_deref();
     let may_change = may_change.is_some_and(|licence| MAY_CHANGE.contains(&licence));
     let copy = if may_change {
-        subset(&data, text, NAME).map_err(|error| broken(&error))?
+        subset(&data, text, name).map_err(|error| broken(&error))?
     } else {
         None
     };
@@ -132,7 +134,7 @@ fn rule(font: &FontFile, text: &str) -> Result<String, String> {
     let mut rule = notice(&data, font);
     let _ = writeln!(
         rule,
-        "@font-face{{font-family:\"{NAME}\";font-style:{style};font-weight:{};src:url(\"data:font/{kind};base64,{}\")}}",
+        "@font-face{{font-family:\"{name}\";font-style:{style};font-weight:{};src:url(\"data:font/{kind};base64,{}\")}}",
         font.weight,
         BASE64_STANDARD.encode(file)
     );

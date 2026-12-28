@@ -19,6 +19,9 @@ pub struct Look {
     /// That of text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub colour: Option<Colour>,
+    /// Of the title of a box, if not `accent`. Only the core gives it, for a design.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<Colour>,
     /// How large text is, as a multiple of that around it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub size: Option<f64>,

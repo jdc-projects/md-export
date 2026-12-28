@@ -14,3 +14,4 @@ defaults:
   width: 48rem
   contents: false
   contents_depth: 3
+design: { font: body_font }

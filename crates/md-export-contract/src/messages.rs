@@ -4,7 +4,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{Asset, Kind, Node};
+use crate::{Asset, Design, Kind, Node};
 
 /// The version of the contract, which both sides give.
 pub const CONTRACT: u32 = 1;
@@ -75,6 +75,9 @@ pub struct Request {
     /// Those it has asked for so far, by the path it gave.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub files: BTreeMap<String, File>,
+    /// How the document is to look, unless the config leaves that to each format.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub design: Option<Design>,
 }
 
 /// A file a transform asked for, in the forms it asked for, or why it cannot have it.
@@ -170,6 +173,9 @@ pub struct RenderRequest {
     /// Each file of the fonts that the config names in `fonts`, for options that name one of them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fonts: Vec<FontFile>,
+    /// How the document is to look, unless the config leaves that to each format.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub design: Option<Design>,
 }
 
 /// One style of a font. A family may lack some, and then has those closest to them.

@@ -1,0 +1,372 @@
+//! Works out the colours of a design for a light and a dark page.
+
+use md_export_contract::{Colour, DesignFile, Named, Shade, Tone};
+
+/// The least contrast that text needs to be read, as WCAG has it.
+const READABLE: f64 = 4.5;
+/// What a colour that is too dark for a dark page gets, as less looks dull there.
+const BRIGHT: f64 = 6.5;
+/// As code is in many colours, its background must be close to the page.
+const CLEAR: f64 = 11.0;
+/// Of a line on a dark page.
+const VISIBLE: f64 = 1.8;
+/// How much closer to its goal a colour gets at a time.
+const STEPS: u32 = 50;
+/// More names that lead to each other would be a circle.
+const DEEPEST: usize = 8;
+
+const BLACK: Rgb = Rgb([0.0; 3]);
+const WHITE: Rgb = Rgb([255.0; 3]);
+/// What HTML has as a dark page.
+const DARK_PAGE: Rgb = Rgb([13.0, 17.0, 23.0]);
+/// What formats have by themselves.
+const TEXT: [Rgb; 2] = [Rgb([31.0, 35.0, 40.0]), Rgb([230.0, 237.0, 243.0])];
+const QUIET: [Rgb; 2] = [Rgb([89.0, 99.0, 110.0]), Rgb([145.0, 152.0, 161.0])];
+const LINK: [Rgb; 2] = [Rgb([5.0, 80.0, 174.0]), Rgb([108.0, 182.0, 255.0])];
+const LINE: [Rgb; 2] = [Rgb([209.0, 217.0, 224.0]), Rgb([61.0, 68.0, 77.0])];
+/// How much of its colour the background of a box has, as formats draw it.
+const BOX_TINT: [f64; 2] = [0.07, 0.14];
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Rgb([f64; 3]);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Mode {
+    Light = 0,
+    Dark = 1,
+}
+
+const MODES: [Mode; 2] = [Mode::Light, Mode::Dark];
+
+impl Mode {
+    fn page(self) -> Rgb {
+        match self {
+            Self::Light => WHITE,
+            Self::Dark => DARK_PAGE,
+        }
+    }
+
+    /// What stands out most from the page.
+    fn ink(self) -> Rgb {
+        match self {
+            Self::Light => BLACK,
+            Self::Dark => WHITE,
+        }
+    }
+}
+
+impl Rgb {
+    fn read(tone: &str) -> Option<Self> {
+        let digits = u32::from_str_radix(tone.strip_prefix('#')?, 16).ok()?;
+        let part = |shift: u32| f64::from((digits >> shift) & 0xff);
+        Some(Self([part(16), part(8), part(0)]))
+    }
+
+    fn tone(self) -> Tone {
+        let [red, green, blue] = self.0.map(f64::round);
+        Tone::try_from(format!(
+            "#{red:02x}{green:02x}{blue:02x}",
+            red = part(red),
+            green = part(green),
+            blue = part(blue)
+        ))
+        .expect("it is a colour")
+    }
+
+    /// With `share` of the other in it.
+    fn mix(self, other: Self, share: f64) -> Self {
+        let mut mixed = self.0;
+        for (part, other) in mixed.iter_mut().zip(other.0) {
+            *part += (other - *part) * share;
+        }
+        // As it is written, so that what is checked is what is used.
+        Self(mixed.map(f64::round))
+    }
+
+    fn luminance(self) -> f64 {
+        let [red, green, blue] = self.0.map(|part| {
+            let part = part / 255.0;
+            if part <= 0.040_45 {
+                part / 12.92
+            } else {
+                ((part + 0.055) / 1.055).powf(2.4)
+            }
+        });
+        0.2126 * red + 0.7152 * green + 0.0722 * blue
+    }
+
+    fn contrast(self, other: Self) -> f64 {
+        let (one, other) = (self.luminance(), other.luminance());
+        (one.max(other) + 0.05) / (one.min(other) + 0.05)
+    }
+
+    /// The first on the way to `goal` that is right, or else that.
+    fn towards(self, goal: Self, is_right: impl Fn(Self) -> bool) -> Self {
+        let steps = (0..STEPS).map(|step| self.mix(goal, f64::from(step) / f64::from(STEPS)));
+        steps
+            .into_iter()
+            .find(|step| is_right(*step))
+            .unwrap_or(goal)
+    }
+
+    /// Black or white, whichever is clearer on it.
+    fn opposite(self) -> Self {
+        if self.contrast(WHITE) >= READABLE || self.contrast(WHITE) >= self.contrast(BLACK) {
+            WHITE
+        } else {
+            BLACK
+        }
+    }
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "from 0 to 255"
+)]
+fn part(part: f64) -> u8 {
+    part as u8
+}
+
+/// What the colours of a design are.
+pub(crate) struct Colours<'a> {
+    file: &'a DesignFile,
+}
+
+impl<'a> Colours<'a> {
+    /// # Errors
+    /// If a colour is made from itself.
+    pub(crate) fn new(file: &'a DesignFile) -> Result<Self, String> {
+        let colours = Self { file };
+        for name in [
+            "primary",
+            "secondary",
+            "accent",
+            "text",
+            "quiet",
+            "line",
+            "soft",
+        ] {
+            colours
+                .named(name, Mode::Light, 0)
+                .map_err(|()| format!("{name}: a colour that is made from itself"))?;
+            colours
+                .named(name, Mode::Dark, 0)
+                .map_err(|()| format!("{name}: a colour that is made from itself"))?;
+        }
+        Ok(colours)
+    }
+
+    /// The one that the design has by this name, without what it falls back on.
+    fn own(&self, name: &str) -> Option<&'a Shade> {
+        let file = self.file;
+        let others = file.colours.as_ref();
+        match name {
+            "primary" => file.primary.as_ref(),
+            "secondary" => file.secondary.as_ref().or(file.primary.as_ref()),
+            "accent" => file
+                .accent
+                .as_ref()
+                .or(file.secondary.as_ref())
+                .or(file.primary.as_ref()),
+            "text" => file.text.as_ref(),
+            "quiet" => others?.quiet.as_ref(),
+            "line" => others?.line.as_ref(),
+            _ => others?.soft.as_ref(),
+        }
+    }
+
+    /// Fails for one that is made from itself.
+    fn named(&self, name: &str, mode: Mode, depth: usize) -> Result<Option<Rgb>, ()> {
+        if name.starts_with('#') {
+            return Ok(Rgb::read(name));
+        }
+        if name == "page" {
+            return Ok(Some(mode.page()));
+        }
+        if depth > DEEPEST {
+            return Err(());
+        }
+        let (main, change) = match name.split_once('-') {
+            Some((main, change)) => (main, Some(change)),
+            None => (name, None),
+        };
+        let Some(shade) = self.own(main) else {
+            return Ok(None);
+        };
+        let colour = self.exact(shade, mode, depth + 1)?;
+        // Text that is dark on paper would be hard to see at night.
+        let is_turned = main == "text"
+            && mode == Mode::Dark
+            && matches!(shade, Shade::One(Named(own)) if own.starts_with('#'));
+        let colour = colour.map(|colour| {
+            if is_turned {
+                colour.mix(WHITE, 0.9)
+            } else {
+                colour
+            }
+        });
+        Ok(colour.map(|colour| match (change, mode) {
+            (Some("light"), Mode::Light) => colour.mix(WHITE, 0.92),
+            (Some("light"), Mode::Dark) => colour.mix(DARK_PAGE, 0.8),
+            (Some(_), Mode::Light) => colour.mix(BLACK, 0.4),
+            (Some(_), Mode::Dark) => colour.mix(WHITE, 0.6),
+            (None, _) => colour,
+        }))
+    }
+
+    fn exact(&self, shade: &Shade, mode: Mode, depth: usize) -> Result<Option<Rgb>, ()> {
+        let (Shade::One(Named(name))
+        | Shade::Two {
+            light: Named(name), ..
+        }) = shade;
+        let name = match shade {
+            Shade::Two { dark, .. } if mode == Mode::Dark => &dark.0,
+            _ => name,
+        };
+        self.named(name, mode, depth)
+    }
+
+    fn get(&self, shade: Option<&Shade>, mode: Mode) -> Option<Rgb> {
+        // Circles were an error.
+        self.exact(shade?, mode, 0).ok().flatten()
+    }
+
+    fn body(&self, mode: Mode) -> Rgb {
+        let own = self.named("text", mode, 0).ok().flatten();
+        readable(own.unwrap_or(TEXT[mode as usize]), mode.page())
+    }
+
+    /// For each kind of page.
+    fn both(change: impl Fn(Mode) -> Option<Rgb>) -> Option<Colour> {
+        let [light, dark] = MODES.map(change);
+        Some(pair(light?, dark?))
+    }
+
+    /// For text on the page.
+    pub(crate) fn ink(&self, shade: Option<&Shade>) -> Option<Colour> {
+        Self::both(|mode| Some(readable(self.get(shade, mode)?, mode.page())))
+    }
+
+    /// For text on `fill`, if there is one, or else on the page. Without a colour of its own, it is that of the text.
+    pub(crate) fn ink_on(&self, shade: Option<&Shade>, fill: Option<&Shade>) -> Option<Colour> {
+        let on_fill = Self::both(|mode| {
+            let fill = self.get(fill, mode)?;
+            let own = self.get(shade, mode).unwrap_or_else(|| self.body(mode));
+            Some(if own.contrast(fill) >= READABLE {
+                own
+            } else {
+                fill.opposite()
+            })
+        });
+        on_fill.or_else(|| self.ink(shade))
+    }
+
+    /// A block of colour, exactly as it is.
+    pub(crate) fn block(&self, shade: Option<&Shade>) -> Option<Colour> {
+        Self::both(|mode| self.get(shade, mode))
+    }
+
+    /// A line, which must also be seen on a dark page.
+    pub(crate) fn line(&self, shade: Option<&Shade>) -> Option<Colour> {
+        Self::both(|mode| {
+            let own = self.get(shade, mode)?;
+            Some(match mode {
+                Mode::Light => own,
+                Mode::Dark => own.towards(WHITE, |it| it.contrast(DARK_PAGE) >= VISIBLE),
+            })
+        })
+    }
+
+    /// A background that the text is readable on.
+    pub(crate) fn background(&self, shade: Option<&Shade>) -> Option<Colour> {
+        self.background_for(shade, READABLE)
+    }
+
+    /// One for code.
+    pub(crate) fn code_background(&self, shade: Option<&Shade>) -> Option<Colour> {
+        self.background_for(shade, CLEAR)
+    }
+
+    fn background_for(&self, shade: Option<&Shade>, contrast: f64) -> Option<Colour> {
+        Self::both(|mode| {
+            let text = self.body(mode);
+            Some(
+                self.get(shade, mode)?
+                    .towards(mode.page(), |it| it.contrast(text) >= contrast),
+            )
+        })
+    }
+}
+
+/// By its name, which must be one.
+pub(crate) fn shade(name: &str) -> Shade {
+    Shade::One(Named(name.into()))
+}
+
+fn pair(light: Rgb, dark: Rgb) -> Colour {
+    if light == dark {
+        Colour::One(light.tone())
+    } else {
+        Colour::Two {
+            light: light.tone(),
+            dark: dark.tone(),
+        }
+    }
+}
+
+fn readable(colour: Rgb, page: Rgb) -> Rgb {
+    if colour.contrast(page) >= READABLE {
+        return colour;
+    }
+    let (goal, enough) = if page.luminance() > 0.5 {
+        (BLACK, READABLE)
+    } else {
+        (WHITE, BRIGHT)
+    };
+    colour.towards(goal, |it| it.contrast(page) >= enough)
+}
+
+/// What the title of a box with this colour has, on a block of it or on a tint, if not the colour itself.
+pub(crate) fn title_ink(
+    accent: &Colour,
+    palette: &md_export_contract::Palette,
+    is_filled: bool,
+) -> Option<Colour> {
+    let (light, dark) = match accent {
+        Colour::One(tone) => (tone, tone),
+        Colour::Two { light, dark } => (light, dark),
+    };
+    let ink = |tone: &Tone, mode: Mode| {
+        let own = tone_of(tone, mode, palette);
+        if is_filled {
+            return own.opposite();
+        }
+        let back = mode.page().mix(own, BOX_TINT[mode as usize]);
+        own.towards(mode.ink(), |it| it.contrast(back) >= READABLE)
+    };
+    let drawn = pair(ink(light, Mode::Light), ink(dark, Mode::Dark));
+    let own = pair(
+        tone_of(light, Mode::Light, palette),
+        tone_of(dark, Mode::Dark, palette),
+    );
+    (drawn != own).then_some(drawn)
+}
+
+/// What a tone is, which may be the name of one of the document's own colours.
+fn tone_of(tone: &Tone, mode: Mode, palette: &md_export_contract::Palette) -> Rgb {
+    let (own, usual) = match tone.as_str() {
+        "text" => (&palette.text, TEXT),
+        "quiet" => (&palette.quiet, QUIET),
+        "link" => (&palette.link, LINK),
+        "line" => (&palette.line, LINE),
+        hex => return Rgb::read(hex).unwrap_or(TEXT[mode as usize]),
+    };
+    let own = own.as_ref().map(|own| match (own, mode) {
+        (Colour::One(tone), _)
+        | (Colour::Two { light: tone, .. }, Mode::Light)
+        | (Colour::Two { dark: tone, .. }, Mode::Dark) => tone,
+    });
+    own.and_then(|own| Rgb::read(own.as_str()))
+        .unwrap_or(usual[mode as usize])
+}

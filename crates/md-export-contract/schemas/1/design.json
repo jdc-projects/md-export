@@ -1,0 +1,736 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0,
+      "const": 1
+    },
+    "extends": {
+      "type": "string",
+      "description": "The design it starts from: the name of one of md-export's, or a folder relative to this one. By default `plain`."
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DesignOption"
+      },
+      "description": "Those that its users may change. By default those of the design it extends."
+    },
+    "primary": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Shade"
+        }
+      ],
+      "description": "For the title, headings and headers of tables."
+    },
+    "secondary": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Shade"
+        }
+      ],
+      "description": "For notes and quotes. By default `primary`, if this design sets that."
+    },
+    "accent": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Shade"
+        }
+      ],
+      "description": "For links. By default `secondary`, or else `primary`, if this design sets that."
+    },
+    "text": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Shade"
+        }
+      ]
+    },
+    "charts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Shade"
+      },
+      "description": "For charts with several series."
+    },
+    "heading_font": {
+      "type": "string"
+    },
+    "body_font": {
+      "type": "string"
+    },
+    "code_font": {
+      "type": "string"
+    },
+    "colours": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OtherColours"
+        }
+      ],
+      "description": "The other colours."
+    },
+    "page": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PageLook"
+        }
+      ]
+    },
+    "body": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BodyLook"
+        }
+      ]
+    },
+    "headings": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Levels"
+        }
+      ]
+    },
+    "tables": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TableLook"
+        }
+      ]
+    },
+    "boxes": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BoxesLook"
+        }
+      ]
+    },
+    "quotes": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/QuoteLook"
+        }
+      ]
+    },
+    "code": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CodeLook"
+        }
+      ]
+    }
+  },
+  "required": [
+    "version"
+  ],
+  "description": "What is in a `design.yaml`. A setting that is left out is that of the design it extends, or up to each format.",
+  "title": "DesignFile",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "DesignOption": {
+      "type": "string",
+      "enum": [
+        "primary",
+        "secondary",
+        "accent",
+        "text",
+        "charts",
+        "heading_font",
+        "body_font",
+        "code_font"
+      ]
+    },
+    "Shade": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Named"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "light": {
+              "$ref": "#/$defs/Named"
+            },
+            "dark": {
+              "$ref": "#/$defs/Named"
+            }
+          },
+          "required": [
+            "light",
+            "dark"
+          ]
+        }
+      ],
+      "description": "A colour in a `design.yaml`: `#rrggbb`, the name of one of the design's, or one for each of `light` and `dark`."
+    },
+    "Named": {
+      "type": "string",
+      "pattern": "^(#[0-9a-fA-F]{6}|(primary|secondary|accent)(-light|-dark)?|text|quiet|line|soft|page)$",
+      "description": "`#rrggbb`, or the name of one of the design's colours, some of which also have a tint and a shade."
+    },
+    "OtherColours": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "quiet": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shade"
+            }
+          ],
+          "description": "Of text that matters less."
+        },
+        "line": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shade"
+            }
+          ],
+          "description": "Between rows, and beside quotes."
+        },
+        "soft": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shade"
+            }
+          ],
+          "description": "A background, such as that of code."
+        }
+      },
+      "description": "The other colours of a `design.yaml`."
+    },
+    "PageLook": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "paper": {
+          "type": "string",
+          "description": "Such as `a4`."
+        },
+        "margin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Length"
+            }
+          ],
+          "description": "On each side."
+        }
+      },
+      "description": "For formats with pages."
+    },
+    "Length": {
+      "type": "string",
+      "description": "Such as `20mm`."
+    },
+    "BodyLook": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Length"
+            }
+          ],
+          "description": "In points, as all lengths that a plugin gets are."
+        },
+        "line_height": {
+          "type": "number",
+          "format": "double",
+          "description": "From one line to the next, as a multiple of the size of text."
+        },
+        "align": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TextAlign"
+            }
+          ]
+        },
+        "indent": {
+          "type": "number",
+          "format": "double",
+          "description": "How much further in than headings of levels 1 and 2 all else starts, as a multiple of the size of text."
+        },
+        "lead": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LeadLook"
+            }
+          ]
+        }
+      },
+      "description": "The text."
+    },
+    "TextAlign": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "start",
+          "description": "Wherever the last word does."
+        },
+        {
+          "type": "string",
+          "const": "justify",
+          "description": "At the same place, but for the last of a paragraph."
+        }
+      ],
+      "description": "Where lines of text end."
+    },
+    "LeadLook": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": {
+          "type": "number",
+          "format": "double",
+          "description": "As a multiple of the size of text."
+        },
+        "colour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shade"
+            }
+          ]
+        }
+      },
+      "description": "A paragraph right after a heading of level 1."
+    },
+    "Levels": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "1": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeadingLook"
+            }
+          ]
+        },
+        "2": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeadingLook"
+            }
+          ]
+        },
+        "3": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeadingLook"
+            }
+          ]
+        },
+        "4": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeadingLook"
+            }
+          ]
+        },
+        "5": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeadingLook"
+            }
+          ]
+        },
+        "6": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeadingLook"
+            }
+          ]
+        }
+      },
+      "description": "By level."
+    },
+    "HeadingLook": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": {
+          "type": "number",
+          "format": "double"
+        },
+        "weight": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Weight"
+            }
+          ]
+        },
+        "italic": {
+          "type": "boolean"
+        },
+        "colour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shade"
+            }
+          ]
+        },
+        "align": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeadingAlign"
+            }
+          ]
+        },
+        "letter_spacing": {
+          "type": "number",
+          "format": "double"
+        },
+        "above": {
+          "type": "number",
+          "format": "double",
+          "description": "The space before it."
+        },
+        "below": {
+          "type": "number",
+          "format": "double",
+          "description": "The space after it."
+        },
+        "fill": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shade"
+            }
+          ],
+          "description": "A block of colour, as wide as the page allows."
+        },
+        "line_above": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Line"
+            }
+          ]
+        },
+        "line_below": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Line"
+            }
+          ]
+        }
+      },
+      "description": "Its sizes are multiples of the size of text, but for `letter_spacing`, which is one of its own."
+    },
+    "Weight": {
+      "type": "string",
+      "enum": [
+        "regular",
+        "bold"
+      ],
+      "description": "How heavy letters are."
+    },
+    "HeadingAlign": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "center"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "start",
+          "description": "Where lines start."
+        }
+      ],
+      "description": "Where something is on the page."
+    },
+    "Line": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Length"
+            }
+          ]
+        },
+        "colour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shade"
+            }
+          ]
+        }
+      },
+      "description": "One of no width is none."
+    },
+    "TableLook": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TableWidth"
+            }
+          ]
+        },
+        "align": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeadingAlign"
+            }
+          ],
+          "description": "Where one that is not as wide as the page is, unless the document says."
+        },
+        "lines": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TableLines"
+            }
+          ]
+        },
+        "line": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Line"
+            }
+          ]
+        },
+        "header": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TableHeader"
+            }
+          ]
+        },
+        "stripes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shade"
+            }
+          ],
+          "description": "The background of every other row."
+        }
+      },
+      "description": "Tables."
+    },
+    "TableWidth": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "auto",
+          "description": "As what is in it needs."
+        },
+        {
+          "type": "string",
+          "const": "full",
+          "description": "As the page allows."
+        }
+      ],
+      "description": "How wide a table is."
+    },
+    "TableLines": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "none"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "all",
+          "description": "Around every cell."
+        },
+        {
+          "type": "string",
+          "const": "rows",
+          "description": "Below every row."
+        },
+        {
+          "type": "string",
+          "const": "ends",
+          "description": "Above and below the table."
+        }
+      ],
+      "description": "Which lines a table has, besides that below its header."
+    },
+    "TableHeader": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fill": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shade"
+            }
+          ]
+        },
+        "colour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shade"
+            }
+          ]
+        },
+        "line": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Line"
+            }
+          ],
+          "description": "Below it."
+        }
+      },
+      "description": "The first row of a table."
+    },
+    "BoxesLook": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "colour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shade"
+            }
+          ],
+          "description": "For notes, and boxes without a colour."
+        },
+        "bar": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Length"
+            }
+          ],
+          "description": "The width of the bar at its side, in its colour."
+        },
+        "border": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Line"
+            }
+          ],
+          "description": "Around it, by default in its colour."
+        },
+        "tint": {
+          "type": "boolean",
+          "description": "Whether its background is a tint of its colour."
+        },
+        "title_fill": {
+          "type": "boolean",
+          "description": "Whether its title is on a block of its colour."
+        },
+        "radius": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Length"
+            }
+          ],
+          "description": "Of its corners, where the format has round ones."
+        }
+      },
+      "description": "Notes and other boxes. Each has a colour of its own, from the transform that made it, or else `colour`."
+    },
+    "QuoteLook": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": {
+          "type": "number",
+          "format": "double",
+          "description": "As a multiple of the size of text."
+        },
+        "weight": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Weight"
+            }
+          ]
+        },
+        "italic": {
+          "type": "boolean"
+        },
+        "colour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shade"
+            }
+          ]
+        },
+        "bar": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Line"
+            }
+          ],
+          "description": "At its side."
+        },
+        "indent": {
+          "type": "number",
+          "format": "double",
+          "description": "As a multiple of the size of text."
+        }
+      },
+      "description": "Quotes."
+    },
+    "CodeLook": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fill": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shade"
+            }
+          ]
+        },
+        "border": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CodeBorder"
+            }
+          ]
+        },
+        "line": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Line"
+            }
+          ],
+          "description": "That of the border."
+        },
+        "radius": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Length"
+            }
+          ],
+          "description": "Of its corners, where the format has round ones."
+        }
+      },
+      "description": "Blocks of code."
+    },
+    "CodeBorder": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "none"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "all",
+          "description": "Around it."
+        },
+        {
+          "type": "string",
+          "const": "ends",
+          "description": "Above and below it."
+        }
+      ],
+      "description": "Which lines a block of code has."
+    }
+  }
+}

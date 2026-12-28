@@ -100,6 +100,13 @@
       "description": "The options it accepts, with their defaults.",
       "default": {}
     },
+    "design": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/FromDesign"
+      },
+      "description": "Options that a design sets unless the user does, each with what it takes from the design."
+    },
     "required": {
       "type": "array",
       "items": {
@@ -209,6 +216,26 @@
       "enum": [
         "bun"
       ]
+    },
+    "FromDesign": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "body_font",
+            "heading_font",
+            "code_font",
+            "paper",
+            "margin"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "size",
+          "description": "The size of text."
+        }
+      ],
+      "description": "What an option can take from a design. Lengths are such as `20mm`."
     },
     "Download": {
       "type": "object",

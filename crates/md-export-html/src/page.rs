@@ -4,9 +4,9 @@ use md_export_contract::{Drawn, Kind, Node, Problem, RenderRequest};
 use md_export_render::{Places, collect_text, inline_images};
 
 use crate::{
-    code, fonts,
+    code, design, fonts,
     notes::Notes,
-    options::Options,
+    options::{Options, font},
     picture,
     write::{Writer, escape},
 };
@@ -59,14 +59,70 @@ pub(crate) fn render(
     }
     shown.push_str(&body);
     shown.push_str("</main>\n</body>\n");
-    let font = fonts::embed(options.font.trim_matches('"'), &request.fonts, &shown)?;
-    if font.is_some() {
-        options.font = format!("\"{}\"", fonts::NAME);
-    }
-    let mut html = head(request, &options, &page_title, font.as_deref());
+    let mut faces = Faces {
+        request,
+        shown: &shown,
+        css: None,
+        named: vec![],
+    };
+    let name = options.font.trim_matches('"').to_owned();
+    options.font = faces.add(&name, &options.font)?;
+    let design = request.design.as_ref();
+    let mut add =
+        |name: Option<&String>| name.map(|name| faces.add(name, &font(name)?)).transpose();
+    let heading_font = add(design.and_then(|design| design.heading_font.as_ref()))?;
+    let code_font = add(design.and_then(|design| design.code_font.as_ref()))?;
+    let more =
+        design.map(|design| design::rules(design, heading_font.as_deref(), code_font.as_deref()));
+    let mut html = head(
+        request,
+        &options,
+        &page_title,
+        faces.css.as_deref(),
+        &more.unwrap_or_default(),
+    );
     html.push_str(&shown);
     html.push_str("</html>\n");
     Ok(Drawn::File(html.into_bytes()))
+}
+
+/// The fonts that the page brings.
+struct Faces<'a> {
+    request: &'a RenderRequest,
+    shown: &'a str,
+    css: Option<String>,
+    /// What each is called there.
+    named: Vec<(String, String)>,
+}
+
+impl Faces<'_> {
+    /// Gives what to call a font, whose name is also in `css`.
+    fn add(&mut self, name: &str, css: &str) -> Result<String, Problem> {
+        if let Some((_, own)) = self
+            .named
+            .iter()
+            .find(|(known, _)| known.eq_ignore_ascii_case(name))
+        {
+            return Ok(own.clone());
+        }
+        let count = self.css.iter().len() + self.named.len();
+        let own = if count == 0 {
+            fonts::NAME.into()
+        } else {
+            format!("{} {}", fonts::NAME, count + 1)
+        };
+        let used = match fonts::embed(name, &self.request.fonts, self.shown, &own)? {
+            Some(rules) => {
+                self.css.get_or_insert_default().push_str(&rules);
+                format!("\"{own}\"")
+            }
+            // Only those of a design, as others were chosen for this format.
+            None if self.request.design.is_some() => design::with_similar(name, css),
+            None => css.into(),
+        };
+        self.named.push((name.into(), used.clone()));
+        Ok(used)
+    }
 }
 
 /// What links can lead to, by the node.
@@ -120,8 +176,14 @@ fn title_of(
         .unwrap_or_else(|| "Document".into())
 }
 
-/// `font` holds the rules for one that the page brings.
-fn head(request: &RenderRequest, options: &Options, title: &str, font: Option<&str>) -> String {
+/// `font` holds the rules for those that the page brings, and `design` those that come after all others.
+fn head(
+    request: &RenderRequest,
+    options: &Options,
+    title: &str,
+    font: Option<&str>,
+    design: &str,
+) -> String {
     let lang = request.metadata.lang.as_deref().unwrap_or("en");
     let language = lang.split('-').next().unwrap_or_default().to_lowercase();
     let direction = if RIGHT_TO_LEFT.contains(&language.as_str()) {
@@ -149,7 +211,11 @@ fn head(request: &RenderRequest, options: &Options, title: &str, font: Option<&s
     }
     let _ = writeln!(html, "<title>{}</title>", escape(title));
     let font = font.unwrap_or_default();
-    let _ = writeln!(html, "<style>\n{font}{}</style>\n</head>", style(options));
+    let _ = writeln!(
+        html,
+        "<style>\n{font}{}{design}</style>\n</head>",
+        style(options)
+    );
     html
 }
 

@@ -75,6 +75,9 @@ pub struct Manifest {
     /// The options it accepts, with their defaults.
     #[serde(default)]
     pub defaults: Map<String, Value>,
+    /// Options that a design sets unless the user does, each with what it takes from the design.
+    #[serde(default)]
+    pub design: BTreeMap<String, FromDesign>,
     /// Options without a default.
     #[serde(default)]
     pub required: Vec<String>,
@@ -82,6 +85,19 @@ pub struct Manifest {
     /// as `macos-arm64`, or for `any` other.
     #[serde(default)]
     pub downloads: BTreeMap<String, Download>,
+}
+
+/// What an option can take from a design. Lengths are such as `20mm`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum FromDesign {
+    BodyFont,
+    HeadingFont,
+    CodeFont,
+    /// The size of text.
+    Size,
+    Paper,
+    Margin,
 }
 
 /// A `.zip`, `.tar.gz` or `.tgz` from the same trusted place as the plugin's repository.
@@ -167,6 +183,13 @@ impl Manifest {
             }
         }
         self.matches.iter().try_for_each(Match::check)?;
+        if let Some(option) = self
+            .design
+            .keys()
+            .find(|key| !self.defaults.contains_key(*key))
+        {
+            return Err(format!("design.{option}: not one of `defaults`"));
+        }
         self.check_downloads()?;
         match (self.command.is_empty(), self.runtime, &self.main) {
             (false, None, None) | (true, Some(_), Some(_)) => Ok(()),

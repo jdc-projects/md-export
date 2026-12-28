@@ -1,7 +1,8 @@
 // Puts the font that the config names in the file, for readers who do not have it.
 import type { Document } from "docx";
 import type { FontFile } from "../../crates/md-export-contract/types/1/render-request.ts";
-import { CODE_FONT, WORD } from "./styles.ts";
+import { WORD } from "./styles.ts";
+import type { Theme } from "./theme.ts";
 import { escape } from "./xml.ts";
 
 /** What a font may allow, by the bits of its `fsType`: to be in a file that others edit, or only as pictures of letters. */
@@ -13,7 +14,7 @@ const WINDOWS = 3;
 type Style = { data: Buffer; name: string };
 
 /** The font with each of its styles, or nothing if Word could not use it: without a regular style, or not allowed. */
-export const embedded = async (family: string, files: FontFile[]) => {
+const embedded = async (family: string, files: FontFile[]) => {
   const own = files.filter((file) => file.family.toLowerCase() === family.toLowerCase());
   const styleOf = (weight: number, style: FontFile["style"]) =>
     readStyle(own.find((file) => file.weight === weight && file.style === style)?.path);
@@ -27,6 +28,16 @@ export const embedded = async (family: string, files: FontFile[]) => {
     await styleOf(700, "italic"),
   ].map((style) => (style?.name === name ? style.data : undefined));
   return { name, data, bold, italic, boldItalic };
+};
+
+/** Those of the document's fonts that the config names. Changes `fonts` to what Word finds them by. */
+export const embeddedIn = async (fonts: Theme["fonts"], files: FontFile[]) => {
+  const found = new Map<string, Awaited<ReturnType<typeof embedded>>>();
+  for (const family of new Set(Object.values(fonts)))
+    found.set(family, await embedded(family, files));
+  for (const use of ["body", "heading", "code"] as const)
+    fonts[use] = found.get(fonts[use])?.name ?? fonts[use];
+  return [...found.values()].filter((font) => font !== undefined);
 };
 
 const readStyle = async (path: string | null | undefined): Promise<Style | undefined> => {
@@ -68,14 +79,19 @@ const nameOf = (font: Buffer) => {
   return text.swap16().toString("utf16le");
 };
 
-/** The fonts in the file, and what else to take for code: a font whose letters are all as wide. */
-export const fontTable = ({ FontTable: { files } }: Document) => {
-  const embeds = files.map(
-    ({ bold, italic, fontKey }, index) =>
-      `<w:embed${bold ? "Bold" : ""}${italic ? "Italic" : ""}${bold || italic ? "" : "Regular"} r:id="rId${index + 1}" w:fontKey="{${fontKey.toUpperCase()}}"/>`,
-  );
-  const own = files[0]
-    ? `<w:font w:name="${escape(files[0].name)}"><w:charset w:val="00"/><w:family w:val="auto"/><w:pitch w:val="variable"/>${embeds.join("")}</w:font>`
-    : "";
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:fonts xmlns:w="${WORD}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:font w:name="${CODE_FONT}"><w:panose1 w:val="020B0609020204030204"/><w:charset w:val="00"/><w:family w:val="modern"/><w:pitch w:val="fixed"/></w:font>${own}</w:fonts>`;
+/** The fonts in the file, and what else to take for `code`: a font whose letters are all as wide. */
+export const fontTable = ({ FontTable: { files } }: Document, code: string) => {
+  const embeds = files.map(({ name, bold, italic, fontKey }, index) => ({
+    name,
+    xml: `<w:embed${bold ? "Bold" : ""}${italic ? "Italic" : ""}${bold || italic ? "" : "Regular"} r:id="rId${index + 1}" w:fontKey="{${fontKey.toUpperCase()}}"/>`,
+  }));
+  const fonts = [...new Set([code, ...files.map(({ name }) => name)])].map((font) => {
+    const own = embeds.flatMap(({ name, xml }) => (name === font ? xml : [])).join("");
+    const kind =
+      font === code
+        ? '<w:panose1 w:val="020B0609020204030204"/><w:charset w:val="00"/><w:family w:val="modern"/><w:pitch w:val="fixed"/>'
+        : '<w:charset w:val="00"/><w:family w:val="auto"/><w:pitch w:val="variable"/>';
+    return `<w:font w:name="${escape(font)}">${kind}${own}</w:font>`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:fonts xmlns:w="${WORD}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${fonts.join("")}</w:fonts>`;
 };

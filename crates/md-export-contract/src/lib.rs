@@ -1,5 +1,6 @@
 //! The document tree that md-export and its plugins exchange: [mdast](https://github.com/syntax-tree/mdast).
 
+mod design;
 mod look;
 mod manifest;
 mod messages;
@@ -8,8 +9,13 @@ mod schemas;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+pub use design::{
+    BodyLook, BoxesLook, CodeBorder, CodeLook, DESIGN, Design, DesignFile, DesignOption,
+    HeadingAlign, HeadingLook, LeadLook, Length, Levels, Line, Named, OtherColours, PageLook,
+    Palette, QuoteLook, Shade, TableHeader, TableLines, TableLook, TableWidth, TextAlign, Weight,
+};
 pub use look::{Colour, Look, Tone};
-pub use manifest::{Download, Manifest, Part, PluginKind, Runtime, platform};
+pub use manifest::{Download, FromDesign, Manifest, Part, PluginKind, Runtime, platform};
 pub use messages::{
     CONTRACT, Drawn, File, FontFile, FontStyle, Form, Match, Matched, Message, Metadata, Need,
     Page, Problem, RenderRequest, RenderResponse, Replacement, Request, Response, Syntax,

@@ -1,0 +1,26 @@
+version: 1
+primary: "#1e3a5f"
+text: { light: "#1f2328", dark: "#e6edf3" }
+heading_font: Libertinus Serif
+body_font: Libertinus Serif
+code_font: DejaVu Sans Mono
+colours:
+  quiet: { light: "#59636e", dark: "#9198a1" }
+  line: { light: "#aaaaaa", dark: "#4d5459" }
+page: { margin: 25mm }
+body: { size: 11.5pt, line_height: 1.45, align: justify }
+headings:
+  1: { size: 1.9, colour: primary, align: center, above: 0.8, below: 1 }
+  2: { size: 1.3, colour: primary, above: 1.6, below: 0.5 }
+  3: { size: 1.08, weight: regular, italic: true, colour: primary, above: 1.2, below: 0.5 }
+  4: { size: 1, colour: primary }
+  5: { size: 1, weight: regular, italic: true, colour: primary }
+  6: { size: 1, weight: regular, colour: quiet }
+tables:
+  align: center
+  lines: ends
+  line: { width: 1.5pt, colour: primary }
+  header: { colour: text, line: { width: 0.75pt, colour: primary } }
+boxes: { colour: secondary, bar: 0pt, border: { width: 0.75pt }, tint: false, radius: 0pt }
+quotes: { colour: text, italic: true, bar: { width: 0pt }, indent: 3 }
+code: { fill: page, border: ends, line: { width: 0.75pt, colour: line }, radius: 0pt }

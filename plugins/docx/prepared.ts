@@ -1,5 +1,10 @@
 // Has the program of the PDF renderer check the options and prepare the document, so that both agree on them.
-import type { Data, Inline, Node } from "../../crates/md-export-contract/types/1/render-request.ts";
+import type {
+  Data,
+  Design,
+  Inline,
+  Node,
+} from "../../crates/md-export-contract/types/1/render-request.ts";
 import type {
   Problem,
   RenderResponse,
@@ -47,6 +52,8 @@ export type Options = {
   width: number;
   height: number;
   line: number;
+  /** How much of that is only for large headings. */
+  indent: number;
   margin: number;
   font: string;
   font_size: number;
@@ -61,6 +68,7 @@ export type Prepared = {
   /** For each note that the text refers to, those to have there: itself, then those that only it leads to. */
   leads: Record<string, string[]>;
   options: Options;
+  design: Design | null;
   /** By the address that nodes use. */
   pictures: Record<string, Picture>;
   inline: Record<string, Inline>;

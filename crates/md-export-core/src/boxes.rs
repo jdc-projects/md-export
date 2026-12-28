@@ -3,9 +3,10 @@
 use std::{mem, ops::RangeInclusive};
 
 use md_export_contract::{
-    Attributes, COLLAPSIBLE, Colour, Data, Kind, Look, Manifest, Node, Part, Tone,
+    Attributes, COLLAPSIBLE, Colour, Data, Design, Kind, Look, Manifest, Node, Part, Tone,
 };
 
+use crate::colours;
 use crate::html::{add, is_note, only_names, settle_all};
 
 /// Each with its colour on a light page and on a dark one.
@@ -35,16 +36,44 @@ const SPACES: RangeInclusive<f64> = 0.0..=40.0;
 
 /// Gives each box what its name stood for before a box could say how it looks, unless it does. Only after the last transform,
 /// as one that is older may give a box another name, or make something else of it.
-pub(crate) fn follow_names(node: &mut Node) {
+pub(crate) fn follow_names(node: &mut Node, design: Option<&Design>) {
     if node.look().is_none() && node.marker().is_none() && !node.has_columns() {
-        follow_name(node);
+        follow_name(node, design);
+    }
+    if let Some(design) = design {
+        follow_design(node, design);
     }
     for child in node.children_mut().into_iter().flatten() {
-        follow_names(child);
+        follow_names(child, design);
     }
 }
 
-fn follow_name(node: &mut Node) {
+/// Says what the title of a box is to look like, so that no renderer has to work out what is readable.
+fn follow_design(node: &mut Node, design: &Design) {
+    if !matches!(node.kind, Kind::ContainerDirective { .. }) {
+        return;
+    }
+    let boxes = design.boxes.as_ref();
+    let is_plain = node.marker().is_none()
+        && !node.has_columns()
+        && !node.is_group()
+        && node.look().is_none_or(|look| *look == Look::default());
+    if is_plain && let Some(colour) = boxes.and_then(|boxes| boxes.colour.clone()) {
+        node.data.get_or_insert_default().look = Some(Look {
+            accent: Some(colour),
+            ..Look::default()
+        });
+    }
+    let look = node.data.as_mut().and_then(|data| data.look.as_mut());
+    if let Some(look) = look
+        && let Some(accent) = &look.accent
+    {
+        let is_filled = boxes.is_some_and(|boxes| boxes.title_fill == Some(true));
+        look.title = colours::title_ink(accent, &design.colours, is_filled);
+    }
+}
+
+fn follow_name(node: &mut Node, design: Option<&Design>) {
     let Kind::ContainerDirective {
         name,
         attributes,
@@ -61,12 +90,14 @@ fn follow_name(node: &mut Node) {
         data.marker = Some(OPEN.into());
         data.role.get_or_insert_with(|| COLLAPSIBLE.into());
     } else if let Some((_, light, dark)) = ACCENTS.iter().find(|(known, ..)| known == name) {
+        let own = design.and_then(|design| design.boxes.as_ref()?.colour.clone());
         let tone = |text: &str| Tone::try_from(text.to_owned()).expect("they are colours");
         node.data.get_or_insert_default().look = Some(Look {
-            accent: Some(Colour::Two {
+            // What needs no attention is as the rest of the design.
+            accent: own.filter(|_| name == "note").or(Some(Colour::Two {
                 light: tone(light),
                 dark: tone(dark),
-            }),
+            })),
             ..Look::default()
         });
     }

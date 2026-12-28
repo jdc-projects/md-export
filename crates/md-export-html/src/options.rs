@@ -58,7 +58,7 @@ impl Options {
 }
 
 /// A name could otherwise end the style, and start something else.
-fn font(name: &str) -> Result<String, Problem> {
+pub(crate) fn font(name: &str) -> Result<String, Problem> {
     let is_safe = |character: char| character.is_alphanumeric() || " -_.".contains(character);
     if name.trim().is_empty() || !name.chars().all(is_safe) {
         let message = format!("{name:?} is not the name of a font");
