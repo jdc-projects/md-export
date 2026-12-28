@@ -118,6 +118,21 @@ test.each([
   approve(join(docs, `images/font-${font}.png`), drawn);
 });
 
+test.each([
+  ["cards", "cards"],
+  ["endpoint", "api"],
+])("the picture of the example %s is what it draws", (picture, document) => {
+  const folder = mkdtempSync(join(scratch, "examples-"));
+  for (const { name, text } of files("plugins/examples.md")) {
+    mkdirSync(dirname(join(folder, name)), { recursive: true });
+    writeFileSync(join(folder, name), text);
+  }
+  const to = join(folder, "drawn.png");
+  const args = ["--config", "md-export.yaml", "convert", `${document}.md`, "-o", to];
+  expect(run(args, folder)).toEqual({ code: 0, output: "", log: "" });
+  approve(join(docs, `plugins/images/${picture}.png`), readFileSync(to));
+});
+
 /** Each option and its default, such as `titles.note` for one in a table. */
 type Options = { [name: string]: string | number | boolean | Options };
 const flat = (options: Options, before = ""): string[][] =>
