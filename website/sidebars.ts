@@ -62,7 +62,7 @@ export default {
           type: "category",
           label: "Make your own",
           collapsed: false,
-          items: ["plugins/writing", "plugins/contract"],
+          items: ["plugins/writing", "plugins/examples", "plugins/contract"],
         },
       ],
     },
