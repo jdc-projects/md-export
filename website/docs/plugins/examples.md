@@ -48,11 +48,18 @@ const text = (value, look) => ({ type: "text", value: String(value), data: { loo
 const paragraph = (...children) => ({ type: "paragraph", children });
 const box = (data, children) => ({ type: "containerDirective", name: "card", data, children });
 
-const card = ({ figure, label, text: words }) =>
+/** The text of a setting, so that a mistake is an error and not "undefined" in the document. */
+const read = (settings, name) => {
+  const value = settings?.[name] ?? "";
+  if (value === "" || typeof value === "object") throw new Error(`needs a text for ${name}`);
+  return String(value);
+};
+
+const card = (settings) =>
   box({ look: { border: "line" } }, [
-    paragraph(text(figure, { size: 2.5, colour: teal })),
-    paragraph(text(label, { size: 0.85, colour: "quiet" })),
-    paragraph(text(words)),
+    paragraph(text(read(settings, "figure"), { size: 2.5, colour: teal })),
+    paragraph(text(read(settings, "label"), { size: 0.85, colour: "quiet" })),
+    paragraph(text(read(settings, "text"))),
   ]);
 
 const { nodes } = await Bun.stdin.json();
@@ -60,10 +67,11 @@ const replacements = [];
 const errors = [];
 for (const { id, node } of nodes) {
   try {
-    const cards = Bun.YAML.parse(node.value).map(card);
-    replacements.push({ id, nodes: [box({ columns: [1, 1, 1] }, cards)] });
+    const cards = Bun.YAML.parse(node.value);
+    if (!Array.isArray(cards) || !cards.length) throw new Error("needs a list of cards");
+    replacements.push({ id, nodes: [box({ columns: [1, 1, 1] }, cards.map(card))] });
   } catch (error) {
-    errors.push({ id, message: `not a list of cards: ${error.message}` });
+    errors.push({ id, message: error.message });
   }
 }
 await Bun.write(Bun.stdout, JSON.stringify({ contract: 1, replacements, errors }));
@@ -77,6 +85,7 @@ await Bun.write(Bun.stdout, JSON.stringify({ contract: 1, replacements, errors }
 ```
 ````
 
+- **Quotes** around `"9.8"` keep a number as it is written. Without them, `1.50` would be `1.5`.
 - **A row that is not full** leaves the rest of its columns empty.
 - **On a narrow screen**, HTML puts the cards below each other.
 
@@ -112,7 +121,13 @@ match:
 ```
 
 ```js title="plugins/endpoint/plugin.js"
-const colours = { GET: "#0f766e", POST: "#1d4ed8", PUT: "#92400e", DELETE: "#b91c1c" };
+const colours = {
+  GET: "#0f766e",
+  POST: "#1d4ed8",
+  PUT: "#92400e",
+  PATCH: "#6d28d9",
+  DELETE: "#b91c1c",
+};
 
 const text = (value, look) => ({ type: "text", value: String(value), data: { look } });
 const code = (value) => ({ type: "inlineCode", value });
@@ -122,15 +137,28 @@ const row = (...cells) => ({
   children: cells.map((cell) => ({ type: "tableCell", children: [cell] })),
 });
 
-const endpoint = ({ method, path, about, parameters = {}, answer }) => {
+/** The text of a setting, so that a mistake is an error and not "undefined" in the document. */
+const read = (settings, name) => {
+  const value = settings?.[name] ?? "";
+  if (value === "" || typeof value === "object") throw new Error(`needs a text for ${name}`);
+  return String(value);
+};
+
+const endpoint = (settings) => {
+  const method = read(settings, "method").toUpperCase();
+  const [path, about] = ["path", "about"].map((name) => read(settings, name));
+  const parameters = settings.parameters ?? {};
+  if (typeof parameters !== "object" || Array.isArray(parameters))
+    throw new Error("needs a line such as `id: What it means` for each of the parameters");
   const badge = text(method, { fill: colours[method] ?? "#57606a", colour: "#ffffff" });
-  const rows = Object.entries(parameters).map(([name, means]) => row(code(name), text(means)));
+  const rows = Object.keys(parameters).map((name) => row(code(name), text(read(parameters, name))));
   const children = [paragraph(badge, text(" "), code(path)), paragraph(text(about))];
   if (rows.length) {
     const header = row(text("Parameter"), text("Meaning"));
     children.push({ type: "table", align: [null, null], children: [header, ...rows] });
   }
-  if (answer) children.push({ type: "code", lang: "json", value: answer.trimEnd() });
+  if (settings.answer !== undefined)
+    children.push({ type: "code", lang: "json", value: read(settings, "answer").trimEnd() });
   const data = {
     group: true,
     look: {
@@ -149,7 +177,7 @@ for (const { id, node } of nodes) {
   try {
     replacements.push({ id, nodes: [endpoint(Bun.YAML.parse(node.value))] });
   } catch (error) {
-    errors.push({ id, message: `not an endpoint: ${error.message}` });
+    errors.push({ id, message: error.message });
   }
 }
 await Bun.write(Bun.stdout, JSON.stringify({ contract: 1, replacements, errors }));
@@ -176,5 +204,6 @@ plugins:
 
 ```bash
 md-export trust add .
-md-export convert cards.md api.md
+md-export convert cards.md -o cards.pdf
+md-export convert api.md -o api.html
 ```

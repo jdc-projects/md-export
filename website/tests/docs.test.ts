@@ -118,19 +118,46 @@ test.each([
   approve(join(docs, `images/font-${font}.png`), drawn);
 });
 
-test.each([
-  ["cards", "cards"],
-  ["endpoint", "api"],
-])("the picture of the example %s is what it draws", (picture, document) => {
+/** A folder with all the files of the page of examples. */
+const examples = () => {
   const folder = mkdtempSync(join(scratch, "examples-"));
   for (const { name, text } of files("plugins/examples.md")) {
     mkdirSync(dirname(join(folder, name)), { recursive: true });
     writeFileSync(join(folder, name), text);
   }
+  return folder;
+};
+
+test.each([
+  ["cards", "cards"],
+  ["endpoint", "api"],
+])("the picture of the example %s is what it draws", (picture, document) => {
+  const folder = examples();
   const to = join(folder, "drawn.png");
   const args = ["--config", "md-export.yaml", "convert", `${document}.md`, "-o", to];
   expect(run(args, folder)).toEqual({ code: 0, output: "", log: "" });
   approve(join(docs, `plugins/images/${picture}.png`), readFileSync(to));
+});
+
+test.each([
+  ["cards", "", "needs a list of cards"],
+  ["cards", "- figure: 5\n  text: No label", "needs a text for label"],
+  ["cards", "- one", "needs a text for figure"],
+  ["endpoint", "method: GET", "needs a text for path"],
+  ["endpoint", "GET /users", "needs a text for method"],
+  ["endpoint", "{ method: get, path: /, about: All, parameters: [id] }", "needs a line such as"],
+  [
+    "endpoint",
+    "{ method: get, path: /, about: All, answer: { id: 7 } }",
+    "needs a text for answer",
+  ],
+])("the example %s says what is wrong with %j", (name, value, message) => {
+  const folder = examples();
+  writeFileSync(join(folder, "wrong.md"), `\`\`\`${name}\n${value}\n\`\`\`\n`);
+  const args = ["--config", "md-export.yaml", "convert", "wrong.md", "-o", "wrong.html"];
+  const { code, log } = run(args, folder);
+  expect(code).toBe(1);
+  expect(log).toContain(`wrong.md: line 1: ${name}: ${message}`);
 });
 
 /** Each option and its default, such as `titles.note` for one in a table. */

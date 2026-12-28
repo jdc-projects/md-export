@@ -81,6 +81,8 @@ Each has a `url`, and optionally the archive's `sha256`. The names are `linux-ar
 - **Each `id` needs an answer:** in `replacements`, or in `errors` with a `message`.
 - **A `line` in an error or warning is one of the document**, not of the node. Work it out from the node's `position`, which every
   node has in mdast's form, or leave it out to use the line the node starts on.
+- **An answer that is not valid**, such as an `inlineCode` without a `value`, stops the conversion, also with `on_error: warn`. So check what a document gives you.
+- **Names that md-export does not know** in `data` or `look`, such as `color`, are ignored without a word, as a later version may have them.
 - **Replacements must fit** where the node was: blocks for a block, and inline nodes within a line. They are never HTML.
 - **All matches come in one request.** Without any, the plugin is not started. Of matches inside each other, only the outermost
   comes, and the plugin handles those within.
@@ -280,9 +282,14 @@ A request has `kind: "render"` and these, besides `contract`, `date` and `option
 | `parts`    | For combined documents, where each starts                                            |
 | `fonts`    | Each file of the [fonts](#fonts) that the config names, if any                       |
 
-Draw the nodes of ordinary Markdown, and every word is there. For the [parts](#parts), the manifest says which you draw:
+Draw the nodes of ordinary Markdown, and every word is there. They are:
 
-- **`draws: []`**: md-export turns boxes into quotes that start with the title, and what has a marker into ordinary nodes.
+- **Blocks:** `paragraph`, `heading`, `blockquote`, `list` with `listItem`, `table` with `tableRow` and `tableCell`, `code`, `thematicBreak`, and `footnoteDefinition`, which can be anywhere.
+- **In a line:** `text`, `emphasis`, `strong`, `delete`, `inlineCode`, `link`, `image`, `break` and `footnoteReference`.
+
+HTML, formulas and links with a reference have become these before you get them. For the [parts](#parts), the manifest says which you draw:
+
+- **`draws: []`**: md-export turns boxes into quotes that start with the title, and what has a marker into ordinary nodes. What is in columns comes one after the other. You can ignore all that is left in `data`.
 - **`draws: [box]`**, or nothing: you get boxes as they are. You can ignore `look`, `marker` and `role`. Values are checked before you get them.
 - **`page` in `draws`**: you get links with `page`, and text with `filler`. Without it, they are ordinary links, and the dots are left out.
 - **Any `draws`**, also an empty one: a [combined document](../jobs.md#combined-documents) comes with its list of contents, as the first node, so don't make one. Its depth is your option `contents_depth`, if you have one, or else 3. If you have an option `contents`, `true` gives you the list for a single document too. Without `draws`, you make the list yourself, as before md-export 2.4.
