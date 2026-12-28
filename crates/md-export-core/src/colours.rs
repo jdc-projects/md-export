@@ -370,3 +370,22 @@ fn tone_of(tone: &Tone, mode: Mode, palette: &md_export_contract::Palette) -> Rg
     own.and_then(|own| Rgb::read(own.as_str()))
         .unwrap_or(usual[mode as usize])
 }
+
+/// The least contrast between two, on a light page or a dark one.
+#[cfg(test)]
+pub(crate) fn contrast(ink: &Colour, back: Option<&Colour>) -> f64 {
+    let palette = md_export_contract::Palette::default();
+    let read = |colour: &Colour, mode: Mode| {
+        let tone = match (colour, mode) {
+            (Colour::One(tone), _)
+            | (Colour::Two { light: tone, .. }, Mode::Light)
+            | (Colour::Two { dark: tone, .. }, Mode::Dark) => tone,
+        };
+        tone_of(tone, mode, &palette)
+    };
+    let contrast = |mode: Mode| {
+        let back = back.map_or(mode.page(), |back| read(back, mode));
+        read(ink, mode).contrast(back)
+    };
+    contrast(Mode::Light).min(contrast(Mode::Dark))
+}

@@ -1,0 +1,16 @@
+# The secondary colour of the design goes with its primary, and so does its accent.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "# Title\n\nText\n"
+"md-export.yaml" = "{ version: 1, design: { extends: modern, primary: \"#7a1f1f\" } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["--link:light-dark(#7a1f1f,", "h2{font-size:calc(1.5*var(--em));color:light-dark(#7a1f1f,"]
+absent = ["#4f46e5"]

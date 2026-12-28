@@ -1,0 +1,38 @@
+# Plugins of others get what ours do: colours ready to use, and lengths in points. An option that the user sets does not follow the design.
+args = ["convert", "page.md", "-o", "-", "--format", "json"]
+trust = ["."]
+
+[files]
+"page.md" = "# Title\n\n```show\n```\n"
+"md-export.yaml" = "{ version: 1, design: compact, plugins: { show: { path: show }, out: { path: out, options: { font: Mine } } } }"
+"show/md-export-plugin.yaml" = "{ contract: 1, name: show, kind: transform, command: [python, show.py], match: [{ type: code, lang: show }] }"
+"show/show.py" = '''
+import json, sys
+
+request = json.load(sys.stdin.buffer)
+text = {"type": "text", "value": request["design"]["body_font"] + " " + request["design"]["colours"]["primary"]}
+replacements = [{"id": node["id"], "nodes": [{"type": "paragraph", "children": [text]}]} for node in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+"out/md-export-plugin.yaml" = '''
+contract: 1
+name: out
+kind: renderer
+command: [python, out.py]
+format: json
+defaults: { font: "", size: "" }
+design: { font: body_font, size: size }
+'''
+"out/out.py" = '''
+import base64, json, sys
+
+request = json.load(sys.stdin.buffer)
+design = request["design"]
+shown = [request["options"], design["heading_font"], design.get("body_font"), design["body"]["size"], request["document"]["children"][1]["children"][0]["value"]]
+print(json.dumps({"contract": 1, "output": base64.b64encode(json.dumps(shown).encode()).decode()}))
+'''
+
+[expect]
+code = 0
+stdout = ['[{"font": "Mine", "size": "8.7pt"}, "Arimo", "Arimo", 8.7, "Arimo #0f766e"]']
+stderr = []

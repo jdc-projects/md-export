@@ -1,0 +1,16 @@
+# In place of those of the config and of the job.
+args = ["run", "a", "--design", "compact"]
+
+[files]
+"page.md" = "# Title\n\nText\n"
+"md-export.yaml" = "{ version: 1, design: bold, jobs: { a: { files: [page.md], output: page.html, mode: combined, design: swiss } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["#0f766e"]
+absent = ["#e30613", "#00703c"]

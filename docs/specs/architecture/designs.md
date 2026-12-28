@@ -120,5 +120,5 @@ The core reads and checks the design, follows `extends`, works out every colour,
 [`design`](plugins.md). Each colour is one for light and one for dark, ready to use. What is left out is up to the plugin, and
 without a design there is no `design`. A plugin may ignore it.
 
-For a renderer, the core also leaves out of `design` what one of its options says instead, if the user set that. The manifest
-says which: `design: { font: body_font }`.
+An option can take its value from the design, unless the user sets it. The manifest says which: `design: { font: body_font }`.
+A plugin then reads the option, and not that part of `design`.

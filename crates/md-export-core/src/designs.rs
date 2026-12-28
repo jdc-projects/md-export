@@ -529,3 +529,87 @@ fn within(given: Option<f64>, range: RangeInclusive<f64>, at: &str) -> Drawn<Opt
         given => Ok(given),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+    use crate::colours::{contrast, title_ink};
+
+    fn ours() -> Designs {
+        Designs {
+            installed: Path::new(env!("CARGO_MANIFEST_DIR")).join("../../designs"),
+        }
+    }
+
+    fn check_contrast(design: &Design, name: &str) {
+        let text = design.colours.text.as_ref();
+        let mut pairs = vec![
+            ("text", text, None),
+            ("text on soft", text, design.colours.soft.as_ref()),
+            ("link", design.colours.link.as_ref(), None),
+            ("quiet", design.colours.quiet.as_ref(), None),
+        ];
+        let levels = design.headings.iter();
+        let levels = levels.flat_map(|it| [&it.h1, &it.h2, &it.h3, &it.h4, &it.h5, &it.h6]);
+        pairs.extend(
+            levels
+                .flatten()
+                .map(|look| ("heading", look.colour.as_ref(), look.fill.as_ref())),
+        );
+        if let Some(tables) = &design.tables {
+            pairs.push(("stripes", text, tables.stripes.as_ref()));
+            let header = tables.header.iter();
+            pairs.extend(header.map(|it| ("header", it.colour.as_ref(), it.fill.as_ref())));
+        }
+        if let Some(quotes) = &design.quotes {
+            pairs.push(("quote", quotes.colour.as_ref(), None));
+        }
+        if let Some(code) = &design.code {
+            pairs.push(("code", text, code.fill.as_ref()));
+        }
+        for (part, ink, back) in pairs {
+            // What a design leaves out, formats draw as they do without one.
+            if let Some(ink) = ink {
+                let contrast = contrast(ink, back);
+                assert!(contrast >= 4.5, "{name}: {part}: {contrast:.2}");
+            }
+        }
+        if let Some(boxes) = &design.boxes
+            && let Some(colour) = &boxes.colour
+            && boxes.title_fill == Some(true)
+        {
+            let ink = title_ink(colour, &design.colours, true);
+            let contrast = contrast(ink.as_ref().unwrap_or(colour), Some(colour));
+            assert!(contrast >= 4.5, "{name}: title of a box: {contrast:.2}");
+        }
+    }
+
+    #[test]
+    fn text_is_readable_in_every_design_and_colour() {
+        let designs = ours();
+        let names = designs.names();
+        assert_eq!(names.len(), 7);
+        let hard = ["#ffff00", "#ffffff", "#000000", "#808080", "#0000ff"];
+        for name in names {
+            let own = designs.read(&json!(name), "design", Path::new("")).unwrap();
+            if let Some(own) = own {
+                check_contrast(&own, &name);
+            }
+            for primary in hard {
+                for secondary in hard {
+                    let given = json!({ "extends": name, "primary": primary, "secondary": secondary, "text": secondary });
+                    let design = designs.read(&given, "design", Path::new("")).unwrap();
+                    check_contrast(&design.unwrap(), &given.to_string());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn plain_changes_nothing() {
+        let design = ours().read(&json!("plain"), "design", Path::new(""));
+        assert_eq!(design.unwrap(), None);
+    }
+}

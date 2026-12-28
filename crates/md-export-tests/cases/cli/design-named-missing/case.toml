@@ -1,0 +1,10 @@
+args = ["convert", "page.md", "--design", "nope"]
+
+[files]
+"page.md" = "Text"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["--design: no design is called \"nope\""]
+stderr_lines = 1

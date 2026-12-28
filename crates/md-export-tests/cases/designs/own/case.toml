@@ -1,0 +1,29 @@
+# From a folder that starts from ours by way of another, next to the config and not where the command runs.
+args = ["convert", "page.md", "-o", "page.html", "--config", "settings/mine.yaml"]
+
+[files]
+"page.md" = "# Title\n\nText\n"
+"settings/mine.yaml" = "{ version: 1, design: ../designs/shop }"
+"designs/acme/design.yaml" = '''
+version: 1
+extends: bold
+primary: "#123456"
+headings:
+  1: { align: center }
+tables: { width: auto }
+'''
+"designs/shop/design.yaml" = '''
+version: 1
+extends: ../acme
+headings:
+  1: { size: 2 }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["h1,.title{font-size:calc(2*var(--em));", "text-align:center;", "background:#123456", "table{width:auto"]

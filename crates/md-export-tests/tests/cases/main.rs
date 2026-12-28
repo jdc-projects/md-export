@@ -34,6 +34,9 @@ struct Case {
     /// Files to write first, by path, for a case with many small ones.
     #[serde(default)]
     files: BTreeMap<String, String>,
+    /// Files that several cases of the suite have, from its directory.
+    #[serde(default)]
+    shared: Vec<String>,
     /// Directories whose configs may add plugins, trusted before the run.
     #[serde(default)]
     trust: Vec<String>,
@@ -140,7 +143,7 @@ fn check_documents(
     }
     if source
         .parent()
-        .is_some_and(|suite| suite.ends_with("corpus"))
+        .is_some_and(|suite| suite.ends_with("corpus") || suite.ends_with("designs"))
     {
         let page = check_as_html(case, source, home)?;
         check_as_png(case, source, home)?;
@@ -276,6 +279,10 @@ fn start_with(
         let path = folder.path().join(name);
         fs::create_dir_all(path.parent().ok_or("a file needs a name")?)?;
         fs::write(path, text)?;
+    }
+    for name in &case.shared {
+        let suite = source.parent().ok_or("a case is in a suite")?;
+        fs::copy(suite.join(name), folder.path().join(name))?;
     }
     for (name, target) in &case.links {
         link(Path::new(target), &folder.path().join(name))?;

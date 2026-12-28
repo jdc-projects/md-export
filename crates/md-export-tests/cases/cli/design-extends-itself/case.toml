@@ -1,0 +1,15 @@
+# Through another.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "Text"
+"md-export.yaml" = "{ version: 1, design: ./one }"
+"one/design.yaml" = "{ version: 1, extends: ../two }"
+"two/design.yaml" = "{ version: 1, extends: ../one }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["extends itself"]
+stderr_lines = 1
+absent = ["page.html"]

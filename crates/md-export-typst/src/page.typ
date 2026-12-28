@@ -512,14 +512,17 @@
   let edge = table-line("line", 0.75pt + line-colour(luma(200)))
   let below = line-of(header.at("line", default: none))
   let (head, stripe) = (light(header.at("fill", default: none)), colour("tables", "stripes"))
+  let back(y) = if y == 0 and head != none { head } else if calc.odd(y + int(not has-header)) { stripe }
   (:
-    ..if lines != none or below != none { (stroke: (x, y) => {
+    ..if lines != none or below != none or head != none or stripe != none { (stroke: (x, y) => {
       if lines == "all" or lines == none { (rest: if lines == none { 0.5pt + line-colour(luma(200)) } else { edge }) }
       if lines == "rows" { (bottom: edge) }
       if lines == "ends" and y == 0 { (top: edge) }
       if y == 0 and below != none { (bottom: below) }
+      // Some programs show a seam between two cells of one colour.
+      if x > 0 and lines not in (none, "all") and back(y) != none { (left: 0.5pt + back(y)) }
     }) },
-    ..if head != none or stripe != none { (fill: (x, y) => if y == 0 and head != none { head } else if calc.odd(y + int(not has-header)) { stripe }) },
+    ..if head != none or stripe != none { (fill: (_, y) => back(y)) },
   )
 }
 // The widths of columns that together are as wide as the page, by the longest text in each. Those of a table with more in it
@@ -691,6 +694,7 @@
         set text(size: lead.at("size", default: 1) * size, fill: colour(lead, "colour", default: ink))
         draw(child, width: width)
       }
+      else if child.type == "part" { draw(child, width: width) }
       else { lined(draw(child, width: width)) }
       before = if child.type == "heading" { child.depth }
     }
@@ -700,13 +704,14 @@
   if doc.title != none {
     // As the title of a document of its own.
     let look = look-of(1)
+    let place = if look.at("align", default: none) == "center" { center } else { start }
     let title = {
       set par(leading: 0.5em, justify: false) if design.len() > 0
+      set text(size: 1.8em, weight: "bold")
       set text(..heading-font, ..letters-of(look, scale-of(1)))
-      fit-text(line-width, doc.drawn_title)
+      block(width: 100%, ..room-of(look, scale-of(1)), above: 0pt, below: 0pt, align(place, fit-text(line-width, doc.drawn_title)))
     }
-    if look.at("align", default: none) == "center" { title = align(center, title) }
-    block(width: 100%, below: 1.5em, pad(..((side): -indent), block(width: 100%, ..room-of(look, scale-of(1)), above: 0pt, below: 0pt, text(size: 1.8em, weight: "bold", title))))
+    block(..if design.len() > 0 { (width: 100%) }, below: 1.5em, pad(..((side): -indent), title))
   }
 }
 #if is-combined {

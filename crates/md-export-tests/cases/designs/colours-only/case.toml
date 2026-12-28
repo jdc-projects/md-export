@@ -1,0 +1,20 @@
+# The default look, with somebody's colours and fonts.
+args = ["convert", "everything.md"]
+shared = ["everything.md"]
+
+[files]
+"md-export.yaml" = '''
+version: 1
+design: { primary: "#7a1f1f", secondary: "#b8860b", body_font: Libertinus Serif, heading_font: Arimo }
+plugins: { callouts: { enabled: true }, maths: { enabled: true } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "everything.pdf"
+pages = 2
+text = ["The harbour", "The end."]

@@ -8,6 +8,7 @@ stdin = ""                              # this and the next five are optional
 env = { SOURCE_DATE_EPOCH = "0" }       # 2026-01-31 09:00 UTC by default
 links = { "inside.png" = "../out.png" } # symbolic links to make first
 files = { "sub/a.txt" = "Text" }        # to write first, instead of keeping them beside case.toml
+shared = ["page.md"]                    # to copy from the directory of the suite
 trust = ["."]                           # directories whose configs may add plugins
 unix_only = false                       # true skips it on Windows
 
@@ -41,7 +42,7 @@ The other `[pdf]` checks are in [`pdf.rs`](tests/cases/pdf.rs).
 
 `[png]` with a `file` compares it with `image.png`.
 
-Every page in `corpus/` is also converted to HTML, which must be safe and well formed, to a Word file and to PNG.
+Every page in `corpus/` and `designs/` is also converted to HTML, which must be safe and well formed, to a Word file and to PNG.
 
 The `mermaid-examples` cases hold every example in the documentation of Mermaid 13.0.0, which is under the MIT
 licence. Those that give warnings, such as for layouts it publishes separately, are in a case of their own.
