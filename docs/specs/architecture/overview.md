@@ -54,6 +54,7 @@ runtimes/bunfig.toml
 plugins/defaults.yaml
 plugins/callouts/
 plugins/charts/
+plugins/contents/
 plugins/docx/
 plugins/html/
 plugins/includes/

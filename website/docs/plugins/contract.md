@@ -201,7 +201,30 @@ Where a block goes, in its `data`:
 - **`"space": 2`** adds space before the block, here twice the size of text, up to 40 times. What is directly in a column has none, nor has what starts beside a marker or bullet.
 - **`"group": true`** on a box keeps all of it on one page, unless it is almost as tall as that. Without a `title` or `look`, nothing is drawn around it.
 
-A `role` in `data` is a hint that a format can do more with. The only one is `collapsible`: in HTML, a reader can open and close the box, and `"open": true` in its `attributes`
+The number of the page that a link leads to, with dots before it, as in a table of contents:
+
+```json
+{
+  "type": "paragraph",
+  "children": [
+    {
+      "type": "link",
+      "url": "#next-steps",
+      "children": [{ "type": "text", "value": "Next steps" }]
+    },
+    { "type": "text", "value": "", "data": { "filler": true } },
+    { "type": "link", "url": "#next-steps", "children": [], "data": { "page": true } }
+  ]
+}
+```
+
+- **`"page": true`** on a link to a place in the document shows the page number instead of the link's text. Where there are no pages, such as in HTML, it is an ordinary link with its
+  text, or nothing if it has none. Write a text that makes sense there too, such as "below".
+- **`"filler": true`** on a `text` draws dots up to the end of the line, and what follows them is there. Leave its `value` empty, as only formats without pages show it.
+- **In Word**, page numbers show once Word updates them.
+
+A `role` in `data` is a hint that a format can do more with. There are two. `contents` on a list of links to headings makes it a table of contents of Word's own, and a `nav` in HTML.
+With `collapsible`, a reader of the HTML can open and close the box, and `"open": true` in its `attributes`
 has it start open. What always shows is its `title`, or its first node if the `data` of that has `"directiveLabel": true`.
 
 Boxes named `note`, `tip`, `important`, `warning`, `caution` and `details`, without a `look` or `marker`, look like [callouts](callouts.md) and `<details>`.
@@ -261,6 +284,8 @@ Draw the nodes of ordinary Markdown, and every word is there. For the [parts](#p
 
 - **`draws: []`**: md-export turns boxes into quotes that start with the title, and what has a marker into ordinary nodes.
 - **`draws: [box]`**, or nothing: you get boxes as they are. You can ignore `look`, `marker` and `role`. Values are checked before you get them.
+- **`page` in `draws`**: you get links with `page`, and text with `filler`. Without it, they are ordinary links, and the dots are left out.
+- **Any `draws`**, also an empty one: a [combined document](../jobs.md#combined-documents) comes with its list of contents, as the first node, so don't make one. Its depth is your option `contents_depth`, if you have one, or else 3. Without `draws`, you make the list yourself, as before md-export 2.4.
 - **`draws: [box, columns]`**: you get columns too, as a `containerDirective` whose `data` has `columns` and which has nothing else to draw. Without `columns`, what is in them comes one after the other.
 
 The response has `output`, the file in base64, or `errors`. For a file for each page, it has `pages`, a list of them in base64,

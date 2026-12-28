@@ -23,6 +23,7 @@ jobs:
       - website/docs/plugins/mermaid.md
       - website/docs/plugins/callouts.md
       - website/docs/plugins/charts.md
+      - website/docs/plugins/contents.md
       - website/docs/plugins/includes.md
       - website/docs/plugins/maths.md
       - website/docs/plugins/tables.md

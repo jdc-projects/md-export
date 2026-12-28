@@ -1,0 +1,10 @@
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { contents: { enabled: true } } }"
+"page.md" = "# Above\n\n```contents\ndepth: 7\n```\n\n# Below\n"
+
+[expect]
+code = 3
+stdout = []
+stderr = ["page.md: line 3", "contents: depth must be from 1 to 6"]

@@ -1,0 +1,32 @@
+# One that draws page numbers gets those too.
+args = ["run", "book"]
+trust = ["."]
+
+[files]
+"a.md" = "# One\n\n## Two"
+"b.md" = "# Three"
+"md-export.yaml" = "{ version: 1, plugins: { tree: { path: tree } }, jobs: { book: { files: [a.md, b.md], output: out/book.txt, mode: combined } } }"
+"tree/md-export-plugin.yaml" = "{ contract: 1, name: tree, kind: renderer, format: txt, draws: [page], command: [python, tree.py] }"
+"tree/tree.py" = '''
+import base64, json, sys
+
+
+def lines(node):
+    attributes, data = node.get("attributes", {}), node.get("data", {})
+    names = [node.get("url"), data.get("role"), node.get("value"), *(name for name in ["page", "filler"] if data.get(name))]
+    yield " ".join([node["type"], *filter(None, names)])
+    for child in node.get("children", []):
+        yield from lines(child)
+
+
+text = "; ".join(lines(json.load(sys.stdin.buffer)["document"]))
+print(json.dumps({"contract": 1, "output": base64.b64encode(text.encode()).decode()}))
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[expect.made]
+out = [["book.txt", "root; list contents; listItem; paragraph; link #one; text One; text filler; link #one page; list; listItem; paragraph; link #two; text Two; text filler; link #two page; listItem; paragraph; link #three; text Three; text filler; link #three page; heading"]]

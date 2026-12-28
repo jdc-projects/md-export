@@ -1,8 +1,10 @@
 // Lists the headings that come after a code block marked `contents`, in its place.
 import {
   answer,
+  messageOf,
   type NewNode,
   type Node,
+  PlacedError,
   type Problem,
   problemOf,
   readRequest,
@@ -86,9 +88,8 @@ const contents = (node: Extract<Node, { type: "code" }>, after: Heading[]): NewN
     line: node.position?.start.line,
     file: node.data?.file,
   });
-  return names?.length
-    ? [{ type: "containerDirective", name: "contents", data: { marker: "", names }, children: [] }]
-    : [];
+  // A paragraph with nothing in it is not drawn, but links to these places still lead here.
+  return names?.length ? [{ type: "paragraph", children: [], data: { names } }] : [];
 };
 
 /** Goes from the end, so that `after` has the headings below, the nearest last. */
@@ -102,8 +103,7 @@ const walk = (node: Node, after: Heading[]): NewNode[] => {
       return contents(node, after.toReversed());
     } catch (error) {
       const place = { line: node.position?.start.line, file: node.data?.file };
-      errors.push({ ...problemOf("", error), id: undefined, ...place });
-      return [node];
+      throw new PlacedError(messageOf(error), place);
     }
   }
   if (!("children" in node)) return [node];
@@ -117,5 +117,12 @@ const walk = (node: Node, after: Heading[]): NewNode[] => {
   return [withFields<NewNode>(node, { children })];
 };
 
-const replacements: Replacement[] = nodes.map(({ id, node }) => ({ id, nodes: walk(node, []) }));
+const replacements: Replacement[] = [];
+for (const { id, node } of nodes) {
+  try {
+    replacements.push({ id, nodes: walk(node, []) });
+  } catch (error) {
+    errors.push(problemOf(id, error));
+  }
+}
 await answer({ contract: 1, replacements, errors, warnings: warnings.toReversed() });

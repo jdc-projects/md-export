@@ -24,6 +24,7 @@ does, its ticket says why. Each starts disabled, so an upgrade changes no existi
 | **Includes**    | Brings in other Markdown files, or parts of code files | Reading files; parsing more Markdown      |
 | **Data tables** | Turns a CSV or JSON file into a table                  | Reading files; producing tables           |
 | **Charts**      | Draws Vega-Lite code blocks                            | A second JavaScript plugin                |
+| **Contents**    | Lists the headings, with page numbers                  | Parts that need pages; the whole document |
 
 Renderers added after version 1. They only run when asked for their format, so they are on from the start:
 
@@ -37,5 +38,4 @@ Renderers added after version 1. They only run when asked for their format, so t
 
 Not committed to: other diagram languages (Graphviz, PlantUML, D2, WaveDrom), variables, filtering
 sections by audience, link handling, OpenAPI documents, citations, QR codes, emoji shortcodes and music
-notation. A table of contents with page numbers, page breaks and page references belong to a renderer,
-because transforms run before pages exist.
+notation.

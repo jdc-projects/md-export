@@ -39,7 +39,7 @@ Lengths are in `mm`, `cm`, `in` or `pt`.
   page. Task lists have boxes to click.
 - **[HTML](../markdown.md#html)** becomes what Word has for it, such as its highlighter for `<mark>`. `<details>` is always open.
 - **Diagrams, charts and formulas** are pictures: sharp at any size in Word, and PNG in programs that cannot draw SVG.
-- **The contents of a combined document** have links but no page numbers. To add them, click the list in Word and press `F9`.
+- **[Contents](contents.md)**, also those of a combined document, have links but no page numbers. To add them, click the list in Word and press `F9`.
 - **Tables have at most 63 columns**, as Word opens no wider ones. More is an error.
 - **A font is in the file only if it is from [Google Fonts](../fonts.md#in-word).** If a reader does not have another, Word picks one.
 - **Some links become plain text**, with a warning: those that are not to the web, an email address or a file beside the document.
