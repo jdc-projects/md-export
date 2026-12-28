@@ -26,6 +26,7 @@ One file in the plugin's folder: `md-export-plugin.yaml`, `md-export-plugin.yml`
 | `combined`                       | For a renderer: `false` if it cannot [combine documents](../jobs.md#combined-documents)                                                      |
 | `images`                         | For a renderer: `[image/gif, image/webp]`, or one of them, to get those as they are. Otherwise they become PNG. Needs md-export 2.1 or later |
 | `draws`                          | For a renderer: the [parts](#parts) it draws, by default `[box]`. Needs md-export 2.4 or later                                               |
+| `design`                         | Options that [follow the design](#designs), unless the user sets them. Needs md-export 2.5 or later                                          |
 | `defaults`                       | The options it accepts, with their defaults. An empty table accepts anything                                                                 |
 | `required`                       | Names of options that have no default                                                                                                        |
 | `sample`                         | Markdown that `md-export plugins check` converts                                                                                             |
@@ -297,6 +298,32 @@ HTML, formulas and links with a reference have become these before you get them.
 
 The response has `output`, the file in base64, or `errors`. For a file for each page, it has `pages`, a list of them in base64,
 instead of `output`. That needs md-export 1.3 or later. Either can come with `warnings`.
+
+### Designs
+
+If the user chose a [design](../designs.md), each request to a transform or renderer has it in `design`. You can ignore it. It needs md-export 2.5 or later.
+
+```json
+{
+  "colours": {
+    "primary": "#00703c",
+    "secondary": "#00703c",
+    "accent": "#00703c",
+    "text": { "light": "#111111", "dark": "#f0f0f0" },
+    "link": { "light": "#00703c", "dark": "#4da878" }
+  },
+  "heading_font": "Arimo",
+  "body_font": "Arimo",
+  "body": { "size": 10.5, "line_height": 1.55 },
+  "headings": { "1": { "size": 3, "fill": "#00703c", "colour": "#ffffff" } }
+}
+```
+
+- **It has the [settings of a `design.yaml`](../designs.md#settings)**, ready to use: each colour is one that text can be read in, or one for a light and one for a dark page, and lengths are in points.
+- **`colours`** also has `link`. For a chart or drawing, use `primary`, `secondary` and `accent`, or the list in `charts`.
+- **Anything can be missing.** Then do as you would without a design.
+- **Options can follow it**, with `design: { font: body_font }` in the manifest. The option then has the design's value, unless the user sets it. It can be `body_font`, `heading_font`,
+  `code_font`, `size`, `paper` or `margin`, and must be in `defaults`. Read the option and not that part of `design`, so that what the user sets wins.
 
 ### Fonts
 

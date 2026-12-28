@@ -11,7 +11,14 @@ colours:
 page: { margin: 15mm }
 body: { size: 8.7pt, line_height: 1.4 }
 headings:
-  1: { size: 1.75, colour: text, above: 0, below: 0.6, line_below: { width: 1.5pt, colour: primary } }
+  1:
+    {
+      size: 1.75,
+      colour: text,
+      above: 0,
+      below: 0.6,
+      line_below: { width: 1.5pt, colour: primary },
+    }
   2: { size: 1.25, colour: primary, above: 1.2, below: 0.45 }
   3: { size: 1.05, colour: text, above: 1, below: 0.45 }
   4: { size: 1, colour: text, above: 0.9, below: 0.4 }

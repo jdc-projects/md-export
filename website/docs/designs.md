@@ -1,0 +1,173 @@
+---
+search_title: Designs for Markdown documents
+description: Choose how your documents look in PDF, Word, HTML and PNG with one setting, change its colours and fonts, or write a design of your own.
+---
+
+# Designs
+
+A design is how your documents look. One setting changes it in every format:
+
+```yaml title="md-export.yaml"
+version: 1
+design: modern
+```
+
+Or for one run:
+
+```bash
+md-export convert report.md --design modern
+```
+
+## Those that come with md-export
+
+They are the same document each time. Without a design you have `plain`, the look of the [examples](examples.md).
+
+### Modern
+
+![A page with indigo headings, a tinted table header and rounded boxes](images/examples/design-modern.png)
+
+`design: modern`. Sans-serif, with a large title and tinted backgrounds.
+
+Open it as [PDF](https://md-export.jdc-projects.dev/examples/files/designs/modern/review.pdf), [HTML](https://md-export.jdc-projects.dev/examples/files/designs/modern/review.html) or [Word](https://md-export.jdc-projects.dev/examples/files/designs/modern/review.docx).
+
+### Bold
+
+![A page with a white title on a green block, a green table header and outlined boxes](images/examples/design-bold.png)
+
+`design: bold`. The title is in white on a block of colour, and boxes are outlined.
+
+Open it as [PDF](https://md-export.jdc-projects.dev/examples/files/designs/bold/review.pdf), [HTML](https://md-export.jdc-projects.dev/examples/files/designs/bold/review.html) or [Word](https://md-export.jdc-projects.dev/examples/files/designs/bold/review.docx).
+
+### Formal
+
+![A page with a navy title in the middle, justified serif text and a small table in the middle](images/examples/design-formal.png)
+
+`design: formal`. A serif font, with a title in the middle and few lines.
+
+Open it as [PDF](https://md-export.jdc-projects.dev/examples/files/designs/formal/review.pdf), [HTML](https://md-export.jdc-projects.dev/examples/files/designs/formal/review.html) or [Word](https://md-export.jdc-projects.dev/examples/files/designs/formal/review.docx).
+
+### Compact
+
+![A page with small text, teal headings and a striped table](images/examples/design-compact.png)
+
+`design: compact`. Small text and little space, to get much on a page.
+
+Open it as [PDF](https://md-export.jdc-projects.dev/examples/files/designs/compact/review.pdf), [HTML](https://md-export.jdc-projects.dev/examples/files/designs/compact/review.html) or [Word](https://md-export.jdc-projects.dev/examples/files/designs/compact/review.docx).
+
+### Swiss
+
+![A page with a very large black title, heavy lines, and text set in from the left](images/examples/design-swiss.png)
+
+`design: swiss`. A very large title, heavy lines, and text set in from the headings.
+
+Open it as [PDF](https://md-export.jdc-projects.dev/examples/files/designs/swiss/review.pdf), [HTML](https://md-export.jdc-projects.dev/examples/files/designs/swiss/review.html) or [Word](https://md-export.jdc-projects.dev/examples/files/designs/swiss/review.docx).
+
+### Datasheet
+
+![A page with white headings on black bars, a table with every line and a yellow note](images/examples/design-datasheet.png)
+
+`design: datasheet`. White headings on black bars, and lines around every cell, for data and specifications.
+
+Open it as [PDF](https://md-export.jdc-projects.dev/examples/files/designs/datasheet/review.pdf), [HTML](https://md-export.jdc-projects.dev/examples/files/designs/datasheet/review.html) or [Word](https://md-export.jdc-projects.dev/examples/files/designs/datasheet/review.docx).
+
+## Your colours and fonts
+
+Name the design in `extends`, and what to change:
+
+```yaml title="md-export.yaml"
+version: 1
+design:
+  extends: modern
+  primary: "#12355b"
+  secondary: "#c8102e"
+```
+
+| Option         | Changes                                                 | If you leave it out                                |
+| -------------- | ------------------------------------------------------- | -------------------------------------------------- |
+| `primary`      | The title, headings and headers of tables               | The design's own                                   |
+| `secondary`    | Notes and quotes                                        | Your `primary`, or the design's own                |
+| `accent`       | Links                                                   | Your `secondary` or `primary`, or the design's own |
+| `text`         | The text                                                | The design's own                                   |
+| `charts`       | A list of colours, for plugins that draw several series | Up to the plugin                                   |
+| `heading_font` | The font of headings                                    | The design's own                                   |
+| `body_font`    | The font of text                                        | The design's own                                   |
+| `code_font`    | The font of code                                        | The design's own                                   |
+
+- **A colour** is `"#rrggbb"` in quotes, or `{ light: "#12355b", dark: "#9ec5fe" }` for a page that is light or [dark](plugins/html.md).
+- **Text stays readable.** Where text would be too faint in your colour, such as yellow on white, it gets a darker shade of it. Lines and
+  backgrounds keep the exact colour, and text on them is black or white if it has to be.
+- **`plain` can be changed too**, for the usual look in your own colours.
+- **A font** is one that [comes with md-export](fonts.md#built-in-fonts), one [from Google Fonts](fonts.md#from-google-fonts) that you list in `fonts`,
+  or one on your computer.
+
+## Your own design
+
+A design is a folder with a `design.yaml`. It says what differs from the design that it extends:
+
+```yaml title="ferries/design.yaml"
+# A design of one's own. What it leaves out is as in the one that it extends.
+version: 1
+extends: modern
+options: [primary, secondary]
+
+primary: "#0f4c5c"
+secondary: "#e36414"
+
+headings:
+  1: { size: 2.4, align: center, line_below: { width: 2pt, colour: secondary } }
+  3: { colour: secondary }
+tables:
+  lines: all
+  header: { fill: primary }
+```
+
+Give the folder in your config, starting with `.` or with a `/` in it. The path starts from the config's folder:
+
+```yaml title="md-export.yaml"
+version: 1
+design: ./ferries
+```
+
+![A page with a title in the middle, orange lines and a table with a dark header](images/examples/design-own.png)
+
+Open it as [PDF](https://md-export.jdc-projects.dev/examples/files/designs/own/review.pdf), [HTML](https://md-export.jdc-projects.dev/examples/files/designs/own/review.html) or [Word](https://md-export.jdc-projects.dev/examples/files/designs/own/review.docx). [Its files](https://github.com/jdc-projects/md-export/tree/trunk/examples/designs) also have a config for each design above.
+
+Others can use it as they do ours, with `extends: ./ferries` and colours of their own. `options` says what they may change, by default all that the design it extends offers.
+A design is only settings, not a program, so it needs no [trust](safety.md).
+
+### Settings
+
+`version: 1` is required. The options above are settings here too. The others:
+
+| Setting    | What it has                                                                                                                                                                                                      |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `extends`  | The design to start from: a name, or a folder that starts from this one. By default `plain`                                                                                                                      |
+| `options`  | A list of the options that others may change                                                                                                                                                                     |
+| `colours`  | `quiet`, for less important text, `line`, and `soft`, a background                                                                                                                                               |
+| `page`     | `paper` and `margin`, as for a [PDF](plugins/pdf.md)                                                                                                                                                             |
+| `body`     | `size`, `line_height`, `align` (`start` or `justify`), `indent`, which sets all but the largest headings in, and `lead`, the `size` and `colour` of a paragraph right after the title                            |
+| `headings` | For each level from `1`, the title, to `6`: `size`, `weight` (`regular` or `bold`), `italic`, `colour`, `align` (`start` or `center`), `letter_spacing`, `above`, `below`, `fill`, `line_above` and `line_below` |
+| `tables`   | `width` (`auto` or `full`), `align` (`start` or `center`), `lines` (`all`, `rows`, `ends` or `none`), `line`, `stripes`, and `header`, with `fill`, `colour` and `line`                                          |
+| `boxes`    | `colour`, `bar`, the width of the one at the side, `border`, `tint`, `title_fill` and `radius`, for [callouts](plugins/callouts.md) and other boxes                                                              |
+| `quotes`   | `size`, `weight`, `italic`, `colour`, `bar` and `indent`                                                                                                                                                         |
+| `code`     | `fill`, `border` (`all`, `ends` or `none`), `line` and `radius`                                                                                                                                                  |
+
+- **Lengths** have a unit: `body.size`, `margin`, `radius`, and the `width` of a line, such as `1.5pt` or `2mm`. Other sizes and spaces are multiples of the size of text, so `size: 2` is twice as large.
+- **`line`, `line_above`, `line_below`, `border`** of a box and **`bar`** of a quote have a `width` and a `colour`: `{ width: 1pt, colour: primary }`.
+- **A colour** can also be a name: `primary`, `secondary`, `accent`, `text`, `quiet`, `line`, `soft` or `page`. `primary-light` is a tint of it for backgrounds, and
+  `primary-dark` a shade for text, and so for `secondary` and `accent`. Then it follows the colours that others choose.
+- **`fill`** of a heading or header of a table puts it on a block of colour.
+
+[Our own designs](https://github.com/jdc-projects/md-export/tree/trunk/designs) are such files too, to copy from. A setting that md-export does not know is an error.
+
+## What wins
+
+1. An option of a format that you set yourself, such as `font` or `margin` of [PDF](plugins/pdf.md).
+2. `--design`.
+3. The `design` of a [job](jobs.md), instead of the config's.
+4. The config's `design`.
+
+- **Word** has no round corners, so boxes are square there. It names fonts that readers have: Arial for Arimo, Cambria for Libertinus Serif, and Consolas for DejaVu Sans Mono.
+- **HTML** names the fonts of our designs, and similar ones for readers without them. It has a dark version of each.
+- **Diagrams and charts** keep their own colours. So do warnings and other boxes that say what they are by their colour.
+- **A document cannot choose its design**, in its front matter or otherwise.

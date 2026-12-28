@@ -31,14 +31,14 @@ design: ./acme # one's own: a folder with a design.yaml
 
 Those that users of a design may change, in the config or in a design that extends it.
 
-| Option                                    | Used for                                | If left out                                  |
-| ----------------------------------------- | --------------------------------------- | -------------------------------------------- |
-| `primary`                                 | Title, headings, headers of tables      | The design's own                             |
-| `secondary`                               | Notes, quotes                           | `primary`, if that is set                    |
-| `accent`                                  | Links                                   | `secondary`, if that is set, or `primary`    |
-| `text`                                    | The text                                | The design's own                             |
-| `charts`                                  | A list of colours, for several series   | Up to the plugin                             |
-| `heading_font`, `body_font`, `code_font`  | A font of md-export or from the `fonts` | The design's own, or else that of the format |
+| Option                                   | Used for                                | If left out                                  |
+| ---------------------------------------- | --------------------------------------- | -------------------------------------------- |
+| `primary`                                | Title, headings, headers of tables      | The design's own                             |
+| `secondary`                              | Notes, quotes                           | `primary`, if that is set                    |
+| `accent`                                 | Links                                   | `secondary`, if that is set, or `primary`    |
+| `text`                                   | The text                                | The design's own                             |
+| `charts`                                 | A list of colours, for several series   | Up to the plugin                             |
+| `heading_font`, `body_font`, `code_font` | A font of md-export or from the `fonts` | The design's own, or else that of the format |
 
 - A design lists those it offers in `options`. Without a list, they are those of the design it extends. Another one is an error
   that names those there are.
@@ -71,16 +71,16 @@ tables:
 
 A design that extends another changes only what it sets. One that extends itself, also through others, is an error.
 
-| Setting         | Holds                                                                                                                                               |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `colours`       | `quiet` for text that matters less, `line` and `soft`, a background                                                                                 |
-| `page`          | `paper` and `margin`, for formats with pages                                                                                                        |
-| `body`          | `size`, `line_height`, `align` (`start` or `justify`), `indent` from where headings start, and `lead`, a paragraph right after the title: its `size` and `colour` |
-| `headings`      | By level, from 1 to 6: `size`, `weight` (`regular` or `bold`), `italic`, `colour`, `align` (`start` or `center`), `letter_spacing`, `above`, `below`, `fill`, `line_above`, `line_below` |
-| `tables`        | `width` (`auto` or `full`), `align`, `lines` (`all`, `rows`, `ends` or `none`), `line`, `header` with `fill`, `colour` and `line`, and `stripes`     |
-| `boxes`         | `colour` of notes and plain boxes, `bar`, `border`, `tint`, `title_fill` and `radius`                                                               |
-| `quotes`        | `size`, `weight`, `italic`, `colour`, `bar` and `indent`                                                                                            |
-| `code`          | `fill`, `border` (`all`, `ends` or `none`), `line` and `radius`                                                                                     |
+| Setting    | Holds                                                                                                                                                                                    |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `colours`  | `quiet` for text that matters less, `line` and `soft`, a background                                                                                                                      |
+| `page`     | `paper` and `margin`, for formats with pages                                                                                                                                             |
+| `body`     | `size`, `line_height`, `align` (`start` or `justify`), `indent` from where headings start, and `lead`, a paragraph right after the title: its `size` and `colour`                        |
+| `headings` | By level, from 1 to 6: `size`, `weight` (`regular` or `bold`), `italic`, `colour`, `align` (`start` or `center`), `letter_spacing`, `above`, `below`, `fill`, `line_above`, `line_below` |
+| `tables`   | `width` (`auto` or `full`), `align`, `lines` (`all`, `rows`, `ends` or `none`), `line`, `header` with `fill`, `colour` and `line`, and `stripes`                                         |
+| `boxes`    | `colour` of notes and plain boxes, `bar`, `border`, `tint`, `title_fill` and `radius`                                                                                                    |
+| `quotes`   | `size`, `weight`, `italic`, `colour`, `bar` and `indent`                                                                                                                                 |
+| `code`     | `fill`, `border` (`all`, `ends` or `none`), `line` and `radius`                                                                                                                          |
 
 - **Lengths** such as `10.5pt` are in `mm`, `cm`, `in` or `pt`. Other sizes and spaces are multiples of the size of text.
 - **A line** has a `width` and a `colour`.
@@ -102,15 +102,15 @@ A name whose colour is not set counts as a setting that is left out. **The rest 
 
 ## Ours
 
-| Name        | Look                                                                                                        |
-| ----------- | ----------------------------------------------------------------------------------------------------------- |
-| `plain`     | The default. It sets nothing but which options there are, so each format has its own look                   |
-| `modern`    | Sans-serif, a large title and first paragraph, indigo, tinted backgrounds with round corners                |
-| `bold`      | Sans-serif, the title in white on a block of colour, headers of tables alike, square outlined boxes, green   |
-| `formal`    | Serif, justified, navy, a title in the middle, tables with lines above and below only                       |
-| `compact`   | Small sans-serif text, little space, narrow margins, teal, striped tables                                   |
-| `swiss`     | Bold sans-serif, a very large title, heavy lines above headings, text set in from them, one red             |
-| `datasheet` | Small sans-serif, white headings on black bars, tables with every line, yellow titles on notes              |
+| Name        | Look                                                                                                       |
+| ----------- | ---------------------------------------------------------------------------------------------------------- |
+| `plain`     | The default. It sets nothing but which options there are, so each format has its own look                  |
+| `modern`    | Sans-serif, a large title and first paragraph, indigo, tinted backgrounds with round corners               |
+| `bold`      | Sans-serif, the title in white on a block of colour, headers of tables alike, square outlined boxes, green |
+| `formal`    | Serif, justified, navy, a title in the middle, tables with lines above and below only                      |
+| `compact`   | Small sans-serif text, little space, narrow margins, teal, striped tables                                  |
+| `swiss`     | Bold sans-serif, a very large title, heavy lines above headings, text set in from them, one red            |
+| `datasheet` | Small sans-serif, white headings on black bars, tables with every line, yellow titles on notes             |
 
 They are files like any other, use only fonts that md-export has, and no code knows them by name.
 

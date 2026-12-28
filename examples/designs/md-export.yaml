@@ -1,0 +1,141 @@
+# Makes one document in each design, in the folder `examples/out/designs`.
+version: 1
+
+plugins:
+  callouts:
+    enabled: true
+
+jobs:
+  modern:
+    files: [review.md]
+    output: ../out/designs/modern
+    mode: files
+    format: pdf
+    design: modern
+  modern-html:
+    files: [review.md]
+    output: ../out/designs/modern
+    mode: files
+    format: html
+    design: modern
+  modern-word:
+    files: [review.md]
+    output: ../out/designs/modern
+    mode: files
+    format: docx
+    design: modern
+
+  bold:
+    files: [review.md]
+    output: ../out/designs/bold
+    mode: files
+    format: pdf
+    design: bold
+  bold-html:
+    files: [review.md]
+    output: ../out/designs/bold
+    mode: files
+    format: html
+    design: bold
+  bold-word:
+    files: [review.md]
+    output: ../out/designs/bold
+    mode: files
+    format: docx
+    design: bold
+
+  formal:
+    files: [review.md]
+    output: ../out/designs/formal
+    mode: files
+    format: pdf
+    design: formal
+  formal-html:
+    files: [review.md]
+    output: ../out/designs/formal
+    mode: files
+    format: html
+    design: formal
+  formal-word:
+    files: [review.md]
+    output: ../out/designs/formal
+    mode: files
+    format: docx
+    design: formal
+
+  compact:
+    files: [review.md]
+    output: ../out/designs/compact
+    mode: files
+    format: pdf
+    design: compact
+  compact-html:
+    files: [review.md]
+    output: ../out/designs/compact
+    mode: files
+    format: html
+    design: compact
+  compact-word:
+    files: [review.md]
+    output: ../out/designs/compact
+    mode: files
+    format: docx
+    design: compact
+
+  swiss:
+    files: [review.md]
+    output: ../out/designs/swiss
+    mode: files
+    format: pdf
+    design: swiss
+  swiss-html:
+    files: [review.md]
+    output: ../out/designs/swiss
+    mode: files
+    format: html
+    design: swiss
+  swiss-word:
+    files: [review.md]
+    output: ../out/designs/swiss
+    mode: files
+    format: docx
+    design: swiss
+
+  datasheet:
+    files: [review.md]
+    output: ../out/designs/datasheet
+    mode: files
+    format: pdf
+    design: datasheet
+  datasheet-html:
+    files: [review.md]
+    output: ../out/designs/datasheet
+    mode: files
+    format: html
+    design: datasheet
+  datasheet-word:
+    files: [review.md]
+    output: ../out/designs/datasheet
+    mode: files
+    format: docx
+    design: datasheet
+
+  # Of one's own: a folder with a `design.yaml`
+  own:
+    files: [review.md]
+    output: ../out/designs/own
+    mode: files
+    format: pdf
+    design: ./ferries
+  own-html:
+    files: [review.md]
+    output: ../out/designs/own
+    mode: files
+    format: html
+    design: ./ferries
+  own-word:
+    files: [review.md]
+    output: ../out/designs/own
+    mode: files
+    format: docx
+    design: ./ferries

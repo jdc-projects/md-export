@@ -5,6 +5,7 @@ One YAML or TOML file covers styling, behaviour and plugins. Everything has a de
 ```yaml
 version: 1
 on_error: fail # or warn
+design: modern # how documents look, in every format
 fonts: [Inter] # from Google Fonts, for `font` options to name
 
 plugins:
@@ -36,6 +37,7 @@ file's directory. An unknown key is an error, and `version` is required.
   name. If two want the same node, the first gets it, and the next sees what the first made of it. If two renderers write the same format, the higher one does. Among enabled plugins, two with equal priorities that match the same code block language, or write the same format, are an error.
   A plugin that produces Mermaid needs a higher priority than `mermaid`.
 - **`timeout`** is a time such as `"90s"` or `"5m"`, up to 24 hours.
+- **`design`** is a name, a folder, or a table that changes one: [designs](designs.md).
 - **`on_error`** covers errors a transform reports for a node: `warn` keeps that node unchanged. A
   plugin that itself fails, or a renderer error, always stops the conversion.
 
@@ -66,6 +68,7 @@ jobs:
 | `image_root`          | As `--image-root`                                                                                                               |
 | `strict`              | As `--strict`                                                                                                                   |
 | `date`, `lang`        | For documents whose front matter has none                                                                                       |
+| `design`              | Instead of the config's own                                                                                                     |
 | `on_error`, `options` | Instead of the config's own; `options` are those of each plugin, by its name                                                    |
 
 - **Patterns:** within a name, `*` matches anything, `?` one character and `[a-z]` one of those. `**` matches any

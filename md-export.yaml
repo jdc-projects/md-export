@@ -10,6 +10,7 @@ jobs:
       - website/docs/examples.md
       - website/docs/command-line.md
       - website/docs/config.md
+      - website/docs/designs.md
       - website/docs/fonts.md
       - website/docs/jobs.md
       - website/docs/markdown.md

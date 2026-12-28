@@ -64,8 +64,9 @@ jobs:
             echo "The latest release has none" # as before 2.5.0
             exit
           fi
-          md-export --config $examples/md-export.yaml
-          md-export --config $examples/cards/md-export.yaml
+          for config in $examples/md-export.yaml $examples/*/md-export.yaml; do
+            md-export --config "$config"
+          done
           mkdir -p website/build/examples
           mv $examples/out website/build/examples/files
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

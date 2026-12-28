@@ -13,6 +13,7 @@ export default {
       items: [
         "command-line",
         "config",
+        "designs",
         "fonts",
         "jobs",
         "markdown",

@@ -15,7 +15,14 @@ body: { size: 9.3pt, line_height: 1.42 }
 headings:
   1: { size: 2.15, colour: text, above: 0.5, below: 0.7 }
   2: { size: 1.08, fill: primary, above: 1.4, below: 0.7 }
-  3: { size: 1.04, colour: text, above: 1.1, below: 0.5, line_below: { width: 0.75pt, colour: line } }
+  3:
+    {
+      size: 1.04,
+      colour: text,
+      above: 1.1,
+      below: 0.5,
+      line_below: { width: 0.75pt, colour: line },
+    }
   4: { size: 1, colour: text }
   5: { size: 1, weight: regular, italic: true, colour: text }
   6: { size: 1, weight: regular, colour: quiet }
@@ -24,6 +31,14 @@ tables:
   lines: all
   line: { width: 0.75pt, colour: line }
   header: { fill: soft }
-boxes: { colour: secondary, bar: 0pt, border: { width: 1pt, colour: line }, tint: false, title_fill: true, radius: 0pt }
+boxes:
+  {
+    colour: secondary,
+    bar: 0pt,
+    border: { width: 1pt, colour: line },
+    tint: false,
+    title_fill: true,
+    radius: 0pt,
+  }
 quotes: { colour: text, bar: { width: 2.5pt, colour: line }, indent: 0.8 }
 code: { fill: page, border: all, line: { width: 0.75pt, colour: line }, radius: 0pt }

@@ -11,8 +11,24 @@ colours:
 page: { margin: 16mm }
 body: { size: 10pt, line_height: 1.5, indent: 10 }
 headings:
-  1: { size: 4, colour: primary, letter_spacing: -0.035, above: 0, below: 0.7, line_above: { width: 7pt, colour: primary } }
-  2: { size: 1.65, colour: primary, letter_spacing: -0.015, above: 1.9, below: 0.7, line_above: { width: 1.5pt, colour: primary } }
+  1:
+    {
+      size: 4,
+      colour: primary,
+      letter_spacing: -0.035,
+      above: 0,
+      below: 0.7,
+      line_above: { width: 7pt, colour: primary },
+    }
+  2:
+    {
+      size: 1.65,
+      colour: primary,
+      letter_spacing: -0.015,
+      above: 1.9,
+      below: 0.7,
+      line_above: { width: 1.5pt, colour: primary },
+    }
   3: { size: 1, colour: secondary, above: 1.4, below: 0.5 }
   4: { size: 1, colour: text }
   5: { size: 1, weight: regular, colour: secondary }
