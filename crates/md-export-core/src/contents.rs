@@ -31,7 +31,9 @@ pub(crate) fn add(step: &Step, root: &mut Node, assets: &Assets, parts: &mut [us
     }
     if let Some(children) = root.children_mut() {
         children.insert(0, contents);
-        parts.iter_mut().for_each(|start| *start += 1);
+        for start in parts.iter_mut() {
+            *start += 1;
+        }
     }
 }
 
