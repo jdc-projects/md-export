@@ -186,7 +186,12 @@ Boxes named `note`, `tip`, `important`, `warning`, `caution` and `details`, with
 Every heading has the name that links lead to it by, from md-export 2.4, so you need not work it out:
 
 ```json
-{ "type": "heading", "depth": 2, "data": { "id": "next-steps" }, "children": [{ "type": "text", "value": "Next steps" }] }
+{
+  "type": "heading",
+  "depth": 2,
+  "data": { "id": "next-steps" },
+  "children": [{ "type": "text", "value": "Next steps" }]
+}
 ```
 
 A link to it is a `link` with the `url` `#next-steps`.
