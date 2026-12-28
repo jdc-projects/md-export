@@ -21,6 +21,7 @@ md-export: Markdown in, other formats out (PDF, Word, HTML and PNG), through one
 - Check current versions and APIs; do not rely on memory.
 - A change that users see also changes the [website](website/README.md)'s docs: those of `trunk`, and a released
   version's only [by these rules](docs/specs/operations/website.md#released-versions).
+- A change that readers of a document see is also shown in one of the [examples](examples/README.md), if it suits one.
 - Do not edit decision records; supersede them.
 - Test through the CLI and plugin contract, not Rust internals ([strategy](docs/specs/testing/strategy.md)).
 - Keep hooks quick: [10 seconds to commit, 1 minute to push](docs/specs/testing/guardrails.md#git-hooks).

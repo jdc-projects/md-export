@@ -39,7 +39,7 @@ flowchart LR
 - **Documentation alone runs no tests** in a pull request to `trunk`, only the static gates, which check it, and CodeQL, whose results the branch rules
   need. `scripts/code-changed.sh` has the list of what counts, and anything not on it is tested. The
   [website](../operations/website.md) counts, except for its docs of `trunk`.
-- **The website's docs of `trunk` need only [their own tests](../testing/strategy.md#website)**, on Linux. The page on installing is an
+- **The website's docs of `trunk`, and the examples, need only [their own tests](../testing/strategy.md#website)**, on Linux. The page on installing is an
   exception that runs everything, as the install script's tests use its commands on each system. Its commands for `apt` and `dnf` are
   tried when the packaging changes and in every release's pull request, before they are in the docs of a release.
 - **Few jobs in ordinary pull requests.** A new platform or kind of system goes into the release's pull request only. A job in every

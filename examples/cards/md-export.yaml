@@ -1,0 +1,21 @@
+# The plugin is in this folder. A config that you name needs no trust: `md-export --config examples/cards/md-export.yaml`
+version: 1
+plugins:
+  cards:
+    path: ./plugins/cards
+jobs:
+  pdf:
+    files: [cards.md]
+    output: ../out/cards
+    mode: files
+    format: pdf
+  html:
+    files: [cards.md]
+    output: ../out/cards
+    mode: files
+    format: html
+  word:
+    files: [cards.md]
+    output: ../out/cards
+    mode: files
+    format: docx

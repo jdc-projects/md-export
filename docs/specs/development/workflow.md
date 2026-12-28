@@ -26,6 +26,7 @@ Sections, in order:
   not to confirm it. Fix the relevant findings, then merge once the review approves it.
 - A change that users or plugin authors would notice adds a line to "Unreleased" in the
   [changelog](../operations/releases.md#changelog).
+- One that readers of a document would see is also shown in one of the [examples](../operations/website.md#examples), where it suits one.
 - Documentation is checked and updated in the same change. A spec change the code does not meet gets
   a ticket.
 

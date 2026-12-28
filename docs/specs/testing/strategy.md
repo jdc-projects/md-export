@@ -58,6 +58,9 @@ convert, the command reference is what `--help` says, and each of our plugins' o
 manifest. The picture of the example is an approved page of the suites above. Each page of `trunk` and of the latest release has
 a description.
 
+They also make the [examples](../operations/website.md#examples) without a warning, compare the pictures of them, and check that each
+transform changes one of them and each renderer writes one.
+
 Building the website checks what it has for AI agents: `llms.txt` lists every page, and each page's Markdown is that of its own version, with
 links that work. It also checks that search engines are offered the latest release's docs, all of them and no others.
 
