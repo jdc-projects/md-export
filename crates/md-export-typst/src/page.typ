@@ -527,5 +527,9 @@
 #let front = {
   if doc.title != none { block(below: 1.5em, text(size: 1.8em, weight: "bold", fit-text(line-width, doc.drawn_title))) }
 }
-#if is-combined { front }
+#if is-combined {
+  front
+  // Only the title, in the language of the document, as nothing has this label.
+  if doc.root.children.any(node => data-of(node, "role") == "contents") { outline(target: <md-export-none>) }
+}
 #draw(doc.root)
