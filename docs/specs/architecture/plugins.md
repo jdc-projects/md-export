@@ -86,6 +86,10 @@ and no renderer has to know a transform.
 - **`marker`** is what stands beside a box, instead of the box, or beside each item of a list, instead of its bullet or number. It is up to 8 characters. Empty, there is nothing and
   no space for it, except that a list in another is further in.
   A task has its check box instead. It is for show: a renderer may leave it out, and programs that read aloud do not say it, so it must not be all that says something.
+- **`columns`** puts what is in a box beside each other, in up to 12 columns with these shares of the width, such as `[1, 2]`, and goes on in a next row. They have no box around them, unless there
+  is a title, look or marker too. The core then makes a box with columns in it, so a renderer has only one of both to draw. Footnotes in one take no column.
+  - Boxes in a row are as tall as the tallest, and a row stays on one page, unless it is almost as tall as that.
+  - What is in a column fits its width. Columns can be in columns, up to 4 in each other, as Typst fails beyond some depth. On a screen narrower than 34rem, HTML puts them below each other.
 - **`role`** is a hint, and a document must be right without it. One that is not known means nothing. With `collapsible`, HTML lets a reader open and close the box, and `attributes.open`
   says whether it is open at first.
 - **A colour** is `#rrggbb`, or `{ "light": "#0969da", "dark": "#6cb6ff" }` for one on a light page and one on a dark one, or a name of the document's own: `text`, `quiet`, `link` or `line`.
@@ -93,7 +97,7 @@ and no renderer has to know a transform.
 - **The core checks them.** A wrong value is an error that names the plugin, so no renderer has to check any. A look or marker on a node that cannot have it means nothing, as a plugin may
   make something else of a box and keep its `data`.
 
-A renderer lists what it draws in its [manifest](#manifest), as `draws: [box]`. For one that leaves out `box`, the core makes a quote of it that starts with its title, or, if it has a marker,
+A renderer lists what it draws in its [manifest](#manifest), as `draws: [box, columns]`. For one that leaves out `columns` or `box`, the core puts what is in columns one after the other. For one that leaves out `box`, it also makes a quote of a box that starts with its title, or, if it has a marker,
 puts what is in it in its place. So every word is there, and links still lead there. Without `draws`, a renderer gets boxes, as it did before it could say so. It may ignore
 `look`, `marker` and `role`, and draw every box the same.
 
@@ -179,7 +183,7 @@ defaults:
 - A renderer has `format: epub` instead of `match`. That is what `--format` takes, and the file extension, in
   lowercase letters and digits.
 - **`images`** lists the types of [image](#images) that a renderer takes besides SVG, PNG and JPEG.
-- **`draws`** lists the [parts](#parts) that a renderer draws, by default `[box]`. One that this version does not know is ignored, as a later one may.
+- **`draws`** lists the [parts](#parts) that a renderer draws, by default `[box]`, so columns are only for those that say so. One that this version does not know is ignored, as a later one may.
 - **`combined: false`** says that a renderer cannot draw [several documents as one](configuration.md#combined-documents).
 
 ### Starting it
@@ -307,7 +311,8 @@ It has the options of the [PDF](#pdf), with the same checks, except that `font` 
   only named. So is any other font, and the reader's program finds one for what it lacks.
 - **HTML has Word's own means:** raised and lowered text, the highlighter, the HTML Keyboard style, and the place of paragraphs and tables.
   Word has only one level of raised text, so deeper ones are smaller text in another place. A thin space keeps two keys apart,
-  as Word draws one box around both. `<details>` is always open, as Word folds only headings: a triangle as a bullet, and the rest indented.
+  as Word draws one box around both. Columns are a table for each row, as Word would otherwise draw the lines of a box that starts on a new page on the page before too, with an empty column
+  between two. A box in one is the cell itself, so it has its colours there and no style. `<details>` is always open, as Word folds only headings: a triangle as a bullet, and the rest indented.
 - **Boxes are tables of one cell**, and so are quotes with more than text in them. Word has nothing else that can hold a
   list or a table. Each look is a table style, named after the box, such as "Callout Note", so that a reader can change all with it at once.
 - **A table with more than 63 columns is an error**, as Word opens none. In narrow columns, cells have less padding and then

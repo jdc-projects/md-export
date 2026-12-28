@@ -258,8 +258,8 @@
   }
 }
 
-// Without a look, it is a plain box. Otherwise it has only what that says.
-#let boxed(node, width, draw) = {
+// How it is drawn, and what is in it. Without a look, it is a plain box. Otherwise it has only what that says.
+#let box-of(node, width, draw) = {
   let look = data-of(node, "look")
   let look = if look == none or look.len() == 0 { (:) } else { look }
   let (accent, fill, border) = ("accent", "fill", "border").map(key => colour-of(look, key))
@@ -267,19 +267,49 @@
   let title = node.at("title", default: none)
   let stroke = (:)
   if border != none { stroke.rest = 0.75pt + border }
-  if accent != none { stroke.insert(side, 3pt + accent) }
-  block(
-    width: 100%, inset: 10pt, radius: 2pt, stroke: stroke,
+  if accent != none { stroke.insert(side, std.stroke(paint: accent, thickness: 3pt, cap: "butt")) }
+  let style = (
+    inset: 10pt, radius: 2pt, stroke: stroke,
     fill: if fill != none { fill } else if accent != none { accent.lighten(93%) },
-    {
-      if title != none { block(sticky: true, text(fill: if accent != none { accent } else { black }, strong(fit-text(width - 20pt, title)))) }
-      for child in node.at("children", default: ()) { draw(child, width: width - 20pt) }
-    },
   )
+  (style: style, body: {
+    if title != none { block(sticky: true, text(fill: if accent != none { accent } else { black }, strong(fit-text(width - 20pt, title)))) }
+    for child in node.at("children", default: ()) { draw(child, width: width - 20pt) }
+  })
+}
+#let boxed(node, width, draw) = {
+  let (style, body) = box-of(node, width, draw)
+  block(width: 100%, ..style, body)
 }
 
 // Where links can lead, other than headings.
 #let anchor(node, key: "place") = if node.at(key, default: none) != none [#metadata(none)#label(node.at(key))]
+
+// The children beside each other. A box is the cell itself, so that all in a row are as tall.
+#let beside-each-other(node, width, draw) = {
+  let shares = node.data.columns
+  let count = shares.len()
+  let gap = calc.min(size, width / (4 * count))
+  let cells = node.at("children", default: ()).enumerate().map(((index, child)) => {
+    let width = (width - (count - 1) * gap) * shares.at(calc.rem(index, count)) / shares.sum()
+    let is-box = child.type == "containerDirective" and data-of(child, "marker") == none and data-of(child, "columns") == none
+    if not is-box { return (style: (:), body: draw(child, width: width)) }
+    let (style, body) = box-of(child, width, draw)
+    let _ = style.remove("radius") // which a cell cannot have
+    (style: style, body: { anchor(child); body })
+  })
+  let rows = cells.chunks(count)
+  let grid = grid.with(columns: shares.map(share => share * 1fr), column-gutter: gap, row-gutter: size)
+  let row(cells, breakable) = cells.map(it => std.grid.cell(breakable: breakable, ..it.style, it.body)) + range(count - cells.len()).map(_ => [])
+  // One in another is on one page if that is.
+  if node.is_inside or options.is_whole { return grid(..rows.map(cells => row(cells, auto)).flatten()) }
+  // Typst cuts off what cannot break and is longer than a page. Drawn outside `layout`, whose function would otherwise hold
+  // `draw`, and so `doc`.
+  layout(area => grid(..rows.map(cells => {
+    let height = measure(width: area.width, grid(..row(cells, false))).height
+    row(cells, if height < 0.9 * options.height * 1pt { false } else { auto })
+  }).flatten()))
+}
 
 #let is-combined = doc.root.at("children", default: ()).any(node => node.type == "part")
 
@@ -350,7 +380,8 @@
   }
   else if kind == "containerDirective" {
     let mark = data-of(node, "marker")
-    if mark == none { boxed(node, width, draw) }
+    if data-of(node, "columns") != none { block(width: 100%, beside-each-other(node, width, draw)) }
+    else if mark == none { boxed(node, width, draw) }
     else if mark == "" {
       let title = node.at("title", default: none)
       if title != none { block(sticky: true, fit-text(width, title)) }

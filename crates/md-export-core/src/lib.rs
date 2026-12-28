@@ -173,6 +173,7 @@ fn prepare(
     }
     parse::remove_optional(&mut document.root);
     boxes::follow_names(&mut document.root);
+    boxes::separate_columns(&mut document.root);
     boxes::simplify(&mut document.root, &renderer.program.manifest.draws);
     if let Some(links) = &source.links {
         links.follow(&mut document.root);

@@ -257,6 +257,25 @@ input {
   color: var(--colour);
   font-weight: bold;
 }
+.columns {
+  display: grid;
+  grid-template-columns: var(--columns);
+  gap: 1em min(1em, 3%);
+  margin: 0 0 1em;
+}
+/* A box in one is as tall as the row. */
+.columns > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.columns > div > :last-child {
+  margin-bottom: 0;
+}
+@media screen and (max-width: 34rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .marked {
   position: relative;
   min-height: 1.6em;
@@ -374,7 +393,8 @@ sup:target {
     break-after: avoid;
   }
   img,
-  tr {
+  tr,
+  .columns > div {
     break-inside: avoid;
   }
   .part {

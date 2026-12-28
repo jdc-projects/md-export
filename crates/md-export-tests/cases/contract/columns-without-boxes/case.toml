@@ -1,0 +1,62 @@
+# What is in a box may be several nodes, which would then be in several columns, so there are none without boxes.
+args = ["convert", "page.md", "-o", "-", "--format", "txt"]
+trust = ["."]
+
+[files]
+"page.md" = "[a](#there) [b](#around)\n\n```looks\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { looks: { path: looks }, tree: { path: tree } } }"
+"tree/md-export-plugin.yaml" = "{ contract: 1, name: tree, kind: renderer, format: txt, draws: [columns], command: [python, tree.py] }"
+"tree/tree.py" = '''
+import base64, json, sys
+
+
+def lines(node):
+    attributes, data = node.get("attributes", {}), node.get("data", {})
+    names = [node.get("name"), attributes.get("title"), node.get("value"), *data.get("names", [])]
+    yield " ".join([node["type"], *filter(None, names)])
+    for child in node.get("children", []):
+        yield from lines(child)
+
+
+text = "; ".join(lines(json.load(sys.stdin.buffer)["document"]))
+print(json.dumps({"contract": 1, "output": base64.b64encode(text.encode()).decode()}))
+'''
+"looks/md-export-plugin.yaml" = "{ contract: 1, name: looks, kind: transform, command: [python, looks.py], match: [{ type: code, lang: looks }] }"
+"looks/looks.py" = '''
+import json, sys
+
+def text(value):
+    return {"type": "text", "value": value}
+
+
+def line(*children):
+    return {"type": "paragraph", "children": [text(child) if isinstance(child, str) else child for child in children]}
+
+
+def box(title, data, *children):
+    attributes = {"title": title} if title else {}
+    return {"type": "containerDirective", "name": "card", "attributes": attributes, "data": data, "children": children}
+
+
+def columns(shares, *children, **data):
+    return box(None, {"columns": shares, **data}, *children)
+
+
+note = {"type": "footnoteDefinition", "identifier": "own", "children": [line("The note")]}
+refer = {"type": "footnoteReference", "identifier": "own"}
+nodes = [
+    columns([1, 2], box("First", {"names": ["there"]}, line("One")), note, line("Two", refer), line("Three")),
+    box("Title", {"columns": [1], "names": ["around"]}, line("Four")),
+    box(None, {"columns": [1], "marker": "*"}, line("Five")),
+]
+request = json.load(sys.stdin.buffer)
+replacements = [{"id": node["id"], "nodes": nodes} for node in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+
+[expect]
+code = 0
+stdout = [
+  "root; paragraph; link; text a; text  ; link; text b; blockquote there; paragraph; strong; text First; paragraph; text One; paragraph; text Two; footnoteReference; paragraph; text Three; footnoteDefinition; paragraph; text The note; blockquote around; paragraph; strong; text Title; paragraph; text Four; paragraph; text Five",
+]
+stderr = []

@@ -142,6 +142,40 @@ A list with a marker of its own:
 - **`marker`** is up to 8 characters, instead of the bullet or number. An empty one, `""`, draws nothing. It is only for show, and some formats may leave it out, so don't let a year or number be there alone.
 - **On a box**, it stands beside the title or the first line, and there is no box. So a box has a `look` or a `marker`, not both.
 
+Two boxes beside each other:
+
+```json
+{
+  "type": "containerDirective",
+  "name": "cards",
+  "data": { "columns": [1, 2] },
+  "children": [
+    {
+      "type": "containerDirective",
+      "name": "card",
+      "attributes": { "title": "A third of the width" },
+      "data": { "look": { "border": "line" } },
+      "children": [{ "type": "paragraph", "children": [{ "type": "text", "value": "One" }] }]
+    },
+    {
+      "type": "containerDirective",
+      "name": "card",
+      "attributes": { "title": "Two thirds" },
+      "data": { "look": { "border": "line" } },
+      "children": [{ "type": "paragraph", "children": [{ "type": "text", "value": "Two" }] }]
+    }
+  ]
+}
+```
+
+- **`columns`** has the share of the width that each gets, from 0.1 to 100, for up to 12. Each of the `children` is in one, and after the last column comes a next row. To have more than one
+  node in a column, put them in a box with an empty `marker`.
+- **Any block can be in a column**, also other columns, up to 4 in each other. A width in per cent, such as that of a picture, is of the column.
+- **Boxes in a row** are as tall as the tallest, and a row stays on one page, unless it is almost as tall as that.
+- **On a narrow screen**, HTML puts the columns below each other.
+- **Many columns are for short things**, such as numbers. A list, quote or table needs more room.
+- **Nothing is drawn around columns**, unless the same node has a `title`, `look` or `marker`: then it is a box with columns in it. The name of a callout, such as `note`, gives them a look too.
+
 A `role` in `data` is a hint that a format can do more with. The only one is `collapsible`: in HTML, a reader can open and close the box, and `"open": true` in its `attributes`
 has it start open. What always shows is its `title`, or its first node if the `data` of that has `"directiveLabel": true`.
 
@@ -183,6 +217,7 @@ Draw the nodes of ordinary Markdown, and every word is there. For the [parts](#p
 
 - **`draws: []`**: md-export turns boxes into quotes that start with the title, and what has a marker into ordinary nodes.
 - **`draws: [box]`**, or nothing: you get boxes as they are. You can ignore `look`, `marker` and `role`. Values are checked before you get them.
+- **`draws: [box, columns]`**: you get columns too, as a `containerDirective` whose `data` has `columns` and which has nothing else to draw. Without `columns`, what is in them comes one after the other.
 
 The response has `output`, the file in base64, or `errors`. For a file for each page, it has `pages`, a list of them in base64,
 instead of `output`. That needs md-export 1.3 or later. Either can come with `warnings`.

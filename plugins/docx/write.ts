@@ -23,6 +23,7 @@ import { type Look, type Place, roomIn } from "./place.ts";
 import type { Prepared, View } from "./prepared.ts";
 import {
   Boxes,
+  cellLook,
   cellPadding,
   CODE_PADDING,
   codeSize,
@@ -152,6 +153,7 @@ export class Writer {
       case "table":
         return [this.#table(node, place)];
       case "containerDirective":
+        if (node.data?.columns?.length) return this.#columns(node, node.data.columns, place);
         return typeof node.data?.marker === "string"
           ? this.#marked(node, node.data.marker, place)
           : [this.#callout(node, place)];
@@ -265,18 +267,59 @@ export class Writer {
 
   #callout(node: Of<"containerDirective">, place: Place): Block {
     const { style, colour } = this.boxes.add(node.name, node.data?.look);
-    const title = node.attributes.title;
-    const heading: Block[] = title
-      ? [
-          {
-            paragraph: {
-              style: "CalloutTitle",
-              children: [...this.#starts(), ...textRuns(title, { color: colour })],
-            },
-          },
-        ]
-      : [];
-    return this.#box(node, style, place, heading);
+    return this.#box(node, style, place, this.#titleOf(node, colour));
+  }
+
+  #titleOf({ attributes: { title } }: Of<"containerDirective">, color: string): Block[] {
+    if (!title) return [];
+    const children = [...this.#starts(), ...textRuns(title, { color })];
+    return [{ paragraph: { style: "CalloutTitle", children } }];
+  }
+
+  /** A table for each row, as Word would draw the lines of a box that starts on a new page on the page before too. */
+  #columns(node: Of<"containerDirective">, shares: number[], place: Place): Block[] {
+    const count = shares.length;
+    const gap = Math.min(points(place.size), Math.floor(place.width / (4 * count)));
+    const all = shares.reduce((sum, share) => sum + share, 0);
+    const room = place.width - gap * (count - 1);
+    // An empty column between two keeps boxes apart.
+    const widths = shares.flatMap((share, index) => [
+      ...(index ? [gap] : []),
+      Math.floor((room * share) / all),
+    ]);
+    return Array.from({ length: Math.ceil(node.children.length / count) }, (_, row) => {
+      const children = widths.map((width, index) =>
+        this.#cell(index % 2 ? undefined : node.children[row * count + index / 2], width, place),
+      );
+      return {
+        table: {
+          style: "Columns",
+          width: { size: widths.reduce((sum, width) => sum + width, 0), type: "dxa" },
+          columnWidths: widths,
+          layout: "fixed",
+          rows: [new TableRow({ children, cantSplit: true })],
+          ...this.#tablePlace(place),
+        },
+      };
+    });
+  }
+
+  /** A box is the cell itself, so that all in a row are as tall. */
+  #cell(node: View | undefined, size: number, place: Place) {
+    const width = { size, type: "dxa" } as const;
+    if (!node) return new TableCell({ width, children: finish([], 0) });
+    const inside = { ...place, indent: 0, width: size, isTight: false };
+    if (node.type !== "containerDirective" || !isBox(node))
+      return new TableCell({ width, children: finish(this.blocks([node], inside), 0) });
+    this.#startsAt(node);
+    const { title, ...look } = cellLook(node.data?.look);
+    const pad = Math.min(cellPadding("box"), Math.floor(size / 4 / boxesIn(node)));
+    const blocks = [
+      ...this.#titleOf(node, title),
+      ...this.blocks(node.children, { ...inside, width: size - 2 * pad }),
+    ];
+    const margins = { ...BOX_MARGINS, left: pad, right: pad };
+    return new TableCell({ width, ...look, margins, children: finish(blocks, 0) });
   }
 
   /** A table of one cell, which can hold anything. */
@@ -299,7 +342,8 @@ export class Writer {
         columnWidths: [place.width],
         layout: "fixed",
         ...(padding < cellPadding("box") && { margins: { left: padding, right: padding } }),
-        rows: [new TableRow({ children: [cell] })],
+        // Columns that have to go on the next page would leave a sliver of the box on this one.
+        rows: [new TableRow({ children: [cell], cantSplit: node.children.some(hasColumns) })],
         ...this.#tablePlace(place),
       },
     };
@@ -567,6 +611,9 @@ export class Writer {
   }
 }
 
+/** Above and below what is in one, as in the style of a box. */
+const BOX_MARGINS = { top: points(6), bottom: points(6) };
+
 const indented = ({ indent }: Place) => (indent ? { indent: { left: indent } } : {});
 
 const NOTE: IParagraphOptions = { style: "FootnoteText" };
@@ -589,4 +636,8 @@ const boxesIn = (node: View): number => {
 };
 const isBox = (node: View) =>
   node.type === "blockquote" ||
-  (node.type === "containerDirective" && typeof node.data?.marker !== "string");
+  (node.type === "containerDirective" &&
+    typeof node.data?.marker !== "string" &&
+    !hasColumns(node));
+const hasColumns = (node: View) =>
+  node.type === "containerDirective" && Boolean(node.data?.columns?.length);

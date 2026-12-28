@@ -155,6 +155,9 @@ export type Data = {
   look?: Look | null;
   /** For a list, what is beside each item, and for a `containerDirective`, beside all of it, instead of a box. May be empty. */
   marker?: string | null;
+  /** For a `containerDirective`, puts its children beside each other, in columns with these shares of the width. The next
+   * row starts after the last column. */
+  columns?: Array<number>;
   /** What it is for, such as `collapsible`. Only a hint: it must be right without. */
   role?: string | null;
 };

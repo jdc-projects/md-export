@@ -137,7 +137,9 @@ const IN_ORDER: &[(&str, &[&str])] = &[
         ],
     ),
     ("w:tblStylePr", &["w:rPr", "w:tcPr"]),
-    ("w:tcPr", &["w:tcW", "w:shd"]),
+    ("w:tcBorders", SIDES),
+    ("w:tcMar", SIDES),
+    ("w:tcPr", &["w:tcW", "w:tcBorders", "w:shd", "w:tcMar"]),
     ("w:tr", &["w:trPr", "w:tc"]),
 ];
 

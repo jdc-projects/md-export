@@ -99,6 +99,8 @@ pub struct Download {
 pub enum Part {
     /// A `containerDirective`.
     Box,
+    /// One with `columns`.
+    Columns,
     /// One that a later version of md-export knows.
     #[serde(other)]
     Unknown,

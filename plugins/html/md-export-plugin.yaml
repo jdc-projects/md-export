@@ -3,6 +3,7 @@ contract: 1
 name: html
 kind: renderer
 sample: sample.md
+draws: [box, columns]
 format: html
 images: [image/gif, image/webp] # a browser shows them, and lets them move
 command: [./md-export-html]

@@ -102,6 +102,21 @@ const margins = (x: number, y: number) =>
 const line = (side: string, colour: string, size = 4) =>
   `<w:${side} w:val="single" w:sz="${size}" w:space="0" w:color="${colour}"/>`;
 
+/** What a cell has that is a box itself. */
+export const cellLook = (look: BoxLook | null | undefined) => {
+  const { accent, fill, border }: BoxLook =
+    look && Object.values(look).some(Boolean) ? look : PLAIN;
+  const edge = (colour: Colour | null | undefined, size: number) =>
+    colour ? ({ style: "single", size, color: colourOf(colour) } as const) : undefined;
+  const around = edge(border, 6);
+  const back = fill ? colourOf(fill) : accent && tint(colourOf(accent), 0.07);
+  return {
+    borders: { top: around, bottom: around, left: edge(accent, 24) ?? around, right: around },
+    shading: back ? ({ type: "clear", color: "auto", fill: back } as const) : undefined,
+    title: accent ? colourOf(accent) : INK,
+  };
+};
+
 const boxStyle = (id: string, name: string, { accent, fill, border }: BoxLook) => {
   const bar = accent && line("left", colourOf(accent), 24);
   const around = (side: string) => border && line(side, colourOf(border), 6);
@@ -126,6 +141,7 @@ const tableStyles = (boxes: Boxes) => [
     "Quote Box",
     `<w:tblPr><w:tblBorders>${line("left", LINE, 18)}</w:tblBorders>${margins(BOX_PADDING, 0)}</w:tblPr>`,
   ),
+  tableStyle("Columns", "Columns", `<w:tblPr>${margins(0, 0)}</w:tblPr>`),
   ...boxes.styles,
 ];
 
