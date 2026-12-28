@@ -20,6 +20,18 @@ who work on it.
 - **Search engines are asked to leave out `trunk`**, by its pages and, for its Markdown, by `robots.txt`.
 - **Old versions go in time.** GitHub Pages allows 1 GB for a site and 10 minutes to publish it.
 
+## Logo
+
+A page with a `#`, as Markdown makes a heading. It has no name in it, and stands before the name where there is room.
+
+- **`website/static/img/logo.svg` is the source**, for the website and the README. `website/preview.svg` is the picture that shared links show, with the logo,
+  name and tagline. Its words are shapes, so a new tagline has to be drawn again: an SVG with text in Arimo, converted to Word by md-export, comes out as shapes.
+- **Every other file is made from these two** when the website is built, and is not in the repository: `favicon.ico`, the icon for the home screen of
+  phones, and the preview as a PNG.
+- **The website's main colour** is the logo's.
+- **GitHub's own preview** of the repository is the same picture, which an administrator uploads in its settings.
+- Documents that md-export makes do not have it.
+
 ## Released versions
 
 A released version's docs describe the latest release of that version. They change after it only if what they then say is

@@ -3,3 +3,5 @@ node_modules/
 /website/build
 /website/.docusaurus
 mutants.out*/
+/website/static/favicon.ico
+/website/static/img/made

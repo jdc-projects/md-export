@@ -1,3 +1,23 @@
+/* The colours of the logo. */
+:root {
+  --ifm-color-primary: #0f766e;
+  --ifm-color-primary-dark: #0e6a63;
+  --ifm-color-primary-darker: #0d645e;
+  --ifm-color-primary-darkest: #0b534d;
+  --ifm-color-primary-light: #108279;
+  --ifm-color-primary-lighter: #11887f;
+  --ifm-color-primary-lightest: #139a8f;
+}
+[data-theme="dark"] {
+  --ifm-color-primary: #5eead4;
+  --ifm-color-primary-dark: #40e6cb;
+  --ifm-color-primary-darker: #31e4c7;
+  --ifm-color-primary-darkest: #1bc9ad;
+  --ifm-color-primary-light: #7ceedd;
+  --ifm-color-primary-lighter: #8bf0e1;
+  --ifm-color-primary-lightest: #b7f6ed;
+}
+
 /* Pages of a PDF, whose paper would otherwise blend into the site. */
 .markdown img[src*="report"] {
   border: 1px solid var(--ifm-color-emphasis-300);
