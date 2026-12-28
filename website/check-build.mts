@@ -43,8 +43,36 @@ for (const folder of ["changelog/", ...versions.map(([, prefix]) => prefix)])
     assert(existsSync(join(root, "build", picture)), `${picture} is there`);
   }
 
+// Search engines get the latest release's docs, and none that say much the same.
+const sitemap = read("build", "sitemap.xml");
+const robots = read("static", "robots.txt")
+  .split("\n")
+  .filter((line) => line.startsWith("Disallow: "))
+  .map((line) => {
+    const pattern = line.slice("Disallow: ".length).replaceAll(".", "\\.").replaceAll("*", ".*");
+    return new RegExp(`^${pattern}`);
+  });
+const blocked = (path: string) => robots.some((rule) => rule.test(path));
+assert.match(read("build", "index.html"), /<title[^>]*>Markdown to PDF, Word and HTML[^<]*</);
+
 for (const [docs, prefix] of versions) {
   const expected = pages(docs, prefix);
+  for (const { source, markdown, html } of expected) {
+    const address = html.replace(/\/*index\.html$/, "/").replace(/^\//, "");
+    const hidden = prefix !== "";
+    assert.equal(
+      sitemap.includes(`<loc>${site}${address}</loc>`),
+      !hidden,
+      `${address} in the sitemap`,
+    );
+    assert.equal(/name=robots content="noindex/.test(read("build", html)), hidden, `${html} asks`);
+    assert.equal(blocked(`/${markdown}`), hidden, `robots.txt on ${markdown}`);
+    const [, title] = /^search_title: (.+)$/m.exec(read(source)) ?? [];
+    if (title)
+      assert(read("build", html).includes(`>${title} | md-export<`), `${html} has its title`);
+    assert(!blocked(`/${address}`), `robots.txt lets search engines see what ${html} asks`);
+  }
+  assert.equal(blocked(`/${prefix}llms.txt`), prefix !== "", `robots.txt on ${prefix}llms.txt`);
   const index = read("build", prefix, "llms.txt");
   const listed = [...index.matchAll(/^- \[.+\]\((.+)\): (.+)$/gm)];
   assert.deepEqual(

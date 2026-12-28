@@ -14,7 +14,8 @@ The documentation at https://md-export.jdc-projects.dev, made with [Docusaurus](
 - **A released version's docs** change only in ways that are [true of that release](../docs/specs/operations/website.md#released-versions).
   New features go in `docs/` alone.
 - **Each page has a `description`** in its front matter: one sentence that makes sense alone, of 160 characters at most. Search
-  results and link previews show it.
+  results and link previews show it. A `search_title` there replaces its heading in them, if
+  that does not say enough alone.
 - **A code block with a title is a file.** The tests write each page's in order, convert those in Markdown and check the
   configs, so they must work.
 - **`mise run approve`** updates `docs/reference/commands.md` and the picture of the example, which are made from the program.

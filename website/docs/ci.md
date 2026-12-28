@@ -1,4 +1,5 @@
 ---
+search_title: Convert Markdown in GitHub Actions and CI
 description: Make your documents on each push with md-export in GitHub Actions or another CI system.
 ---
 

@@ -1,4 +1,5 @@
 ---
+search_title: Include files in Markdown
 description: Bring other Markdown files, and code from the file where it lives, into a document.
 ---
 

@@ -1,4 +1,5 @@
 ---
+search_title: Markdown to PNG
 description: Turn Markdown into one tall image, or one for each page, for a chat, a slide or a README.
 ---
 

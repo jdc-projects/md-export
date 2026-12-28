@@ -9,7 +9,8 @@ who work on it.
 - **Every merge to `trunk` that changes it publishes it**, so a [change to a released version's docs](#released-versions) needs no release.
 - **What it says is [tested](../testing/strategy.md#website)**, for `trunk` only: a release's docs are a copy of what was
   tested with it.
-- **Each page describes itself** in a sentence, for search results and link previews.
+- **Each page describes itself** in a sentence, for search results and link previews. Its title there says what it is for, such as "Markdown to PDF", where its
+  heading does not say enough alone.
 - **The [changelog](releases.md#changelog)** is a page of it.
 - **Only the latest major version is supported.** The docs of others are removed, as search engines went on showing them. Their addresses
   lead to the same page of the latest, and a page on older versions links to them on GitHub.
@@ -17,7 +18,8 @@ who work on it.
   of the docs is also there in Markdown, which its HTML links to. Other versions have the same under their own addresses, so nothing unreleased is at
   a release's address.
 - **Each page of the docs has a button that copies its Markdown**. Nothing sends a page to an AI service.
-- **Search engines are asked to leave out `trunk`**, by its pages and, for its Markdown, by `robots.txt`.
+- **Search engines are asked to leave out all but the latest release's docs**, as the others say much the same. The pages of `trunk` and of older versions do so themselves,
+  and `robots.txt` for their Markdown. They are not in the sitemap. A new release needs nothing more for this.
 - **Old versions go in time.** GitHub Pages allows 1 GB for a site and 10 minutes to publish it.
 
 ## Logo

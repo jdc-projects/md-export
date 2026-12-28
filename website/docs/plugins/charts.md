@@ -1,4 +1,5 @@
 ---
+search_title: Vega-Lite charts in Markdown
 description: Draw charts in Markdown with Vega-Lite, from data in the document or in CSV and JSON files.
 ---
 

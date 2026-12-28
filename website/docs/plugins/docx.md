@@ -1,4 +1,5 @@
 ---
+search_title: Markdown to Word
 description: Convert Markdown to a Word file that others can edit, with real headings, lists, tables and footnotes, and diagrams that stay sharp.
 ---
 

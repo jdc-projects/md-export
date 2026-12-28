@@ -1,4 +1,5 @@
 ---
+search_title: Markdown to HTML in one file
 description: Turn Markdown into one web page that holds its own pictures and styles, and set its theme, font and contents.
 ---
 
