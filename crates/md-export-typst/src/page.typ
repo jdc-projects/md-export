@@ -134,13 +134,16 @@
   (text: text, theme: bytes("<plist version=\"1.0\"><dict><key>settings</key><array>" + rules.join() + "</array></dict></plist>"))
 }
 
-#let boxes = (
-  note: rgb("#0969da"),
-  tip: rgb("#1a7f37"),
-  important: rgb("#8250df"),
-  warning: rgb("#9a6700"),
-  caution: rgb("#cf222e"),
-)
+#let data-of(node, key) = node.at("data", default: (:)).at(key, default: none)
+
+// Paper is always light.
+#let colour-of(look, key) = {
+  let colour = look.at(key, default: none)
+  if colour == none { return none }
+  let tone = if type(colour) == dictionary { colour.light } else { colour }
+  (text: black, quiet: rgb("#59636e"), link: rgb("#0550ae"), line: luma(200)).at(tone, default: none)
+  if tone.starts-with("#") { rgb(tone) }
+}
 
 // How large an image is by itself. A pixel is 0.75pt, as in a browser. Typst does the same for an SVG, but lets other images
 // say how large theirs are. As it may also turn them, only the sum of the sides is sure to be that of the file.
@@ -224,24 +227,55 @@
   body
 }
 
-// What a reader can open in HTML is always open here. The first of its nodes may be what always shows.
-#let details(node, width, draw) = {
-  let (first, ..others) = node.children
-  let has-label = first.at("data", default: (:)).at("directiveLabel", default: false)
+// With the marker beside its title, or else the first of its nodes.
+#let marked(node, mark, width, draw) = {
   let title = node.at("title", default: none)
-  let label = if has-label { draw(first, width: width - size) }
-    else if title != none { fit-text(width - size, title) }
-    else [Details]
-  let scale = if first.type == "heading" and has-label { (1.4, 1.2).at(first.depth - 1, default: 1) } else { 1 }
-  let triangle = polygon(fill: luma(90), (0pt, 0pt), (0.6 * size, 0pt), (0.3 * size, 0.45 * size))
-  block(width: 100%, inset: ((side): size), {
-    let out = if side == "left" { -size } else { size }
-    block(width: 100%, sticky: others.len() > 0 or not has-label, {
-      place(if side == "left" { left } else { right }, dx: out, dy: (0.5 * scale - 0.35) * size, pdf.artifact(triangle))
-      label
+  let children = node.at("children", default: ())
+  let start = if title == none and children.len() > 0 { children.first() }
+  let is-heading = start != none and start.type == "heading"
+  let scale = if is-heading { (1.4, 1.2).at(start.depth - 1, default: 1) } else { 1 }
+  let is-triangle = mark == "▼" // which no font of ours for text has
+  // No character is wider.
+  let width = width - if is-triangle { size } else { (1.3 * scale * mark.clusters().len() + 0.5) * size }
+  let first = if title != none { fit-text(width, title) } else if start != none { draw(start, width: width) }
+  let others = if start != none { children.slice(1) } else { children }
+  let is-title = title != none or is-heading or start != none and data-of(start, "directiveLabel") == true
+  let drawn = if is-triangle { polygon(fill: luma(90), (0pt, 0pt), (0.6 * size, 0pt), (0.3 * size, 0.45 * size)) } else { text(size: scale * size, mark) }
+  let down = if is-triangle { (0.5 * scale - 0.35) * size } else { 0pt }
+  let rest = for child in others { draw(child, width: width) }
+  let has-rest = others.len() > 0
+  // It holds only what is drawn, as others do.
+  context {
+    let room = if is-triangle { size } else { measure(drawn).width + 0.5 * size }
+    block(width: 100%, inset: ((side): room), {
+      let out = if side == "left" { -room } else { room }
+      block(width: 100%, sticky: has-rest and is-title, {
+        place(if side == "left" { left } else { right }, dx: out, dy: down, pdf.artifact(drawn))
+        first
+      })
+      rest
     })
-    for child in if has-label { others } else { node.children } { draw(child, width: width - size) }
-  })
+  }
+}
+
+// Without a look, it is a plain box. Otherwise it has only what that says.
+#let boxed(node, width, draw) = {
+  let look = data-of(node, "look")
+  let look = if look == none or look.len() == 0 { (:) } else { look }
+  let (accent, fill, border) = ("accent", "fill", "border").map(key => colour-of(look, key))
+  let accent = if look.len() == 0 { luma(120) } else { accent }
+  let title = node.at("title", default: none)
+  let stroke = (:)
+  if border != none { stroke.rest = 0.75pt + border }
+  if accent != none { stroke.insert(side, 3pt + accent) }
+  block(
+    width: 100%, inset: 10pt, radius: 2pt, stroke: stroke,
+    fill: if fill != none { fill } else if accent != none { accent.lighten(93%) },
+    {
+      if title != none { block(sticky: true, text(fill: if accent != none { accent } else { black }, strong(fit-text(width - 20pt, title)))) }
+      for child in node.at("children", default: ()) { draw(child, width: width - 20pt) }
+    },
+  )
 }
 
 // Where links can lead, other than headings.
@@ -275,8 +309,8 @@
   for name in names { draw-note(name, draw) }
 }
 
-// `width` is at most that of a line where the node is.
-#let draw(node, width: line-width) = {
+// `width` is at most that of a line where the node is, and `is-inside` is whether it is right in an item of a list.
+#let draw(node, width: line-width, is-inside: false) = {
   let kind = node.type
   let inner(narrower: 0pt) = for child in node.at("children", default: ()) { draw(child, width: width - narrower) }
   if kind != "paragraph" { anchor(node) }
@@ -314,16 +348,15 @@
   else if kind == "blockquote" {
     quote(block: true, inner(narrower: 10pt))
   }
-  else if kind == "containerDirective" and node.name == "details" and node.at("children", default: ()).len() > 0 {
-    details(node, width, draw)
-  }
   else if kind == "containerDirective" {
-    let colour = boxes.at(node.name, default: luma(120))
-    let title = node.at("title", default: none)
-    block(
-      width: 100%, inset: 10pt, radius: 2pt, fill: colour.lighten(93%), stroke: ((side): 3pt + colour),
-      { if title != none { block(sticky: true, text(fill: colour, strong(fit-text(width - 20pt, title)))) }; inner(narrower: 20pt) },
-    )
+    let mark = data-of(node, "marker")
+    if mark == none { boxed(node, width, draw) }
+    else if mark == "" {
+      let title = node.at("title", default: none)
+      if title != none { block(sticky: true, fit-text(width, title)) }
+      inner()
+    }
+    else { marked(node, mark, width, draw) }
   }
   else if kind == "link" {
     if node.target != none { link(label(node.target), inner()) } else { link(node.url, inner()) }
@@ -331,18 +364,27 @@
   else if kind == "image" { box(picture(node, width: width)) }
   else if kind == "list" {
     let tasks = node.children.all(item => item.checked != none)
+    let mark = data-of(node, "marker")
+    let indent = if mark == "" and is-inside { 1.2 * size } else { 0pt }
     // A little more than what the markers take.
     let digits = if node.ordered { str(node.start + node.children.len()).len() } else { 0 }
-    let marker = if tasks and not node.ordered { 0 } else { 1.3 + 0.6 * digits }
+    let marker = if mark == "" or tasks and not node.ordered { 0 }
+      else if mark != none { 1.3 * mark.clusters().len() + 0.5 }
+      else { 1.3 + 0.6 * digits }
     let checkbox-room = if node.children.any(item => item.checked != none) { 1.3 } else { 0 }
-    let width = width - (marker + checkbox-room) * size
-    let beside = beside.with(draw: draw.with(width: width), width: width)
+    let width = width - (marker + checkbox-room) * size - indent
+    let beside = beside.with(draw: draw.with(width: width, is-inside: true), width: width)
     let items = node.children.map(item => {
       if item.checked == none { beside(item) }
       else { grid(columns: (0.75em, 1fr), column-gutter: 0.5em, checkbox(item.checked), beside(item)) }
     })
-    if node.ordered { enum(start: node.start, tight: not node.spread, ..items) }
-    else if tasks { list(marker: none, body-indent: 0pt, tight: not node.spread, ..items) }
+    if mark == "" {
+      let bare = list(marker: none, indent: indent, body-indent: 0pt, tight: not node.spread, ..items)
+      if is-inside { bare } else { block(bare) } // or its first line would look like one of the paragraph before
+    }
+    else if tasks and not node.ordered { list(marker: none, body-indent: 0pt, tight: not node.spread, ..items) }
+    else if mark != none { list(marker: mark, tight: not node.spread, ..items) }
+    else if node.ordered { enum(start: node.start, tight: not node.spread, ..items) }
     else { list(tight: not node.spread, ..items) }
   }
   else if kind == "table" {

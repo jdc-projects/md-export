@@ -1,0 +1,49 @@
+# Names and markers that Word has another use for, or that could end what they are in.
+args = ["convert", "page.md", "--format", "docx"]
+trust = ["."]
+
+[files]
+"page.md" = "```looks\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { looks: { path: looks } } }"
+"looks/md-export-plugin.yaml" = "{ contract: 1, name: looks, kind: transform, command: [python, looks.py], match: [{ type: code, lang: looks }] }"
+"looks/looks.py" = '''
+import json, sys
+
+def box(name, accent, title):
+    look = {"look": {"accent": accent}}
+    return {"type": "containerDirective", "name": name, "attributes": {"title": title}, "data": look, "children": []}
+
+
+def items(marker, **more):
+    line = {"type": "paragraph", "children": [{"type": "text", "value": "item"}]}
+    items = [{"type": "listItem", "children": [line]}] * 2
+    return {"type": "list", "children": items, "data": {"marker": marker}, **more}
+
+
+nodes = [
+    box("a b", "#aa0000", "One"),
+    box("AB", "#00aa00", "Two"),
+    box("title", "#0000aa", "Three"),
+    box("<&>" + chr(34) + chr(92), "#00aaaa", "Four"),
+    *[items(marker) for marker in ["<", "&' " + chr(34) + chr(92), "1", "%1", "bullet"]],
+    {**items("1", ordered=True), "data": {}},
+]
+request = json.load(sys.stdin.buffer)
+replacements = [{"id": node["id"], "nodes": nodes} for node in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = [
+  '<w:tblStyle w:val="CalloutAB"/>',
+  '<w:tblStyle w:val="CalloutAB2"/>',
+  '<w:tblStyle w:val="CalloutTitle2"/>',
+  '<w:numId w:val="6"/>',
+]
+absent = ["<w:numId w:val=\"{"]

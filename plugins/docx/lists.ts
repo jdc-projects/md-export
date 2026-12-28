@@ -5,6 +5,8 @@ import { points } from "./styles.ts";
 import { widthOf } from "./text.ts";
 
 const BULLETS = ["•", "◦", "▪"];
+/** Takes no space. After a per cent sign, it keeps Word from putting a number there. */
+const JOINER = "\u2060";
 /** Word has no more. */
 const LEVELS = 9;
 
@@ -14,6 +16,8 @@ type List = Pick<Place, "depth" | "indent" | "width"> & {
   count: number;
   /** Instead of a bullet. */
   mark?: string;
+  /** Of what the bullet is beside, if it is larger than the text. */
+  scale?: number;
 };
 
 export class Lists {
@@ -28,11 +32,15 @@ export class Lists {
   }
 
   /** What the paragraphs of a list have in common, and how much its marks take. */
-  add({ ordered, start, count, mark, depth, indent, width }: List) {
-    const digits = ordered ? widthOf(`${start + Math.max(0, count - 1)}.`) + 0.5 : 0;
-    const hanging = roomIn(width, points(this.#size * Math.max(1.6, digits)));
+  add({ ordered, start, count, mark, scale = 1, depth, indent, width }: List) {
+    const longest = ordered ? `${start + Math.max(0, count - 1)}.` : (mark ?? "");
+    const wide = longest ? widthOf(longest) + 0.5 : 0;
+    const hanging = roomIn(width, points(this.#size * Math.max(1.6, wide) * scale));
     const level = Math.min(depth, LEVELS - 1);
-    const shape = [ordered ? start : (mark ?? "bullet"), level, indent, hanging].join("-");
+    // The library does not find a name with some characters, such as "<".
+    const drawn = mark && [...mark].map((character) => character.codePointAt(0)).join("_");
+    const kind = ordered ? `from${start}` : drawn ? `mark${drawn}` : "bullet";
+    const shape = [kind, level, indent, hanging].join("-");
     const reference = `${this.#name}-${shape}`;
     if (!this.#shapes.has(reference))
       this.#shapes.set(reference, this.#levels({ ordered, start, mark, level, indent, hanging }));
@@ -46,10 +54,11 @@ export class Lists {
       const left = Math.max(0, list.indent + (level - list.level) * list.hanging) + list.hanging;
       return {
         level,
-        format: list.ordered ? "decimal" : "bullet",
+        // Some programs show only the first character of a bullet.
+        format: list.ordered || (list.mark?.length ?? 0) > 1 ? "decimal" : "bullet",
         text: list.ordered
           ? `%${level + 1}.`
-          : (list.mark ?? BULLETS[level % BULLETS.length] ?? "•"),
+          : (list.mark?.replaceAll("%", `%${JOINER}`) ?? BULLETS[level % BULLETS.length] ?? "•"),
         alignment: "left",
         start: list.ordered && level === list.level ? list.start : 1,
         style: { paragraph: { indent: { left, hanging: list.hanging } } },

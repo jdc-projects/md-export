@@ -1,0 +1,57 @@
+# Each look is a style of its own, that a reader can change.
+args = ["convert", "page.md", "--format", "docx"]
+trust = ["."]
+
+[files]
+"page.md" = "```looks\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { looks: { path: looks } } }"
+"looks/md-export-plugin.yaml" = "{ contract: 1, name: looks, kind: transform, command: [python, looks.py], match: [{ type: code, lang: looks }] }"
+"looks/looks.py" = '''
+import json, sys
+
+def line(text):
+    return {"type": "paragraph", "children": [{"type": "text", "value": text}]}
+
+
+def box(title, data, *children, **attributes):
+    if title:
+        attributes["title"] = title
+    children = children or (line("What is in it, in enough words for a second line, which a narrow page has soon enough."),)
+    return {"type": "containerDirective", "name": "card", "attributes": attributes, "data": data, "children": children}
+
+
+def items(marker, *items, **more):
+    items = [{"type": "listItem", "children": item if isinstance(item, list) else [line(item)]} for item in items]
+    return {"type": "list", "children": items, "data": {"marker": marker}, **more}
+
+
+teal = {"light": "#0f766e", "dark": "#5eead4"}
+orange = {"light": "#fff7ed", "dark": "#431407"}
+nodes = [
+    box("Accent", {"look": {"accent": teal}}),
+    box("Fill", {"look": {"fill": orange}}),
+    box("Border", {"look": {"border": "line"}}),
+    box("All of them", {"look": {"accent": "link", "fill": orange, "border": "quiet"}}),
+    box("Empty", {"look": {}}, box("Inside", {"look": {"accent": teal}})),
+    box("A star", {"marker": "★"}, line("One"), items("✓", "Done", "Too")),
+    box(None, {"marker": "»»»"}, line("Longer, without a title")),
+    box("Nothing beside", {"marker": ""}),
+    items("", [line("One"), items("", [line("Two"), items("", "Three")])], "Four"),
+    items("→", "Instead of 1", ordered=True),
+    box("Folds", {"look": {"accent": teal}, "role": "collapsible"}, open=True),
+    box("Unknown role", {"role": "mystery"}),
+]
+request = json.load(sys.stdin.buffer)
+replacements = [{"id": node["id"], "nodes": nodes} for node in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = ['<w:tblStyle w:val="CalloutCard"/>', '<w:tblStyle w:val="CalloutCard4"/>', '<w:tblStyle w:val="Callout"/>']
+absent = ["CalloutCard5", "mystery"]

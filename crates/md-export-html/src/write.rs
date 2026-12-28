@@ -4,17 +4,20 @@ use std::{
     ptr,
 };
 
-use md_export_contract::{Align, DETAILS, Data, Kind, Node, Problem, Style, Width};
+use md_export_contract::{Align, COLLAPSIBLE, Data, Kind, Node, Problem, Style, Width};
 use md_export_render::{Places, problem_at};
 
-use crate::{code::highlight, notes::Notes, page::Ids};
+use crate::{
+    code::highlight,
+    look::{box_style, list_marker, marked},
+    notes::Notes,
+    page::Ids,
+};
 
 /// Others could run code, or start a program.
 const SCHEMES: [&str; 8] = [
     "http", "https", "mailto", "tel", "sms", "ftp", "irc", "xmpp",
 ];
-/// Those that have a colour of their own.
-const BOXES: [&str; 5] = ["note", "tip", "important", "warning", "caution"];
 
 pub(crate) fn escape(text: &str) -> String {
     let mut escaped = String::with_capacity(text.len());
@@ -190,14 +193,12 @@ impl<'a> Writer<'a> {
             }
             Kind::FootnoteReference { identifier } => self.reference(identifier),
             Kind::Table { align, .. } => self.table(node, align),
-            Kind::ContainerDirective {
-                name, attributes, ..
-            } if name == DETAILS => {
-                self.details(node, attributes.title.as_deref(), attributes.open);
+            Kind::ContainerDirective { attributes, .. } if node.role() == Some(COLLAPSIBLE) => {
+                self.collapsible(node, attributes.title.as_deref(), attributes.open);
             }
-            Kind::ContainerDirective {
-                name, attributes, ..
-            } => self.container(node, name, attributes.title.as_deref()),
+            Kind::ContainerDirective { attributes, .. } => {
+                self.container(node, attributes.title.as_deref());
+            }
             // Notes are at the end, and the others inside what draws them.
             Kind::FootnoteDefinition { .. }
             | Kind::ListItem { .. }
@@ -236,26 +237,42 @@ impl<'a> Writer<'a> {
         }
     }
 
-    /// The first of its nodes is what always shows, if it is marked so.
-    fn details(&mut self, node: &'a Node, title: Option<&str>, open: bool) {
+    /// What always shows is its title, or else the first of its nodes if it is marked so.
+    fn collapsible(&mut self, node: &'a Node, title: Option<&str>, open: bool) {
         let id = self.id(node);
         let open = if open { " open=\"\"" } else { "" };
-        let _ = write!(self.html, "<details{id}{open}>\n<summary>");
+        // The browser draws a marker of its own.
+        let style = node
+            .marker()
+            .map_or_else(|| box_style(node), |_| String::new());
+        let _ = writeln!(self.html, "<details{style}{id}{open}>");
+        let label = node
+            .children()
+            .first()
+            .filter(|first| title.is_none() && first.is_label());
+        // Browsers have a word of their own for what has neither.
+        if title.is_some() || label.is_some() {
+            self.summary(title, label);
+        }
         self.start();
-        let label = node.children().first().filter(|first| first.is_label());
+        for child in &node.children()[usize::from(label.is_some())..] {
+            self.draw(child);
+        }
+        self.put("</details>\n");
+    }
+
+    fn summary(&mut self, title: Option<&str>, label: Option<&'a Node>) {
+        self.put("<summary>");
+        self.start();
         match label {
             Some(label) if matches!(label.kind, Kind::Paragraph { .. }) => {
                 self.start_at(label);
                 self.inside(label);
             }
             Some(label) => self.draw(label),
-            None => self.put(&escape(title.unwrap_or("Details"))),
+            None => self.put(&escape(title.unwrap_or_default())),
         }
         self.put("</summary>\n");
-        for child in &node.children()[usize::from(label.is_some())..] {
-            self.draw(child);
-        }
-        self.put("</details>\n");
     }
 
     fn paragraph(&mut self, node: &'a Node) {
@@ -300,7 +317,7 @@ impl<'a> Writer<'a> {
         };
         let tag = if *ordered { "ol" } else { "ul" };
         let id = self.id(node);
-        let _ = write!(self.html, "<{tag}{id}");
+        let _ = write!(self.html, "<{tag}{}{id}", list_marker(node));
         if let Some(start) = start.filter(|start| *ordered && *start != 1) {
             let _ = write!(self.html, " start=\"{start}\"");
         }
@@ -486,14 +503,24 @@ impl<'a> Writer<'a> {
         }
     }
 
-    fn container(&mut self, node: &'a Node, name: &str, title: Option<&str>) {
-        let class = BOXES.iter().find(|known| **known == name);
-        let class = class.map_or(String::new(), |name| format!(" {name}"));
+    fn container(&mut self, node: &'a Node, title: Option<&str>) {
+        let style = match node.marker() {
+            None => box_style(node),
+            Some("") => String::new(),
+            Some(marker) => marked(marker),
+        };
         let id = self.id(node);
-        let _ = writeln!(self.html, "<div class=\"box{class}\"{id}>");
+        let _ = writeln!(self.html, "<div{style}{id}>");
+        if let Some(marker) = node.marker().filter(|marker| !marker.is_empty()) {
+            let marker = escape(marker);
+            let _ = writeln!(self.html, "<span aria-hidden=\"true\">{marker}</span>");
+        }
         if let Some(title) = title {
             let title = escape(title);
-            self.put("<p class=\"box-title\">");
+            self.put(match node.marker() {
+                None => "<p class=\"box-title\">",
+                Some(_) => "<p>",
+            });
             self.start();
             let _ = writeln!(self.html, "{title}</p>");
         }

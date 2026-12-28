@@ -1,8 +1,9 @@
 //! Makes a box of what a reader can open and close.
 
-use md_export_contract::{Attributes, DETAILS, Data, Kind, Node};
+use md_export_contract::{Attributes, Data, Kind, Node};
 
 use super::{read::Reader, tree::Element};
+use crate::boxes::DETAILS;
 
 impl Reader<'_> {
     /// The first of its children is what always shows, if it says so.

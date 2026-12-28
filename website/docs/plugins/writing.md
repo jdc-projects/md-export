@@ -111,6 +111,7 @@ downloads:
 - **Bring your dependencies**, ideally bundled into one file. Nothing is installed for you.
 - **In a renderer, let users choose a font from their config's `fonts`.** The request says
   [where its files are](contract.md#fonts).
+- **Build with [parts](contract.md#parts)**, such as boxes in your own colours. They work in every format, with nothing to write for each.
 - **Return pictures** as `assets`, and point an image at each with `asset:<name>`.
 
 [The contract](contract.md) has every detail.

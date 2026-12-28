@@ -25,6 +25,7 @@ One file in the plugin's folder: `md-export-plugin.yaml`, `md-export-plugin.yml`
 | `format`                         | For a renderer: its format and file extension, such as `epub`                                                                                |
 | `combined`                       | For a renderer: `false` if it cannot [combine documents](../jobs.md#combined-documents)                                                      |
 | `images`                         | For a renderer: `[image/gif, image/webp]`, or one of them, to get those as they are. Otherwise they become PNG. Needs md-export 2.1 or later |
+| `draws`                          | For a renderer: the [parts](#parts) it draws, by default `[box]`. Needs md-export 2.4 or later                                               |
 | `defaults`                       | The options it accepts, with their defaults. An empty table accepts anything                                                                 |
 | `required`                       | Names of options that have no default                                                                                                        |
 | `sample`                         | Markdown that `md-export plugins check` converts                                                                                             |
@@ -86,13 +87,65 @@ Each has a `url`, and optionally the archive's `sha256`. The names are `linux-ar
 - **A request with no nodes** only checks the options. Report a bad one as
   `{ "option": "ending", "message": "must not be empty" }`.
 - **`match: [{ type: root }]`** gives the whole document, to be replaced by one `root`.
-- **Boxes** are `containerDirective` nodes, named `note`, `tip`, `important`, `warning` or `caution`, with an optional
-  `title` in their `attributes`. Every renderer draws them. One named `details` can be opened and closed, `open` in its `attributes`
-  says how it starts, and its first node is what always shows if its `data` has `directiveLabel`.
+- **[Parts](#parts)**, such as boxes, work in every format.
 - **`data`** on a node holds what Markdown can't say. You can ignore all of it, but keep it on a node that you change:
   `width` and `height` of an image, in pixels, or `{ "percent": 50 }` for the width; `headless` on a table whose first row is not a header;
   `align` on a paragraph, heading, table or cell; `style` on text, a list of `sub`, `sup`, `kbd` and `mark`; and
   `names`, a list of the places that start at the node, which links can lead to as they do to headings, or `endNames` for those after the last line of `code`.
+  The [parts](#parts) have more.
+
+### Parts
+
+Markdown has no boxes, so md-export adds parts that a transform can build with. You write each once, and it works in every format. They need
+md-export 2.4 or later, except for boxes without a `look`.
+
+A box:
+
+```json
+{
+  "type": "containerDirective",
+  "name": "recipe",
+  "attributes": { "title": "Pancakes" },
+  "data": { "look": { "accent": { "light": "#0f766e", "dark": "#5eead4" } } },
+  "children": [{ "type": "paragraph", "children": [{ "type": "text", "value": "Serves four." }] }]
+}
+```
+
+- **`children`** can be any blocks, also other boxes. The `title` can be left out.
+- **`name`** is up to you. Word names the style of the box after it.
+- **`look`** has up to three colours: `accent` for the bar at the side, the title and a light background, `fill` for another background, and `border` for a line around the box.
+  It has only what you give it. Without a `look`, the box is grey, with a bar.
+
+A colour is one of these:
+
+| Colour                                      | Meaning                                                                                  |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `"#0f766e"`                                 | The same on a light and a dark page                                                      |
+| `{ "light": "#f0fdfa", "dark": "#042f2e" }` | One for each. Give a `fill` both, or nobody can read the light text of a dark page on it |
+| `"text"`, `"quiet"`, `"link"` or `"line"`   | The document's own colour of text, of less important text, of links or of lines          |
+
+A list with a marker of its own:
+
+```json
+{
+  "type": "list",
+  "data": { "marker": "✓" },
+  "children": [
+    {
+      "type": "listItem",
+      "children": [{ "type": "paragraph", "children": [{ "type": "text", "value": "Done" }] }]
+    }
+  ]
+}
+```
+
+- **`marker`** is up to 8 characters, instead of the bullet or number. An empty one, `""`, draws nothing. It is only for show, and some formats may leave it out, so don't let a year or number be there alone.
+- **On a box**, it stands beside the title or the first line, and there is no box. So a box has a `look` or a `marker`, not both.
+
+A `role` in `data` is a hint that a format can do more with. The only one is `collapsible`: in HTML, a reader can open and close the box, and `"open": true` in its `attributes`
+has it start open. What always shows is its `title`, or its first node if the `data` of that has `"directiveLabel": true`.
+
+Boxes named `note`, `tip`, `important`, `warning`, `caution` and `details`, without a `look` or `marker`, look like [callouts](callouts.md) and `<details>`.
 
 ### Pictures
 
@@ -125,6 +178,11 @@ A request has `kind: "render"` and these, besides `contract`, `date` and `option
 | `assets`   | Every picture, by the name after `asset:`. SVG, PNG or JPEG, and what `images` lists |
 | `parts`    | For combined documents, where each starts                                            |
 | `fonts`    | Each file of the [fonts](#fonts) that the config names, if any                       |
+
+Draw the nodes of ordinary Markdown, and every word is there. For the [parts](#parts), the manifest says which you draw:
+
+- **`draws: []`**: md-export turns boxes into quotes that start with the title, and what has a marker into ordinary nodes.
+- **`draws: [box]`**, or nothing: you get boxes as they are. You can ignore `look`, `marker` and `role`. Values are checked before you get them.
 
 The response has `output`, the file in base64, or `errors`. For a file for each page, it has `pages`, a list of them in base64,
 instead of `output`. That needs md-export 1.3 or later. Either can come with `warnings`.

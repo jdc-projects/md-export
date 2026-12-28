@@ -5,12 +5,15 @@ import {
   type IStylesOptions,
   UnderlineType,
 } from "docx";
+import type { Data } from "../../crates/md-export-contract/types/1/render-request.ts";
 import type { Options } from "./prepared.ts";
 import { isRightToLeft, withRegion } from "./text.ts";
 
 export const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 /** Which Word has on Windows and macOS. */
 export const CODE_FONT = "Consolas";
+/** Of a style, without the number. Word shortens longer ones. */
+const LONGEST_STYLE = 100;
 /** It looks larger than others. */
 const CODE_SCALE = 0.9;
 /** As in a PDF, the sizes of headings go with that of the text. */
@@ -21,15 +24,10 @@ const LINE = "D1D9E0";
 /** What a link has, also where it has another style. */
 export const LINK_LOOK = { color: "0550AE", underline: { type: UnderlineType.SINGLE } };
 
-/** Those that have a colour of their own, and the colour of any other. */
-const BOXES = {
-  Note: "0969DA",
-  Tip: "1A7F37",
-  Important: "8250DF",
-  Warning: "9A6700",
-  Caution: "CF222E",
-};
-const OTHER_BOX = "787878";
+/** The document's own colours, by the names that plugins have for them. */
+const TONES = { text: INK, quiet: FAINT, link: LINK_LOOK.color, line: LINE };
+/** What a box without a look has. */
+const PLAIN = { accent: "#787878" };
 
 export const points = (size: number) => Math.round(size * 20);
 export const halves = (size: number) => Math.max(2, Math.round(size * 2));
@@ -38,12 +36,48 @@ export const halves = (size: number) => Math.max(2, Math.round(size * 2));
 export const codeSize = (size: number) => halves(size * CODE_SCALE);
 export const headingSize = (depth: number, size: number) => size * (HEADINGS[depth - 1] ?? 1);
 
-/** The style of a box, and the colour of its title. */
-export const boxOf = (name: string) => {
-  const known = Object.entries(BOXES).find(([box]) => box.toLowerCase() === name);
-  return known ? { style: `Callout${known[0]}`, colour: known[1] } : OTHER;
+type BoxLook = NonNullable<Data["look"]>;
+type Colour = NonNullable<BoxLook["accent"]>;
+
+const isTone = (tone: string): tone is keyof typeof TONES => Object.hasOwn(TONES, tone);
+/** As Word writes it. Paper is always light. */
+const colourOf = (colour: Colour) => {
+  const tone = typeof colour === "string" ? colour : colour.light;
+  return isTone(tone) ? TONES[tone] : tone.slice(1).toUpperCase();
 };
-const OTHER = { style: "Callout", colour: OTHER_BOX };
+
+/** The styles of the boxes in the document. Each look has one, so that a reader can change all boxes with it at once. */
+export class Boxes {
+  readonly #styles = new Map<string, { id: string; name: string; look: BoxLook }>();
+  /** In small letters. The first is that of the titles of boxes. */
+  readonly #ids = new Set(["callouttitle"]);
+
+  /** The style of a box, and the colour of its title. */
+  add(box: string, look: BoxLook | null | undefined) {
+    const own = look && Object.values(look).some(Boolean) ? look : undefined;
+    const key = own ? JSON.stringify([box, own]) : "";
+    const style = this.#styles.get(key) ?? this.#name(own ? box : "", own ?? PLAIN);
+    this.#styles.set(key, style);
+    const { accent } = style.look;
+    return { style: style.id, colour: accent ? colourOf(accent) : INK };
+  }
+
+  /** After the box, with a number if others called the same have another look. */
+  #name(box: string, look: BoxLook) {
+    const words = box.match(/[\p{L}\p{N}]+/gu) ?? [];
+    const own = words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+    const base = [..."Callout ", ...own].slice(0, LONGEST_STYLE).join("").trim();
+    const idOf = (name: string) => name.replaceAll(" ", "");
+    let name = base;
+    for (let count = 2; this.#ids.has(idOf(name).toLowerCase()); count++) name = `${base} ${count}`;
+    this.#ids.add(idOf(name).toLowerCase());
+    return { id: idOf(name), name, look };
+  }
+
+  get styles() {
+    return [...this.#styles.values()].map(({ id, name, look }) => boxStyle(id, name, look));
+  }
+}
 
 /** What a colour is over white, with this much of it. */
 const tint = (colour: string, share: number) =>
@@ -68,14 +102,20 @@ const margins = (x: number, y: number) =>
 const line = (side: string, colour: string, size = 4) =>
   `<w:${side} w:val="single" w:sz="${size}" w:space="0" w:color="${colour}"/>`;
 
-const boxStyle = (id: string, name: string, colour: string) =>
-  tableStyle(
+const boxStyle = (id: string, name: string, { accent, fill, border }: BoxLook) => {
+  const bar = accent && line("left", colourOf(accent), 24);
+  const around = (side: string) => border && line(side, colourOf(border), 6);
+  const lines = [around("top"), bar ?? around("left"), around("bottom"), around("right")].join("");
+  const back = fill ? colourOf(fill) : accent && tint(colourOf(accent), 0.07);
+  const shading = back && `<w:shd w:val="clear" w:color="auto" w:fill="${back}"/>`;
+  return tableStyle(
     id,
     name,
-    `<w:tblPr><w:tblBorders>${line("left", colour, 24)}</w:tblBorders>${margins(BOX_PADDING, 6)}</w:tblPr><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="${tint(colour, 0.07)}"/></w:tcPr>`,
+    `<w:tblPr>${lines && `<w:tblBorders>${lines}</w:tblBorders>`}${margins(BOX_PADDING, 6)}</w:tblPr>${shading ? `<w:tcPr>${shading}</w:tcPr>` : ""}`,
   );
+};
 
-const tableStyles = () => [
+const tableStyles = (boxes: Boxes) => [
   tableStyle(
     "DocumentTable",
     "Document Table",
@@ -86,10 +126,7 @@ const tableStyles = () => [
     "Quote Box",
     `<w:tblPr><w:tblBorders>${line("left", LINE, 18)}</w:tblBorders>${margins(BOX_PADDING, 0)}</w:tblPr>`,
   ),
-  boxStyle(OTHER.style, "Callout", OTHER_BOX),
-  ...Object.entries(BOXES).map(([name, colour]) =>
-    boxStyle(`Callout${name}`, `Callout ${name}`, colour),
-  ),
+  ...boxes.styles,
 ];
 
 const heading = (depth: number, size: number): IBaseParagraphStyleOptions => ({
@@ -230,11 +267,11 @@ export const footerPlace = (options: Options) =>
 const isReversed = (language: string | null) => language !== null && isRightToLeft(language);
 
 /** Those that the library has no way to write. */
-export const otherStyles = (language: string | null) => {
+export const otherStyles = (language: string | null, boxes: Boxes) => {
   const styles = [
     `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/>${isReversed(language) ? "<w:pPr><w:bidi/></w:pPr>" : ""}</w:style>`,
     '<w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont"><w:name w:val="Default Paragraph Font"/><w:uiPriority w:val="1"/><w:semiHidden/><w:unhideWhenUsed/></w:style>',
-    ...tableStyles(),
+    ...tableStyles(boxes),
   ];
   return `<w:styles xmlns:w="${WORD}">${styles.join("")}</w:styles>`;
 };
