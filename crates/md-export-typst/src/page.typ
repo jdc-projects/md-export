@@ -231,7 +231,7 @@
   if fill != none {
     let part = highlight.with(fill: fill, extent: 0pt, top-edge: 0.95em, bottom-edge: -0.3em)
     let end(side) = part(radius: ((side): 2pt), "\u{202f}")
-    body = { end("left"); part(body); end("right") }
+    body = { end("left"); part(extent: 0.06em, body); end("right") } // or a line would show between them
   }
   if colour != none { body = text(fill: colour, body) }
   let scale = look.at("size", default: none)
