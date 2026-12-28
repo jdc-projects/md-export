@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: jdc-projects/md-export@v2.3.0
+      - uses: jdc-projects/md-export@v2.4.0
       - uses: actions/upload-artifact@v7
         with:
           name: documents
@@ -39,7 +39,7 @@ needs `bash` and `curl`, and `git` for the date.
 - **Use it as often as you like in a job.** It installs a version only once, and later steps can run `md-export` too:
 
   ```yaml
-  - uses: jdc-projects/md-export@v2.3.0
+  - uses: jdc-projects/md-export@v2.4.0
     with:
       run: false
   - run: md-export convert notes.md -o notes.pdf
@@ -59,7 +59,7 @@ needs `bash` and `curl`, and `git` for the date.
 On any Linux with `curl` and [new enough libraries](install.md):
 
 ```bash
-curl -fsSL https://github.com/jdc-projects/md-export/releases/download/v2.3.0/install.sh | sh
+curl -fsSL https://github.com/jdc-projects/md-export/releases/download/v2.4.0/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
 export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
 md-export install --yes
