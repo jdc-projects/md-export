@@ -87,6 +87,6 @@ print(json.dumps({"contract": 1, "output": base64.b64encode(text.encode()).decod
 [expect]
 code = 0
 stdout = [
-  "Setup -> setup-3; Setup -> setup; Setup -> setup-2; own -> #setup; Setup -> setup-1; a_b & Größe 日本 x^2 -> a_b--größe-日本-x2; Key logo -> key-; logo -> -1; New -> new; Changed -> change; One -> split; Two -> two; Instead -> instead quoted",
+  "Setup -> setup-3; Setup -> setup; Setup -> setup-2; own -> #setup; Setup -> setup-1; a_b & Größe 日本 x^2 -> a_b--größe-日本-x2; Key logo -> key-; logo -> -1; New -> new; Changed -> change changed; One -> one split; Two -> two; Instead -> instead quoted",
 ]
 stderr = []

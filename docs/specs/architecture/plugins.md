@@ -77,11 +77,12 @@ The core gives every heading its `id`, so that nobody else has to know GitHub's 
 the heading that it was made for:
 
 - The document's own headings get theirs before any transform runs, from what the document says, with the source of formulas.
-- One that a transform adds gets the next free name after that transform, such as `setup-1`, also if it is above the other. So do those of an included file.
-- One that a transform changes keeps its name. If it comes back without its `data`, the core finds it by its place in the document, or else by its text.
-- Links to one that is replaced lead to the first of what replaces it. If nothing does, they become plain text, with a warning.
+- One that a transform adds gets the next free name after that transform, such as `setup-1`, also if it is above the other. So do those of an included file, which have none while a transform asks for it.
+- One that a transform changes keeps its name. If it comes back without its `data`, the core finds it by its text and its place in the document, or else by one of them. It may also have moved to where another was.
+- Links to the text that a heading has in the end lead to it too, unless something else has that name, as a transform may number headings and link to those.
+- Links to one that is replaced lead to the first of what replaces it, unless the transform gives its name to another in `names`. If nothing replaces it, they become plain text, with a warning.
 - A name that a transform makes up is ignored, and of two that are the same, the first keeps it.
-- In a [combined document](configuration.md#combined-documents), the names are those of the whole.
+- In a [combined document](configuration.md#combined-documents), the names are those of the whole, from the text that headings have in the end.
 
 A renderer lets a link lead to a name as to a heading. The name may be in the very link that leads there. Of two that are the same, in `names` or of a heading, the first in the document
 counts. Names can hold anything, so it must escape them and keep them apart from its own. A renderer that does not know `names` loses

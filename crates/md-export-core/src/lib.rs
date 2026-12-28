@@ -201,6 +201,7 @@ fn transform_all(
             transforms.push(transform.name().into());
         }
     }
+    headings::follow_texts(root, &assets);
     Ok((assets, transforms))
 }
 

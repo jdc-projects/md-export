@@ -1,14 +1,11 @@
 //! Names the headings, for links to lead to.
 
-use std::{
-    collections::{HashMap, HashSet},
-    mem,
-};
+use std::collections::{HashMap, HashSet};
 
 use comrak::html::Anchorizer;
-use md_export_contract::{Data, Kind, Node};
+use md_export_contract::{Data, Kind, Matched, Node, Replacement};
 
-use crate::{Assets, html::is_note};
+use crate::{Assets, html::is_note, limits};
 
 /// Gives names as GitHub does. Once given, one belongs to its heading, whatever transforms then do to the text or put before.
 #[derive(Default)]
@@ -63,75 +60,124 @@ fn forget(node: &mut Node) {
     node.data = node.data.take().filter(|data| *data != Data::default());
 }
 
-/// Gives the headings in what replaces `original` the names that were lost, if a plugin gives one back without its `data`:
-/// to the one from the same place, or else with the same text. Links to any other lead to the start of what replaces it.
-pub(crate) fn keep_names(nodes: &mut [Node], original: &Node, assets: &Assets) {
+/// Lets links lead to a heading by the name that its text gives it in the end too, as a plugin that changes headings may link
+/// to those, unless something else has the name.
+pub(crate) fn follow_texts(root: &mut Node, assets: &Assets) {
+    let mut taken = HashSet::new();
+    collect_places(root, &mut taken);
+    let mut headings = vec![];
+    find(root, &mut headings);
+    taken.extend(headings.iter().filter_map(|node| node.id().map(Into::into)));
+    let mut anchors = Anchorizer::new();
+    headings_of(root, &mut |heading| {
+        let name = anchors.anchorize(&text(heading, assets));
+        if taken.insert(name.clone()) {
+            heading.data.get_or_insert_default().names.push(name);
+        }
+    });
+}
+
+/// Gives headings the names that they had before a transform, if it gives them back without their `data`: to one with the same
+/// text, first from the same place, or else to one from the same place. It may have moved them from one replacement to
+/// another. Links to any other lead to the start of what replaces it.
+pub(crate) fn keep_names(originals: &[Matched], replacements: &mut [Replacement], assets: &Assets) {
     let mut before = vec![];
-    find(original, &mut before);
-    if before.is_empty() {
-        return;
+    for original in originals {
+        find(&original.node, &mut before);
     }
+    let known: HashSet<_> = before.iter().filter_map(|heading| heading.id()).collect();
     let mut kept = HashSet::new();
     let mut nameless = vec![];
-    for node in &mut *nodes {
-        sort(node, &mut kept, &mut nameless);
+    let order: HashMap<_, _> = originals.iter().map(|it| &*it.id).zip(0..).collect();
+    replacements.sort_by_key(|it| order.get(&*it.id).copied().unwrap_or(usize::MAX));
+    for node in replacements.iter_mut().flat_map(|it| &mut it.nodes) {
+        collect_places(node, &mut kept);
+        headings_of(node, &mut |heading| {
+            if let Some(id) = heading.id().filter(|id| known.contains(id)) {
+                kept.insert(id.into());
+            } else {
+                forget(heading);
+            }
+        });
+        list_nameless(node, &mut nameless);
     }
     before.retain(|heading| heading.id().is_some_and(|id| !kept.contains(id)));
-    let mut by_place = HashMap::new();
-    let mut by_text: HashMap<_, Vec<_>> = HashMap::new();
-    for heading in before.iter().rev() {
-        by_place.insert(place(heading), *heading);
-        by_text
-            .entry(text(heading, assets))
-            .or_default()
-            .push(*heading);
-    }
-    let mut found = HashSet::new();
-    nameless.retain_mut(|heading| {
-        let same = by_place.remove(&place(heading));
-        same.is_none_or(|same| !name_as(heading, same, &mut found))
-    });
-    for heading in nameless {
-        let same = by_text.get_mut(&text(heading, assets));
-        let Some(same) = same else { continue };
-        while let Some(next) = same.pop() {
-            if name_as(heading, next, &mut found) {
-                break;
+    // Each by what it is found by, with the first last.
+    let mut lost: Vec<_> = before
+        .iter()
+        .rev()
+        .map(|heading| (text(heading, assets), start(heading), heading.id()))
+        .collect();
+    let texts: Vec<_> = nameless.iter().map(|node| text(node, assets)).collect();
+    let mut nameless: Vec<_> = nameless.into_iter().zip(texts).collect();
+    let by: [fn(&str, Start) -> Option<(String, Start)>; 3] = [
+        |text, start| start.map(|_| (text.into(), start)),
+        |text, _| Some((text.into(), None)),
+        |_, start| start.map(|_| (String::new(), start)),
+    ];
+    for key in by {
+        let mut same: HashMap<_, Vec<usize>> = HashMap::new();
+        for (index, (text, start, id)) in lost.iter().enumerate() {
+            if let Some(key) = key(text, *start).filter(|_| id.is_some()) {
+                same.entry(key).or_default().push(index);
             }
         }
+        let mut found = vec![];
+        nameless.retain_mut(|(heading, text)| {
+            let same = key(text, start(heading)).and_then(|key| same.get_mut(&key)?.pop());
+            if let Some(index) = same {
+                heading.data.get_or_insert_default().id = lost[index].2.map(Into::into);
+                found.push(index);
+            }
+            same.is_none()
+        });
+        for index in found {
+            kept.extend(lost[index].2.take().map(Into::into));
+        }
     }
-    if matches!(original.kind, Kind::Root { .. }) {
-        return;
+    let mut replaced: HashMap<_, _> = replacements
+        .iter_mut()
+        .map(|it| (it.id.clone(), &mut it.nodes))
+        .collect();
+    for original in originals {
+        if !matches!(original.node.kind, Kind::Root { .. })
+            && let Some(nodes) = replaced.get_mut(&original.id)
+            && let Some(first) = nodes.iter_mut().find(|node| !is_note(node))
+        {
+            lead_to(first, &original.node, &kept);
+        }
     }
-    let lost = before.iter().filter_map(|heading| heading.id());
-    let mut lost: Vec<_> = lost
-        .filter(|id| !found.contains(*id))
+}
+
+/// Lets links to the headings in `original` that are gone lead to `node`.
+fn lead_to(node: &mut Node, original: &Node, kept: &HashSet<String>) {
+    let mut headings = vec![];
+    find(original, &mut headings);
+    let gone = headings.iter().filter_map(|heading| heading.id());
+    let mut names: Vec<_> = gone
+        .filter(|id| !kept.contains(*id) && id.len() <= limits::NAME)
         .map(Into::into)
         .collect();
-    if let Some(first) = nodes.iter_mut().find(|node| !is_note(node))
-        && !lost.is_empty()
-    {
-        let names = &mut first.data.get_or_insert_default().names;
-        lost.append(&mut mem::take(names));
-        *names = lost;
+    if !names.is_empty() {
+        let own = &mut node.data.get_or_insert_default().names;
+        names.append(own);
+        *own = names;
     }
 }
 
-/// Unless another has its name already.
-fn name_as(heading: &mut Node, same: &Node, found: &mut HashSet<String>) -> bool {
-    let name = same.id().filter(|id| found.insert((*id).into()));
-    if let Some(name) = name {
-        heading.data.get_or_insert_default().id = Some(name.into());
-    }
-    name.is_some()
-}
+/// The line and column. Not the file, which is in the `data` that a plugin may leave out.
+type Start = Option<(usize, usize)>;
 
-fn place(heading: &Node) -> (Option<(usize, usize)>, Option<String>) {
+fn start(heading: &Node) -> Start {
     let start = heading.position.map(|position| position.start);
-    (
-        start.map(|start| (start.line, start.column)),
-        heading.file().map(Into::into),
-    )
+    start.map(|start| (start.line, start.column))
+}
+
+fn collect_places(node: &Node, places: &mut HashSet<String>) {
+    places.extend(node.names().iter().chain(node.end_names()).cloned());
+    for child in node.children() {
+        collect_places(child, places);
+    }
 }
 
 fn find<'a>(node: &'a Node, headings: &mut Vec<&'a Node>) {
@@ -143,16 +189,24 @@ fn find<'a>(node: &'a Node, headings: &mut Vec<&'a Node>) {
     }
 }
 
-fn sort<'a>(node: &'a mut Node, named: &mut HashSet<String>, nameless: &mut Vec<&'a mut Node>) {
+fn headings_of(node: &mut Node, change: &mut impl FnMut(&mut Node)) {
     if let Kind::Heading { .. } = node.kind {
-        match node.id().map(Into::into) {
-            Some(id) => _ = named.insert(id),
-            None => nameless.push(node),
+        return change(node);
+    }
+    for child in node.children_mut().into_iter().flatten() {
+        headings_of(child, change);
+    }
+}
+
+fn list_nameless<'a>(node: &'a mut Node, nameless: &mut Vec<&'a mut Node>) {
+    if let Kind::Heading { .. } = node.kind {
+        if node.id().is_none() {
+            nameless.push(node);
         }
         return;
     }
     for child in node.children_mut().into_iter().flatten() {
-        sort(child, named, nameless);
+        list_nameless(child, nameless);
     }
 }
 

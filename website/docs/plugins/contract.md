@@ -183,7 +183,7 @@ Boxes named `note`, `tip`, `important`, `warning`, `caution` and `details`, with
 
 ### Links to headings
 
-Every heading has the name that links lead to it by, from md-export 2.4, so you need not work it out:
+Every heading has the name that links lead to it by, from md-export 2.4, so you need not work it out. Only those in a [file that you ask for](#other-files) get theirs after your plugin.
 
 ```json
 {
@@ -196,7 +196,7 @@ Every heading has the name that links lead to it by, from md-export 2.4, so you 
 
 A link to it is a `link` with the `url` `#next-steps`.
 
-- **A heading keeps its name**, also if a plugin changes its text. Links to one that you replace lead to what you put there.
+- **A heading keeps its name**, also if a plugin changes its text. Links to the new text work too, unless something else has that name. Links to one that you replace lead to what you put there.
 - **A heading that you add** needs no `id`: it gets the next free name after your plugin, such as `setup-1`. To link to it yourself, put `"names": ["my-plugin:setup"]` in its `data`, and link to `#my-plugin:setup`.
 - **A renderer** gets each name only once, also in a combined document.
 
