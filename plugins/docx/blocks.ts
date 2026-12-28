@@ -4,6 +4,8 @@ import { GAP_HEIGHT, points } from "./styles.ts";
 
 export type Block =
   | { table: ITableOptions }
+  /** What the library has no options for, as one of the kinds that its types let be anywhere. */
+  | { made: Table }
   /** `isTight` is without space before the next, and `isOpen` is one quote with it. */
   | { paragraph: IParagraphOptions; isTight?: boolean; isOpen?: boolean };
 
@@ -25,13 +27,15 @@ const withGaps = (blocks: Block[]) =>
       !isOpen && style !== undefined && JOINED.includes(style) && style === styleOf(next);
     if (isJoined && "paragraph" in block)
       return [{ paragraph: { ...block.paragraph, spacing: { after: 0 } } }, GAP];
-    return isTable(block) ? [block, GAP] : [block];
+    const isLast = !next && "made" in block;
+    return isTable(block) || isLast ? [block, GAP] : [block];
   });
 
 /** `after` is the space that the last paragraph leaves, if not that of its style. */
 export const finish = (blocks: Block[], after?: number) => {
   const all = withGaps(blocks.length ? blocks : [{ paragraph: {} }]);
   return all.map((block, index) => {
+    if ("made" in block) return block.made;
     if ("table" in block) return new Table(block.table);
     const { paragraph, isTight } = block;
     const next = all[index + 1];
@@ -53,7 +57,7 @@ export const space = (times: number, size: number): Block => ({
 
 export const onNewPage = ([first, ...more]: Block[]): Block[] => {
   if (!first) return [];
-  if ("table" in first)
+  if (!("paragraph" in first))
     return [{ paragraph: { style: "Gap", pageBreakBefore: true } }, first, ...more];
   return [{ ...first, paragraph: { ...first.paragraph, pageBreakBefore: true } }, ...more];
 };

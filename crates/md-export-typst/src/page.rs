@@ -9,7 +9,7 @@ use ::image::ImageReader;
 use icu_segmenter::{LineSegmenter, options::LineBreakOptions};
 use jiff::{Timestamp, tz::TimeZone};
 use md_export_contract::{
-    Asset, Drawn, FontFile, FontStyle, ImageFormat, Inline, Kind, Node, Problem, RenderRequest,
+    Asset, Drawn, FontFile, FontStyle, ImageFormat, Kind, Node, Problem, RenderRequest,
 };
 use md_export_render::{
     Places, collect_text, contents_depth, inline_images, is_dark, problem, wrong,
@@ -76,6 +76,7 @@ impl Options {
     pub(crate) fn view(&self, is_whole: bool) -> Result<Value, Problem> {
         let paper = Paper::from_str(&self.paper)
             .map_err(|_| wrong("paper", format!("unknown paper {:?}", self.paper)))?;
+        contents_depth(&self.contents_depth)?; // the core makes the list
         let margin = length("margin", &self.margin)?;
         let space = paper.width().min(paper.height()) - margin * 2.0;
         if margin < Abs::zero() {
@@ -108,7 +109,6 @@ impl Options {
             "font_size": size,
             "page_numbers": self.page_numbers && !is_whole,
             "dark_code": is_dark("code_theme", &self.code_theme)?,
-            "contents_depth": contents_depth(&self.contents_depth)?,
         }))
     }
 }
@@ -169,12 +169,7 @@ pub(crate) fn render(
     } = Tree::of(request, warnings);
     place_text(&mut root);
     notes.values_mut().for_each(place_text);
-    let mut contents = Map::new();
-    if !request.parts.is_empty() {
-        add_contents(&root, &inline, &mut contents);
-    }
     let input = json!({
-        "contents": contents,
         "root": root,
         "notes": notes,
         "leads": leads,
@@ -578,47 +573,6 @@ fn place_pieces(view: &mut Value, whole: &mut String) {
             place_pieces(child, whole);
         }
     }
-}
-
-/// What to show of each heading in the contents, by its `id`: neither its notes, nor its links, nor its pictures, which
-/// may be of any size.
-fn add_contents(view: &Value, inline: &HashMap<String, Inline>, contents: &mut Map<String, Value>) {
-    let children = view["children"].as_array().into_iter().flatten();
-    if let Some(id) = view["id"].as_str() {
-        let brief: Vec<_> = children.filter_map(|child| brief(child, inline)).collect();
-        let mut heading = json!({ "type": "heading", "children": brief });
-        place_text(&mut heading);
-        contents.insert(id.into(), heading);
-        return;
-    }
-    for child in children {
-        add_contents(child, inline, contents);
-    }
-}
-
-fn brief(view: &Value, inline: &HashMap<String, Inline>) -> Option<Value> {
-    let url = view["url"].as_str().unwrap_or_default();
-    match view["type"].as_str()? {
-        "footnoteReference" => return None,
-        "image" if !inline.contains_key(url) => {
-            return Some(json!({ "type": "text", "value": view["alt"] }));
-        }
-        "break" => return Some(json!({ "type": "text", "value": " " })),
-        _ => {}
-    }
-    let mut brief = view.clone();
-    // A link must lead to one place.
-    brief["place"] = Value::Null;
-    if brief["type"] == "link" {
-        brief["type"] = "span".into();
-    }
-    if let Some(children) = view["children"].as_array() {
-        let children = children
-            .iter()
-            .filter_map(|child| self::brief(child, inline));
-        brief["children"] = children.collect();
-    }
-    Some(brief)
 }
 
 /// Moves the footnotes out of the tree, and marks the reference that draws each one with `first`. Also gives, for each

@@ -25,7 +25,9 @@ struct Given {
     theme: String,
     font: String,
     width: String,
-    contents: bool,
+    /// The core makes the list, but does not say what is wrong with these.
+    #[serde(rename = "contents")]
+    _contents: bool,
     contents_depth: Number,
 }
 
@@ -35,13 +37,12 @@ pub(crate) struct Options {
     /// In CSS, as is the width.
     pub(crate) font: String,
     pub(crate) width: String,
-    pub(crate) contents: bool,
-    pub(crate) contents_depth: u64,
 }
 
 impl Options {
     pub(crate) fn read(options: &Value) -> Result<Self, Problem> {
         let given = Given::deserialize(options).map_err(|error| problem(error.to_string()))?;
+        contents_depth(&given.contents_depth)?;
         Ok(Self {
             is_dark: match given.theme.as_str() {
                 "auto" => None,
@@ -52,8 +53,6 @@ impl Options {
             },
             font: font(&given.font)?,
             width: width(&given.width)?,
-            contents: given.contents,
-            contents_depth: contents_depth(&given.contents_depth)?,
         })
     }
 }

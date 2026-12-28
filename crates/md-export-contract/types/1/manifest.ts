@@ -17,7 +17,8 @@ export type Manifest = {
   combined?: boolean;
   /** For a renderer: the types of image it takes besides SVG, PNG and JPEG. Without them, GIF and WebP images become PNG. */
   images?: Array<ImageFormat>;
-  /** For a renderer: what it draws besides the nodes of Markdown. The core turns the rest into those. By default boxes. */
+  /** For a renderer: what it draws besides the nodes of Markdown. The core turns the rest into those. By default boxes.
+   * One that says so gets lists of contents from the core. */
   draws?: Array<string>;
   /** A program and its arguments, unless there is a `runtime`. One with a path separator is relative to the plugin's
    * directory. */

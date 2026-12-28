@@ -3,7 +3,7 @@ contract: 1
 name: png
 kind: renderer
 sample: sample.md
-draws: [box, columns]
+draws: [box, columns, page]
 format: png
 command: [../shared/md-export-typst]
 timeout: 10m # for very long documents

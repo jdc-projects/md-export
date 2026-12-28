@@ -2,7 +2,9 @@
 
 use std::{mem, ops::RangeInclusive};
 
-use md_export_contract::{Attributes, COLLAPSIBLE, Colour, Data, Kind, Look, Node, Part, Tone};
+use md_export_contract::{
+    Attributes, COLLAPSIBLE, Colour, Data, Kind, Look, Manifest, Node, Part, Tone,
+};
 
 use crate::html::{add, is_note, only_names, settle_all};
 
@@ -272,9 +274,9 @@ fn outside(data: Option<Data>) -> Data {
 
 /// Turns what the renderer does not draw into the nodes of Markdown. Columns need boxes too, as what is in one with a marker
 /// would otherwise be in several.
-pub(crate) fn simplify(root: &mut Node, draws: &[Part]) {
-    let has_boxes = draws.contains(&Part::Box);
-    if !has_boxes || !draws.contains(&Part::Columns) {
+pub(crate) fn simplify(root: &mut Node, manifest: &Manifest) {
+    let has_boxes = manifest.is_drawing(Part::Box);
+    if !has_boxes || !manifest.is_drawing(Part::Columns) {
         without_parts(root, has_boxes);
         settle_all(root);
     }

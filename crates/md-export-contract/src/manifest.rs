@@ -50,9 +50,10 @@ pub struct Manifest {
     #[serde(default)]
     pub images: Vec<ImageFormat>,
     /// For a renderer: what it draws besides the nodes of Markdown. The core turns the rest into those. By default boxes.
-    #[serde(default = "boxes")]
-    #[schemars(with = "Vec<String>")]
-    pub draws: Vec<Part>,
+    /// One that says so gets lists of contents from the core.
+    #[serde(default)]
+    #[schemars(with = "Option<Vec<String>>")]
+    pub draws: Option<Vec<Part>>,
     /// A program and its arguments, unless there is a `runtime`. One with a path separator is relative to the plugin's
     /// directory.
     #[serde(default)]
@@ -101,6 +102,8 @@ pub enum Part {
     Box,
     /// One with `columns`.
     Columns,
+    /// The number of the page that a link leads to, and dots before it.
+    Page,
     /// One that a later version of md-export knows.
     #[serde(other)]
     Unknown,
@@ -123,16 +126,19 @@ pub fn platform() -> String {
     format!("{}-{processor}", std::env::consts::OS)
 }
 
-/// Every renderer had to draw them before it could say what it draws.
-fn boxes() -> Vec<Part> {
-    vec![Part::Box]
-}
-
 fn yes() -> bool {
     true
 }
 
 impl Manifest {
+    /// Whether a renderer draws this. Every one had to draw boxes before it could say what it draws.
+    #[must_use]
+    pub fn is_drawing(&self, part: Part) -> bool {
+        self.draws
+            .as_ref()
+            .map_or(part == Part::Box, |draws| draws.contains(&part))
+    }
+
     /// Checks what the types cannot.
     ///
     /// # Errors
@@ -142,7 +148,7 @@ impl Manifest {
             (PluginKind::Transform, ..) if !self.images.is_empty() => {
                 return Err("only a renderer can have `images`".into());
             }
-            (PluginKind::Transform, ..) if self.draws != boxes() => {
+            (PluginKind::Transform, ..) if self.draws.is_some() => {
                 return Err("only a renderer can have `draws`".into());
             }
             (PluginKind::Transform, false, None) => {}

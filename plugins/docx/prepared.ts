@@ -52,7 +52,6 @@ export type Options = {
   font_size: number;
   page_numbers: boolean;
   dark_code: boolean;
-  contents_depth: number;
 };
 
 export type Prepared = {

@@ -792,6 +792,14 @@
           "format": "double",
           "description": "For a block, the space before it, more than there is anyway, as a multiple of the size of text."
         },
+        "page": {
+          "type": "boolean",
+          "description": "For a link to a place in the document, whether it shows the number of the page that it leads to, where there are pages,\ninstead of its text. That may be empty."
+        },
+        "filler": {
+          "type": "boolean",
+          "description": "For `text`, whether it is dots up to what follows, which is then at the end of the line, where there are pages."
+        },
         "role": {
           "type": [
             "string",

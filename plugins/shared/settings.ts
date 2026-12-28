@@ -5,19 +5,20 @@ import { isObject, messageOf, type Node } from "./messages.ts";
 
 type Code = Extract<Node, { type: "code" }>;
 type Kinds = { text: string; list: unknown[] };
-type Settings<Known extends Record<string, keyof Kinds>> = { file: string } & {
+type Settings<Known extends Record<string, keyof Kinds>> = {
   [Name in keyof Known]?: Kinds[Known[Name]];
-};
+} & (Known extends { file: unknown } ? { file: string } : unknown);
 
 const KINDS = {
   text: (value: unknown) => typeof value === "string",
   list: (value: unknown) => Array.isArray(value),
 };
 
-/** The settings in a block, of the names and kinds in `known`, or an error. They need a `file`. */
+/** The settings in a block, of the names and kinds in `known`, or an error. A `file` in `known` is needed. */
 export const readSettings = <Known extends Record<string, keyof Kinds>>(
   node: Code,
   known: Known,
+  { canBeEmpty = false } = {},
 ): Settings<Known> => {
   if (node.meta) throw new Error(`settings go on the lines below, not after \`${node.lang}\``);
   // With this schema, each plain value is text, so 007 stays as it is.
@@ -28,8 +29,11 @@ export const readSettings = <Known extends Record<string, keyof Kinds>>(
     if (isAlias(part)) throw new Error("aliases are not allowed");
   });
   const settings: unknown = document.toJS();
+  const [first = ""] = Object.keys(known);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- none is needed
+  if (canBeEmpty && !node.value.trim()) return {} as Settings<Known>;
   if (!isMap(document.contents) || !isObject(settings))
-    throw new Error("needs a line such as `file: name`");
+    throw new Error(`needs a line such as \`${first}: ${first === "file" ? "name" : "2"}\``);
 
   for (const [name, value] of Object.entries(settings)) {
     const kind = Object.hasOwn(known, name) ? known[name] : undefined;
@@ -38,6 +42,10 @@ export const readSettings = <Known extends Record<string, keyof Kinds>>(
     if (!KINDS[kind](value))
       throw new Error(`${name} must be ${kind === "list" ? "a list" : "text"}`);
     if (!value.length) throw new Error(`${name} is empty`);
+  }
+  if (!Object.hasOwn(known, "file")) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the loop above has checked them
+    return settings as Settings<Known>;
   }
   const { file } = settings;
   if (typeof file !== "string") throw new Error("needs `file`");
