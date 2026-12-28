@@ -1,0 +1,9 @@
+contract: 1
+name: cards
+kind: transform
+runtime: bun
+main: plugin.js
+sample: sample.md
+match:
+  - type: code
+    lang: cards

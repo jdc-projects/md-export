@@ -1,6 +1,7 @@
 /target
 node_modules/
 /website/build
+/examples/out
 /website/.docusaurus
 mutants.out*/
 /website/static/favicon.ico

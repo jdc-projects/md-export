@@ -5,6 +5,7 @@ export default {
     "index",
     "install",
     "quick-start",
+    "examples",
     {
       type: "category",
       label: "Using md-export",

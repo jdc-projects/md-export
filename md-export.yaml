@@ -7,6 +7,7 @@ jobs:
       - website/docs/index.md
       - website/docs/install.md
       - website/docs/quick-start.md
+      - website/docs/examples.md
       - website/docs/command-line.md
       - website/docs/config.md
       - website/docs/fonts.md

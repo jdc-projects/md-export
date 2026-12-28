@@ -3,7 +3,7 @@ name: Website
 on:
   push:
     branches: [trunk]
-    paths: ["website/**", CHANGELOG.md, .github/workflows/website.yml]
+    paths: ["website/**", "examples/**", CHANGELOG.md, .github/workflows/website.yml]
   workflow_dispatch:
 
 permissions: {}
@@ -43,6 +43,31 @@ jobs:
           fi
           gh release download --pattern "$name" --dir target
           tar -xzf "target/$name" -C website/build/linux
+      - id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.latest.outputs.tag }}
+          path: latest
+          persist-credentials: false
+      - uses: ./latest # zizmor: ignore[self-repository] it is the action of the latest release, which installs that md-export
+        with:
+          run: "false"
+      - name: Make the examples of the latest release with it
+        run: |
+          examples=latest/examples
+          if [ ! -d $examples ]; then
+            echo "The latest release has none" # as before 2.5.0
+            exit
+          fi
+          md-export --config $examples/md-export.yaml
+          md-export --config $examples/cards/md-export.yaml
+          mkdir -p website/build/examples
+          mv $examples/out website/build/examples/files
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: website/build

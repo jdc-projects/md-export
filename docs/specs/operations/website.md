@@ -34,6 +34,17 @@ A page with a `#`, as Markdown makes a heading. It has no name in it, and stands
 - **GitHub's own preview** of the repository is the same picture, which an administrator uploads in its settings.
 - Documents that md-export makes do not have it.
 
+## Examples
+
+`examples/`, at the top of the repository, has whole documents that show what md-export can do, and configs that make them. A page of the website shows them.
+
+- **Every transform and renderer of ours is in one**, and [a test](../testing/strategy.md#website) fails for one that is not. What it cannot see, such as a new
+  setting, is for whoever adds it to show.
+- **The documents to open are what the latest release makes of its own examples**, each time the website is published. So nothing unreleased is there, and none of
+  them are in the repository. The pictures are, as part of each version's docs.
+- **The name of an output never changes**, and none is removed, as the docs of older versions link to it. Those of a new example work once it is released.
+- **They use the settings that people start with**, and nothing that only we have.
+
 ## Released versions
 
 A released version's docs describe the latest release of that version. They change after it only if what they then say is

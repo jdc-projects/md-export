@@ -106,9 +106,10 @@ for (const [docs, prefix] of versions) {
       /\]\(https:\/\/md-export\.jdc-projects\.dev\/([^)#]*)/g,
     ))
       assert(
-        address.endsWith(".md")
-          ? expected.some((page) => page.markdown === address)
-          : existsSync(join(root, "build", address)),
+        address.startsWith("examples/files/") || // added as the website is published; tests/examples.test.ts has their names
+          (address.endsWith(".md")
+            ? expected.some((page) => page.markdown === address)
+            : existsSync(join(root, "build", address))),
         `${markdown} links to no page of its version: ${address}`,
       );
     assert(

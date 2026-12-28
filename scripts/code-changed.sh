@@ -1,5 +1,5 @@
 #!/bin/sh
-# Says what differs from the commit $1: "code", else "website" for docs that the website's tests try, else "documentation".
+# Says what differs from the commit $1: "code", else "website" for docs and examples that the website's tests try, else "documentation".
 # What is not known to be one of the others is code.
 set -eu
 changed=documentation
@@ -11,7 +11,7 @@ while IFS= read -r file; do
   case $file in
     docs/*.md | README.md | SECURITY.md | AGENTS.md | CHANGELOG.md | plugins/README.md | crates/md-export-tests/README.md) ;;
     website/docs/install.md) changed=code ;; # the install script's tests run its commands, on each system
-    website/docs/* | website/tests/* | website/sidebars.ts) [ "$changed" = code ] || changed=website ;;
+    website/docs/* | website/tests/* | website/sidebars.ts | examples/*) [ "$changed" = code ] || changed=website ;;
     website/*) ;; # the static gates build it
     *) changed=code ;;
   esac
