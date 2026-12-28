@@ -1,0 +1,92 @@
+# A plugin that knows nothing of names, and one that brings in headings, leave each with the first that it got.
+args = ["convert", "page.md", "-o", "-", "--format", "txt"]
+trust = ["."]
+
+[files]
+"page.md" = '''
+# Setup
+
+```include
+file: part.md
+```
+
+## Setup
+
+## `a_b` & *Größe* 日本 $x^2$
+
+## <kbd>Key</kbd> ![logo](logo.svg)
+
+## ![logo](logo.svg)
+
+## Change
+
+## Remove
+
+## Split
+
+> ## Quoted
+'''
+"part.md" = "## Setup\n\n[own](#setup)\n"
+"logo.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
+"md-export.yaml" = '''
+version: 1
+plugins:
+  tree: { path: tree }
+  change: { path: change }
+  maths: { enabled: true }
+  includes: { enabled: true }
+'''
+"change/md-export-plugin.yaml" = "{ contract: 1, name: change, kind: transform, command: [python, change.py], match: [{ type: heading }, { type: blockquote }] }"
+"change/change.py" = '''
+import json, sys
+
+
+def heading(text, **more):
+    return {"type": "heading", "depth": 2, "children": [{"type": "text", "value": text}], **more}
+
+
+def change(node):
+    text = node["children"][0].get("value")
+    if text == "Change":
+        return [heading("New", data={"id": "made-up"}), {**node, "children": heading("Changed")["children"]}]
+    if text == "Remove":
+        return []
+    if text == "Split":
+        return [heading("One"), heading("Two")]
+    if node["type"] == "blockquote":
+        return [heading("Instead")]
+    return [heading("Setup"), node] if node["depth"] == 1 else [node]
+
+
+request = json.load(sys.stdin.buffer)
+replacements = [{"id": item["id"], "nodes": change(item["node"])} for item in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+"tree/md-export-plugin.yaml" = "{ contract: 1, name: tree, kind: renderer, format: txt, command: [python, tree.py] }"
+"tree/tree.py" = '''
+import base64, json, sys
+
+
+def words(node):
+    return node.get("value") or node.get("alt") or "".join(map(words, node.get("children", [])))
+
+
+def lines(node):
+    if node["type"] in ("heading", "link"):
+        text = "".join(words(child) for child in node["children"])
+        data = node.get("data", {})
+        yield " ".join([text, "->", data.get("id") or node.get("url", ""), *data.get("names", [])])
+    for child in node.get("children", []):
+        yield from lines(child)
+
+
+text = "; ".join(lines(json.load(sys.stdin.buffer)["document"]))
+print(json.dumps({"contract": 1, "output": base64.b64encode(text.encode()).decode()}))
+'''
+
+[expect]
+code = 0
+stdout = [
+  "Setup -> setup-3; Setup -> setup; Setup -> setup-2; own -> #setup; Setup -> setup-1; a_b & Größe 日本 x^2 -> a_b--größe-日本-x2; Key logo -> key-; logo -> -1; New -> new; Changed -> change changed; One -> one split; Two -> two; Instead -> instead quoted",
+]
+stderr = []

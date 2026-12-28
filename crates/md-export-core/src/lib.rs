@@ -9,6 +9,7 @@ mod files;
 mod find;
 mod fonts;
 mod format;
+mod headings;
 mod html;
 mod images;
 mod jobs;
@@ -152,25 +153,7 @@ fn prepare(
         files,
         syntax: &syntax,
     };
-    let mut assets = Assets::new();
-    let mut transforms = vec![];
-    for step in &steps.transforms {
-        let transform = &step.program;
-        let had_work =
-            info_span!("transform", plugin = transform.name(), nodes = Empty).in_scope(|| {
-                apply_transform(
-                    transform,
-                    &step.options,
-                    &context,
-                    &mut document.root,
-                    &mut assets,
-                    warnings,
-                )
-            })?;
-        if had_work {
-            transforms.push(transform.name().into());
-        }
-    }
+    let (mut assets, transforms) = transform_all(steps, &context, &mut document.root, warnings)?;
     parse::remove_optional(&mut document.root);
     boxes::follow_names(&mut document.root);
     boxes::separate_columns(&mut document.root);
@@ -187,6 +170,39 @@ fn prepare(
         date: created,
         transforms,
     })
+}
+
+/// Gives the pictures, and the names of the transforms that had something to do.
+fn transform_all(
+    steps: &Steps,
+    context: &Context<'_>,
+    root: &mut Node,
+    warnings: &mut Vec<Warning>,
+) -> Result<(Assets, Vec<String>), Error> {
+    let mut assets = Assets::new();
+    let mut names = headings::Names::default();
+    names.give(root, &assets);
+    let mut transforms = vec![];
+    for step in &steps.transforms {
+        let transform = &step.program;
+        let had_work =
+            info_span!("transform", plugin = transform.name(), nodes = Empty).in_scope(|| {
+                apply_transform(
+                    transform,
+                    &step.options,
+                    context,
+                    root,
+                    &mut assets,
+                    warnings,
+                )
+            })?;
+        if had_work {
+            names.give(root, &assets);
+            transforms.push(transform.name().into());
+        }
+    }
+    headings::follow_texts(root, &assets);
+    Ok((assets, transforms))
 }
 
 /// `parts` is where each document starts, if it is several combined.

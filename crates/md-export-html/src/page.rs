@@ -28,9 +28,8 @@ pub(crate) fn render(
     let document = &request.document;
     let inline = inline_images(request);
     let notes = Notes::of(document);
-    let mut places = Places::new(inline.clone());
+    let mut places = Places::default();
     let mut ids = Ids::default();
-    name_all(document, &mut places, &mut ids);
     let mut listed = vec![];
     draw_all(document, &mut ids, &mut places, &mut listed);
     for (_, note) in &notes.drawn {
@@ -86,16 +85,6 @@ pub(crate) struct Ids {
     pub(crate) ends: HashMap<*const Node, Vec<String>>,
 }
 
-fn name_all(node: &Node, places: &mut Places, ids: &mut Ids) {
-    if let Kind::Heading { .. } = node.kind {
-        ids.starts
-            .insert(ptr::from_ref(node), vec![places.name(node)]);
-    }
-    for child in node.children() {
-        name_all(child, places, ids);
-    }
-}
-
 /// Gives IDs to all outside the definitions of footnotes, which may never be drawn, and lists the headings.
 fn draw_all<'a>(
     node: &'a Node,
@@ -106,14 +95,8 @@ fn draw_all<'a>(
     match node.kind {
         Kind::FootnoteDefinition { .. } => return,
         Kind::Heading { depth, .. } => {
-            for id in ids
-                .starts
-                .get_mut(&ptr::from_ref(node))
-                .into_iter()
-                .flatten()
-            {
-                *id = places.add_heading(id);
-            }
+            let id = places.add_heading(node.id().unwrap_or_default());
+            ids.starts.insert(ptr::from_ref(node), vec![id]);
             listed.push((depth, node));
         }
         _ => {}

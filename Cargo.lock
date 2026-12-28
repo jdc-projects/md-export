@@ -3561,7 +3561,6 @@ dependencies = [
 name = "md-export-render"
 version = "2.3.0"
 dependencies = [
- "comrak",
  "md-export-contract",
  "percent-encoding",
  "serde_json",

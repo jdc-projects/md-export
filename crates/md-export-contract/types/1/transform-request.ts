@@ -146,6 +146,8 @@ export type Data = {
   style?: Array<Style>;
   /** For the first child of a `containerDirective`, whether it is the heading of that, as in mdast's own. */
   directiveLabel?: boolean;
+  /** For a heading, the name that links lead to it by, such as `next-steps` for `#next-steps`. The core gives it. */
+  id?: string | null;
   /** The places that start here, which links lead to as they do to headings. Of two with the same name, the first counts. */
   names?: Array<string>;
   /** Those that start after the last line of a `code`. */

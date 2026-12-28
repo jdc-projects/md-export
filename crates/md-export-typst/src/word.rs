@@ -77,7 +77,7 @@ pub(crate) fn prepare(
         mut notes,
         leads,
         ..
-    } = Tree::of(request, &inline, warnings);
+    } = Tree::of(request, warnings);
     colour(&mut root, is_dark);
     for note in notes.values_mut() {
         colour(note, is_dark);

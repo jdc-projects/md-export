@@ -3,7 +3,6 @@ use std::{
     hash::BuildHasher,
 };
 
-use comrak::html::Anchorizer;
 use md_export_contract::{Inline, Kind, Node};
 use percent_encoding::percent_decode_str;
 
@@ -13,32 +12,15 @@ const LONGEST_URL: usize = 8000;
 /// What the IDs that renderers give by themselves start with. No name of a heading has a colon.
 const OWN: [&str; 2] = ["note:", "from:"];
 
-/// Where links in a document can lead: its headings, by the names that GitHub gives them, and the places that HTML names.
+/// Where links in a document can lead: its headings, by the names that the core gives them, and the places that HTML names.
 #[derive(Default)]
 pub struct Places {
-    anchors: Anchorizer,
     /// By name. Each is like the name where it can be, so that links from other files lead there too.
     ids: HashMap<String, String>,
     used: HashSet<String>,
-    inline: HashMap<String, Inline>,
 }
 
 impl Places {
-    #[must_use]
-    pub fn new(inline: HashMap<String, Inline>) -> Self {
-        Self {
-            inline,
-            ..Self::default()
-        }
-    }
-
-    /// Names a heading. They must come in the order of the document, as names count those that are the same.
-    pub fn name(&mut self, heading: &Node) -> String {
-        let mut texts = vec![];
-        collect_text(heading, &self.inline, &mut texts);
-        self.anchors.anchorize(&texts.concat())
-    }
-
     /// Lets links lead to a place that is drawn, and gives its ID. They must come in the order of the document: of two with
     /// the same name, only the first gets one, as browsers have it.
     pub fn add(&mut self, name: &str) -> Option<String> {
