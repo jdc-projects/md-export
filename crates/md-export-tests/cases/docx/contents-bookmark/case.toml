@@ -1,0 +1,19 @@
+# Word would list what is above too, without a bookmark from the list to the very end. A place after everything has one as well.
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { contents: { enabled: true } } }"
+"page.md" = "## Above\n\n```contents\ndepth: 1\n```\n\n## Below\n\n### Deeper\n\n[End](#end).\n\n<a id=end></a>\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = [
+  ' TOC \o &quot;2-2&quot; \b contents_1 \h \z \u ',
+  '</w:sdt><w:bookmarkStart w:id="2" w:name="contents_1"/><w:p>',
+  '</w:p><w:bookmarkEnd w:id="2"/><w:sectPr',
+]

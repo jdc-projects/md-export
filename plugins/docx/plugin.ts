@@ -76,10 +76,10 @@ const write = async (prepared: Prepared) => {
   const body = nodes.flatMap((node, index) => {
     const blocks = writer.blocks([node], writer.page);
     if (node.type !== "part") return blocks;
-    blocks.push(...writer.contents.end());
+    blocks.push(...writer.end());
     return index || front.length ? onNewPage(blocks) : blocks;
   });
-  body.push(...writer.contents.end());
+  body.push(...writer.end());
   const footnotes = writer.footnotes();
   const document = new Document({
     fonts: font && [font],

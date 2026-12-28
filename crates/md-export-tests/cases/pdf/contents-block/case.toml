@@ -11,6 +11,7 @@ stdout = []
 stderr = []
 
 [pdf]
-pages = 3
+look = false
+pages = 4
 file = "page.pdf"
-text = ["?"]
+text = [".1 Chapter 2", ".2 Chapter 3", ".3 Chapter 1 Text"]

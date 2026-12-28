@@ -54,7 +54,7 @@ export class Writer {
   readonly boxes = new Boxes();
   readonly lists;
   readonly notes;
-  readonly contents = new ContentsLists();
+  readonly #contents = new ContentsLists();
   readonly warnings: Problem[] = [];
   readonly #prepared;
   readonly #pictures;
@@ -131,6 +131,15 @@ export class Writer {
     return parts.find((nodes) => nodes.includes(list));
   }
 
+  /** What goes after all of a document: places that nothing else came after, and the end of what is listed. */
+  end(): Block[] {
+    const starts = this.#starts();
+    const places: Block[] = starts.length
+      ? [{ paragraph: { style: "Gap", children: starts } }]
+      : [];
+    return [...places, ...this.#contents.end()];
+  }
+
   /** Bookmarks for the places that start here. */
   #starts() {
     return this.#places
@@ -167,7 +176,7 @@ export class Writer {
       case "list": {
         const around = node.data?.role === "contents" && this.#around(node);
         if (!around) return this.#list(node, place);
-        return this.contents.add(node, around, {
+        return this.#contents.add(node, around, {
           runs: (title) => this.#title(title),
           bookmark: (id) => this.bookmark(id),
         });

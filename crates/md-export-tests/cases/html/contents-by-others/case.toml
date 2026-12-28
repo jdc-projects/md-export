@@ -1,0 +1,44 @@
+# What a plugin that is not ours makes of the same parts looks as ours does.
+args = ["convert", "page.md", "-o", "page.html"]
+trust = ["."]
+
+[files]
+"page.md" = "```mine\n```\n\n# Below\n"
+"md-export.yaml" = "{ version: 1, plugins: { mine: { path: mine } } }"
+"mine/md-export-plugin.yaml" = "{ contract: 1, name: mine, kind: transform, command: [python, mine.py], match: [{ type: code, lang: mine }] }"
+"mine/mine.py" = '''
+import json, sys
+
+
+def link(*children, **data):
+    return {"type": "link", "url": "#below", "children": children, "data": data}
+
+
+dots = {"type": "text", "value": "", "data": {"filler": True}}
+entry = {"type": "paragraph", "children": [link({"type": "text", "value": "Below"}), dots, link(page=True)]}
+contents = {
+    "type": "list",
+    "data": {"marker": "", "role": "contents"},
+    "children": [{"type": "listItem", "children": [entry]}],
+}
+request = json.load(sys.stdin.buffer)
+replacements = [{"id": node["id"], "nodes": [contents]} for node in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ['''
+<nav aria-label="Contents">
+<ul class="unmarked" role="list">
+<li><a href="#below">Below</a>
+</li>
+</ul>
+</nav>
+<h1 id="below">Below</h1>
+''']

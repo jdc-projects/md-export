@@ -19,7 +19,7 @@ const styleOf = (block: Block | undefined) =>
 
 /** Puts a gap wherever Word needs a paragraph, or would join what is apart. */
 const withGaps = (blocks: Block[]) =>
-  blocks.flatMap((block, index) => {
+  blocks.flatMap((block, index): Block[] => {
     const next = blocks[index + 1];
     const style = styleOf(block);
     const isOpen = "paragraph" in block && block.isOpen;
@@ -27,8 +27,7 @@ const withGaps = (blocks: Block[]) =>
       !isOpen && style !== undefined && JOINED.includes(style) && style === styleOf(next);
     if (isJoined && "paragraph" in block)
       return [{ paragraph: { ...block.paragraph, spacing: { after: 0 } } }, GAP];
-    const isLast = !next && "made" in block;
-    return isTable(block) || isLast ? [block, GAP] : [block];
+    return isTable(block) ? [block, GAP] : [block];
   });
 
 /** `after` is the space that the last paragraph leaves, if not that of its style. */

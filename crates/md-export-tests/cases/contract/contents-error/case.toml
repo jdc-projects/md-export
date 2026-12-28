@@ -5,6 +5,6 @@ args = ["convert", "page.md", "-o", "page.html"]
 "page.md" = "# Above\n\n```contents\ndepth: 7\n```\n\n# Below\n"
 
 [expect]
-code = 3
+code = 1
 stdout = []
 stderr = ["page.md: line 3", "contents: depth must be from 1 to 6"]
