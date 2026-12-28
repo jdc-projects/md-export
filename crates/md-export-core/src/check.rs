@@ -1,9 +1,9 @@
 //! Tries plugins out without a document of the user's.
 
-use std::path::Path;
+use std::{path::Path, sync::Arc};
 
 use jiff::Timestamp;
-use md_export_contract::PluginKind;
+use md_export_contract::{Design, PluginKind};
 use tracing::info_span;
 
 use crate::{
@@ -44,13 +44,15 @@ pub fn check(config: &Config) -> Result<Vec<Warning>, Error> {
             .transforms
             .iter()
             .chain(&config.steps.renderers);
-        let warnings: Result<Vec<_>, _> = steps.map(check_options).collect();
+        let design = config.steps.design.as_deref();
+        let warnings: Result<Vec<_>, _> = steps.map(|step| check_options(step, design)).collect();
         let mut warnings = warnings?.concat();
         for job in config.jobs() {
             let steps = job.steps(config);
+            let design = steps.design.as_deref();
             let steps = steps.transforms.iter().chain(&steps.renderers);
             for step in steps.filter(|step| job.changes(&step.program.manifest.name)) {
-                let found = check_options(step).map_err(|error| job.own(error))?;
+                let found = check_options(step, design).map_err(|error| job.own(error))?;
                 warnings.extend(found);
             }
         }
@@ -71,16 +73,17 @@ pub fn check(config: &Config) -> Result<Vec<Warning>, Error> {
 #[must_use]
 pub fn check_plugins(config: &Config) -> Vec<Checked> {
     with_stack(&info_span!("check"), || {
+        let design = config.steps.design.as_ref();
         let renderers = config.steps.renderers.iter();
         let renderers: Vec<_> = renderers
-            .map(|step| check_plugin(step, Some(step)))
+            .map(|step| check_plugin(step, Some(step), design))
             .collect();
         // A broken one would make every transform's sample fail.
         let mut working = config.steps.renderers.iter().zip(&renderers);
         let working = working.find(|(_, checked)| checked.result.is_ok());
         let working = working.map(|(step, _)| step);
         let transforms = config.steps.transforms.iter();
-        let transforms = transforms.map(|step| check_plugin(step, working));
+        let transforms = transforms.map(|step| check_plugin(step, working, design));
         transforms
             .collect::<Vec<_>>()
             .into_iter()
@@ -89,7 +92,7 @@ pub fn check_plugins(config: &Config) -> Vec<Checked> {
     })
 }
 
-fn check_plugin(step: &Step, renderer: Option<&Step>) -> Checked {
+fn check_plugin(step: &Step, renderer: Option<&Step>, design: Option<&Arc<Design>>) -> Checked {
     let manifest = &step.program.manifest;
     let name = &manifest.name;
     let mut checked = Checked {
@@ -98,7 +101,7 @@ fn check_plugin(step: &Step, renderer: Option<&Step>) -> Checked {
         warnings: vec![],
         result: Ok(()),
     };
-    match check_options(step) {
+    match check_options(step, design.map(|design| &**design)) {
         Ok(warnings) => checked.warnings = warnings,
         Err(error) => {
             checked.result = Err(error);
@@ -114,7 +117,7 @@ fn check_plugin(step: &Step, renderer: Option<&Step>) -> Checked {
         return checked;
     };
     let mut found = vec![];
-    let result = convert_sample(step, sample, renderer, &mut found);
+    let result = convert_sample(step, sample, renderer, design, &mut found);
     checked.result = result.map_err(|error| match error {
         Error::Config { .. } => error,
         Error::Plugin {
@@ -136,9 +139,9 @@ fn check_plugin(step: &Step, renderer: Option<&Step>) -> Checked {
     checked
 }
 
-fn check_options(step: &Step) -> Result<Vec<Warning>, Error> {
+fn check_options(step: &Step, design: Option<&Design>) -> Result<Vec<Warning>, Error> {
     if step.program.manifest.kind == PluginKind::Transform {
-        return transform::try_options(&step.program, &step.options);
+        return transform::try_options(&step.program, &step.options_in(design), design);
     }
     let mut warnings = vec![];
     let document = parse("", &[], &mut warnings)?;
@@ -149,7 +152,7 @@ fn check_options(step: &Step) -> Result<Vec<Warning>, Error> {
         date,
         transforms: vec![],
     };
-    draw(step, empty, vec![], &mut warnings)?;
+    draw(step, empty, vec![], design, &mut warnings)?;
     Ok(warnings)
 }
 
@@ -158,6 +161,7 @@ fn convert_sample(
     step: &Step,
     sample: &str,
     renderer: &Step,
+    design: Option<&Arc<Design>>,
     warnings: &mut Vec<Warning>,
 ) -> Result<(), Error> {
     let name = &step.program.manifest.name;
@@ -180,6 +184,7 @@ fn convert_sample(
         on_error: OnError::Fail,
         transforms: is_transform.then(|| step.clone()).into_iter().collect(),
         renderers: vec![],
+        design: design.cloned(),
     };
     let source = Source {
         markdown: &text,
@@ -190,7 +195,13 @@ fn convert_sample(
     };
     let prepared = prepare(&source, &alone, renderer, warnings)?;
     let has_work = !prepared.transforms.is_empty();
-    render(renderer, prepared, vec![], warnings)?;
+    render(
+        renderer,
+        prepared,
+        vec![],
+        alone.design.as_deref(),
+        warnings,
+    )?;
     if is_transform && !has_work {
         return Err(failed("holds nothing that the plugin matches".into()));
     }

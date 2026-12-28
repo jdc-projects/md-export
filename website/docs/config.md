@@ -33,6 +33,7 @@ An unknown setting is an error, so a misspelt one never goes unnoticed. Relative
 | ---------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `version`  | Always `1`, and required                                                                                                   |
 | `on_error` | What to do when part of a document fails, such as a diagram: `fail`, the default, or `warn`, which leaves its source there |
+| `design`   | [How documents look](designs.md) in every format, such as `modern`                                                         |
 | `fonts`    | Names of [fonts from Google Fonts](fonts.md#from-google-fonts), for `font` options to use                                  |
 | `plugins`  | Settings for each plugin, by its name                                                                                      |
 | `jobs`     | [Sets of files to convert](jobs.md)                                                                                        |
@@ -69,7 +70,7 @@ md-export config check
 ```
 
 This finds mistakes, and shows which file applies, and every value with where it came from. It starts the enabled plugins,
-so that they can check their options.
+so that they can check their options. An option that follows your [design](designs.md) is shown as a comment.
 
 ## YAML slips
 

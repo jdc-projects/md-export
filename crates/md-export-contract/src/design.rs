@@ -1,0 +1,488 @@
+//! How a document looks, in every format alike.
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::{Colour, Tone};
+
+/// The version of `design.yaml`.
+pub const DESIGN: u32 = 1;
+
+/// What is in a `design.yaml`. A setting that is left out is that of the design it extends, or up to each format.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DesignFile {
+    #[schemars(extend("const" = DESIGN))]
+    pub version: u32,
+    /// The design it starts from: the name of one of md-export's, or a folder relative to this one. By default `plain`.
+    pub extends: Option<String>,
+    /// Those that its users may change. By default those of the design it extends.
+    pub options: Option<Vec<DesignOption>>,
+    /// For the title, headings and headers of tables.
+    pub primary: Option<Shade>,
+    /// For notes and quotes. By default `primary`, if this design sets that.
+    pub secondary: Option<Shade>,
+    /// For links. By default `secondary`, or else `primary`, if this design sets that.
+    pub accent: Option<Shade>,
+    pub text: Option<Shade>,
+    /// For charts with several series.
+    pub charts: Option<Vec<Shade>>,
+    pub heading_font: Option<String>,
+    pub body_font: Option<String>,
+    pub code_font: Option<String>,
+    /// The other colours.
+    pub colours: Option<OtherColours>,
+    pub page: Option<PageLook<Length>>,
+    pub body: Option<BodyLook<Shade, Length>>,
+    pub headings: Option<Levels<Shade, Length>>,
+    pub tables: Option<TableLook<Shade, Length>>,
+    pub boxes: Option<BoxesLook<Shade, Length>>,
+    pub quotes: Option<QuoteLook<Shade, Length>>,
+    pub code: Option<CodeLook<Shade, Length>>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum DesignOption {
+    Primary,
+    Secondary,
+    Accent,
+    Text,
+    Charts,
+    HeadingFont,
+    BodyFont,
+    CodeFont,
+}
+
+impl DesignOption {
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Primary => "primary",
+            Self::Secondary => "secondary",
+            Self::Accent => "accent",
+            Self::Text => "text",
+            Self::Charts => "charts",
+            Self::HeadingFont => "heading_font",
+            Self::BodyFont => "body_font",
+            Self::CodeFont => "code_font",
+        }
+    }
+}
+
+/// The names of a design's colours.
+const NAMED: [&str; 8] = [
+    "primary",
+    "secondary",
+    "accent",
+    "text",
+    "quiet",
+    "line",
+    "soft",
+    "page",
+];
+/// Those that have a tint, with `-light`, and a shade, with `-dark`.
+const MAIN: [&str; 3] = ["primary", "secondary", "accent"];
+
+/// A colour in a `design.yaml`: `#rrggbb`, the name of one of the design's, or one for each of `light` and `dark`.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(untagged, try_from = "Value")]
+#[schemars(!try_from)]
+pub enum Shade {
+    One(Named),
+    Two { light: Named, dark: Named },
+}
+
+/// `#rrggbb`, or the name of one of the design's colours, some of which also have a tint and a shade.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+pub struct Named(
+    #[schemars(regex(
+        pattern = "^(#[0-9a-fA-F]{6}|(primary|secondary|accent)(-light|-dark)?|text|quiet|line|soft|page)$"
+    ))]
+    pub String,
+);
+
+impl TryFrom<Value> for Shade {
+    type Error = String;
+
+    fn try_from(value: Value) -> Result<Self, String> {
+        let named = |value: &Value| {
+            let text = value.as_str().filter(|text| {
+                let main = text
+                    .strip_suffix("-light")
+                    .or_else(|| text.strip_suffix("-dark"));
+                Tone::try_from((*text).to_owned()).is_ok_and(|tone| !tone.is_name())
+                    || NAMED.contains(text)
+                    || main.is_some_and(|main| MAIN.contains(&main))
+            });
+            text.map(|text| Named(text.into())).ok_or_else(|| {
+                let names = NAMED.join(", ");
+                format!("{value} is not a colour: it must be like \"#0969da\", one of {names}, or one of the first three with -light or -dark")
+            })
+        };
+        let Value::Object(both) = &value else {
+            return named(&value).map(Self::One);
+        };
+        match (both.get("light"), both.get("dark")) {
+            (Some(light), Some(dark)) if both.len() == 2 => Ok(Self::Two {
+                light: named(light)?,
+                dark: named(dark)?,
+            }),
+            _ => Err("a colour in two parts needs `light` and `dark`, and nothing else".into()),
+        }
+    }
+}
+
+/// Such as `20mm`.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, JsonSchema)]
+#[serde(try_from = "String")]
+#[schemars(!try_from)]
+pub struct Length(#[schemars(with = "String")] pub f64);
+
+impl TryFrom<String> for Length {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<Self, String> {
+        let units = [
+            ("mm", 72.0 / 25.4),
+            ("cm", 72.0 / 2.54),
+            ("in", 72.0),
+            ("pt", 1.0),
+        ];
+        let read = |(unit, points): (&str, f64)| {
+            let number: f64 = text.strip_suffix(unit)?.trim_end().parse().ok()?;
+            let length = number * points;
+            (length.is_finite() && length >= 0.0).then_some(Self(length))
+        };
+        units.into_iter().find_map(read).ok_or_else(|| {
+            format!("{text:?} is not a length in mm, cm, in or pt, such as \"20mm\"")
+        })
+    }
+}
+
+/// The other colours of a `design.yaml`.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OtherColours {
+    /// Of text that matters less.
+    pub quiet: Option<Shade>,
+    /// Between rows, and beside quotes.
+    pub line: Option<Shade>,
+    /// A background, such as that of code.
+    pub soft: Option<Shade>,
+}
+
+/// For formats with pages.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PageLook<L> {
+    /// Such as `a4`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub paper: Option<String>,
+    /// On each side.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub margin: Option<L>,
+}
+
+/// One of no width is none.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Line<C, L> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub width: Option<L>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub colour: Option<C>,
+}
+
+/// The text.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BodyLook<C, L> {
+    /// In points, as all lengths that a plugin gets are.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<L>,
+    /// From one line to the next, as a multiple of the size of text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line_height: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub align: Option<TextAlign>,
+    /// How much further in than headings of levels 1 and 2 all else starts, as a multiple of the size of text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub indent: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lead: Option<LeadLook<C>>,
+}
+
+/// A paragraph right after a heading of level 1.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LeadLook<C> {
+    /// As a multiple of the size of text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub colour: Option<C>,
+}
+
+/// Its sizes are multiples of the size of text, but for `letter_spacing`, which is one of its own.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct HeadingLook<C, L> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub weight: Option<Weight>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub italic: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub colour: Option<C>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub align: Option<HeadingAlign>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub letter_spacing: Option<f64>,
+    /// The space before it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub above: Option<f64>,
+    /// The space after it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub below: Option<f64>,
+    /// A block of colour, as wide as the page allows.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fill: Option<C>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line_above: Option<Line<C, L>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line_below: Option<Line<C, L>>,
+}
+
+/// By level.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Levels<C, L> {
+    #[serde(rename = "1", skip_serializing_if = "Option::is_none")]
+    pub h1: Option<HeadingLook<C, L>>,
+    #[serde(rename = "2", skip_serializing_if = "Option::is_none")]
+    pub h2: Option<HeadingLook<C, L>>,
+    #[serde(rename = "3", skip_serializing_if = "Option::is_none")]
+    pub h3: Option<HeadingLook<C, L>>,
+    #[serde(rename = "4", skip_serializing_if = "Option::is_none")]
+    pub h4: Option<HeadingLook<C, L>>,
+    #[serde(rename = "5", skip_serializing_if = "Option::is_none")]
+    pub h5: Option<HeadingLook<C, L>>,
+    #[serde(rename = "6", skip_serializing_if = "Option::is_none")]
+    pub h6: Option<HeadingLook<C, L>>,
+}
+
+/// Tables.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TableLook<C, L> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub width: Option<TableWidth>,
+    /// Where one that is not as wide as the page is, unless the document says.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub align: Option<HeadingAlign>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lines: Option<TableLines>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<Line<C, L>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub header: Option<TableHeader<C, L>>,
+    /// The background of every other row.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stripes: Option<C>,
+}
+
+/// The first row of a table.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TableHeader<C, L> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fill: Option<C>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub colour: Option<C>,
+    /// Below it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<Line<C, L>>,
+}
+
+/// Notes and other boxes. Each has a colour of its own, from the transform that made it, or else `colour`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BoxesLook<C, L> {
+    /// For notes, and boxes without a colour.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub colour: Option<C>,
+    /// The width of the bar at its side, in its colour.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bar: Option<L>,
+    /// Around it, by default in its colour.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub border: Option<Line<C, L>>,
+    /// Whether its background is a tint of its colour.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tint: Option<bool>,
+    /// Whether its title is on a block of its colour.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title_fill: Option<bool>,
+    /// Of its corners, where the format has round ones.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub radius: Option<L>,
+}
+
+/// Quotes.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct QuoteLook<C, L> {
+    /// As a multiple of the size of text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<f64>,
+    /// As a multiple of the size of text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub indent: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub weight: Option<Weight>,
+    /// At its side.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bar: Option<Line<C, L>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub italic: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub colour: Option<C>,
+}
+
+/// Blocks of code.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CodeLook<C, L> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fill: Option<C>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub border: Option<CodeBorder>,
+    /// That of the border.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<Line<C, L>>,
+    /// Of its corners, where the format has round ones.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub radius: Option<L>,
+}
+
+/// How heavy letters are.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Weight {
+    Regular,
+    Bold,
+}
+
+/// Where lines of text end.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum TextAlign {
+    /// Wherever the last word does.
+    Start,
+    /// At the same place, but for the last of a paragraph.
+    Justify,
+}
+
+/// Where something is on the page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum HeadingAlign {
+    /// Where lines start.
+    Start,
+    Center,
+}
+
+/// How wide a table is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum TableWidth {
+    /// As what is in it needs.
+    Auto,
+    /// As the page allows.
+    Full,
+}
+
+/// Which lines a table has, besides that below its header.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum TableLines {
+    /// Around every cell.
+    All,
+    /// Below every row.
+    Rows,
+    /// Above and below the table.
+    Ends,
+    None,
+}
+
+/// Which lines a block of code has.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum CodeBorder {
+    /// Around it.
+    All,
+    /// Above and below it.
+    Ends,
+    None,
+}
+
+/// A design as plugins get it. What is left out is up to the plugin. Each colour can be used as it is: text is readable where
+/// the design has it. Lengths are in points.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct Design {
+    #[serde(default, skip_serializing_if = "is_empty")]
+    pub colours: Palette,
+    /// For charts with several series. May be empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub charts: Vec<Colour>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heading_font: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body_font: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code_font: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page: Option<PageLook<f64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body: Option<BodyLook<Colour, f64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headings: Option<Levels<Colour, f64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tables: Option<TableLook<Colour, f64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub boxes: Option<BoxesLook<Colour, f64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quotes: Option<QuoteLook<Colour, f64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<CodeLook<Colour, f64>>,
+}
+
+fn is_empty(palette: &Palette) -> bool {
+    *palette == Palette::default()
+}
+
+/// The colours that the others are made from. As they are exact, not all are readable as text.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct Palette {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub primary: Option<Colour>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub secondary: Option<Colour>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accent: Option<Colour>,
+    /// Readable on the page, as `link` and `quiet` are.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<Colour>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link: Option<Colour>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quiet: Option<Colour>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<Colour>,
+    /// A background that text is readable on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub soft: Option<Colour>,
+}

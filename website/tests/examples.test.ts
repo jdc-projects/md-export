@@ -46,13 +46,20 @@ const run = async (...args: string[]) => {
   return output;
 };
 
-type Job = { files: string[]; output: string; mode: string; format?: string };
+type Job = {
+  files: string[];
+  output: string;
+  mode: string;
+  format?: string;
+  design?: string | object;
+};
 type Config = { plugins: { [name: string]: object }; jobs: { [name: string]: Job } };
 const configOf = (path: string): Config =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- our own file
   Bun.YAML.parse(readFileSync(join(examples, path), "utf8")) as Config;
 const main = configOf("md-export.yaml");
 const cards = configOf("cards/md-export.yaml");
+const designs = configOf("designs/md-export.yaml");
 
 /** Runs the jobs of a config that is changed, whose outputs go to `folder`, and gives what they hold. */
 const runChanged = async (folder: string, config: Config, from = "") => {
@@ -75,7 +82,7 @@ const filesIn = (folder: string) =>
 let made: string[] = [];
 beforeAll(async () => {
   await Promise.all(
-    ["md-export.yaml", "cards/md-export.yaml"].map((config) =>
+    ["md-export.yaml", "designs/md-export.yaml", "cards/md-export.yaml"].map((config) =>
       run("--config", join(examples, config)),
     ),
   );
@@ -123,9 +130,31 @@ test("each transform that comes with md-export changes an example", async () => 
   expect(unused.flat()).toEqual([]);
 });
 
-const page = readFileSync(join(website, "docs/examples.md"), "utf8");
+const designsPage = readFileSync(join(website, "docs/designs.md"), "utf8");
+const page = readFileSync(join(website, "docs/examples.md"), "utf8") + designsPage;
+/** Those that come with md-export, but for the one that changes nothing. */
+const ours = readdirSync(join(website, "../designs"))
+  .filter((name) => name !== "plain")
+  .sort();
 
-test("the page on examples has each output, and only those", () => {
+test("each design has an example in each format, and is on the page on designs", () => {
+  expect(ours.length).toBeGreaterThan(5);
+  const jobs = Object.values(designs.jobs);
+  for (const name of ours) {
+    const formats = jobs.filter(({ design }) => design === name).map(({ format }) => format);
+    expect({ name, formats }).toEqual({ name, formats: ["pdf", "html", "docx"] });
+    expect(designsPage).toContain(`images/examples/design-${name}.png`);
+  }
+});
+
+test("the design that the docs show is the one in the examples", () => {
+  const own = readFileSync(join(examples, "designs/ferries/design.yaml"), "utf8");
+  expect(designsPage.replaceAll("\r\n", "\n")).toContain(
+    `title="ferries/design.yaml"\n${own.replaceAll("\r\n", "\n")}\`\`\``,
+  );
+});
+
+test("the pages on examples and designs have each output, and only those", () => {
   const linked = page.matchAll(/https:\/\/md-export\.jdc-projects\.dev\/examples\/files\/([^)]+)/g);
   expect([...linked].map(([, name]) => name).sort()).toEqual(made);
 });
@@ -159,13 +188,22 @@ test("the pictures on the page on examples are what they look like", async () =>
         ]),
     ),
   });
-  const [documents, own] = await Promise.all([
+  const looks = [...ours, "own"];
+  const [documents, own, styled] = await Promise.all([
     runChanged("pictures", pictures(main, ["pdf", "handbook-pdf"])),
     runChanged("pictures-cards", pictures(cards, ["pdf"]), "cards"),
+    runChanged("pictures-designs", pictures(designs, looks), "designs"),
   ]);
-  const drawn = new Map([...documents, ...own]);
+  const drawn = new Map([
+    ...documents,
+    ...own,
+    ...looks.map((name): [string, Buffer | undefined] => [
+      `design-${name}.png`,
+      styled.get(`designs/${name}/review-1.png`),
+    ]),
+  ]);
   const shown = [...page.matchAll(/\]\(images\/examples\/([\w-]+)\.png\)/g)];
-  expect(shown.length).toBe(5);
+  expect(shown.length).toBe(5 + looks.length);
   for (const [, name = ""] of shown) {
     const picture =
       drawn.get(`${name.replace(/-\d+$/, "")}/${name}.png`) ?? drawn.get(`${name}.png`);

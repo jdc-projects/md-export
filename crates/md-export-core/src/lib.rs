@@ -3,9 +3,11 @@
 
 mod boxes;
 mod check;
+mod colours;
 mod combine;
 mod config;
 mod contents;
+mod designs;
 mod files;
 mod find;
 mod fonts;
@@ -30,7 +32,7 @@ use std::{
 };
 
 use jiff::Timestamp;
-use md_export_contract::{Node, Problem, RenderRequest};
+use md_export_contract::{Design, Node, Problem, RenderRequest};
 use tracing::{Span, field::Empty, info_span};
 
 use config::Steps;
@@ -107,7 +109,13 @@ fn convert_source(source: &Source, format: &str, steps: &Steps) -> Result<Output
         let renderer = steps.renderer(format)?;
         let mut warnings = vec![];
         let prepared = prepare(source, steps, renderer, &mut warnings)?;
-        let data = render(renderer, prepared, vec![], &mut warnings)?;
+        let data = render(
+            renderer,
+            prepared,
+            vec![],
+            steps.design.as_deref(),
+            &mut warnings,
+        )?;
         Ok(Output { data, warnings })
     })
 }
@@ -153,10 +161,11 @@ fn prepare(
         on_error: steps.on_error,
         files,
         syntax: &syntax,
+        design: steps.design.as_deref(),
     };
     let (mut assets, transforms) = transform_all(steps, &context, &mut document.root, warnings)?;
     parse::remove_optional(&mut document.root);
-    boxes::follow_names(&mut document.root);
+    boxes::follow_names(&mut document.root, steps.design.as_deref());
     boxes::settle_flow(&mut document.root);
     boxes::separate_columns(&mut document.root);
     let manifest = &renderer.program.manifest;
@@ -195,7 +204,7 @@ fn transform_all(
             info_span!("transform", plugin = transform.name(), nodes = Empty).in_scope(|| {
                 apply_transform(
                     transform,
-                    &step.options,
+                    &step.options_in(context.design),
                     context,
                     root,
                     &mut assets,
@@ -216,10 +225,11 @@ fn render(
     step: &config::Step,
     prepared: Prepared,
     parts: Vec<usize>,
+    design: Option<&Design>,
     warnings: &mut Vec<Warning>,
 ) -> Result<Drawn, Error> {
     fonts::check_located(step)?;
-    draw(step, prepared, parts, warnings)
+    draw(step, prepared, parts, design, warnings)
 }
 
 /// As [`render`], also with fonts that are not installed.
@@ -227,6 +237,7 @@ fn draw(
     step: &config::Step,
     prepared: Prepared,
     parts: Vec<usize>,
+    design: Option<&Design>,
     warnings: &mut Vec<Warning>,
 ) -> Result<Drawn, Error> {
     let name = step.program.name();
@@ -237,7 +248,7 @@ fn draw(
     let request = RenderRequest {
         date: prepared.date.to_string(),
         format: step.program.manifest.format.clone().unwrap_or_default(),
-        options: step.options.clone(),
+        options: step.options_in(design),
         document: root,
         parts,
         metadata: md_export_contract::Metadata {
@@ -247,6 +258,7 @@ fn draw(
         },
         assets: prepared.assets,
         fonts: step.fonts.clone(),
+        design: design.cloned(),
     };
     let failed = |message| Error::Plugin {
         name: name.into(),
@@ -266,7 +278,7 @@ fn draw(
             option: Some(option),
             message,
             ..
-        }) => Err(Error::option(name, option, one_line(message))),
+        }) => Err(step.wrong_option(option, one_line(message), design)),
         Some(problem) if place(problem) != At::default() => Err(Error::Document {
             at: place(problem),
             message: format!("{name}: {}", one_line(&problem.message)),

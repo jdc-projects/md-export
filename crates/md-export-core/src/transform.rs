@@ -5,8 +5,8 @@ use std::{
 
 use jiff::Timestamp;
 use md_export_contract::{
-    Align, Asset, Data, ImageFormat, Inline, Kind, Match, Matched, Node, Problem, Replacement,
-    Request, Response, Syntax, Width,
+    Align, Asset, Data, Design, ImageFormat, Inline, Kind, Match, Matched, Node, Problem,
+    Replacement, Request, Response, Syntax, Width,
 };
 use serde_json::Value;
 use tracing::Span;
@@ -63,6 +63,7 @@ pub struct Context<'a> {
     pub files: &'a dyn Files,
     /// How to read those that are Markdown.
     pub syntax: &'a [Syntax],
+    pub design: Option<&'a Design>,
 }
 
 /// Runs one transform over the document, adding its images to `assets`. Gives whether there was anything for it.
@@ -89,6 +90,7 @@ pub fn apply(
         options: options.clone(),
         nodes,
         files: BTreeMap::new(),
+        design: context.design.cloned(),
     };
     let name = transform.name();
     let failed = |message| Error::Plugin {
@@ -170,6 +172,7 @@ fn check_result(name: &str, root: &Node) -> Result<(), Error> {
 pub(crate) fn try_options(
     transform: &dyn Transform,
     options: &Value,
+    design: Option<&Design>,
 ) -> Result<Vec<Warning>, Error> {
     let name = transform.name();
     let mut request = Request {
@@ -177,6 +180,7 @@ pub(crate) fn try_options(
         options: options.clone(),
         nodes: vec![],
         files: BTreeMap::new(),
+        design: design.cloned(),
     };
     let response = ask(transform, &mut request, None, &mut vec![])?;
     let warnings = response.warnings.into_iter().map(|problem| Warning {

@@ -57,8 +57,8 @@ plugins:
 - **In a PDF or PNG, a font that is nowhere to be found is an error**, so nothing changes unnoticed.
 - **In HTML and Word, one from your computer is only named.** A reader who does not have it sees another: their system's font in HTML,
   or one that Word picks.
-- **Only the body font can change.** Code stays in DejaVu Sans Mono, in Word in Consolas, or in HTML in the reader's own font for code. Diagrams,
-  charts and formulas keep theirs, as their boxes are made to fit.
+- **For headings and code, choose fonts in a [design](designs.md#your-colours-and-fonts)**, which also sets that of the text in every format at once. Without one, code is in DejaVu Sans
+  Mono, in Word in Consolas, or in HTML in the reader's own font for code. Diagrams, charts and formulas keep theirs, as their boxes are made to fit.
 - **Only a config chooses fonts**, never a document.
 
 ## From Google Fonts

@@ -1,0 +1,13 @@
+# As for the option of a renderer, that is only known once there is text to draw.
+args = ["convert", "page.md", "-o", "page.pdf"]
+
+[files]
+"page.md" = "Text"
+"md-export.yaml" = "{ version: 1, design: { extends: modern, heading_font: No Such Font } }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["md-export.yaml: design: heading_font: no font named \"No Such Font\""]
+stderr_lines = 1
+absent = ["page.pdf"]

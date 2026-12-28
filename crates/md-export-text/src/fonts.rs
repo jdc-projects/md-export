@@ -162,31 +162,32 @@ pub struct Choice {
 
 /// Why text cannot be drawn in the font the user chose.
 pub enum NoChoice {
-    /// There is none of that name.
-    Unknown,
+    /// There is none of this name.
+    Unknown(String),
     /// It cannot be read.
     Broken(String),
 }
 
 /// Chooses the fonts for text in `family`. What that lacks comes from the embedded ones and those in `named`, and only then
-/// from the computer's. `drawings` have fonts of their own, which are embedded.
+/// from the computer's. Some of the text may be in `others`. `drawings` have fonts of their own, which are embedded.
 ///
 /// # Errors
 /// If there is no such font, or one that is needed cannot be read.
 pub fn choose_for(
     family: &str,
+    others: &[&str],
     named: &[Named],
     texts: &[&str],
     drawings: &[String],
 ) -> Result<Choice, NoChoice> {
-    let is_embedded = has_family(&EMBEDDED, family);
     let mut loaded = Loaded::default();
-    if !is_embedded {
-        loaded.add(named.iter().filter(|font| font.is(family)))?;
-    }
-    let is_from_system = !is_embedded && loaded.fonts.is_empty();
-    if is_from_system && !has_family(&WITH_SYSTEM, family) {
-        return Err(NoChoice::Unknown);
+    let is_from_system = !loaded.find(family, named)?;
+    let mut needs_system = is_from_system;
+    for other in others
+        .iter()
+        .filter(|other| !other.eq_ignore_ascii_case(family))
+    {
+        needs_system |= !loaded.find(other, named)?;
     }
     let of = |fonts: &'static Fonts, family: &str| {
         let family = family.to_lowercase();
@@ -222,7 +223,7 @@ pub fn choose_for(
     lacked = lacking(loaded.infos(), lacked);
     let mut missing = BTreeSet::new();
     let mut base = &*EMBEDDED;
-    if is_from_system || !lacked.is_empty() {
+    if needs_system || !lacked.is_empty() {
         base = &*WITH_SYSTEM;
         missing = lacking(infos(base), lacked.clone());
     }
@@ -270,6 +271,21 @@ impl Loaded {
         let fonts: Result<Vec<_>, _> = fonts.map(Named::load).collect();
         self.fonts.extend(fonts.map_err(NoChoice::Broken)?);
         Ok(())
+    }
+
+    /// Whether md-export or the config has the font, and not only the computer.
+    fn find(&mut self, family: &str, named: &[Named]) -> Result<bool, NoChoice> {
+        if has_family(&EMBEDDED, family) {
+            return Ok(true);
+        }
+        let before = self.fonts.len();
+        self.add(named.iter().filter(|font| font.is(family)))?;
+        let is_named = self.fonts.len() > before;
+        if is_named || has_family(&WITH_SYSTEM, family) {
+            Ok(is_named)
+        } else {
+            Err(NoChoice::Unknown(family.into()))
+        }
     }
 
     fn infos(&self) -> impl Iterator<Item = &FontInfo> {

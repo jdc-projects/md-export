@@ -1,17 +1,53 @@
 #let doc = json("document.json")
 #let options = doc.options
 #let size = options.font_size * 1pt
-#let line-width = options.line * 1pt
+// What the config's design says, if there is one. What it leaves out is as here.
+#let design = doc.design
+#let of(part, key, default: none) = {
+  let part = if type(part) == str { design.at(part, default: (:)) } else { part }
+  part.at(key, default: default)
+}
+// Paper is always light.
+#let light(colour) = if colour != none { rgb(if type(colour) == dictionary { colour.light } else { colour }) }
+#let colour(part, key, default: none) = {
+  let own = light(of(part, key))
+  if own == none { default } else { own }
+}
+#let ink = colour("colours", "text", default: black)
+#let line-of(given, width: 0.75pt, paint: luma(200)) = {
+  if given == none { return none }
+  let width = of(given, "width", default: width / 1pt) * 1pt
+  if width > 0pt { stroke(paint: colour(given, "colour", default: colour("colours", "line", default: paint)), thickness: width, cap: "butt") }
+}
+#let line-colour(usual) = colour("colours", "line", default: usual)
+#let look-of(level) = of("headings", str(level), default: (:))
+// Of the text of a heading.
+#let scale-of(level) = of(look-of(level), "size", default: (1.4, 1.2).at(level - 1, default: 1))
+// All but the largest headings start this much further in, in what is otherwise the margin.
+#let indent = options.indent * 1pt
+#let line-width = options.line * 1pt - indent
 
+// Links in it are of the colour of the text there, as their own may be that of the block.
+#let on-block(look, body) = {
+  show link: set text(fill: light(look.colour)) if "fill" in look and "colour" in look
+  body
+}
+
+#let (language, ..subtags) = if doc.lang == none { ("en",) } else { doc.lang.split("-") }
+#let (side, other-side) = if lower(language) in ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi") { ("right", "left") } else { ("left", "right") }
 #set document(title: doc.title, author: doc.authors)
 #set page(
   ..if options.is_whole { (width: options.width * 1pt, height: auto) } else { (paper: options.paper) },
   // A page that ends with its last line ends at the foot of its letters, which leaves out the tails of some.
-  margin: if options.is_whole { (x: options.margin * 1pt, y: calc.max(options.margin * 1pt, 0.6 * size)) } else { options.margin * 1pt },
+  margin: {
+    let margin = options.margin * 1pt
+    let all = if options.is_whole { (x: margin, y: calc.max(margin, 0.6 * size)) } else { (x: margin, y: margin) }
+    if indent > 0pt { (y: all.y, (side): margin + indent, (other-side): margin) } else { all }
+  },
   numbering: if options.page_numbers { "1 / 1" },
   footer: if options.page_numbers {
     // Small enough for the margin.
-    context align(center, text(size: calc.min(size, 0.5pt * options.margin), box(counter(page).display(both: true))))
+    context pad(..((side): -indent), align(center, text(size: calc.min(size, 0.5pt * options.margin), box(counter(page).display(both: true)))))
   },
 )
 // Without the other embedded fonts, fonts from this computer could draw characters those have. The one for code has letters
@@ -19,12 +55,18 @@
 #let letters = options.fallbacks.map(name => (name: name, covers: regex("[\\p{L}\\p{M}\\p{N}\\p{P}]")))
 #let others = ("Libertinus Serif", ..letters, "DejaVu Sans Mono", "Noto Color Emoji", ..options.fallbacks)
 #set text(font: (options.font, ..others), size: size)
-#let (language, ..subtags) = if doc.lang == none { ("en",) } else { doc.lang.split("-") }
-#set text(lang: lower(language), region: subtags.find(tag => tag.len() == 2))
-#let side = if lower(language) in ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi") { "right" } else { "left" }
-#show raw: set text(font: ("DejaVu Sans Mono", ..others), size: 0.85em)
+#set text(lang: lower(language), region: subtags.find(tag => tag.len() == 2), fill: ink)
+#let mono = (of(design, "code_font", default: "DejaVu Sans Mono"), ..others)
+#show raw: set text(font: mono, size: 0.85em)
+// The space between lines, and between paragraphs.
+#let (leading, spacing) = {
+  let height = of("body", "line_height")
+  if height == none { (0.65, 1.2) } else { (height - 0.7, height - 0.15) } // as letters without a tail are about 0.7 tall
+}
+#set par(leading: leading * 1em, spacing: spacing * 1em, justify: of("body", "align") == "justify")
 #set raw(tab-size: 4)
-#show link: set text(fill: rgb("#0550ae"))
+#let link-colour = colour("colours", "link", default: rgb("#0550ae"))
+#show link: set text(fill: link-colour)
 // Typst fails for a label that is not drawn, also while it is only not drawn yet, such as one inside its own link.
 #show link: it => if type(it.dest) != label { it } else {
   context {
@@ -33,15 +75,80 @@
   }
 }
 #show heading: set block(above: 1.4em, below: 0.8em, sticky: true)
-#show quote.where(block: true): it => block(
-  width: 100%, spacing: 1.2em,
-  inset: ((side): 10pt, y: 2pt), stroke: ((side): 2pt + luma(200)),
-  { set block(spacing: 1.2em); it.body }, // Typst spaces what is in a quote further apart
+#let is-bold(look, default) = if "weight" in look { look.weight == "bold" } else { default }
+// How the text of a heading looks, and the block that it is in.
+#let letters-of(look, scale) = (:
+  ..if "size" in look { (size: scale * size) },
+  ..if "weight" in look { (weight: look.weight) },
+  ..if "italic" in look { (style: if look.italic { "italic" } else { "normal" }) },
+  ..if "colour" in look { (fill: light(look.colour)) },
+  ..if "letter_spacing" in look { (tracking: look.letter_spacing * 1em) },
 )
+// A line of text ends at the foot of its letters here, but in the middle of the space between lines in other formats.
+#let around-lines(scale) = 0.25 * scale + leading / 2
+#let room-of(look, scale) = {
+  let (above, below) = ("line_above", "line_below").map(key => line-of(look.at(key, default: none), paint: ink))
+  let fill = light(look.at("fill", default: none))
+  (:
+    ..if "above" in look { (above: (look.above + around-lines(scale)) * size) },
+    ..if "below" in look { (below: (look.below + around-lines(scale)) * size) },
+    ..if fill != none or above != none or below != none { (
+      width: 100%, fill: fill, stroke: (top: above, bottom: below),
+      inset: (x: if fill != none { 0.3em + 4pt } else { 0pt }, top: if fill != none { 0.3em + 2pt } else if above != none { 0.4em } else { 0pt },
+        bottom: if fill != none { 0.3em + 2pt } else if below != none { 0.3em } else { 0pt }),
+    ) },
+  )
+}
+// Whether headings of this level start further out than the text. Typst has no way to take a line from a block again, so
+// only those that do not have it from the start.
+#let is-out(level) = indent > 0pt and level < 3
+#let lined(body) = {
+  for level in (1, 2).filter(is-out) {
+    body = {
+      show heading.where(level: level): set block(..room-of(look-of(level), scale-of(level)))
+      body
+    }
+  }
+  body
+}
+#let heading-font = if "heading_font" in design { (font: (design.heading_font, options.font, ..others)) }
+#let with-looks(body) = {
+  if design.len() == 0 { return body }
+  for level in range(1, 7) {
+    let look = look-of(level)
+    body = {
+      show heading.where(level: level): set text(..heading-font, ..letters-of(look, scale-of(level)))
+      show heading.where(level: level): set block(..{
+        let room = room-of(look, scale-of(level))
+        if is-out(level) { for key in ("above", "below") { if key in room { ((key): room.at(key)) } } } else { room }
+      })
+      show heading.where(level: level): set align(center) if look.at("align", default: none) == "center"
+      show heading.where(level: level): set par(leading: 0.5em, justify: false)
+      show heading.where(level: level): it => on-block(look, it)
+      body
+    }
+  }
+  body
+}
+#let quote-indent = {
+  let own = of("quotes", "indent")
+  if own == none { 10pt } else { own * size }
+}
+#show quote.where(block: true): it => {
+  let look = design.at("quotes", default: (:))
+  let bar = look.at("bar", default: none)
+  let stroke = if bar == none { 2pt + line-colour(luma(200)) } else { line-of(bar) }
+  set text(..letters-of(look, look.at("size", default: 1)))
+  block(
+    width: 100%, spacing: spacing * 1em,
+    inset: ((side): quote-indent, y: 2pt), stroke: if stroke != none { ((side): stroke) },
+    { set block(spacing: spacing * 1em); it.body }, // Typst spaces what is in a quote further apart
+  )
+}
 // Typst loses a line of a block that crosses a page if notes make the next page too short to keep two lines together:
 // https://github.com/typst/typst/issues/8890. Remove this once that is fixed (#132).
 #show block: set text(costs: if doc.notes.len() > 0 { (widow: 0%, orphan: 0%) } else { (:) })
-#set table(stroke: 0.5pt + luma(200), inset: 6pt)
+#set table(stroke: 0.5pt + line-colour(luma(200)), inset: 6pt)
 
 // Marks where a piece of text starts in the whole that `fit` is given, from 1. No font has such a feature.
 #let starts(at, body) = text(features: (from: at), body)
@@ -136,12 +243,11 @@
 
 #let data-of(node, key) = node.at("data", default: (:)).at(key, default: none)
 
-// Paper is always light.
 #let colour-of(look, key) = {
-  let colour = look.at(key, default: none)
-  if colour == none { return none }
-  let tone = if type(colour) == dictionary { colour.light } else { colour }
-  (text: black, quiet: rgb("#59636e"), link: rgb("#0550ae"), line: luma(200)).at(tone, default: none)
+  let own = look.at(key, default: none)
+  if own == none { return none }
+  let tone = if type(own) == dictionary { own.light } else { own }
+  (text: ink, quiet: colour("colours", "quiet", default: rgb("#59636e")), link: link-colour, line: line-colour(luma(200))).at(tone, default: none)
   if tone.starts-with("#") { rgb(tone) }
 }
 
@@ -212,17 +318,19 @@
   h(0.25em)
   highlight(
     fill: luma(246), stroke: if not is-long { 0.5pt + luma(180) }, radius: 2pt, extent: if is-long { 0pt } else { 0.2em }, top-edge: 0.95em, bottom-edge: -0.3em,
-    text(font: ("DejaVu Sans Mono", ..others), size: 0.8em, body),
+    text(font: mono, size: 0.8em, body),
   )
   h(0.25em)
 }
+// What has a light background of its own is as readable in a heading on a block of colour as elsewhere.
+#let on-light(body) = if design.len() == 0 { body } else { text(fill: ink, body) }
 #let styled(node, body) = {
   for style in node.at("data", default: (:)).at("style", default: ()).rev() {
     // Not the font's own letters, as it lacks some in bold.
     body = if style == "sub" { sub(typographic: false, body) }
     else if style == "sup" { super(typographic: false, body) }
-    else if style == "kbd" { key(body, is-long: node.value.len() > 40) }
-    else { highlight(fill: rgb("#fff3a8"), body) }
+    else if style == "kbd" { key(on-light(body), is-long: node.value.len() > 40) }
+    else { highlight(fill: rgb("#fff3a8"), on-light(body)) }
   }
   let look = data-of(node, "look")
   if look == none { return body }
@@ -257,7 +365,7 @@
 // Lines of nothing but large text are further apart, and further from what is below.
 #let spaced(node, body) = {
   let scale = smallest(node)
-  if scale == none or scale <= 1 { body } else { set par(leading: 0.65em * scale, spacing: 0.95em + 0.25em * scale); body }
+  if scale == none or scale <= 1 { body } else { set par(leading: leading * 1em * scale, spacing: (spacing - 0.25) * 1em + 0.25em * scale); body }
 }
 
 // With the marker beside its title, or else the first of its nodes.
@@ -266,7 +374,7 @@
   let children = node.at("children", default: ())
   let start = if title == none and children.len() > 0 { children.first() }
   let is-heading = start != none and start.type == "heading"
-  let scale = if is-heading { (1.4, 1.2).at(start.depth - 1, default: 1) } else { 1 }
+  let scale = if is-heading { scale-of(start.depth) } else { 1 }
   let is-triangle = mark == "▼" // which no font of ours for text has
   // No character is wider.
   let width = width - if is-triangle { size } else { (1.3 * scale * mark.clusters().len() + 0.5) * size }
@@ -300,13 +408,27 @@
   let title = node.at("title", default: none)
   let stroke = (:)
   if border != none { stroke.rest = 0.75pt + border }
-  if accent != none { stroke.insert(side, std.stroke(paint: accent, thickness: 3pt, cap: "butt")) }
+  let around = of("boxes", "border")
+  if around != none and border == none and accent != none {
+    let own = line-of((colour: accent.to-hex(), ..around), width: 0.75pt)
+    if own != none { stroke.rest = own }
+  }
+  let bar = of("boxes", "bar", default: 3) * 1pt
+  if accent != none and bar > 0pt { stroke.insert(side, std.stroke(paint: accent, thickness: bar, cap: "butt")) }
+  let is-tinted = of("boxes", "tint", default: true)
   let style = (
-    inset: 10pt, radius: 2pt, stroke: stroke,
-    fill: if fill != none { fill } else if accent != none { accent.lighten(93%) },
+    inset: 10pt, radius: of("boxes", "radius", default: 2) * 1pt, stroke: stroke,
+    fill: if fill != none { fill } else if accent != none and is-tinted { accent.lighten(93%) },
   )
+  let title-colour = colour-of(look, "title")
+  let title-colour = if title-colour != none { title-colour } else if accent != none { accent } else { ink }
+  // Up to the edges of the box.
+  let title-style = if of("boxes", "title_fill") == true and accent != none {
+    (width: 100%, fill: accent, outset: (x: 10pt, y: 5pt), stroke: (bottom: stroke.at("rest", default: none)), below: 14pt)
+  } else if design.len() > 0 { (below: 0.95em) } else { (:) }
   (style: style, body: {
-    if title != none { block(sticky: true, text(fill: if accent != none { accent } else { black }, strong(fit-text(width - 20pt, title)))) }
+    if title != none and "fill" in title-style { v(-5pt) }
+    if title != none { block(sticky: true, ..title-style, text(fill: title-colour, strong(fit-text(width - 20pt, title)))) }
     for child in node.at("children", default: ()) { draw(child, width: width - 20pt) }
   })
 }
@@ -388,6 +510,44 @@
 }
 
 // `width` is at most that of a line where the node is, and `is-inside` is whether it is right in an item of a list.
+#let table-line(key, usual) = {
+  let own = of("tables", key)
+  if own == none { usual } else { line-of(own) }
+}
+// The lines and backgrounds of a table. The one below the last row is drawn with it, as a cell does not know which that is.
+#let table-look(has-header) = {
+  let lines = of("tables", "lines")
+  let header = if has-header { of("tables", "header", default: (:)) } else { (:) }
+  let edge = table-line("line", 0.75pt + line-colour(luma(200)))
+  let below = line-of(header.at("line", default: none))
+  let (head, stripe) = (light(header.at("fill", default: none)), colour("tables", "stripes"))
+  let back(y) = if y == 0 and head != none { head } else if calc.odd(y + int(not has-header)) { stripe }
+  (:
+    ..if lines != none or of("tables", "line") != none or below != none or head != none or stripe != none { (stroke: (x, y) => {
+      if lines == "all" or lines == none { (rest: if lines == none { table-line("line", 0.5pt + line-colour(luma(200))) } else { edge }) }
+      if lines == "rows" { (bottom: edge) }
+      if lines == "ends" and y == 0 { (top: edge) }
+      if y == 0 and below != none { (bottom: below) }
+      // Some programs show a seam between two cells of one colour.
+      if x > 0 and lines not in (none, "all") and back(y) != none { (left: 0.5pt + back(y)) }
+    }) },
+    ..if head != none or stripe != none { (fill: (_, y) => back(y)) },
+  )
+}
+// The widths of columns that together are as wide as the page, by the longest text in each. Those of a table with more in it
+// are left to Typst, which then makes it as wide by itself.
+#let full-columns(rows, count, width) = {
+  if of("tables", "width") != "full" { return count }
+  let own = range(count).map(index => {
+    let texts = rows.map(row => row.children.at(index, default: (text: (whole: ""))).text.whole)
+    let longest = texts.fold("", (longest, text) => if text.len() > longest.len() { text } else { longest })
+    measure(strong(longest)).width + 13pt
+  })
+  let rest = width - own.sum()
+  if rest < 0pt { return count }
+  own.map(own => (own + rest / count) / 1pt * 1fr)
+}
+
 #let draw(node, width: line-width, is-inside: false) = {
   let kind = node.type
   let inner(narrower: 0pt) = for child in node.at("children", default: ()) { draw(child, width: width - narrower) }
@@ -407,7 +567,7 @@
   }
   else if kind == "heading" {
     // Inside the heading, `fit` would keep the text out of its bookmark.
-    aligned(node, spaced(node, fit(width, node.text, [#heading(level: node.depth, inner())#label(node.id)], scale: 1.4 * largest(node))))
+    aligned(node, spaced(node, fit(width, node.text, [#heading(level: node.depth, inner())#label(node.id)], scale: calc.max(1.4, scale-of(node.depth)) * largest(node))))
   }
   else if kind == "emphasis" { emph(inner()) }
   else if kind == "strong" { strong(inner()) }
@@ -420,15 +580,19 @@
   else if kind == "code" {
     let show-code = raw.with(node.value, lang: node.lang, block: true)
     let (fill, code) = if options.dark_code { (rgb("#0d1117"), text(fill: rgb(dark.text), show-code(theme: dark.theme))) }
-    else { (luma(246), show-code()) }
+    else { (colour("code", "fill", default: luma(246)), show-code()) }
     let lines = node.lines
     show raw.line: it => fit-line(width - 16pt, it, lines)
-    block(fill: fill, inset: 8pt, radius: 3pt, width: 100%, { code; anchor(node, key: "end") })
+    let edge = line-of(of("code", "line", default: (:)))
+    let border = of("code", "border")
+    let stroke = if border == "all" { edge } else if border == "ends" { (y: edge) }
+    set par(leading: 0.65em, justify: false)
+    block(fill: fill, stroke: stroke, inset: 8pt, radius: of("code", "radius", default: 3) * 1pt, width: 100%, { code; anchor(node, key: "end") })
   }
   else if kind == "break" { [ ]; linebreak() }
-  else if kind == "thematicBreak" { line(length: 100%, stroke: 0.5pt + luma(180)) }
+  else if kind == "thematicBreak" { line(length: 100%, stroke: 0.5pt + line-colour(luma(180))) }
   else if kind == "blockquote" {
-    quote(block: true, inner(narrower: 10pt))
+    quote(block: true, inner(narrower: quote-indent))
   }
   else if kind == "containerDirective" {
     let mark = data-of(node, "marker")
@@ -453,7 +617,7 @@
   else if kind == "image" { box(picture(node, width: width)) }
   else if kind == "list" and data-of(node, "role") == "contents" {
     let _ = node.data.remove("role")
-    show link: set text(fill: black)
+    show link: set text(fill: ink)
     draw(node, width: width, is-inside: is-inside)
   }
   else if kind == "list" {
@@ -505,12 +669,18 @@
       // Typst cuts off a header longer than a page.
       if not has-header or height > 0.9 { head } else { (table.header(repeat: height < most, ..head),) }
     }
-    show table.cell.where(y: 0): it => if has-header { strong(it) } else { it }
-    aligned(node, context table(
-      columns: columns,
+    let head-colour = colour(of("tables", "header", default: (:)), "colour", default: ink)
+    show table.cell.where(y: 0): it => if has-header { set text(fill: head-colour); on-block(of("tables", "header", default: (:)), strong(it)) } else { it }
+    set par(justify: false)
+    let place(body) = if side-of(node) == none and of("tables", "align") == "center" { align(center, body) } else { aligned(node, body) }
+    let end = if of("tables", "lines") == "ends" { (table.hline(stroke: table-line("line", 0.75pt + line-colour(luma(200)))),) } else { () }
+    place(context table(
+      columns: if node.children.any(has-picture) { columns } else { full-columns(node.children, columns, width) },
+      ..table-look(has-header),
       align: node.align.map(side => if side == "right" { right } else if side == "center" { center } else if side == "left" { left } else { start }),
       ..header(),
       ..rows.map(cells).flatten(),
+      ..end,
     ))
   }
   else if kind == "footnoteReference" {
@@ -518,18 +688,44 @@
     else { footnote(note-label(node.identifier)) }
   }
   else if kind == "notes" { for name in node.names { draw-unseen(doc.leads.at(name), draw) } }
-  else if kind == "root" { inner() }
-  else if kind == "part" {
-    if options.is_whole { line(length: 100%, stroke: 0.5pt + luma(180)) } else { pagebreak(weak: true) }
-    inner()
+  else if kind == "root" or kind == "part" {
+    if kind == "part" { if options.is_whole { line(length: 100%, stroke: 0.5pt + luma(180)) } else { pagebreak(weak: true) } }
+    let lead = of("body", "lead")
+    let before = none
+    for child in node.at("children", default: ()) {
+      if child.type == "heading" and is-out(child.depth) {
+        // Only here, as one in a box is not.
+        show heading: it => block(width: 100%, sticky: true,
+          pad(..((side): -indent), block(width: 100%, ..room-of(look-of(it.level), scale-of(it.level)), above: 0pt, below: 0pt, on-block(look-of(it.level), it.body))))
+        draw(child, width: width + indent)
+      }
+      else if lead != none and before == 1 and child.type == "paragraph" {
+        set text(size: lead.at("size", default: 1) * size, fill: colour(lead, "colour", default: ink))
+        draw(child, width: width)
+      }
+      else if child.type == "part" { draw(child, width: width) }
+      else { lined(draw(child, width: width)) }
+      before = if child.type == "heading" { child.depth }
+    }
   }
 }
 #let front = {
-  if doc.title != none { block(below: 1.5em, text(size: 1.8em, weight: "bold", fit-text(line-width, doc.drawn_title))) }
+  if doc.title != none {
+    // As the title of a document of its own.
+    let look = look-of(1)
+    let place = if look.at("align", default: none) == "center" { center } else { start }
+    let title = {
+      set par(leading: 0.5em, justify: false) if design.len() > 0
+      set text(size: 1.8em, weight: "bold")
+      set text(..heading-font, ..letters-of(look, scale-of(1)))
+      block(width: 100%, ..room-of(look, scale-of(1)), above: 0pt, below: 0pt, align(place, fit-text(line-width, doc.drawn_title)))
+    }
+    block(..if design.len() > 0 { (width: 100%) }, below: 1.5em, pad(..((side): -indent), title))
+  }
 }
 #if is-combined {
   front
   // Only the title, in the language of the document, as there is nothing like this.
   if doc.root.children.any(node => data-of(node, "role") == "contents") { outline(target: metadata.where(value: "nothing")) }
 }
-#draw(doc.root)
+#with-looks(draw(doc.root))

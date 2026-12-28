@@ -21,6 +21,7 @@ built binary and know only its arguments, config, plugin messages and output fil
 | **HTML**        | Structure, links and text of pages, and that nothing in them can run or load. Every page of the corpus is also converted to HTML and checked so. How pages look is checked by hand, as browsers differ                                                           |
 | **PNG**         | Images like the approved ones, which `mise run approve` replaces. Every page of the corpus is also converted, and must open or be refused as too large                                                                                                           |
 | **Word**        | Structure, links and text of files, and the rules that Word itself has: names and numbers that are there once, the order of elements, what cells and lists must have, and no field or link that loads. Every page of the corpus is also converted and checked so |
+| **Designs**     | A page with all that a document can hold in each design, in every format, and with somebody's own colours                                                                                                                                                        |
 | **Visual**      | Rendered pages against one set of approved images shared by every platform, with a small tolerance                                                                                                                                                               |
 
 - Most tests are data: a directory with the input, config, arguments and expected results. Adding one
@@ -59,7 +60,7 @@ manifest. The picture of the example is an approved page of the suites above. Ea
 a description.
 
 They also make the [examples](../operations/website.md#examples) without a warning, compare the pictures of them, and check that each
-transform changes one of them and each renderer writes one.
+transform changes one of them, each renderer writes one, and each design has one in each format.
 
 Building the website checks what it has for AI agents: `llms.txt` lists every page, and each page's Markdown is that of its own version, with
 links that work. It also checks that search engines are offered the latest release's docs, all of them and no others.

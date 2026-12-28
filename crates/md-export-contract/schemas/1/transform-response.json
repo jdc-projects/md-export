@@ -934,6 +934,17 @@
           ],
           "description": "That of text."
         },
+        "title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Colour"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Of the title of a box, if not `accent`. Only the core gives it, for a design."
+        },
         "size": {
           "type": [
             "number",

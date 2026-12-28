@@ -5,10 +5,11 @@ use std::{
     io::{self, Cursor, Write},
     iter, mem,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
 use jiff::Timestamp;
-use md_export_contract::{Kind, Node};
+use md_export_contract::{Design, Kind, Node};
 use percent_encoding::{percent_decode_str, utf8_percent_encode};
 use serde_json::Value;
 use tracing::info_span;
@@ -60,10 +61,16 @@ pub struct Job {
     /// The options it sets, by plugin.
     options: Table,
     on_error: Option<OnError>,
+    /// Instead of the config's own.
+    design: Option<Chosen>,
     /// Those of a combined document.
     title: Option<String>,
     authors: Vec<String>,
 }
+
+/// A job's own design, which may be to have none.
+#[derive(Clone, Debug)]
+struct Chosen(Option<Arc<Design>>);
 
 /// One of a job's documents.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -93,6 +100,7 @@ fn defaults() -> Table {
         ("date".into(), none()),
         ("strict".into(), false.into()),
         ("on_error".into(), none()),
+        ("design".into(), none()),
         ("options".into(), Table::new().into()),
     ])
 }
@@ -248,7 +256,12 @@ impl Settings<'_> {
 
 impl Job {
     /// Reads one that `config` has, whose keys and types are right.
-    pub(crate) fn new(name: String, table: &Table, config: &Config) -> Result<Self, Error> {
+    pub(crate) fn new(
+        name: String,
+        table: &Table,
+        config: &Config,
+        folder: &Path,
+    ) -> Result<Self, Error> {
         let settings = Settings { name: &name, table };
         let files = settings.patterns("files")?;
         if files.is_empty() {
@@ -270,8 +283,19 @@ impl Job {
             lang: settings.lang()?,
             options: as_table(&table["options"], "")?.clone(),
             on_error: settings.on_error()?,
+            design: match table.get("design") {
+                Some(given) => {
+                    let design = config.read_design(given, &settings.key("design"), folder)?;
+                    Some(Chosen(design))
+                }
+                None => None,
+            },
             name,
         })
+    }
+
+    pub(crate) fn forget_design(&mut self) {
+        self.design = None;
     }
 
     /// The plugins of `config`, with the job's settings over their own.
@@ -280,11 +304,15 @@ impl Job {
         if let Some(on_error) = self.on_error {
             steps.on_error = on_error;
         }
+        if let Some(Chosen(design)) = &self.design {
+            steps.design.clone_from(design);
+        }
         for step in steps.transforms.iter_mut().chain(&mut steps.renderers) {
             let given = self.options.get(&step.program.manifest.name);
             if let (Some(Value::Object(given)), Value::Object(options)) = (given, &mut step.options)
             {
                 *options = put_over(mem::take(options), given.clone());
+                step.set.extend(given.keys().cloned());
             }
         }
         steps
@@ -424,7 +452,13 @@ impl Job {
                 date: self.date.unwrap_or(date),
                 transforms: vec![],
             };
-            let drawn = render(renderer, whole, starts, &mut warnings);
+            let drawn = render(
+                renderer,
+                whole,
+                starts,
+                steps.design.as_deref(),
+                &mut warnings,
+            );
             Ok(Output {
                 data: drawn.map_err(|error| self.own(error))?,
                 warnings,
@@ -432,9 +466,9 @@ impl Job {
         })
     }
 
-    /// Whether it sets any option of this plugin.
+    /// Whether it changes how this plugin is asked.
     pub(crate) fn changes(&self, plugin: &str) -> bool {
-        self.options.contains_key(plugin)
+        self.options.contains_key(plugin) || self.design.is_some()
     }
 
     /// Names the job in an error about an option that it sets.
@@ -443,6 +477,9 @@ impl Job {
             return error;
         };
         let at = join("jobs", &self.name);
+        if key == "design" && self.design.is_some() {
+            return wrong(&format!("{at}.design"), message);
+        }
         for (plugin, options) in &self.options {
             let rest = key.strip_prefix(&format!("{}.options.", join("plugins", plugin)));
             if let Some(rest) = rest

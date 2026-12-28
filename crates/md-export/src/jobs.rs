@@ -18,9 +18,12 @@ use crate::{
     convert::{Earlier, Written, creation_date, failed, warn_of, warn_of_others},
 };
 
-pub(crate) fn run(name: &str, config: Option<&Path>) -> Result<(), Failure> {
-    let source = Source::find(config)?;
-    let config = source.read_with_fonts()?;
+pub(crate) fn run(name: &str, design: Option<&str>, config: Option<&Path>) -> Result<(), Failure> {
+    let mut source = Source::find(config)?;
+    let mut config = source.read_with_fonts()?;
+    if let Some(design) = design {
+        source.use_design(&mut config, design)?;
+    }
     let job = config.jobs().iter().find(|job| job.name == name);
     let job = job.ok_or_else(|| {
         let names: Vec<_> = config

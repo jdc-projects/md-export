@@ -1,0 +1,17 @@
+# The title of all is as that of one, and each part has a first paragraph.
+args = ["run", "all", "--design", "swiss"]
+
+[files]
+"md-export.yaml" = "{ version: 1, jobs: { all: { files: [a.md, b.md], output: all.pdf, mode: combined, title: Two of them } } }"
+"a.md" = "# One\n\nFirst.\n\n## More\n\nSecond.\n"
+"b.md" = "# Two\n\nThird.\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "all.pdf"
+pages = 3
+text = ["Two of them", "Third."]

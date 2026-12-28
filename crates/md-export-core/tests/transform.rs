@@ -49,6 +49,7 @@ fn context(files: &Directory, on_error: OnError) -> Context<'_> {
         on_error,
         files,
         syntax: &[Syntax::Math],
+        design: None,
     }
 }
 

@@ -1,0 +1,15 @@
+# A document cannot choose its design.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "---\ndesign: ./acme\n---\n# Title\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<h1 id="]
+absent = ["--em"]

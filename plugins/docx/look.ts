@@ -3,7 +3,8 @@ import type { IRunPropertiesOptions } from "docx";
 import type { Style } from "../../crates/md-export-contract/types/1/render-request.ts";
 import type { View } from "./prepared.ts";
 import type { Look } from "./place.ts";
-import { colourOf, halves } from "./styles.ts";
+import { halves } from "./styles.ts";
+import type { Theme } from "./theme.ts";
 
 /** Of the size of the text that it belongs to: how high or low it is, and how large. */
 const RISE = { sup: 0.35, sub: -0.15 };
@@ -38,14 +39,14 @@ const raised = (levels: Array<keyof typeof RISE>, size: number): Look => {
 };
 
 /** The colours of text with a look of its own. */
-export const coloured = (node: View): Look => {
+export const coloured = (node: View, theme: Theme): Look => {
   const { colour, fill } = node.data?.look ?? {};
   return {
-    ...(colour && { color: colourOf(colour) }),
+    ...(colour && { color: theme.colour(colour) }),
     // Word would draw a highlight over it.
     ...(fill && {
       highlight: undefined,
-      shading: { type: "clear", color: "auto", fill: colourOf(fill) } as const,
+      shading: { type: "clear", color: "auto", fill: theme.colour(fill) } as const,
     }),
   };
 };

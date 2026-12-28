@@ -37,6 +37,8 @@ export type Manifest = {
   timeout?: string;
   /** The options it accepts, with their defaults. */
   defaults?: Record<string, unknown>;
+  /** Options that a design sets unless the user does, each with what it takes from the design. */
+  design?: Record<string, FromDesign>;
   /** Options without a default. */
   required?: Array<string>;
   /** Archives to unpack over the plugin's directory when it is installed from a Git repository, for each platform, such
@@ -60,6 +62,9 @@ export type Syntax = "math";
 export type ImageFormat = "image/svg+xml" | "image/png" | "image/jpeg" | "image/webp" | "image/gif";
 
 export type Runtime = "bun";
+
+/** What an option can take from a design. Lengths are such as `20mm`. */
+export type FromDesign = "body_font" | "heading_font" | "code_font" | "paper" | "margin" | "size";
 
 /** A `.zip`, `.tar.gz` or `.tgz` from the same trusted place as the plugin's repository. */
 export type Download = {

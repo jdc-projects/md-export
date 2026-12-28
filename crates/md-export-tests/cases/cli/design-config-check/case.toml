@@ -1,0 +1,10 @@
+# As a config, the output looks the same: what follows the design is a comment, not a setting.
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = "{ version: 1, design: modern, plugins: { pdf: { options: { paper: a5 } } } }"
+
+[expect]
+code = 0
+stdout = ["design: \"modern\"  # md-export.yaml", "\n#       font: \"Arimo\"  # design\n", "\n#       margin: \"20mm\"  # default\n", "\n      paper: \"a5\"  # md-export.yaml\n"]
+stderr = []

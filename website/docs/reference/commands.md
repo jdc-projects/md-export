@@ -49,6 +49,7 @@ Arguments:
 Options:
   -o, --output <OUTPUT>          Where to write, or `-` for stdout; beside the input by default
       --format <FORMAT>          Output format; by default from the output's extension
+      --design <NAME>            How it looks: the name of a design, or the directory of one. Replaces that in the config
       --image-root <DIRECTORY>   Directory that images may come from; the document's own by default
       --strict                   Fail if there is any warning
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
@@ -68,6 +69,7 @@ Arguments:
   <JOB>  Its name in the config
 
 Options:
+      --design <NAME>            How it looks: the name of a design, or the directory of one. Replaces those in the config
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]

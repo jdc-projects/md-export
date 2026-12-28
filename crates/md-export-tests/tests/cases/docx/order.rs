@@ -31,6 +31,7 @@ const RUN: &[&str] = &[
     "w:strike",
     "w:noProof",
     "w:color",
+    "w:spacing",
     "w:position",
     "w:sz",
     "w:szCs",
@@ -127,6 +128,7 @@ const IN_ORDER: &[(&str, &[&str])] = &[
         &[
             "w:tblStyle",
             "w:bidiVisual",
+            "w:tblStyleRowBandSize",
             "w:tblW",
             "w:jc",
             "w:tblInd",

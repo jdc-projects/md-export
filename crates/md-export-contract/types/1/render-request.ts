@@ -17,6 +17,8 @@ export type RenderRequest = {
   assets: Record<string, Asset>;
   /** Each file of the fonts that the config names in `fonts`, for options that name one of them. */
   fonts?: Array<FontFile>;
+  /** How the document is to look, unless the config leaves that to each format. */
+  design?: Design | null;
 };
 
 /** One node of the document, and what is inside it. */
@@ -193,6 +195,8 @@ export type Look = {
   border?: Colour | null;
   /** That of text. */
   colour?: Colour | null;
+  /** Of the title of a box, if not `accent`. Only the core gives it, for a design. */
+  title?: Colour | null;
   /** How large text is, as a multiple of that around it. */
   size?: number | null;
 };
@@ -243,3 +247,173 @@ export type FontFile = {
 };
 
 export type FontStyle = "normal" | "italic";
+
+/** A design as plugins get it. What is left out is up to the plugin. Each colour can be used as it is: text is readable where
+ * the design has it. Lengths are in points. */
+export type Design = {
+  colours?: Palette;
+  /** For charts with several series. May be empty. */
+  charts?: Array<Colour>;
+  heading_font?: string | null;
+  body_font?: string | null;
+  code_font?: string | null;
+  page?: PageLook | null;
+  body?: BodyLook | null;
+  headings?: Levels | null;
+  tables?: TableLook | null;
+  boxes?: BoxesLook | null;
+  quotes?: QuoteLook | null;
+  code?: CodeLook | null;
+};
+
+/** The colours that the others are made from. As they are exact, not all are readable as text. */
+export type Palette = {
+  primary?: Colour | null;
+  secondary?: Colour | null;
+  accent?: Colour | null;
+  /** Readable on the page, as `link` and `quiet` are. */
+  text?: Colour | null;
+  link?: Colour | null;
+  quiet?: Colour | null;
+  line?: Colour | null;
+  /** A background that text is readable on. */
+  soft?: Colour | null;
+};
+
+/** For formats with pages. */
+export type PageLook = {
+  /** Such as `a4`. */
+  paper?: string | null;
+  /** On each side. */
+  margin?: number | null;
+};
+
+/** The text. */
+export type BodyLook = {
+  /** In points, as all lengths that a plugin gets are. */
+  size?: number | null;
+  /** From one line to the next, as a multiple of the size of text. */
+  line_height?: number | null;
+  align?: TextAlign | null;
+  /** How much further in than headings of levels 1 and 2 all else starts, as a multiple of the size of text. */
+  indent?: number | null;
+  lead?: LeadLook | null;
+};
+
+/** Where lines of text end. */
+export type TextAlign = "start" | "justify";
+
+/** A paragraph right after a heading of level 1. */
+export type LeadLook = {
+  /** As a multiple of the size of text. */
+  size?: number | null;
+  colour?: Colour | null;
+};
+
+/** By level. */
+export type Levels = {
+  1?: HeadingLook | null;
+  2?: HeadingLook | null;
+  3?: HeadingLook | null;
+  4?: HeadingLook | null;
+  5?: HeadingLook | null;
+  6?: HeadingLook | null;
+};
+
+/** Its sizes are multiples of the size of text, but for `letter_spacing`, which is one of its own. */
+export type HeadingLook = {
+  size?: number | null;
+  weight?: Weight | null;
+  italic?: boolean | null;
+  colour?: Colour | null;
+  align?: HeadingAlign | null;
+  letter_spacing?: number | null;
+  /** The space before it. */
+  above?: number | null;
+  /** The space after it. */
+  below?: number | null;
+  /** A block of colour, as wide as the page allows. */
+  fill?: Colour | null;
+  line_above?: Line | null;
+  line_below?: Line | null;
+};
+
+/** How heavy letters are. */
+export type Weight = "regular" | "bold";
+
+/** Where something is on the page. */
+export type HeadingAlign = "center" | "start";
+
+/** One of no width is none. */
+export type Line = {
+  width?: number | null;
+  colour?: Colour | null;
+};
+
+/** Tables. */
+export type TableLook = {
+  width?: TableWidth | null;
+  /** Where one that is not as wide as the page is, unless the document says. */
+  align?: HeadingAlign | null;
+  lines?: TableLines | null;
+  line?: Line | null;
+  header?: TableHeader | null;
+  /** The background of every other row. */
+  stripes?: Colour | null;
+};
+
+/** How wide a table is. */
+export type TableWidth = "auto" | "full";
+
+/** Which lines a table has, besides that below its header. */
+export type TableLines = "none" | "all" | "rows" | "ends";
+
+/** The first row of a table. */
+export type TableHeader = {
+  fill?: Colour | null;
+  colour?: Colour | null;
+  /** Below it. */
+  line?: Line | null;
+};
+
+/** Notes and other boxes. Each has a colour of its own, from the transform that made it, or else `colour`. */
+export type BoxesLook = {
+  /** For notes, and boxes without a colour. */
+  colour?: Colour | null;
+  /** The width of the bar at its side, in its colour. */
+  bar?: number | null;
+  /** Around it, by default in its colour. */
+  border?: Line | null;
+  /** Whether its background is a tint of its colour. */
+  tint?: boolean | null;
+  /** Whether its title is on a block of its colour. */
+  title_fill?: boolean | null;
+  /** Of its corners, where the format has round ones. */
+  radius?: number | null;
+};
+
+/** Quotes. */
+export type QuoteLook = {
+  /** As a multiple of the size of text. */
+  size?: number | null;
+  /** As a multiple of the size of text. */
+  indent?: number | null;
+  weight?: Weight | null;
+  /** At its side. */
+  bar?: Line | null;
+  italic?: boolean | null;
+  colour?: Colour | null;
+};
+
+/** Blocks of code. */
+export type CodeLook = {
+  fill?: Colour | null;
+  border?: CodeBorder | null;
+  /** That of the border. */
+  line?: Line | null;
+  /** Of its corners, where the format has round ones. */
+  radius?: number | null;
+};
+
+/** Which lines a block of code has. */
+export type CodeBorder = "none" | "all" | "ends";

@@ -9,7 +9,7 @@ use ::image::ImageReader;
 use icu_segmenter::{LineSegmenter, options::LineBreakOptions};
 use jiff::{Timestamp, tz::TimeZone};
 use md_export_contract::{
-    Asset, Drawn, FontFile, FontStyle, ImageFormat, Kind, Node, Problem, RenderRequest,
+    Asset, Design, Drawn, FontFile, FontStyle, ImageFormat, Kind, Node, Problem, RenderRequest,
 };
 use md_export_render::{
     Places, collect_text, contents_depth, inline_images, is_dark, problem, wrong,
@@ -54,6 +54,8 @@ const LONG_WORD: usize = 8;
 const LEAST_SPACE: f64 = 10.0;
 /// The least margin that page numbers fit in, in millimetres.
 const LEAST_FOOTER: f64 = 5.0;
+/// What an indent of the text must leave of a line, in points.
+const LEAST_LINE: f64 = 200.0;
 const FONT_SIZES: RangeInclusive<f64> = 1.0..=100.0;
 
 #[derive(Deserialize)]
@@ -73,7 +75,7 @@ pub(crate) struct Options {
 
 impl Options {
     /// What the template reads, with lengths in points. With `is_whole`, there is one page, as tall as what is in it.
-    pub(crate) fn view(&self, is_whole: bool) -> Result<Value, Problem> {
+    pub(crate) fn view(&self, is_whole: bool, design: Option<&Design>) -> Result<Value, Problem> {
         let paper = Paper::from_str(&self.paper)
             .map_err(|_| wrong("paper", format!("unknown paper {:?}", self.paper)))?;
         let margin = length("margin", &self.margin)?;
@@ -97,11 +99,18 @@ impl Options {
         if !FONT_SIZES.contains(&size) {
             return Err(wrong("font_size", "must be from 1pt to 100pt"));
         }
+        let line = (paper.width() - margin * 2.0).to_pt();
+        let indent = design.and_then(|design| design.body.as_ref()?.indent);
+        // Paper as narrow as that has no room for it.
+        let indent = indent
+            .map(|indent| indent * size)
+            .filter(|indent| line - indent >= LEAST_LINE);
         Ok(json!({
             "paper": self.paper.to_lowercase(),
             "width": paper.width().to_pt(),
             "margin": margin.to_pt(),
-            "line": (paper.width() - margin * 2.0).to_pt(),
+            "line": line,
+            "indent": indent.unwrap_or_default(),
             "height": (paper.height() - margin * 2.0).to_pt(),
             "is_whole": is_whole,
             "font": self.font,
@@ -153,12 +162,21 @@ pub(crate) fn render(
         }
         _ => None,
     };
-    let mut view = options.view(image.is_some_and(|(_, is_separate)| !is_separate))?;
+    let mut view = options.view(
+        image.is_some_and(|(_, is_separate)| !is_separate),
+        request.design.as_ref(),
+    )?;
     let mut texts = vec![];
     collect_text(&request.document, &HashMap::new(), &mut texts);
     let Choice {
         fonts, fallbacks, ..
-    } = choose_fonts(&options.font, &texts, request, warnings)?;
+    } = choose_fonts(
+        &options.font,
+        &other_fonts(request.design.as_ref()),
+        &texts,
+        request,
+        warnings,
+    )?;
     view["fallbacks"] = fallbacks.into();
 
     let inline = inline_images(request);
@@ -179,6 +197,7 @@ pub(crate) fn render(
         "authors": request.metadata.authors,
         "lang": request.metadata.lang,
         "options": view,
+        "design": request.design.clone().unwrap_or_default(),
         "inline": inline,
         "sides": sides(&request.assets),
     });
@@ -240,9 +259,23 @@ impl Tree {
     }
 }
 
-/// The fonts for `texts`, and for those in the drawings of the document.
+/// The fonts of a design besides that of the text, by the settings that name them.
+pub(crate) fn other_fonts(design: Option<&Design>) -> Vec<(&str, &str)> {
+    let fonts = design.into_iter().flat_map(|design| {
+        [
+            ("heading_font", &design.heading_font),
+            ("code_font", &design.code_font),
+        ]
+    });
+    fonts
+        .filter_map(|(setting, font)| Some((setting, font.as_deref()?)))
+        .collect()
+}
+
+/// The fonts for `texts`, some of which may be in `others`, and for those in the drawings of the document.
 pub(crate) fn choose_fonts(
     family: &str,
+    others: &[(&str, &str)],
     texts: &[&str],
     request: &RenderRequest,
     warnings: &mut Vec<Problem>,
@@ -262,14 +295,16 @@ pub(crate) fn choose_fonts(
         })
     });
     let named: Vec<_> = named.collect();
-    let choice = fonts::choose_for(family, &named, texts, &drawings);
+    let wanted: Vec<_> = others.iter().map(|(_, name)| *name).collect();
+    let choice = fonts::choose_for(family, &wanted, &named, texts, &drawings);
     let choice = choice.map_err(|error| match error {
-        NoChoice::Unknown => wrong(
-            "font",
-            format!(
-                "no font named {family:?} here; one from Google Fonts must be in `fonts` in the config"
-            ),
-        ),
+        NoChoice::Unknown(name) => {
+            let message = format!(
+                "no font named {name:?} here; one from Google Fonts must be in `fonts` in the config"
+            );
+            let setting = others.iter().find(|(_, other)| *other == name);
+            wrong(setting.map_or("font", |(setting, _)| setting), message)
+        }
         NoChoice::Broken(message) => problem(message),
     })?;
     for (characters, cause) in [

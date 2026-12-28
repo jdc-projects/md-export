@@ -3,7 +3,7 @@ mod typescript;
 use std::{collections::BTreeMap, env, fs, path::Path};
 
 use md_export_contract::{
-    CONTRACT, File, FontFile, FontStyle, Matched, Message, Metadata, Node, RenderRequest,
+    CONTRACT, Design, File, FontFile, FontStyle, Matched, Message, Metadata, Node, RenderRequest,
     RenderResponse, Request, Response, schemas,
 };
 use serde_json::{Value, json};
@@ -128,6 +128,7 @@ fn what_the_core_sends_is_valid() {
             node: everything(),
         }],
         files: files.map(|(path, file)| (path.into(), file)).into(),
+        design: Some(Design::default()),
     };
     let transform = json!(Message {
         contract: CONTRACT,
@@ -150,6 +151,7 @@ fn what_the_core_sends_is_valid() {
             licence: Some("OFL-1.1".into()),
             path: Some("/fonts/inter/400-normal.ttf".into()),
         }],
+        design: Some(Design::default()),
     };
     let render = json!(Message {
         contract: CONTRACT,

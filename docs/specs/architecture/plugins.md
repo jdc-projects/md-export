@@ -209,6 +209,7 @@ defaults:
   lowercase letters and digits.
 - **`images`** lists the types of [image](#images) that a renderer takes besides SVG, PNG and JPEG.
 - **`draws`** lists the [parts](#parts) that a renderer draws, by default `[box]`, so columns are only for those that say so. One that this version does not know is ignored, as a later one may.
+- **`design`** names options that take their value from the [design](designs.md#what-plugins-get), unless the user sets them.
 - **`combined: false`** says that a renderer cannot draw [several documents as one](configuration.md#combined-documents).
 
 ### Starting it

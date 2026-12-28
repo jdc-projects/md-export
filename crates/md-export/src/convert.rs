@@ -33,6 +33,10 @@ pub(crate) struct Args {
     #[arg(long)]
     format: Option<String>,
 
+    /// How it looks: the name of a design, or the directory of one. Replaces that in the config
+    #[arg(long, value_name = "NAME")]
+    design: Option<String>,
+
     /// Directory that images may come from; the document's own by default
     #[arg(long, value_name = "DIRECTORY")]
     image_root: Option<PathBuf>,
@@ -51,8 +55,11 @@ pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
     };
     let document = |cause: &dyn std::fmt::Display| Failure::Document(format!("{name}: {cause}"));
 
-    let config = Source::find(config)?;
-    let settings = config.read_with_fonts()?;
+    let mut config = Source::find(config)?;
+    let mut settings = config.read_with_fonts()?;
+    if let Some(design) = &args.design {
+        config.use_design(&mut settings, design)?;
+    }
     let format = format(args, &settings)?;
     let output = match &args.output {
         Some(path) => path.clone(),

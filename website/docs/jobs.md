@@ -44,6 +44,7 @@ of these docs.
 | `date`, `lang`        | For documents that have none in their [front matter](markdown.md#front-matter)                          |
 | `image_root`          | As `--image-root`                                                                                       |
 | `strict`              | As `--strict`                                                                                           |
+| `design`              | A [design](designs.md) instead of the config's own                                                      |
 | `on_error`, `options` | Instead of the config's own. `options` are those of each plugin, by its name                            |
 
 ## Patterns

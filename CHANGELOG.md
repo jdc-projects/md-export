@@ -8,6 +8,8 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Added
 
+- [Designs](https://md-export.jdc-projects.dev/designs/): `design: modern` in your config, or `--design modern`, changes how documents look in PDF, PNG, HTML and Word at once. There are six, you can change their colours and fonts, and write your own.
+- For plugin authors: [each request has the design](https://md-export.jdc-projects.dev/plugins/contract/#designs) that the user chose, if any, and options can follow it.
 - [Examples](https://md-export.jdc-projects.dev/examples/): whole documents to look at and copy, with the configs that make them.
 
 ## [2.4.0] - 2026-12-28

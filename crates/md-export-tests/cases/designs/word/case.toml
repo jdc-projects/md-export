@@ -1,0 +1,15 @@
+# Fonts that Word has, instead of those that only md-export does. A title on a block of colour is a row of its own.
+args = ["convert", "page.md", "-o", "page.docx", "--design", "datasheet"]
+
+[files]
+"page.md" = "# Title\n\n> [!NOTE]\n> Text\n\n| a |\n| - |\n| b |\n"
+"md-export.yaml" = "{ version: 1, plugins: { callouts: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = ['w:ascii="Arial"', 'w:fill="FFD500"', 'w:fill="D9D9D9"']

@@ -17,3 +17,4 @@ defaults:
   scale: 2
   code_theme: light
   contents_depth: 3
+design: { font: body_font, font_size: size, paper: paper, margin: margin }

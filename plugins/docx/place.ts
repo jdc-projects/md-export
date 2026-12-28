@@ -12,6 +12,8 @@ export type Place = {
   isTight: boolean;
   /** Of the text, in points. */
   size: number;
+  /** The block of colour that it is on, and the colour of the text there. */
+  block?: { fill: string; ink: string };
 };
 
 /** What may be taken from each side of `width`, so that some is left however deep the place is. */

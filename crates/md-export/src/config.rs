@@ -41,6 +41,8 @@ pub(crate) struct Source {
     text: Option<(String, SettingsFormat, Place)>,
     path: PathBuf,
     folder: PathBuf,
+    /// Whether `--design` says how documents look, whatever the config does.
+    has_other_design: bool,
 }
 
 impl Source {
@@ -71,6 +73,7 @@ impl Source {
                 text: None,
                 path: PathBuf::new(),
                 folder: PathBuf::new(),
+                has_other_design: false,
             });
         };
         let name = shown(&path);
@@ -83,6 +86,7 @@ impl Source {
             text: Some((text, format, place)),
             folder: path.parent().map_or_else(PathBuf::new, PathBuf::from),
             path,
+            has_other_design: false,
         })
     }
 
@@ -227,9 +231,20 @@ impl Source {
         folder
     }
 
+    /// Has it look as `--design` says.
+    pub(crate) fn use_design(&mut self, config: &mut Config, name: &str) -> Result<(), Failure> {
+        self.has_other_design = true;
+        config
+            .use_design(name)
+            .map_err(|error| self.failure(&error))
+    }
+
     pub(crate) fn failure(&self, error: &Error) -> Failure {
         let name = &self.name;
         let message = match error {
+            Error::Config { key, .. } if self.has_other_design && key.starts_with("design") => {
+                format!("--{error}")
+            }
             Error::Untrusted { .. } => format!(
                 "{name}: {error}, but this directory is not trusted; if you trust what it holds, run `md-export trust add .`"
             ),

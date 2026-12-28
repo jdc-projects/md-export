@@ -63,20 +63,43 @@ impl SettingsFormat {
     }
 
     /// Writes the values, each followed by a comment saying where it came from.
-    pub(crate) fn write(self, values: &[(Vec<&str>, &Value, &str)]) -> String {
+    pub(crate) fn write(self, values: &[Shown]) -> String {
         let mut text = String::new();
         let mut above: &[&str] = &[];
-        for (path, value, origin) in values {
-            let (name, tables) = path.split_last().expect("a value has a name");
-            text += &match self {
-                Self::Yaml => yaml_tables(above, tables),
+        // Those that comments opened since the last value.
+        let mut noted: Option<&[&str]> = None;
+        for shown in values {
+            let (name, tables) = shown.path.split_last().expect("a value has a name");
+            let open = noted.filter(|_| shown.is_comment).unwrap_or(above);
+            let start = match self {
+                Self::Yaml => yaml_tables(open, tables),
                 Self::Toml => tables.iter().map(|table| join("", table) + ".").collect(),
             };
-            above = tables;
-            let _ = writeln!(text, "{}  # {origin}", self.line(name, value));
+            let line = format!(
+                "{start}{}  # {}",
+                self.line(name, shown.value),
+                shown.origin
+            );
+            if shown.is_comment {
+                noted = Some(tables);
+                let _ = writeln!(text, "# {}", line.replace('\n', "\n# "));
+            } else {
+                (above, noted) = (tables, None);
+                text += &line;
+                text.push('\n');
+            }
         }
         text
     }
+}
+
+/// A value of a config, to show where it is from.
+pub(crate) struct Shown<'a> {
+    pub(crate) path: Vec<&'a str>,
+    pub(crate) value: &'a Value,
+    pub(crate) origin: &'a str,
+    /// Whether it is only there to be seen.
+    pub(crate) is_comment: bool,
 }
 
 /// The lines that open the tables not open already, and the indent of what goes in them.

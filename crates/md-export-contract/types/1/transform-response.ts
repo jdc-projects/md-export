@@ -200,6 +200,8 @@ export type Look = {
   border?: Colour | null;
   /** That of text. */
   colour?: Colour | null;
+  /** Of the title of a box, if not `accent`. Only the core gives it, for a design. */
+  title?: Colour | null;
   /** How large text is, as a multiple of that around it. */
   size?: number | null;
 };

@@ -12,6 +12,7 @@ import {
   Tab,
   TextRun,
 } from "docx";
+import type { Style } from "../../crates/md-export-contract/types/1/render-request.ts";
 import type { Problem } from "../../crates/md-export-contract/types/1/render-response.ts";
 import { type Block, finish, onNewPage, space } from "./blocks.ts";
 import { ContentsLists } from "./contents.ts";
@@ -29,13 +30,17 @@ import {
   CODE_PADDING,
   codeSize,
   halves,
-  headingSize,
-  LINK_LOOK,
+  linkLook,
+  barOf,
+  FURTHEST,
+  type OwnBox,
   points,
-  QUOTE_INDENT,
+  quoteIndent,
+  shade,
 } from "./styles.ts";
 import { columnsOf, stretched } from "./tables.ts";
 import { clean, runsLeft, textRuns } from "./text.ts";
+import type { Theme } from "./theme.ts";
 import { field } from "./xml.ts";
 
 type Of<Type extends View["type"]> = Extract<View, { type: Type }>;
@@ -51,12 +56,15 @@ const THIN_SPACE = "\u2009";
 const BADGE_SPACE = "\u202f";
 
 export class Writer {
-  readonly boxes = new Boxes();
+  readonly boxes;
   readonly lists;
   readonly notes;
   readonly #contents = new ContentsLists();
   readonly warnings: Problem[] = [];
   readonly #prepared;
+  readonly #theme;
+  /** That of what is in no other block. */
+  readonly page: Place;
   readonly #pictures;
   readonly #isRightToLeft;
   /** The names that Word has for the headings, by ID. */
@@ -66,28 +74,43 @@ export class Writer {
   /** Word's own have no look of links. */
   #isInContents = false;
   #isInLink = false;
+  #isAfterTitle = false;
   #isInNote = false;
 
-  constructor(prepared: Prepared, name: string, isRightToLeft: boolean) {
+  constructor(prepared: Prepared, theme: Theme, name: string, isRightToLeft: boolean) {
     this.#prepared = prepared;
+    this.#theme = theme;
+    this.boxes = new Boxes(theme);
+    const { line, font_size: size } = prepared.options;
+    const width = points(line - theme.indent);
+    this.page = { indent: 0, width, depth: 0, isTight: false, size };
     this.#pictures = new Pictures(prepared);
     this.#isRightToLeft = isRightToLeft;
     this.lists = new Lists(prepared.options.font_size, name);
     this.notes = new Notes(prepared);
   }
 
-  get page(): Place {
-    const { line, font_size: size } = this.#prepared.options;
-    return { indent: 0, width: points(line), depth: 0, isTight: false, size };
-  }
-
   blocks(nodes: View[], place: Place): Block[] {
     return nodes.flatMap((node) => {
       const { space: before, newPage } = node.data ?? {};
-      const own = this.#block(node, place);
+      const isLead = place === this.page && node.type === "paragraph" && this.#isAfterTitle;
+      const own = isLead ? this.#lead(node, place) : this.#block(node, place);
+      if (place === this.page) this.#isAfterTitle = node.type === "heading" && node.depth === 1;
       const blocks = before ? [space(before, this.#prepared.options.font_size), ...own] : own;
       return newPage ? onNewPage(blocks) : blocks;
     });
+  }
+
+  /** The paragraph after the title. */
+  #lead(node: Of<"paragraph">, place: Place): Block[] {
+    const { lead } = this.#theme.design.body ?? {};
+    if (!lead) return this.#block(node, place);
+    const own = this.#block(node, { ...place, size: place.size * (lead.size ?? 1) });
+    return own.map((block) =>
+      "paragraph" in block && !block.paragraph.style
+        ? { ...block, paragraph: { ...block.paragraph, style: "Lead" } }
+        : block,
+    );
   }
 
   /** The notes by number, in the order that the text refers to them. */
@@ -95,7 +118,7 @@ export class Writer {
     this.#isInNote = true;
     const notes = this.notes.names.map((name, index) => {
       const nodes = this.#prepared.notes[name]?.children ?? [];
-      const [first, ...more] = this.blocks(nodes, this.page).map(asNote);
+      const [first, ...more] = this.blocks(nodes, { ...this.page }).map(asNote);
       // The library puts the number in the first paragraph.
       const start: Block[] =
         first && "paragraph" in first
@@ -241,8 +264,10 @@ export class Writer {
   }
 
   #heading(node: Of<"heading">, place: Place): Block {
-    const size = headingSize(node.depth, place.size);
-    const children = this.#runs(node.children, { ...place, size });
+    const size = this.#theme.headingSize(node.depth, place.size);
+    const isOut = place !== this.page && this.#theme.isOut(node.depth);
+    const block = this.#theme.block(this.#theme.heading(node.depth));
+    const children = this.#runs(node.children, { ...place, size, block });
     const heading: (typeof HeadingLevel)[keyof typeof HeadingLevel] =
       HEADINGS[node.depth - 1] ?? "Heading6";
     const id = this.bookmark(node.id);
@@ -250,6 +275,7 @@ export class Writer {
       paragraph: {
         heading,
         children: [new Bookmark({ id, children })],
+        ...(isOut && { indent: { left: place.indent } }),
         ...this.#lines(node, place),
       },
     };
@@ -263,10 +289,17 @@ export class Writer {
         !child.data?.space &&
         !(child.children.length === 1 && child.children[0]?.type === "image"),
     );
-    if (!isPlain) return this.#box(node, "QuoteBox", place);
-    const room = roomIn(place.width, points(QUOTE_INDENT));
+    const wanted = points(quoteIndent(this.#prepared.options.font_size, this.#theme));
+    const size = place.size * (this.#theme.design.quotes?.size ?? 1);
+    // Word has no paragraph whose line is further from its text.
+    const isFar = barOf(this.#theme) !== undefined && wanted > points(FURTHEST + 2);
+    if (!isPlain || isFar) {
+      const pad = this.#theme.design.quotes ? { left: wanted, right: 0 } : undefined;
+      return this.#box(node, "QuoteBox", { ...place, size }, [], undefined, pad);
+    }
+    const room = roomIn(place.width, wanted);
     const indent = { left: place.indent + room };
-    const inside = { ...place, width: place.width - room };
+    const inside = { ...place, width: place.width - room, size };
     return node.children.map((child, index) => {
       this.#startsAt(child);
       return {
@@ -275,7 +308,7 @@ export class Writer {
           style: "Quote",
           children: this.#runs("children" in child ? child.children : [], inside),
           alignment: this.#side(child.data?.align),
-          ...((place.indent || room < points(QUOTE_INDENT)) && { indent }),
+          ...((place.indent || room < wanted) && { indent }),
           ...dotsTo(child, place),
         },
       };
@@ -287,14 +320,14 @@ export class Writer {
     const value = node.attributes.title;
     const label: View[] = value ? [{ type: "paragraph", children: [{ type: "text", value }] }] : [];
     const children = [...label, ...node.children];
-    if (!mark) return this.blocks(children, place);
+    if (!mark) return this.blocks(children, { ...place });
     const [start] = children;
     const { hanging, numbering } = this.lists.add({
       ordered: false,
       start: 1,
       count: 1,
       mark,
-      scale: start?.type === "heading" ? headingSize(start.depth, 1) : 1,
+      scale: start?.type === "heading" ? this.#theme.headingSize(start.depth, 1) : 1,
       depth: place.depth,
       indent: place.indent,
       width: place.width,
@@ -316,11 +349,11 @@ export class Writer {
   }
 
   #callout(node: Of<"containerDirective">, place: Place): Block {
-    const { style, colour } = this.boxes.add(node.name, node.data?.look);
-    return this.#box(node, style, place, this.#titleOf(node, colour));
+    const { style, look } = this.boxes.add(node.name, node.data?.look);
+    return this.#box(node, style, place, this.#titleOf(node, look), look.band);
   }
 
-  #titleOf({ attributes: { title } }: Of<"containerDirective">, color: string): Block[] {
+  #titleOf({ attributes: { title } }: Of<"containerDirective">, { title: color }: OwnBox): Block[] {
     if (!title) return [];
     const children = [...this.#starts(), ...textRuns(title, { color })];
     return [{ paragraph: { style: "CalloutTitle", children } }];
@@ -362,14 +395,17 @@ export class Writer {
     if (node.type !== "containerDirective" || !isBox(node))
       return new TableCell({ width, children: finish(this.blocks([node], inside), 0) });
     this.#startsAt(node);
-    const { title, ...look } = cellLook(node.data?.look);
+    const { own, cell } = cellLook(node.data?.look, this.#theme);
+    // A cell has one background, so that of the title is only as wide as its paragraph.
+    const title = this.#titleOf(node, own).map((block): Block =>
+      own.band && "paragraph" in block
+        ? { paragraph: { ...block.paragraph, shading: shade(own.band) } }
+        : block,
+    );
     const pad = Math.min(cellPadding("box"), Math.floor(size / 4 / boxesIn(node)));
-    const blocks = [
-      ...this.#titleOf(node, title),
-      ...this.blocks(node.children, { ...inside, width: size - 2 * pad }),
-    ];
+    const blocks = [...title, ...this.blocks(node.children, { ...inside, width: size - 2 * pad })];
     const margins = { ...BOX_MARGINS, left: pad, right: pad };
-    return new TableCell({ width, ...look, margins, children: finish(blocks, 0) });
+    return new TableCell({ width, ...cell, margins, children: finish(blocks, 0) });
   }
 
   /** A table of one cell, which can hold anything. */
@@ -378,22 +414,42 @@ export class Writer {
     style: string,
     place: Place,
     title: Block[] = [],
+    band?: string,
+    pad = { left: cellPadding("box"), right: cellPadding("box") },
   ): Block {
     const width = { size: place.width, type: "dxa" } as const;
     // Boxes in this one need room too.
-    const padding = Math.min(cellPadding("box"), Math.floor(place.width / 4 / boxesIn(node)));
-    const inside = { ...place, indent: 0, width: place.width - 2 * padding, isTight: false };
-    const blocks = [...title, ...this.blocks(node.children, inside)];
-    const cell = new TableCell({ width, children: finish(blocks, 0) });
+    const most = Math.floor(place.width / 4 / boxesIn(node));
+    const left = Math.min(pad.left, most);
+    const right = Math.min(pad.right, most);
+    const inside = { ...place, indent: 0, width: place.width - left - right, isTight: false };
+    const own = this.blocks(node.children, inside);
+    // A title on a block of colour is a row of its own.
+    const isApart = band !== undefined && title.length > 0;
+    const cell = new TableCell({ width, children: finish(isApart ? own : [...title, ...own], 0) });
+    const head =
+      isApart &&
+      new TableRow({
+        children: [
+          new TableCell({
+            width,
+            shading: shade(band),
+            margins: HEAD_MARGINS,
+            children: finish(title, 0),
+          }),
+        ],
+        cantSplit: true,
+      });
     return {
       table: {
         style,
         width,
         columnWidths: [place.width],
         layout: "fixed",
-        ...(padding < cellPadding("box") && { margins: { left: padding, right: padding } }),
+        ...((left < pad.left || right < pad.right) && { margins: { left, right } }),
         // Columns that have to go on the next page would leave a sliver of the box on this one.
         rows: [
+          ...(head ? [head] : []),
           new TableRow({
             children: [cell],
             cantSplit: Boolean(node.data?.group) || node.children.some(hasColumns),
@@ -530,17 +586,19 @@ export class Writer {
     const rows = node.children.map((row) => ("children" in row ? row.children : []));
     const { columns: own, padding, size } = columnsOf(rows, place, this.#pictures);
     const look = size < place.size ? { size: halves(size) } : {};
-    const align = node.data?.align ?? undefined;
+    const { width: wide, align: usual, stripes, header } = this.#theme.design.tables ?? {};
+    const align = node.data?.align ?? (usual === "center" ? usual : undefined);
     // Programs do not agree on which side a narrow one is, where text runs from right to left.
-    const isStretched = this.#isRightToLeft && align !== "center";
+    const isStretched = wide === "full" || (this.#isRightToLeft && align !== "center");
     const widths = isStretched ? stretched(own, place.width) : own;
     const hasHeader = !node.data?.headless;
     const cells = (row: View[], number: number) => {
+      const block = number === 0 && hasHeader ? this.#theme.block(header ?? {}) : undefined;
       this.#startsAt(node.children[number]);
       return widths.map((width, index) => {
         const cell = row[index];
         this.#startsAt(cell);
-        const inside = { ...place, indent: 0, size, width: width - 2 * padding };
+        const inside = { ...place, indent: 0, size, width: width - 2 * padding, block };
         const children = cell && "children" in cell ? this.#runs(cell.children, inside, look) : [];
         const paragraph = {
           style: "TableText",
@@ -557,7 +615,7 @@ export class Writer {
     return {
       table: {
         style: "DocumentTable",
-        tableLook: { firstRow: hasHeader, noHBand: true, noVBand: true },
+        tableLook: { firstRow: hasHeader, noHBand: !stripes, noVBand: true },
         width: { size: widths.reduce((all, width) => all + width, 0), type: "dxa" },
         columnWidths: widths,
         ...(padding < cellPadding("table") && { margins: { left: padding, right: padding } }),
@@ -633,7 +691,7 @@ export class Writer {
     const styles = stylesOf(node);
     const style = styles.includes("kbd") ? "HTMLKeyboard" : own;
     // Text can only have one style.
-    const link = look.style === "Hyperlink" && style !== look.style ? LINK_LOOK : {};
+    const link = look.style === "Hyperlink" && style !== look.style ? linkLook(this.#theme) : {};
     const scale = node.data?.look?.size;
     const around = place.size * (scale ?? 1);
     const isOther = around !== this.#prepared.options.font_size;
@@ -641,12 +699,24 @@ export class Writer {
     const size = isCode && isOther ? codeSize(around) : scale ? halves(around) : look.size;
     const all = {
       ...styled({ ...look, ...link, style, size }, styles, around),
-      ...coloured(node),
+      ...this.#onBlock(place, look, styles, style),
+      ...coloured(node, this.#theme),
     };
     const { fill } = node.data?.look ?? {};
     const pad = (beside: string | undefined) =>
       fill ? [new TextRun({ ...all, text: BADGE_SPACE, rightToLeft: runsLeft(beside) })] : [];
     return [...pad(node.value[0]), ...textRuns(node.value, all), ...pad(node.value.at(-1))];
+  }
+
+  /** On a block of colour, the colours that links and backgrounds have elsewhere may be unreadable. */
+  #onBlock({ block }: Place, look: Look, styles: Style[], style: string | undefined): Look {
+    const isOnOwn = styles.includes("kbd") || styles.includes("mark");
+    if (isOnOwn && this.#theme.hasDesign) return { color: this.#theme.tones.text };
+    if (!block) return {};
+    return {
+      ...(look.style === "Hyperlink" && { color: block.ink }),
+      ...(style === "Code" && { shading: shade(block.fill) }),
+    };
   }
 
   #image(node: Of<"image">, place: Place, look: Look): ParagraphChild[] {
@@ -701,6 +771,7 @@ const textOf = (node: View): string => {
   return "children" in node ? node.children.map(textOf).join("") : "";
 };
 
+const HEAD_MARGINS = { top: points(3), bottom: points(3) };
 /** Above and below what is in one, as in the style of a box. */
 const BOX_MARGINS = { top: points(6), bottom: points(6) };
 

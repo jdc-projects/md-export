@@ -1,0 +1,43 @@
+version: 1
+primary: text
+secondary: "#e30613"
+text: { light: "#000000", dark: "#f2f2f2" }
+heading_font: Arimo
+body_font: Arimo
+code_font: DejaVu Sans Mono
+colours:
+  quiet: { light: "#555555", dark: "#a6a6a6" }
+  line: text
+page: { margin: 16mm }
+body: { size: 10pt, line_height: 1.5, indent: 10 }
+headings:
+  1:
+    {
+      size: 4,
+      colour: primary,
+      letter_spacing: -0.035,
+      above: 0,
+      below: 0.7,
+      line_above: { width: 7pt, colour: primary },
+    }
+  2:
+    {
+      size: 1.65,
+      colour: primary,
+      letter_spacing: -0.015,
+      above: 1.9,
+      below: 0.7,
+      line_above: { width: 1.5pt, colour: primary },
+    }
+  3: { size: 1, colour: secondary, above: 1.4, below: 0.5 }
+  4: { size: 1, colour: text }
+  5: { size: 1, weight: regular, colour: secondary }
+  6: { size: 1, weight: regular, colour: quiet }
+tables:
+  width: full
+  lines: rows
+  line: { width: 0.75pt, colour: line }
+  header: { line: { width: 1.5pt, colour: primary } }
+boxes: { colour: secondary, bar: 7pt, tint: false, radius: 0pt }
+quotes: { colour: text, size: 1.25, weight: bold, bar: { width: 0pt }, indent: 0 }
+code: { fill: page, border: ends, line: { width: 0.75pt, colour: line }, radius: 0pt }

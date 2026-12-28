@@ -1,0 +1,30 @@
+args = ["convert", "page.md", "--design", "swiss"]
+
+[files]
+"page.md" = '''
+---
+lang: ar
+---
+
+# مرحبا
+
+النص الأول هنا.
+
+## الجزء
+
+> اقتباس
+
+| أ | ب |
+| - | - |
+| ١ | ٢ |
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = []

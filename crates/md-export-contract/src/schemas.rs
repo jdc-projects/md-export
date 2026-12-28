@@ -1,12 +1,13 @@
 use schemars::{JsonSchema, generate::SchemaSettings};
 use serde_json::Value;
 
-use crate::{Manifest, Message, RenderRequest, RenderResponse, Request, Response};
+use crate::{DesignFile, Manifest, Message, RenderRequest, RenderResponse, Request, Response};
 
 /// The name and JSON Schema of the manifest and of each message.
 #[must_use]
-pub fn schemas() -> [(&'static str, Value); 5] {
+pub fn schemas() -> [(&'static str, Value); 6] {
     [
+        ("design", without_null(read_by_core::<DesignFile>())),
         ("manifest", without_null(read_by_core::<Manifest>())),
         ("transform-request", sent_by_core::<Request>("transform")),
         ("transform-response", read_by_core::<Response>()),

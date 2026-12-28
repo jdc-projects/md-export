@@ -1,0 +1,125 @@
+# Designs
+
+A design is how documents look, in every format alike.
+
+```yaml
+design: modern # one of ours
+```
+
+```yaml
+design: # one of ours, in one's own colours
+  extends: modern
+  primary: "#12355b"
+  secondary: "#c8102e"
+```
+
+```yaml
+design: ./acme # one's own: a folder with a design.yaml
+```
+
+- `design` is a setting of the [config](configuration.md), or of one job, which replaces the config's. `--design` takes a name or a
+  folder, and replaces both.
+- **Data only.** A design holds no code, CSS or templates, so it needs no trust. An unknown setting or a bad value is an error
+  that names it.
+- **For all formats.** No setting is for one format alone. What a format cannot draw, such as round corners in Word, it draws as
+  near as it can.
+- A document cannot choose a design, as its front matter is not trusted to name a file.
+- **An option of a renderer that the user sets wins** over the design, such as `font` of `pdf`.
+- What a transform says of a node, such as the colour of a warning, stays.
+
+## Options
+
+Those that users of a design may change, in the config or in a design that extends it.
+
+| Option                                   | Used for                                | If left out                                  |
+| ---------------------------------------- | --------------------------------------- | -------------------------------------------- |
+| `primary`                                | Title, headings, headers of tables      | The design's own                             |
+| `secondary`                              | Notes, quotes                           | `primary`, if that is set                    |
+| `accent`                                 | Links                                   | `secondary`, if that is set, or `primary`    |
+| `text`                                   | The text                                | The design's own                             |
+| `charts`                                 | A list of colours, for several series   | Up to the plugin                             |
+| `heading_font`, `body_font`, `code_font` | A font of md-export or from the `fonts` | The design's own, or else that of the format |
+
+- A design lists those it offers in `options`. Without a list, they are those of the design it extends. Another one is an error
+  that names those there are.
+- The config takes only these. All other settings are for a `design.yaml`, which can change them whatever the design that it
+  extends offers.
+
+## The file
+
+```yaml
+version: 1
+extends: plain # the default
+options: [primary, secondary]
+
+primary: "#4f46e5"
+body_font: Arimo
+
+colours:
+  quiet: "#59636e"
+body:
+  size: 10.5pt
+  line_height: 1.55
+headings:
+  1: { size: 2.6, colour: primary-dark }
+  2: { size: 1.5, colour: primary }
+tables:
+  width: full
+  lines: rows
+  header: { fill: primary-light, colour: primary-dark }
+```
+
+A design that extends another changes only what it sets. One that extends itself, also through others, is an error.
+
+| Setting    | Holds                                                                                                                                                                                    |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `colours`  | `quiet` for text that matters less, `line` and `soft`, a background                                                                                                                      |
+| `page`     | `paper` and `margin`, for formats with pages                                                                                                                                             |
+| `body`     | `size`, `line_height`, `align` (`start` or `justify`), `indent` from where headings start, and `lead`, a paragraph right after the title: its `size` and `colour`                        |
+| `headings` | By level, from 1 to 6: `size`, `weight` (`regular` or `bold`), `italic`, `colour`, `align` (`start` or `center`), `letter_spacing`, `above`, `below`, `fill`, `line_above`, `line_below` |
+| `tables`   | `width` (`auto` or `full`), `align`, `lines` (`all`, `rows`, `ends` or `none`), `line`, `header` with `fill`, `colour` and `line`, and `stripes`                                         |
+| `boxes`    | `colour` of notes and plain boxes, `bar`, `border`, `tint`, `title_fill` and `radius`                                                                                                    |
+| `quotes`   | `size`, `weight`, `italic`, `colour`, `bar` and `indent`                                                                                                                                 |
+| `code`     | `fill`, `border` (`all`, `ends` or `none`), `line` and `radius`                                                                                                                          |
+
+- **Lengths** such as `10.5pt` are in `mm`, `cm`, `in` or `pt`. Other sizes and spaces are multiples of the size of text.
+- **A line** has a `width` and a `colour`.
+- The title is the heading of level 1. A combined document's title looks the same.
+
+## Colours
+
+A colour is `#rrggbb`, one for each of `light` and `dark`, or a name:
+
+- `primary`, `secondary`, `accent`, `text`, `quiet`, `line` or `soft`, or `page` for that of the page itself
+- one of the first three with `-light`, a tint for backgrounds, or `-dark`, a shade for text
+
+A name whose colour is not set counts as a setting that is left out. **The rest follows from the colours**, also those of dark mode:
+
+- **Text is always readable**, with a contrast of at least 4.5 to 1. On a block of colour, it is black or white if the design's own
+  is not. On the page, one that is too light is made darker, and in dark mode the other way round.
+  Links on a block have the colour of the text there, and marked text and keys that of the text of the document.
+- **Blocks and lines keep the exact colour**, but for lines that nobody could see in dark mode, and for those around boxes.
+- The page itself is white, or nearly black in dark mode, as Word does not print a colour by default.
+
+## Ours
+
+| Name        | Look                                                                                                       |
+| ----------- | ---------------------------------------------------------------------------------------------------------- |
+| `plain`     | The default. It sets nothing but which options there are, so each format has its own look                  |
+| `modern`    | Sans-serif, a large title and first paragraph, indigo, tinted backgrounds with round corners               |
+| `bold`      | Sans-serif, the title in white on a block of colour, headers of tables alike, square outlined boxes, green |
+| `formal`    | Serif, justified, navy, a title in the middle, tables with lines above and below only                      |
+| `compact`   | Small sans-serif text, little space, narrow margins, teal, striped tables                                  |
+| `swiss`     | Bold sans-serif, a very large title, heavy lines above headings, text set in from them, one red            |
+| `datasheet` | Small sans-serif, white headings on black bars, tables with every line, yellow titles on notes             |
+
+They are files like any other, use only fonts that md-export has, and no code knows them by name.
+
+## What plugins get
+
+The core reads and checks the design, follows `extends`, works out every colour, and sends the result to every plugin as
+[`design`](plugins.md). Each colour is one for light and one for dark, ready to use. What is left out is up to the plugin, and
+without a design there is no `design`. A plugin may ignore it.
+
+An option can take its value from the design, unless the user sets it. The manifest says which: `design: { font: body_font }`.
+A plugin then reads the option, and not that part of `design`.

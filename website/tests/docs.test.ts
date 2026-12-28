@@ -2,7 +2,7 @@
 import { afterAll, expect, setDefaultTimeout, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 setDefaultTimeout(60_000); // some start the program many times, which is slow on Windows
 
@@ -63,6 +63,8 @@ test.each(pages.filter((page) => files(page).length))(
       if (name.endsWith(".md")) {
         const { code, log } = run([...config, "convert", "--strict", name], folder);
         expect({ code, log }).toEqual({ code: 0, log: "" });
+      } else if (basename(name) === "design.yaml") {
+        // The config after it names it.
       } else if (/\.(ya?ml|toml)$/.test(name)) {
         config = ["--config", name]; // which needs no trust
         const { code, log } = run([...config, "plugins", "check"], folder);
