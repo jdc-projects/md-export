@@ -592,17 +592,16 @@ mod tests {
         let names = designs.names();
         assert_eq!(names.len(), 7);
         let hard = ["#ffff00", "#ffffff", "#000000", "#808080", "#0000ff"];
+        let read = |given: &Value| designs.read(given, "design", Path::new("")).unwrap();
+        let pairs = hard.iter().flat_map(|one| hard.map(|other| (*one, other)));
+        let pairs: Vec<_> = pairs.collect();
         for name in names {
-            let own = designs.read(&json!(name), "design", Path::new("")).unwrap();
-            if let Some(own) = own {
+            if let Some(own) = read(&json!(name)) {
                 check_contrast(&own, &name);
             }
-            for primary in hard {
-                for secondary in hard {
-                    let given = json!({ "extends": name, "primary": primary, "secondary": secondary, "text": secondary });
-                    let design = designs.read(&given, "design", Path::new("")).unwrap();
-                    check_contrast(&design.unwrap(), &given.to_string());
-                }
+            for (primary, secondary) in &pairs {
+                let given = json!({ "extends": name, "primary": primary, "secondary": secondary, "text": secondary });
+                check_contrast(&read(&given).unwrap(), &given.to_string());
             }
         }
     }
