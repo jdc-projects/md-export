@@ -7,7 +7,9 @@
 | Windows  | arm64, x86-64 |
 
 - Semantic versioning. The plugin contract and config carry versions of their own.
-- A version tag publishes an archive for each platform to GitHub Releases, with checksums and
+- **Merging a new version releases it.** When the version in `Cargo.toml` changes on `trunk`, the Release workflow publishes it and adds its tag. It
+  leaves alone a version that is out, and refuses one lower than the highest.
+- A release has an archive for each platform on GitHub Releases, with checksums and
   build provenance, once each is [built and tested](#building-once). Each holds the [whole folder](../architecture/overview.md#installation), and every test runs against
   that folder once unpacked. A version such as `1.2.0-rc.1` is a pre-release.
 - **The docs for reading offline**, `docs.html`, are one page made of the [website](website.md)'s docs of the same commit. Each
@@ -18,11 +20,11 @@
   Publishing needs them to have installed, updated and removed the archives on every system they support.
 - **Homebrew:** a release, but not a pre-release, writes the formula in
   [`homebrew-tap`](https://github.com/jdc-projects/homebrew-tap), which has its own tests. It installs the same archives. The key
-  for that can only write there, and only a version tag's run can use it.
+  for that can only write there, and only `trunk` can use it.
 - **Scoop:** the same, with the manifest in [`scoop-bucket`](https://github.com/jdc-projects/scoop-bucket).
 - **Linux packages:** a `.deb` and an `.rpm` for each architecture, made from the same archives, are files of the release. They put
   the folder in `/usr/lib/md-export`, with a link in `/usr/bin`. We sign the index that `apt` and `dnf` read, which has each
-  package's checksum, with a key that only a version tag's run can use.
+  package's checksum, with a key that only `trunk` can use.
   - `apt` reads that index from the latest release itself.
   - `dnf` needs folders, which a release cannot have. So the release holds its index as an archive, and the website serves
     what is in it. Until the website has been published again, `dnf` goes on installing the version before.
@@ -71,16 +73,16 @@ would, but starts no program except md-export. Only this and
 
 ## Building once
 
-A version tag publishes the archives that its pull request built and tested, rather than building the same code again.
+A release publishes the archives that its pull request built and tested, rather than building the same code again.
 
-- **The same code:** the tagged commit must be the merge of that pull request, whose last commit must have the same Git
+- **The same code:** the released commit must be the merge of that pull request, whose last commit must have the same Git
   tree. The run must have passed, and started before the merge. All of this comes from GitHub's records. Only that it
   tested every platform comes from the run itself.
 - **Never from a fork or an unmerged pull request.** But GitHub takes a run's workflow from the branch that the pull
   request is to be merged into, and does not record which that was. So anybody who can push to this repository could
   prepare a false run before the merge, with nothing of it to see in `trunk`: give that right only to those trusted to release.
-- **Otherwise the tag builds and tests everything itself**, such as when the archives have expired, after 90 days.
-- **The provenance** still proves that this repository's Release workflow published an archive, and from which tag. The run
+- **Otherwise the run on `trunk` builds and tests everything itself**, such as when the archives have expired, after 90 days.
+- **The provenance** still proves that this repository's Release workflow published an archive, and from which commit. The run
   it names published it, but may not have built it. The release's notes link to the one that did, for the 90 days that GitHub keeps it.
 
 ## Changelog

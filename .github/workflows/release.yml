@@ -1,8 +1,9 @@
 name: Release
 
 on:
-  push:
-    tags: ["v*"]
+  push: # publishes a new version, and does nothing if there is none
+    branches: [trunk]
+    paths: [Cargo.toml] # with the version
   pull_request: # builds and tests archives, and publishes nothing
     types: [opened, synchronize, reopened, labeled]
     paths:
@@ -10,7 +11,7 @@ on:
       - .cargo/config.toml
       - .github/release-platforms.yml
       - .github/workflows/release.yml
-      - Cargo.toml # with the version, so each release is tried before its tag
+      - Cargo.toml # with the version, so each release is tried before it is merged
       - about.*
       - licences/**
       - rust-toolchain.toml
@@ -21,6 +22,7 @@ on:
       - scripts/install.*
       - scripts/licences.ts
       - scripts/linux-*
+      - scripts/new-version.sh
       - scripts/release-notes.ts
       - scripts/release-platforms.sh
       - scripts/released.ts
@@ -33,26 +35,48 @@ on:
 permissions: {}
 
 concurrency:
-  # Another label starts a run too, which does nothing and must not cancel the real one.
-  group: release-${{ github.ref }}-${{ github.event.action == 'labeled' && github.event.label.name != 'all platforms' && github.run_id || '' }}
+  # Another label starts a run too, which does nothing and must not cancel the real one. On trunk each has its own group, as
+  # one that waits would be dropped for a later one.
+  group: release-${{ github.event_name == 'push' && github.sha || github.ref }}-${{ github.event.action == 'labeled' && github.event.label.name != 'all platforms' && github.run_id || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_INCREMENTAL: 0
-  # A tag may publish what a pull request tested, so that is its own commit, not GitHub's merge of it with trunk.
+  # A merge may publish what a pull request tested, so that is its own commit, not GitHub's merge of it with trunk.
   COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
   LARGEST_MB: 150 # raise it in a pull request that says why
 
 jobs:
+  version:
+    name: Look for a new version
+    if: github.event.action != 'labeled' || github.event.label.name == 'all platforms'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      # A pull request always tries what it changes.
+      go: ${{ github.event_name == 'pull_request' || steps.version.outputs.new == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'push'
+        with:
+          fetch-depth: 2 # with the version before
+          persist-credentials: false
+      - id: version
+        if: github.event_name == 'push'
+        run: scripts/new-version.sh >> "$GITHUB_OUTPUT"
+
   prepare:
     name: Prepare
-    if: github.event.action != 'labeled' || github.event.label.name == 'all platforms'
+    needs: version
+    if: needs.version.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      actions: read # find the run that tested the tagged code
+      actions: read # find the run that tested the merged code
       contents: read
-      pull-requests: read # find which became the tagged commit
+      pull-requests: read # find which became the merged commit
     outputs:
       build: ${{ steps.platforms.outputs.build }}
       release: ${{ steps.platforms.outputs.release }}
@@ -61,20 +85,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # to find the tag's commit in trunk
+          fetch-depth: 0 # to compare with what a pull request is based on
           persist-credentials: false
           ref: ${{ env.COMMIT }}
-      - name: Check the tag
-        if: github.event_name == 'push'
-        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/trunk
       - name: Read the version
         id: version
         run: |
           version=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "md-export").version')
-          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml has $version"
-            exit 1
-          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Choose the platforms
         id: platforms
@@ -368,7 +385,7 @@ jobs:
       (needs.prepare.outputs.tested != '' || needs.install.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: linux # only for version tags, with the key that Linux users trust
+    environment: linux # only for trunk, with the key that Linux users trust
     permissions:
       actions: read # download from the run of a pull request
       contents: read
@@ -409,7 +426,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       actions: read # download from the run of a pull request
-      contents: write # create the release
+      contents: write # create the release and its tag
       id-token: write # sign the provenance
       attestations: write # keep it
     steps:
@@ -435,13 +452,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN: ${{ needs.prepare.outputs.tested || github.run_id }}
+          TAG: v${{ needs.prepare.outputs.version }}
         run: |
           {
             cat ../changes.md
             echo
             echo "## Install"
             echo
-            echo "See [how to install it](https://github.com/$GH_REPO/blob/$GITHUB_REF_NAME/README.md#install)."
+            echo "See [how to install it](https://github.com/$GH_REPO/blob/$TAG/README.md#install)."
             echo
             echo "| Download | Size |"
             echo "| --- | --- |"
@@ -451,24 +469,25 @@ jobs:
           } > ../notes.md
           # The list of pull requests starts at the last full release, or for a pre-release at any before it.
           options=(--prerelease)
-          if [[ "$GITHUB_REF_NAME" != *-* ]]; then
+          if [[ "$TAG" != *-* ]]; then
             last=$(gh release view --json tagName --jq .tagName)
             options=(--notes-start-tag "$last")
           fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "md-export ${GITHUB_REF_NAME#v}" \
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "md-export ${TAG#v}" \
             --notes-file ../notes.md --generate-notes "${options[@]}" -- *
 
   homebrew:
     name: Update the Homebrew tap
-    needs: publish
-    if: ${{ !cancelled() && needs.publish.result == 'success' && !contains(github.ref_name, '-') }}
+    needs: [prepare, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' && !contains(needs.prepare.outputs.version, '-') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: homebrew # only for version tags, with a key that can only write to the tap
+    environment: homebrew # only for trunk, with a key that can only write to the tap
     permissions:
       contents: read
     env:
       GH_TOKEN: ${{ github.token }}
+      TAG: v${{ needs.prepare.outputs.version }}
       MISE_TASK_RUN_AUTO_INSTALL: "false"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -488,9 +507,9 @@ jobs:
       - name: Stop if a newer version is out, as this would undo it
         run: |
           latest=$(gh release view --json tagName --jq .tagName)
-          [ "$latest" = "$GITHUB_REF_NAME" ] || { echo "::error::The latest release is $latest"; exit 1; }
-      - run: gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS --dir target
-      - run: bun scripts/homebrew.ts "${GITHUB_REF_NAME#v}" target/SHA256SUMS > target/tap/Formula/md-export.rb
+          [ "$latest" = "$TAG" ] || { echo "::error::The latest release is $latest"; exit 1; }
+      - run: gh release download "$TAG" --pattern SHA256SUMS --dir target
+      - run: bun scripts/homebrew.ts "${TAG#v}" target/SHA256SUMS > target/tap/Formula/md-export.rb
       - name: Push it, unless an earlier try has
         working-directory: target/tap
         run: |
@@ -498,20 +517,21 @@ jobs:
           git diff --cached --quiet && exit
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit --message "Update md-export to ${GITHUB_REF_NAME#v}"
+          git commit --message "Update md-export to ${TAG#v}"
           git push
 
   scoop:
     name: Update the Scoop bucket
-    needs: publish
-    if: ${{ !cancelled() && needs.publish.result == 'success' && !contains(github.ref_name, '-') }}
+    needs: [prepare, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' && !contains(needs.prepare.outputs.version, '-') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: scoop # only for version tags, with a key that can only write to the bucket
+    environment: scoop # only for trunk, with a key that can only write to the bucket
     permissions:
       contents: read
     env:
       GH_TOKEN: ${{ github.token }}
+      TAG: v${{ needs.prepare.outputs.version }}
       MISE_TASK_RUN_AUTO_INSTALL: "false"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -531,9 +551,9 @@ jobs:
       - name: Stop if a newer version is out, as this would undo it
         run: |
           latest=$(gh release view --json tagName --jq .tagName)
-          [ "$latest" = "$GITHUB_REF_NAME" ] || { echo "::error::The latest release is $latest"; exit 1; }
-      - run: gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS --dir target
-      - run: bun scripts/scoop.ts "${GITHUB_REF_NAME#v}" target/SHA256SUMS > target/bucket/bucket/md-export.json
+          [ "$latest" = "$TAG" ] || { echo "::error::The latest release is $latest"; exit 1; }
+      - run: gh release download "$TAG" --pattern SHA256SUMS --dir target
+      - run: bun scripts/scoop.ts "${TAG#v}" target/SHA256SUMS > target/bucket/bucket/md-export.json
       - name: Push it, unless an earlier try has
         working-directory: target/bucket
         run: |
@@ -541,13 +561,13 @@ jobs:
           git diff --cached --quiet && exit
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit --message "Update md-export to ${GITHUB_REF_NAME#v}"
+          git commit --message "Update md-export to ${TAG#v}"
           git push
 
   website:
     name: Update dnf's index on the website
-    needs: publish
-    if: ${{ !cancelled() && needs.publish.result == 'success' && !contains(github.ref_name, '-') }}
+    needs: [prepare, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' && !contains(needs.prepare.outputs.version, '-') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -560,15 +580,16 @@ jobs:
 
   published:
     name: Check that every way to install leads to it
-    needs: [publish, homebrew, scoop, website]
+    needs: [prepare, publish, homebrew, scoop, website]
     # Also if one of those failed, to say what users now get.
-    if: ${{ !cancelled() && needs.publish.result == 'success' && !contains(github.ref_name, '-') }}
+    if: ${{ !cancelled() && needs.publish.result == 'success' && !contains(needs.prepare.outputs.version, '-') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
     env:
       GH_TOKEN: ${{ github.token }}
+      TAG: v${{ needs.prepare.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -581,6 +602,6 @@ jobs:
       - name: Stop if a newer version is out, as everything leads to that
         run: |
           latest=$(gh release view --json tagName --jq .tagName)
-          [ "$latest" = "$GITHUB_REF_NAME" ] || { echo "::error::The latest release is $latest"; exit 1; }
-      - run: gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS --dir target
-      - run: bun scripts/check-published.ts "${GITHUB_REF_NAME#v}" target/SHA256SUMS
+          [ "$latest" = "$TAG" ] || { echo "::error::The latest release is $latest"; exit 1; }
+      - run: gh release download "$TAG" --pattern SHA256SUMS --dir target
+      - run: bun scripts/check-published.ts "${TAG#v}" target/SHA256SUMS
