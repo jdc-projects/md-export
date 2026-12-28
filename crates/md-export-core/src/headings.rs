@@ -102,39 +102,7 @@ pub(crate) fn keep_names(originals: &[Matched], replacements: &mut [Replacement]
         list_nameless(node, &mut nameless);
     }
     before.retain(|heading| heading.id().is_some_and(|id| !kept.contains(id)));
-    // Each by what it is found by, with the first last.
-    let mut lost: Vec<_> = before
-        .iter()
-        .rev()
-        .map(|heading| (text(heading, assets), start(heading), heading.id()))
-        .collect();
-    let texts: Vec<_> = nameless.iter().map(|node| text(node, assets)).collect();
-    let mut nameless: Vec<_> = nameless.into_iter().zip(texts).collect();
-    let by: [fn(&str, Start) -> Option<(String, Start)>; 3] = [
-        |text, start| start.map(|_| (text.into(), start)),
-        |text, _| Some((text.into(), None)),
-        |_, start| start.map(|_| (String::new(), start)),
-    ];
-    for key in by {
-        let mut same: HashMap<_, Vec<usize>> = HashMap::new();
-        for (index, (text, start, id)) in lost.iter().enumerate() {
-            if let Some(key) = key(text, *start).filter(|_| id.is_some()) {
-                same.entry(key).or_default().push(index);
-            }
-        }
-        let mut found = vec![];
-        nameless.retain_mut(|(heading, text)| {
-            let same = key(text, start(heading)).and_then(|key| same.get_mut(&key)?.pop());
-            if let Some(index) = same {
-                heading.data.get_or_insert_default().id = lost[index].2.map(Into::into);
-                found.push(index);
-            }
-            same.is_none()
-        });
-        for index in found {
-            kept.extend(lost[index].2.take().map(Into::into));
-        }
-    }
+    name_again(nameless, &before, &mut kept, assets);
     let mut replaced: HashMap<_, _> = replacements
         .iter_mut()
         .map(|it| (it.id.clone(), &mut it.nodes))
@@ -146,6 +114,51 @@ pub(crate) fn keep_names(originals: &[Matched], replacements: &mut [Replacement]
         {
             lead_to(first, &original.node, &kept);
         }
+    }
+}
+
+/// What a heading is found by.
+type Key = (String, Start);
+
+/// Gives the nameless the names of those in `lost` that they are, and adds those names to `kept`.
+fn name_again(
+    nameless: Vec<&mut Node>,
+    lost: &[&Node],
+    kept: &mut HashSet<String>,
+    assets: &Assets,
+) {
+    let key = |heading: &Node| (text(heading, assets), start(heading));
+    // The first is last, to be taken first.
+    let mut lost: Vec<(Key, &str)> = lost
+        .iter()
+        .rev()
+        .filter_map(|heading| Some((key(heading), heading.id()?)))
+        .collect();
+    let mut nameless: Vec<(Key, &mut Node)> = nameless
+        .into_iter()
+        .map(|heading| (key(heading), heading))
+        .collect();
+    let ways: [fn(&Key) -> Option<Key>; 3] = [
+        |(text, start)| start.map(|_| (text.clone(), *start)),
+        |(text, _)| Some((text.clone(), None)),
+        |(_, start)| start.map(|_| (String::new(), *start)),
+    ];
+    for way in ways {
+        let mut same: HashMap<_, Vec<&str>> = HashMap::new();
+        for (key, id) in &lost {
+            if let Some(key) = way(key) {
+                same.entry(key).or_default().push(id);
+            }
+        }
+        nameless.retain_mut(|(key, heading)| {
+            let id = way(key).and_then(|key| same.get_mut(&key)?.pop());
+            if let Some(id) = id {
+                heading.data.get_or_insert_default().id = Some(id.into());
+                kept.insert(id.into());
+            }
+            id.is_none()
+        });
+        lost.retain(|(_, id)| !kept.contains(*id));
     }
 }
 
