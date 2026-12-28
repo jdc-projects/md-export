@@ -60,7 +60,7 @@ would, but starts no program except md-export. Only this and
 `action.yml` makes this repository a GitHub action, which installs md-export and runs a config's jobs.
 
 - **Its version is md-export's:** it installs the version in the `Cargo.toml` of the commit that it is used at. There is no moving tag such as `v2`,
-  as tags that start with `v` make releases.
+  as version tags never move, and a new version should change nobody's documents unasked.
 - **It installs into the runner's tool cache**, with a folder for each version and processor, after checking the archive's checksum. So it downloads
   a version once in a job, and once in all on a runner of one's own, where jobs side by side can use different versions. Each install has a folder of its own, and one file
   names the one to use, so jobs never change what another uses. md-export itself is not in `actions/cache`, as that would be a download too.
