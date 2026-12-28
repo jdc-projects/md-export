@@ -1,0 +1,45 @@
+# Headings of included files are listed, and so are formulas in headings. A block in an included file lists what is after it too.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { contents: { enabled: true }, includes: { enabled: true }, maths: { enabled: true } } }"
+"page.md" = '''
+```contents
+```
+
+# The size $x^2$
+
+> ## In a quote
+
+```include
+file: more.md
+```
+
+## Last
+'''
+"more.md" = '''
+## Brought in
+
+```contents
+```
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  '<li><a href="#in-a-quote">In a quote</a>',
+  '<li><a href="#brought-in">Brought in</a>',
+  '''
+<nav aria-label="Contents">
+<ul class="unmarked" role="list">
+<li><a href="#last">Last</a>
+</li>
+</ul>
+</nav>
+''',
+]

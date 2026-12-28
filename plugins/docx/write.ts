@@ -14,6 +14,7 @@ import {
 } from "docx";
 import type { Problem } from "../../crates/md-export-contract/types/1/render-response.ts";
 import { type Block, finish, onNewPage, space } from "./blocks.ts";
+import { ContentsLists } from "./contents.ts";
 import { addressOf, bookmarkOf } from "./links.ts";
 import { Lists } from "./lists.ts";
 import { coloured, isKeyAt, styled, stylesOf } from "./look.ts";
@@ -35,6 +36,7 @@ import {
 } from "./styles.ts";
 import { columnsOf, stretched } from "./tables.ts";
 import { clean, runsLeft, textRuns } from "./text.ts";
+import { field } from "./xml.ts";
 
 type Of<Type extends View["type"]> = Extract<View, { type: Type }>;
 
@@ -52,6 +54,7 @@ export class Writer {
   readonly boxes = new Boxes();
   readonly lists;
   readonly notes;
+  readonly #contents = new ContentsLists();
   readonly warnings: Problem[] = [];
   readonly #prepared;
   readonly #pictures;
@@ -60,8 +63,8 @@ export class Writer {
   readonly #bookmarks = new Map<string, string>();
   /** The IDs of places that start with the next paragraph. */
   #places: string[] = [];
-  /** In the contents, headings have neither links nor notes, nor pictures of any size. */
-  #isBrief = false;
+  /** Word's own have no look of links. */
+  #isInContents = false;
   #isInLink = false;
   #isInNote = false;
 
@@ -112,12 +115,34 @@ export class Writer {
     return name;
   }
 
-  /** A heading for the contents. */
-  brief(heading: Of<"heading">) {
-    this.#isBrief = true;
-    const runs = this.#runs(heading.children, this.page);
-    this.#isBrief = false;
+  /** What a list of contents says of a heading. */
+  #title(nodes: View[]) {
+    this.#isInContents = true;
+    const runs = this.#runs(nodes, this.page);
+    this.#isInContents = false;
     return runs;
+  }
+
+  /** The part of the document that has the list right in it, as Word's own cannot be in other blocks. */
+  #around(list: View) {
+    const { root } = this.#prepared;
+    const all = "children" in root ? root.children : [];
+    const parts = all.flatMap((node) => (node.type === "part" ? [node.children] : []));
+    const part = parts.find((nodes) => nodes.includes(list));
+    if (part) return { nodes: part, isPart: true, depth: undefined };
+    if (!all.includes(list)) return undefined;
+    // That of a combined document is the core's.
+    const depth = parts.length ? this.#prepared.options.contents_depth : undefined;
+    return { nodes: all, isPart: false, depth };
+  }
+
+  /** What goes after all of a document: places that nothing else came after, and the end of what is listed. */
+  end(): Block[] {
+    const starts = this.#starts();
+    const places: Block[] = starts.length
+      ? [{ paragraph: { style: "Gap", children: starts } }]
+      : [];
+    return [...places, ...this.#contents.end()];
   }
 
   /** Bookmarks for the places that start here. */
@@ -153,8 +178,17 @@ export class Writer {
         ];
       case "blockquote":
         return [this.#quote(node, place)].flat();
-      case "list":
-        return this.#list(node, place);
+      case "list": {
+        const around = node.data?.role === "contents" && this.#around(node);
+        const contents =
+          around &&
+          this.#contents.add(node, around, {
+            runs: (title) => this.#title(title),
+            bookmark: (id) => this.bookmark(id),
+            starts: () => this.#places.splice(0),
+          });
+        return contents || this.#list(node, place);
+      }
       case "code":
         return [this.#code(node, place)];
       case "table":
@@ -186,7 +220,7 @@ export class Writer {
 
   /** What a paragraph has by where it is. */
   #lines(node: View, place: Place) {
-    return { ...indented(place), alignment: this.#side(node.data?.align) };
+    return { ...indented(place), alignment: this.#side(node.data?.align), ...dotsTo(node, place) };
   }
 
   #paragraph(node: Of<"paragraph">, place: Place): Block[] {
@@ -242,6 +276,7 @@ export class Writer {
           children: this.#runs("children" in child ? child.children : [], inside),
           alignment: this.#side(child.data?.align),
           ...((place.indent || room < points(QUOTE_INDENT)) && { indent }),
+          ...dotsTo(child, place),
         },
       };
     });
@@ -484,7 +519,7 @@ export class Writer {
           ...more,
         ];
     const others = this.blocks(rest, place).map((block): Block =>
-      "table" in block || block.paragraph.style || block.paragraph.heading
+      !("paragraph" in block) || block.paragraph.style || block.paragraph.heading
         ? block
         : { paragraph: { style: "ListContinue", ...block.paragraph }, isTight },
     );
@@ -510,6 +545,7 @@ export class Writer {
         const paragraph = {
           style: "TableText",
           alignment: this.#side(cell?.data?.align ?? node.align[index]),
+          ...(cell && dotsTo(cell, inside)),
           children,
         };
         return new TableCell({
@@ -548,9 +584,9 @@ export class Writer {
   }
 
   #runs(nodes: View[], place: Place, look: Look = {}): ParagraphChild[] {
-    const starts = this.#isBrief ? [] : this.#starts();
+    const starts = this.#starts();
     const runs = nodes.flatMap((node, index) => {
-      if (!this.#isBrief) this.#startsAt(node);
+      this.#startsAt(node);
       const runs = [...this.#starts(), ...this.#inline(node, place, look)];
       const isApart = isKeyAt(nodes[index - 1], -1) && isKeyAt(node, 0);
       return isApart ? [new TextRun(THIN_SPACE), ...runs] : runs;
@@ -573,13 +609,12 @@ export class Writer {
       case "delete":
         return this.#runs(node.children, place, { ...look, strike: true });
       case "break":
-        return [this.#isBrief ? new TextRun(" ") : new TextRun({ break: 1 })];
+        return [new TextRun({ break: 1 })];
       case "link":
         return this.#link(node, place, look);
       case "image":
         return this.#image(node, place, look);
       case "footnoteReference":
-        if (this.#isBrief) return [];
         return this.#isInNote
           ? this.notes.again(node.identifier)
           : this.notes.refer(node.identifier);
@@ -594,6 +629,7 @@ export class Writer {
     look: Look,
     own = look.style,
   ) {
+    if (node.data?.filler) return [new TextRun({ children: [new Tab()] })];
     const styles = stylesOf(node);
     const style = styles.includes("kbd") ? "HTMLKeyboard" : own;
     // Text can only have one style.
@@ -603,8 +639,6 @@ export class Writer {
     const isOther = around !== this.#prepared.options.font_size;
     const isCode = style === "HTMLKeyboard" || style === "Code";
     const size = isCode && isOther ? codeSize(around) : scale ? halves(around) : look.size;
-    // The contents list what a heading says, not how it looks.
-    if (this.#isBrief) return textRuns(node.value, styled({ ...look, style }, styles, place.size));
     const all = {
       ...styled({ ...look, ...link, style, size }, styles, around),
       ...coloured(node),
@@ -616,13 +650,16 @@ export class Writer {
   }
 
   #image(node: Of<"image">, place: Place, look: Look): ParagraphChild[] {
-    const isShown = !this.#isBrief || this.#pictures.isInline(node.url);
-    const picture = isShown && this.#pictures.draw(node, place);
+    const picture = this.#pictures.draw(node, place);
     return picture ? [picture] : textRuns(node.alt ?? "", look);
   }
 
   #link(node: Of<"link">, place: Place, look: Look): ParagraphChild[] {
-    if (this.#isBrief || this.#isInLink) return this.#runs(node.children, place, look);
+    if (this.#isInContents || this.#isInLink) return this.#runs(node.children, place, look);
+    if (node.data?.page && node.target) {
+      const page = `PAGEREF ${this.bookmark(node.target)} \\h`;
+      return field(page, node.children.map(textOf).join(""), look);
+    }
     let link: string | undefined;
     try {
       link = node.target === null ? addressOf(node.url) : undefined;
@@ -642,6 +679,28 @@ export class Writer {
   }
 }
 
+const fillersIn = (node: View): View[] =>
+  node.data?.filler ? [node] : "children" in node ? node.children.flatMap(fillersIn) : [];
+
+/** Where dots end: at the end of the line, or if there are several, with as much of it for each. */
+const dotsTo = (node: View, { indent, width }: Place) => {
+  const count = fillersIn(node).length;
+  return (
+    count && {
+      tabStops: Array.from({ length: count }, (_, index) => ({
+        type: "right" as const,
+        leader: "dot" as const,
+        position: Math.round(indent + (width * (index + 1)) / count),
+      })),
+    }
+  );
+};
+
+const textOf = (node: View): string => {
+  if ("value" in node) return node.value;
+  return "children" in node ? node.children.map(textOf).join("") : "";
+};
+
 /** Above and below what is in one, as in the style of a box. */
 const BOX_MARGINS = { top: points(6), bottom: points(6) };
 
@@ -649,7 +708,7 @@ const indented = ({ indent }: Place) => (indent ? { indent: { left: indent } } :
 
 const NOTE: IParagraphOptions = { style: "FootnoteText" };
 const asNote = (block: Block): Block =>
-  "table" in block || block.paragraph.style || block.paragraph.heading
+  !("paragraph" in block) || block.paragraph.style || block.paragraph.heading
     ? block
     : { ...block, paragraph: { ...block.paragraph, ...NOTE } };
 /** Between the number of a note and its text. */

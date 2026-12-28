@@ -53,7 +53,7 @@
       "items": {
         "type": "string"
       },
-      "description": "For a renderer: what it draws besides the nodes of Markdown. The core turns the rest into those. By default boxes."
+      "description": "For a renderer: what it draws besides the nodes of Markdown. The core turns the rest into those. By default boxes.\nOne that says so gets lists of contents from the core."
     },
     "command": {
       "type": "array",

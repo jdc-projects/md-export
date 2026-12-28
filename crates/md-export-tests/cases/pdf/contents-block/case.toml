@@ -1,0 +1,17 @@
+# Each entry has the page that its heading is on.
+args = ["convert", "page.md", "-o", "page.pdf"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { contents: { enabled: true } } }"
+"page.md" = "# Report\n\n```contents\n```\n\n## Chapter 1\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\n## Chapter 2\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\n## Chapter 3\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+look = false
+pages = 4
+file = "page.pdf"
+text = [".1 Chapter 2", ".2 Chapter 3", ".3 Chapter 1 Text"]

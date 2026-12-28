@@ -5,6 +5,7 @@ mod boxes;
 mod check;
 mod combine;
 mod config;
+mod contents;
 mod files;
 mod find;
 mod fonts;
@@ -158,7 +159,11 @@ fn prepare(
     boxes::follow_names(&mut document.root);
     boxes::settle_flow(&mut document.root);
     boxes::separate_columns(&mut document.root);
-    boxes::simplify(&mut document.root, &renderer.program.manifest.draws);
+    let manifest = &renderer.program.manifest;
+    boxes::simplify(&mut document.root, manifest);
+    if !manifest.is_drawing(md_export_contract::Part::Page) {
+        contents::without_pages(&mut document.root);
+    }
     if let Some(links) = &source.links {
         links.follow(&mut document.root);
     }
@@ -226,7 +231,9 @@ fn draw(
 ) -> Result<Drawn, Error> {
     let name = step.program.name();
     let _span = info_span!("render", plugin = name).entered();
-    let Document { root, metadata } = prepared.document;
+    let Document { mut root, metadata } = prepared.document;
+    let mut parts = parts;
+    contents::add(step, &mut root, &prepared.assets, &mut parts);
     let request = RenderRequest {
         date: prepared.date.to_string(),
         format: step.program.manifest.format.clone().unwrap_or_default(),

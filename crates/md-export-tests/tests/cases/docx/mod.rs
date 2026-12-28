@@ -192,6 +192,14 @@ impl Word {
         if link.attribute("TargetMode") == "External" {
             return check_link(link.attribute("Type"), target);
         }
+        // How Word has it if a picture leads to a place in the document.
+        if let Some(name) = target.strip_prefix('#') {
+            let names = self.part(DOCUMENT)?.values("w:bookmarkStart", "w:name");
+            return none(
+                "no bookmark is called",
+                (!names.contains(&name)).then_some(name),
+            );
+        }
         let is_there = self.data.contains_key(&format!("{folder}{target}"));
         none("no part is called", (!is_there).then_some(target))
     }
@@ -225,12 +233,12 @@ impl Word {
         )?;
         let fields = parts.iter().flat_map(|part| part.named("w:instrText"));
         let mut places = fields.filter_map(|field| {
-            field
-                .text
-                .trim()
-                .strip_prefix("NOTEREF ")?
-                .split(' ')
-                .next()
+            let mut words = field.text.split_whitespace();
+            match words.next()? {
+                "NOTEREF" | "PAGEREF" => words.next(),
+                "TOC" => words.skip_while(|word| *word != "\\b").nth(1),
+                _ => None,
+            }
         });
         none(
             "no bookmark is called",

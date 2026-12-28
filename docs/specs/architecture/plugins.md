@@ -1,9 +1,9 @@
 # Plugins
 
-| Kind          | Receives                             | Returns                      | Ours                                               |
-| ------------- | ------------------------------------ | ---------------------------- | -------------------------------------------------- |
-| **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid, callouts, charts, maths, includes, tables |
-| **Renderer**  | The finished document and its images | The output file              | HTML, PDF, PNG, Word                               |
+| Kind          | Receives                             | Returns                      | Ours                                                         |
+| ------------- | ------------------------------------ | ---------------------------- | ------------------------------------------------------------ |
+| **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid, callouts, charts, maths, includes, tables, contents |
+| **Renderer**  | The finished document and its images | The output file              | HTML, PDF, PNG, Word                                         |
 
 Every plugin is a separate program, in any language, that exchanges JSON with the core. Ours have no special route:
 the [default config](configuration.md#default-config) lists them.
@@ -60,6 +60,8 @@ version of the contract.
 | `marker`           | Lists, boxes                           | What is [beside it](#parts)                                                                                                                         |
 | `newPage`, `space` | Blocks                                 | [Where it starts](#parts)                                                                                                                           |
 | `group`            | Boxes                                  | It stays [on one page](#parts)                                                                                                                      |
+| `page`             | Links                                  | It shows [the number of the page](#parts) it leads to                                                                                               |
+| `filler`           | `text`                                 | [Dots](#parts) to the end of the line                                                                                                               |
 | `role`             | Any                                    | A [hint](#parts) of what it is for                                                                                                                  |
 | `names`            | Any                                    | The [places](overview.md#html-in-markdown) that start here, as the document wrote them: a list, as there may be several                             |
 | `endNames`         | `code`                                 | Those that start after its last line, such as "bottom" at the end of a document                                                                     |
@@ -111,7 +113,9 @@ and no renderer has to know a transform.
   - `newPage` starts a page. It is only for a block that is in no other, and means nothing in one long PNG, nor in HTML until that is printed.
   - `space` is extra space before the block, up to 40 times the size of text. What is directly in a column, or starts beside a marker or bullet, has none.
   - `group` on a box keeps it on one page, unless it is almost as tall as that. With no title or look, nothing is drawn around it: the core gives it an empty marker. One with a marker of its own becomes a group around that.
-- **`role`** is a hint, and a document must be right without it. One that is not known means nothing. With `collapsible`, HTML lets a reader open and close the box, and `attributes.open`
+- **`page`** on a link to a place in the document shows the number of the page it leads to instead of its text, where there are pages. Elsewhere it is an ordinary link, or nothing if it has no text.
+- **`filler`** on `text` is dots that push what follows to the end of the line, where there are pages. Its own text, usually none, is for where there are not.
+- **`role`** is a hint, and a document must be right without it. One that is not known means nothing. With `contents`, a list of links to headings is a table of contents of Word's own, and a `nav` in HTML. With `collapsible`, HTML lets a reader open and close the box, and `attributes.open`
   says whether it is open at first.
 - **A colour** is `#rrggbb`, or `{ "light": "#0969da", "dark": "#6cb6ff" }` for one on a light page and one on a dark one, or a name of the document's own: `text`, `quiet`, `link` or `line`.
   Paper is always light.
@@ -119,7 +123,7 @@ and no renderer has to know a transform.
   make something else of a box and keep its `data`.
 
 A renderer lists what it draws in its [manifest](#manifest), as `draws: [box, columns]`. For one that leaves out `columns` or `box`, the core puts what is in columns one after the other. For one that leaves out `box`, it also makes a quote of a box that starts with its title, or, if it has a marker,
-puts what is in it in its place. So every word is there, and links still lead there. Without `draws`, a renderer gets boxes, as it did before it could say so. It may ignore
+puts what is in it in its place. So every word is there, and links still lead there. For one that leaves out `page`, it makes ordinary links of those with `page`, and leaves out dots. Without `draws`, a renderer gets boxes, as it did before it could say so. It may ignore
 `look`, `marker`, `role` and flow, and draw every box the same.
 
 **Names of boxes** once said how they look: `note`, `tip`, `important`, `warning` and `caution` have their colours, and `details` can be opened and closed. Plugins may rely on it, so after the last transform the core gives a
@@ -340,8 +344,9 @@ It has the options of the [PDF](#pdf), with the same checks, except that `font` 
   smaller text, so that all of it shows.
 - **A note is where the text first refers to it.** Word has one reference for each note, and none inside a note, so others are
   fields that show its number. Notes that only notes refer to follow the one that leads to them.
-- **The contents of a combined document have no page numbers** until Word updates them, as only Word knows its pages. Nothing
-  asks for that when the file opens.
+- **A list with the role `contents` is Word's own table of contents**, unless it is inside another block, or has anything but links to headings after it, each with only dots and its page number. Word would drop the rest when it updates the list, so that is then an ordinary list.
+  It has no page numbers until Word updates it, as only Word knows its pages, and nothing asks for that when the file opens. If there are headings before it, or other documents beside its own, a bookmark from the list to the end of
+  its document keeps Word to the headings between.
 - **Links are to the web, email or a relative path**, as in a PDF. Nothing else leads out of the file, and its fields
   only number pages and notes and list headings.
 - **The same input and date give the same bytes**: the clock is stopped, and the library's random names come from a seed.
@@ -418,6 +423,21 @@ A script in Bun, disabled by default. A code block with the language `table` hol
 - **Cells are plain text**, never Markdown. A column of nothing but numbers is aligned to the right.
 - **Errors in the data** name its line, for CSV.
 
+### Contents
+
+A script in Bun, disabled by default. A code block with the language `contents` holds settings as for [includes](#includes), here only `depth`. It becomes a
+list of links to the headings after it, made of [parts](#parts), so any plugin can make the same.
+
+- **It matches `root`**, as it needs the headings, so once enabled it starts for every document. Its priority is between that of includes, so that it lists what they bring in, and that of maths, so that formulas in
+  headings are drawn in the list too.
+- **`depth` counts levels** from the largest heading after the block, not from level 1, as the title of a document is usually above the block.
+- **Entries have what a heading says**, without its links, notes and looks. A picture is its alternative text there. The core's list also draws those made for a line of text, which a transform cannot tell apart.
+- **One mistake leaves all blocks** as they are with `on_error: warn`, as the document is one node. The other mistakes are warnings.
+- **Headings in footnotes** are not listed.
+
+**The core lists the headings of a combined document**, and of any for a renderer whose option `contents` is `true`, from the same parts, so that every renderer has it. How deep is the renderer's option
+`contents_depth`, or else 3, counted from level 1. It does so just before the renderer, so no transform sees the list. A renderer without `draws` does not get it, as it would then have two.
+
 ### Maths
 
 MathJax in Bun, disabled by default. It asks for the [syntax](#nodes) `math`, and draws each formula as SVG that is
@@ -491,7 +511,7 @@ and stops the conversion, whatever `on_error` says. One inside a table is dotted
 and never read the clock.
 
 A render request has `kind: "render"`, `date`, `format`, `options`, `document` (the tree), `metadata` (`title`,
-`authors` and `lang`) and `assets`. For [several documents combined](configuration.md#combined-documents), `parts` says where each starts among the children of the root, and `data.file` which one a node is from. The renderer adds the contents and starts each on a new page. One that ignores `parts` still draws them all. Its
+`authors` and `lang`) and `assets`. For [several documents combined](configuration.md#combined-documents), `parts` says where each starts among the children of the root, and `data.file` which one a node is from. The renderer starts each on a new page. The [contents](#contents) are the first node, if the renderer has `draws`. One without is from before that, and makes them itself. One that ignores `parts` still draws them all. Its
 response has `output` (base64) or `errors` without IDs, and `warnings`.
 
 Instead of `output`, it may have `pages`: a file in base64 for each page. md-export names them after the output, as `report-1.png`,

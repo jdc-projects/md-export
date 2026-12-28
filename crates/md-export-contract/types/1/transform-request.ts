@@ -165,6 +165,11 @@ export type Data = {
   newPage?: boolean;
   /** For a block, the space before it, more than there is anyway, as a multiple of the size of text. */
   space?: number | null;
+  /** For a link to a place in the document, whether it shows the number of the page that it leads to, where there are pages,
+   * instead of its text. That may be empty. */
+  page?: boolean;
+  /** For `text`, whether it is dots up to what follows, which is then at the end of the line, where there are pages. */
+  filler?: boolean;
   /** What it is for, such as `collapsible`. Only a hint: it must be right without. */
   role?: string | null;
 };

@@ -4,6 +4,8 @@ import { GAP_HEIGHT, points } from "./styles.ts";
 
 export type Block =
   | { table: ITableOptions }
+  /** What the library has no options for, as one of the kinds that its types let be anywhere. */
+  | { made: Table }
   /** `isTight` is without space before the next, and `isOpen` is one quote with it. */
   | { paragraph: IParagraphOptions; isTight?: boolean; isOpen?: boolean };
 
@@ -17,7 +19,7 @@ const styleOf = (block: Block | undefined) =>
 
 /** Puts a gap wherever Word needs a paragraph, or would join what is apart. */
 const withGaps = (blocks: Block[]) =>
-  blocks.flatMap((block, index) => {
+  blocks.flatMap((block, index): Block[] => {
     const next = blocks[index + 1];
     const style = styleOf(block);
     const isOpen = "paragraph" in block && block.isOpen;
@@ -32,6 +34,7 @@ const withGaps = (blocks: Block[]) =>
 export const finish = (blocks: Block[], after?: number) => {
   const all = withGaps(blocks.length ? blocks : [{ paragraph: {} }]);
   return all.map((block, index) => {
+    if ("made" in block) return block.made;
     if ("table" in block) return new Table(block.table);
     const { paragraph, isTight } = block;
     const next = all[index + 1];
@@ -53,7 +56,7 @@ export const space = (times: number, size: number): Block => ({
 
 export const onNewPage = ([first, ...more]: Block[]): Block[] => {
   if (!first) return [];
-  if ("table" in first)
+  if (!("paragraph" in first))
     return [{ paragraph: { style: "Gap", pageBreakBefore: true } }, first, ...more];
   return [{ ...first, paragraph: { ...first.paragraph, pageBreakBefore: true } }, ...more];
 };

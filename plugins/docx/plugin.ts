@@ -7,11 +7,10 @@ import type {
 import type { RenderResponse } from "../../crates/md-export-contract/types/1/render-response.ts";
 import { setNow } from "../shared/clock.ts";
 import { finish, onNewPage } from "./blocks.ts";
-import { frontOf } from "./contents.ts";
 import { embedded, fontTable } from "./fonts.ts";
 import { type Options, prepare, type Prepared } from "./prepared.ts";
 import { footerPlace, otherStyles, points, stylesOf } from "./styles.ts";
-import { isRightToLeft } from "./text.ts";
+import { isRightToLeft, textRuns } from "./text.ts";
 import { Writer } from "./write.ts";
 import { escape } from "./xml.ts";
 
@@ -72,11 +71,15 @@ const write = async (prepared: Prepared) => {
   const writer = new Writer(prepared, name, isReversed);
   const nodes = "children" in root ? root.children : [];
   const isCombined = Boolean(parts?.length);
-  const front = isCombined ? frontOf(nodes, metadata.title, writer, options) : [];
+  const title = (isCombined && metadata.title?.trim()) || undefined;
+  const front = title ? [new Paragraph({ style: "Title", children: textRuns(title) })] : [];
   const body = nodes.flatMap((node, index) => {
     const blocks = writer.blocks([node], writer.page);
-    return node.type === "part" && (index || front.length) ? onNewPage(blocks) : blocks;
+    if (node.type !== "part") return blocks;
+    blocks.push(...writer.end());
+    return index || front.length ? onNewPage(blocks) : blocks;
   });
+  body.push(...writer.end());
   const footnotes = writer.footnotes();
   const document = new Document({
     fonts: font && [font],

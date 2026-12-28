@@ -52,6 +52,7 @@ export default {
             "plugins/mermaid",
             "plugins/callouts",
             "plugins/charts",
+            "plugins/contents",
             "plugins/includes",
             "plugins/maths",
             "plugins/tables",

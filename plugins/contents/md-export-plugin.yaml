@@ -1,0 +1,10 @@
+contract: 1
+name: contents
+kind: transform
+enabled: false
+sample: sample.md
+priority: 50 # after what brings in headings, and before what draws the formulas in them
+runtime: bun
+main: plugin.ts
+match:
+  - type: root

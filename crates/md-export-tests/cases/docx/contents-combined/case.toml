@@ -1,0 +1,21 @@
+# The list of a block keeps to its own document, by a bookmark around that, and links to it lead to a place before it, as Word replaces the list.
+args = ["run", "book"]
+
+[files]
+"a.md" = "# A\n\n[To the list](#toc)\n\n<a id=toc></a>\n\n```contents\n```\n\n## In A\n"
+"b.md" = "# B\n\n## In B\n"
+"md-export.yaml" = "{ version: 1, plugins: { contents: { enabled: true } }, jobs: { book: { files: [a.md, b.md], output: book.docx, mode: combined, options: { docx: { contents_depth: 2 } } } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "book.docx"
+has = [
+  ' TOC \o &quot;1-2&quot; \h \z \u ',
+  ' TOC \o &quot;2-4&quot; \b contents_2 \h \z \u ',
+  'w:name="heading_5_a_md_toc"/><w:bookmarkEnd w:id="2"/><w:sdt>',
+  'In A</w:t></w:r><w:bookmarkEnd w:id="4"/></w:p><w:bookmarkEnd w:id="3"/><w:p>',
+]

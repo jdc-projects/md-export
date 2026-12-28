@@ -1,0 +1,10 @@
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { contents: { enabled: true } } }"
+"page.md" = "[Up](#here)\n\n# Above\n\n<a id=here></a>\n\n```contents\n```\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = ["WARN page.md: line 7: contents: no heading comes after this list of contents\n"]

@@ -4,7 +4,7 @@ use std::{
     ptr,
 };
 
-use md_export_contract::{Align, COLLAPSIBLE, Data, Kind, Node, Problem, Style, Width};
+use md_export_contract::{Align, COLLAPSIBLE, CONTENTS, Data, Kind, Node, Problem, Style, Width};
 use md_export_render::{Places, problem_at};
 
 use crate::{
@@ -56,8 +56,6 @@ pub(crate) struct Writer<'a> {
     pub(crate) warnings: Vec<Problem>,
     /// The notes that some text before refers to.
     seen: HashSet<&'a str>,
-    /// In the contents, headings have neither links nor notes, nor pictures of any size.
-    is_brief: bool,
     /// A link cannot hold another.
     is_in_link: bool,
     /// The box of a task, until its text starts.
@@ -81,7 +79,6 @@ impl<'a> Writer<'a> {
             pictures,
             warnings: vec![],
             seen: HashSet::new(),
-            is_brief: false,
             is_in_link: false,
             checkbox: "",
             waiting: vec![],
@@ -91,12 +88,6 @@ impl<'a> Writer<'a> {
 
     pub(crate) fn take(&mut self) -> String {
         std::mem::take(&mut self.html)
-    }
-
-    pub(crate) fn brief(&mut self, heading: &'a Node) {
-        self.is_brief = true;
-        self.inside(heading);
-        self.is_brief = false;
     }
 
     pub(crate) fn part(&mut self, nodes: &'a [Node]) {
@@ -134,7 +125,7 @@ impl<'a> Writer<'a> {
     /// next text.
     fn id(&mut self, node: &Node) -> String {
         let ids = self.ids.starts.get(&ptr::from_ref(node));
-        let mut ids = ids.filter(|_| !self.is_brief).into_iter().flatten();
+        let mut ids = ids.into_iter().flatten();
         let first = ids.next().map(|id| format!(" id=\"{}\"", escape(id)));
         self.waiting.extend(ids.map(String::as_str));
         first.unwrap_or_default()
@@ -143,7 +134,7 @@ impl<'a> Writer<'a> {
     /// Lets links lead here by the names that HTML gave a node which has no element of its own.
     fn start_at(&mut self, node: &Node) {
         let ids = self.ids.starts.get(&ptr::from_ref(node));
-        let ids = ids.filter(|_| !self.is_brief).into_iter().flatten();
+        let ids = ids.into_iter().flatten();
         self.waiting.extend(ids.map(String::as_str));
         self.start();
     }
@@ -188,6 +179,11 @@ impl<'a> Writer<'a> {
                 self.wrap("blockquote", node);
                 self.put("\n");
             }
+            Kind::List { .. } if node.role() == Some(CONTENTS) => {
+                self.put("<nav aria-label=\"Contents\">\n");
+                self.list(node);
+                self.put("</nav>\n");
+            }
             Kind::List { .. } => self.list(node),
             Kind::Code { lang, value, .. } => self.code(node, value, lang.as_deref()),
             Kind::Text { value } | Kind::Html { value } => self.text(node, &escape(value)),
@@ -197,7 +193,7 @@ impl<'a> Writer<'a> {
             Kind::InlineCode { value } | Kind::Math { value } | Kind::InlineMath { value } => {
                 self.text(node, &format!("<code>{}</code>", escape(value)));
             }
-            Kind::Break => self.put(if self.is_brief { " " } else { "<br/>\n" }),
+            Kind::Break => self.put("<br/>\n"),
             Kind::Link { url, title, .. } => self.link(node, url, title.as_deref()),
             Kind::Image { url, title, alt } => {
                 let alt = alt.as_deref().unwrap_or_default();
@@ -240,8 +236,7 @@ impl<'a> Writer<'a> {
             Style::Kbd => "kbd",
             Style::Mark => "mark",
         });
-        // The contents list what a heading says, not how it looks.
-        let look = text_style(node).filter(|_| !self.is_brief);
+        let look = text_style(node);
         if let Some(look) = &look {
             let _ = write!(self.html, "<span{look}>");
         }
@@ -382,7 +377,7 @@ impl<'a> Writer<'a> {
     }
 
     fn link(&mut self, node: &'a Node, url: &str, title: Option<&str>) {
-        if self.is_brief || self.is_in_link {
+        if self.is_in_link {
             return self.inside(node);
         }
         let target = match self.places.target(url) {
@@ -421,9 +416,6 @@ impl<'a> Writer<'a> {
         let Some(picture) = self.pictures.get(url) else {
             return self.put(&alt);
         };
-        if self.is_brief && !picture.contains(" class=\"inline\"") {
-            return self.put(&alt);
-        }
         let _ = write!(self.html, "<img {picture} alt=\"{alt}\"");
         self.title(title);
         if let Some(size) = data.and_then(size)
@@ -435,7 +427,7 @@ impl<'a> Writer<'a> {
     }
 
     fn reference(&mut self, name: &'a str) {
-        let Some(number) = self.notes.number(name).filter(|_| !self.is_brief) else {
+        let Some(number) = self.notes.number(name) else {
             return;
         };
         // No heading has a colon in its name.

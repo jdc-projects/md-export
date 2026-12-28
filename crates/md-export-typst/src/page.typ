@@ -395,7 +395,8 @@
   let space = data-of(node, "space")
   if space != none { v(space * size) }
   if kind != "paragraph" { anchor(node) }
-  if kind == "text" { styled(node, starts(node.at("from", default: 0), node.value)) }
+  if kind == "text" and data-of(node, "filler") == true and not options.is_whole { [ ]; box(width: 1fr, repeat(gap: 0.15em)[.]); [ ] }
+  else if kind == "text" { styled(node, starts(node.at("from", default: 0), node.value)) }
   else if kind == "paragraph" {
     if node.children.len() == 1 and node.children.first().type == "image" {
       let picture = { anchor(node); anchor(node.children.first()); picture(node.children.first(), width: width) }
@@ -439,10 +440,22 @@
     }
     else { marked(node, mark, width, draw) }
   }
+  else if kind == "link" and data-of(node, "page") == true and node.target != none and not options.is_whole {
+    let to = label(node.target)
+    link(to, context {
+      let places = query(to)
+      if places.len() > 0 { str(counter(page).at(places.first().location()).first()) }
+    })
+  }
   else if kind == "link" {
     if node.target != none { link(label(node.target), inner()) } else { link(node.url, inner()) }
   }
   else if kind == "image" { box(picture(node, width: width)) }
+  else if kind == "list" and data-of(node, "role") == "contents" {
+    let _ = node.data.remove("role")
+    show link: set text(fill: black)
+    draw(node, width: width, is-inside: is-inside)
+  }
   else if kind == "list" {
     let tasks = node.children.all(item => item.checked != none)
     let mark = data-of(node, "marker")
@@ -513,16 +526,10 @@
 }
 #let front = {
   if doc.title != none { block(below: 1.5em, text(size: 1.8em, weight: "bold", fit-text(line-width, doc.drawn_title))) }
-  show outline.entry: it => {
-    // Those in notes are not listed.
-    let heading = doc.contents.at(str(it.element.label), default: none)
-    if heading != none {
-      let entry = fit(0.8 * line-width, heading.text, heading.children.map(draw.with(width: 0.8 * line-width)).join())
-      let line = if options.is_whole { entry } else { entry; [ ]; box(width: 1fr, it.fill); [ ]; it.page() }
-      link(it.element.location(), text(fill: black, it.indented(none, line)))
-    }
-  }
-  outline(depth: options.contents_depth, indent: 1.2em)
 }
-#if is-combined { front }
+#if is-combined {
+  front
+  // Only the title, in the language of the document, as there is nothing like this.
+  if doc.root.children.any(node => data-of(node, "role") == "contents") { outline(target: metadata.where(value: "nothing")) }
+}
 #draw(doc.root)

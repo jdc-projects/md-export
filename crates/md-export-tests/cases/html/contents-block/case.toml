@@ -1,0 +1,51 @@
+# Only what a heading says is listed, and each entry leads to its own heading.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { contents: { enabled: true } } }"
+"page.md" = '''
+# My report
+
+```contents
+depth: 2
+```
+
+## First[^1] *section* with a [link](https://example.com)
+
+[^1]: A note.
+
+    ## In a note
+
+#### Skips two levels
+
+## Same
+
+### Too deep
+
+## Same
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ['''
+<h1 id="my-report">My report</h1>
+<nav aria-label="Contents">
+<ul class="unmarked" role="list">
+<li><a href="#first-section-with-a-link">First <em>section</em> with a link</a>
+</li>
+<li><a href="#same">Same</a>
+<ul class="unmarked" role="list">
+<li><a href="#too-deep">Too deep</a>
+</li>
+</ul>
+</li>
+<li><a href="#same-1">Same</a>
+</li>
+</ul>
+</nav>
+''']

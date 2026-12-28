@@ -101,6 +101,13 @@ pub struct Data {
     /// For a block, the space before it, more than there is anyway, as a multiple of the size of text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub space: Option<f64>,
+    /// For a link to a place in the document, whether it shows the number of the page that it leads to, where there are pages,
+    /// instead of its text. That may be empty.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub page: bool,
+    /// For `text`, whether it is dots up to what follows, which is then at the end of the line, where there are pages.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub filler: bool,
     /// What it is for, such as `collapsible`. Only a hint: it must be right without.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<String>,
@@ -122,6 +129,9 @@ pub enum Style {
 
 /// The `role` of a `containerDirective` that a reader can open and close, where the format allows it.
 pub const COLLAPSIBLE: &str = "collapsible";
+
+/// The `role` of a list of links to headings. A format may have such lists of its own.
+pub const CONTENTS: &str = "contents";
 
 #[expect(clippy::trivially_copy_pass_by_ref, reason = "what serde asks for")]
 fn is_false(value: &bool) -> bool {

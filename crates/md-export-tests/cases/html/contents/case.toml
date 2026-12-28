@@ -30,14 +30,19 @@ stderr = []
 file = "page.html"
 has = ['''
 <nav aria-label="Contents">
-<ul>
-<li><a href="#deep">Deep</a></li>
-<li><a href="#top-with-a-link">Top with a link</a><ul>
-<li><a href="#skips">Skips</a></li>
-<li><a href="#back">Back</a></li>
+<ul class="unmarked" role="list">
+<li><a href="#deep">Deep</a>
+</li>
+<li><a href="#top-with-a-link">Top with a link</a>
+<ul class="unmarked" role="list">
+<li><a href="#skips">Skips</a>
+</li>
+<li><a href="#back">Back</a>
+</li>
 </ul>
 </li>
-<li><a href="#top">Top</a></li>
+<li><a href="#top">Top</a>
+</li>
 </ul>
 </nav>
 ''', "<title>Deep</title>"]

@@ -1,0 +1,12 @@
+# The document is one node, which can have one error, so the others are warnings. No block is changed then.
+args = ["convert", "page.md", "-o", "-", "--format", "html"]
+
+[files]
+"md-export.yaml" = "{ version: 1, on_error: warn, plugins: { contents: { enabled: true } } }"
+"page.md" = "```contents\n# only a comment\n```\n\n# A\n\n```contents\ndepth: 7\n```\n\n```contents\ndepth: x\n```\n\n# B\n"
+
+[expect]
+code = 0
+stdout = ["depth: 7", "depth: x"]
+stderr = ["page.md: line 7: contents: left as it was: depth must be from 1 to 6", "page.md: line 11: contents: depth must be from 1 to 6"]
+stderr_lines = 2

@@ -145,7 +145,18 @@ const IN_ORDER: &[(&str, &[&str])] = &[
 
 /// By name, for those whose content has none, after the first, which can only be first.
 const IN_ANY_ORDER: &[(&str, &[&str])] = &[
-    ("w:body", &["", "w:p", "w:tbl", "w:sdt", "w:sectPr"]),
+    (
+        "w:body",
+        &[
+            "",
+            "w:p",
+            "w:tbl",
+            "w:sdt",
+            "w:bookmarkStart",
+            "w:bookmarkEnd",
+            "w:sectPr",
+        ],
+    ),
     ("w:compat", &["", "w:compatSetting"]),
     ("w:document", &["", "w:body"]),
     ("w:drawing", &["", "wp:inline"]),
@@ -155,7 +166,10 @@ const IN_ANY_ORDER: &[(&str, &[&str])] = &[
     ("w:footnote", &["", "w:p", "w:tbl", "w:sdt"]),
     ("w:footnotes", &["", "w:footnote"]),
     ("w:ftr", &["", "w:p"]),
-    ("w:hyperlink", &["", "w:r"]),
+    (
+        "w:hyperlink",
+        &["", "w:r", "w:bookmarkStart", "w:bookmarkEnd"],
+    ),
     ("w:lvlOverride", &["w:startOverride"]),
     (
         "w:p",

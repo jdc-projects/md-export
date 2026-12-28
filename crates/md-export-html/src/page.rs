@@ -8,7 +8,7 @@ use crate::{
     notes::Notes,
     options::Options,
     picture,
-    write::{Writer, escape, link_to},
+    write::{Writer, escape},
 };
 
 const STYLE: &str = include_str!("page.css");
@@ -47,12 +47,6 @@ pub(crate) fn render(
     let title = title.filter(|title| !title.trim().is_empty());
     let page_title = title_of(title, &listed, &inline);
     let is_combined = !request.parts.is_empty();
-    let contents = if is_combined || options.contents {
-        listed.retain(|(depth, _)| u64::from(*depth) <= options.contents_depth);
-        contents(&listed, &ids, &mut writer)
-    } else {
-        String::new()
-    };
     parts(document, &request.parts, &mut writer);
     writer.all_notes();
     let body = writer.take();
@@ -63,7 +57,6 @@ pub(crate) fn render(
     if let Some(title) = title.filter(|_| is_combined) {
         let _ = writeln!(shown, "<p class=\"title\">{}</p>", escape(title));
     }
-    shown.push_str(&contents);
     shown.push_str(&body);
     shown.push_str("</main>\n</body>\n");
     let font = fonts::embed(options.font.trim_matches('"'), &request.fonts, &shown)?;
@@ -86,18 +79,13 @@ pub(crate) struct Ids {
 }
 
 /// Gives IDs to all outside the definitions of footnotes, which may never be drawn, and lists the headings.
-fn draw_all<'a>(
-    node: &'a Node,
-    ids: &mut Ids,
-    places: &mut Places,
-    listed: &mut Vec<(u8, &'a Node)>,
-) {
+fn draw_all<'a>(node: &'a Node, ids: &mut Ids, places: &mut Places, listed: &mut Vec<&'a Node>) {
     match node.kind {
         Kind::FootnoteDefinition { .. } => return,
-        Kind::Heading { depth, .. } => {
+        Kind::Heading { .. } => {
             let id = places.add_heading(node.id().unwrap_or_default());
             ids.starts.insert(ptr::from_ref(node), vec![id]);
-            listed.push((depth, node));
+            listed.push(node);
         }
         _ => {}
     }
@@ -118,12 +106,12 @@ fn draw_all<'a>(
 /// A page must have a title.
 fn title_of(
     title: Option<&str>,
-    headings: &[(u8, &Node)],
+    headings: &[&Node],
     inline: &HashMap<String, md_export_contract::Inline>,
 ) -> String {
     let first = || {
         let mut texts = vec![];
-        collect_text(headings.first()?.1, inline, &mut texts);
+        collect_text(headings.first()?, inline, &mut texts);
         Some(texts.concat()).filter(|text| !text.trim().is_empty())
     };
     title
@@ -199,44 +187,4 @@ fn parts<'a>(document: &'a Node, starts: &[usize], writer: &mut Writer<'a>) {
     for (start, end) in starts.iter().copied().zip(ends) {
         writer.part(slice(start, end));
     }
-}
-
-/// The headings in lists, each inside that of the one it belongs to.
-fn contents<'a>(headings: &[(u8, &'a Node)], ids: &Ids, writer: &mut Writer<'a>) -> String {
-    if headings.is_empty() {
-        return String::new();
-    }
-    let mut html = String::from("<nav aria-label=\"Contents\">\n");
-    let mut open: Vec<u8> = vec![];
-    for (depth, heading) in headings {
-        let is_below = open.last().is_none_or(|last| last < depth);
-        if is_below {
-            html.push_str("<ul>\n");
-            open.push(*depth);
-        } else {
-            html.push_str("</li>\n");
-            while matches!(open[..], [.., above, _] if above >= *depth) {
-                html.push_str("</ul>\n</li>\n");
-                open.pop();
-            }
-            // A level may be left out on the way down, but not on the way up.
-            if let Some(last) = open.last_mut() {
-                *last = *depth;
-            }
-        }
-        writer.brief(heading);
-        let text = writer.take();
-        let id = ids
-            .starts
-            .get(&ptr::from_ref(*heading))
-            .and_then(|ids| ids.first());
-        let _ = write!(
-            html,
-            "<li><a href=\"{}\">{text}</a>",
-            link_to(id.map_or("", String::as_str))
-        );
-    }
-    html.push_str(&"</li>\n</ul>\n".repeat(open.len()));
-    html.push_str("</nav>\n");
-    html
 }
