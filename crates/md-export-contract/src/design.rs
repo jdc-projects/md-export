@@ -337,18 +337,18 @@ pub struct QuoteLook<C, L> {
     /// As a multiple of the size of text.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub size: Option<f64>,
+    /// As a multiple of the size of text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub indent: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub weight: Option<Weight>,
+    /// At its side.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bar: Option<Line<C, L>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub italic: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub colour: Option<C>,
-    /// At its side.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub bar: Option<Line<C, L>>,
-    /// As a multiple of the size of text.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub indent: Option<f64>,
 }
 
 /// Blocks of code.

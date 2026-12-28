@@ -51,6 +51,20 @@ impl<'a> Rule<'a> {
         }
         self
     }
+
+    /// What headings and quotes both have.
+    fn letters(
+        &mut self,
+        size: Option<f64>,
+        own: Option<Weight>,
+        is_italic: Option<bool>,
+        ink: Option<&Colour>,
+    ) -> &mut Self {
+        self.put("font-size", size.map(em))
+            .put("font-weight", weight(own))
+            .put("font-style", style(is_italic))
+            .put("color", ink.map(colour))
+    }
 }
 
 impl Drop for Rule<'_> {
@@ -188,10 +202,7 @@ fn heading(css: &mut String, selector: &str, look: &HeadingLook<Colour, f64>) {
         HeadingAlign::Center => "center",
     });
     let mut rule = Rule::new(css, selector);
-    rule.put("font-size", look.size.map(em))
-        .put("font-weight", weight(look.weight))
-        .put("font-style", style(look.italic))
-        .put("color", look.colour.as_ref().map(colour))
+    rule.letters(look.size, look.weight, look.italic, look.colour.as_ref())
         .put("text-align", is_centred)
         .put(
             "letter-spacing",
@@ -298,10 +309,7 @@ fn quote(css: &mut String, look: &QuoteLook<Colour, f64>) {
         }
     });
     Rule::new(css, "blockquote")
-        .put("font-size", look.size.map(em))
-        .put("font-weight", weight(look.weight))
-        .put("font-style", style(look.italic))
-        .put("color", look.colour.as_ref().map(colour))
+        .letters(look.size, look.weight, look.italic, look.colour.as_ref())
         .put("border-inline-start", bar)
         .put("padding-inline-start", look.indent.map(em));
 }

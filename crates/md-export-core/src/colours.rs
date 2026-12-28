@@ -353,6 +353,14 @@ pub(crate) fn title_ink(
     (drawn != own).then_some(drawn)
 }
 
+fn in_mode(colour: &Colour, mode: Mode) -> &Tone {
+    match (colour, mode) {
+        (Colour::One(tone), _)
+        | (Colour::Two { light: tone, .. }, Mode::Light)
+        | (Colour::Two { dark: tone, .. }, Mode::Dark) => tone,
+    }
+}
+
 /// What a tone is, which may be the name of one of the document's own colours.
 fn tone_of(tone: &Tone, mode: Mode, palette: &md_export_contract::Palette) -> Rgb {
     let (own, usual) = match tone.as_str() {
@@ -362,11 +370,7 @@ fn tone_of(tone: &Tone, mode: Mode, palette: &md_export_contract::Palette) -> Rg
         "line" => (&palette.line, LINE),
         hex => return Rgb::read(hex).unwrap_or(TEXT[mode as usize]),
     };
-    let own = own.as_ref().map(|own| match (own, mode) {
-        (Colour::One(tone), _)
-        | (Colour::Two { light: tone, .. }, Mode::Light)
-        | (Colour::Two { dark: tone, .. }, Mode::Dark) => tone,
-    });
+    let own = own.as_ref().map(|own| in_mode(own, mode));
     own.and_then(|own| Rgb::read(own.as_str()))
         .unwrap_or(usual[mode as usize])
 }
@@ -375,14 +379,7 @@ fn tone_of(tone: &Tone, mode: Mode, palette: &md_export_contract::Palette) -> Rg
 #[cfg(test)]
 pub(crate) fn contrast(ink: &Colour, back: Option<&Colour>) -> f64 {
     let palette = md_export_contract::Palette::default();
-    let read = |colour: &Colour, mode: Mode| {
-        let tone = match (colour, mode) {
-            (Colour::One(tone), _)
-            | (Colour::Two { light: tone, .. }, Mode::Light)
-            | (Colour::Two { dark: tone, .. }, Mode::Dark) => tone,
-        };
-        tone_of(tone, mode, &palette)
-    };
+    let read = |colour: &Colour, mode: Mode| tone_of(in_mode(colour, mode), mode, &palette);
     let contrast = |mode: Mode| {
         let back = back.map_or(mode.page(), |back| read(back, mode));
         read(ink, mode).contrast(back)

@@ -64,7 +64,7 @@ jobs:
             echo "The latest release has none" # as before 2.5.0
             exit
           fi
-          for config in $examples/md-export.yaml $examples/*/md-export.yaml; do
+          for config in "$examples"/md-export.yaml "$examples"/*/md-export.yaml; do
             md-export --config "$config"
           done
           mkdir -p website/build/examples

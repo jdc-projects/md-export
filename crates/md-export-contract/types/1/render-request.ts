@@ -396,13 +396,13 @@ export type BoxesLook = {
 export type QuoteLook = {
   /** As a multiple of the size of text. */
   size?: number | null;
-  weight?: Weight | null;
-  italic?: boolean | null;
-  colour?: Colour | null;
-  /** At its side. */
-  bar?: Line | null;
   /** As a multiple of the size of text. */
   indent?: number | null;
+  weight?: Weight | null;
+  /** At its side. */
+  bar?: Line | null;
+  italic?: boolean | null;
+  colour?: Colour | null;
 };
 
 /** Blocks of code. */

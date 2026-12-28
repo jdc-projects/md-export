@@ -170,13 +170,13 @@ export type BoxesLook = {
 export type QuoteLook = {
   /** As a multiple of the size of text. */
   size?: number;
-  weight?: Weight;
-  italic?: boolean;
-  colour?: Shade;
-  /** At its side. */
-  bar?: Line;
   /** As a multiple of the size of text. */
   indent?: number;
+  weight?: Weight;
+  /** At its side. */
+  bar?: Line;
+  italic?: boolean;
+  colour?: Shade;
 };
 
 /** Blocks of code. */

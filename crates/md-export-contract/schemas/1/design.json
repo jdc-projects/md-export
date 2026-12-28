@@ -641,20 +641,15 @@
           "format": "double",
           "description": "As a multiple of the size of text."
         },
+        "indent": {
+          "type": "number",
+          "format": "double",
+          "description": "As a multiple of the size of text."
+        },
         "weight": {
           "anyOf": [
             {
               "$ref": "#/$defs/Weight"
-            }
-          ]
-        },
-        "italic": {
-          "type": "boolean"
-        },
-        "colour": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Shade"
             }
           ]
         },
@@ -666,10 +661,15 @@
           ],
           "description": "At its side."
         },
-        "indent": {
-          "type": "number",
-          "format": "double",
-          "description": "As a multiple of the size of text."
+        "italic": {
+          "type": "boolean"
+        },
+        "colour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shade"
+            }
+          ]
         }
       },
       "description": "Quotes."
