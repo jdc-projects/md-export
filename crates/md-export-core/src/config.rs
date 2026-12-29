@@ -72,15 +72,17 @@ impl Installed {
     }
 
     /// Every design with a name.
-    #[must_use]
-    pub fn designs(&self) -> Vec<NamedDesign> {
+    ///
+    /// # Errors
+    /// If the folder of the user's own cannot be read.
+    pub fn designs(&self) -> Result<Vec<NamedDesign>, String> {
         self.designs.list()
     }
 
-    /// Whether a design came with md-export.
+    /// Whether a name is taken by a design that came with md-export, in capital letters or not.
     #[must_use]
     pub fn has_design(&self, name: &str) -> bool {
-        self.designs.installed.join(name).is_dir()
+        self.designs.ours_like(name).is_some()
     }
 
     /// What can be changed in a design, given by its name or a path.
@@ -92,11 +94,12 @@ impl Installed {
     }
 
     /// The text of a `design.yaml` to start from, which extends the design called `base` and explains what else it can have.
+    /// It names that as `extends`, as a relative path starts in its own folder.
     ///
     /// # Errors
     /// If there is no such design, or it has a mistake.
-    pub fn start_design(&self, base: &str) -> Result<String, String> {
-        self.designs.start(base)
+    pub fn start_design(&self, base: &str, extends: &str) -> Result<String, String> {
+        self.designs.start(base, extends)
     }
 }
 

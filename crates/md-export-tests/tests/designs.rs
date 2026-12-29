@@ -22,6 +22,7 @@ fn run(folder: &Path, args: &[&str]) -> Result<Output> {
         .current_dir(folder)
         .env("XDG_CONFIG_HOME", &settings)
         .env("APPDATA", &settings)
+        .env("SOURCE_DATE_EPOCH", "0") // so that outputs can be compared
         .env_remove("MD_EXPORT_CONFIG")
         .output()?)
 }
@@ -32,19 +33,32 @@ fn succeed(folder: &Path, args: &[&str]) -> Result<String> {
     Ok(String::from_utf8(output.stdout)?)
 }
 
-/// Turns each setting that is a comment into one that applies.
-fn with_all(text: &str) -> String {
-    let lines = text.lines().map(|line| match line.strip_prefix('#') {
-        Some(setting) if line.starts_with("#  ") || !setting.starts_with(' ') => setting,
-        _ => line,
+/// Turns each setting that is a comment into one that applies, or only those that have the value of the design it extends.
+fn with_settings(text: &str, has_examples: bool) -> String {
+    let mut is_example = false;
+    let lines = text.lines().map(|line| {
+        is_example = !line.is_empty() && (is_example || line.ends_with("For example:"));
+        match line.strip_prefix('#') {
+            Some(setting) if line.starts_with("#  ") || !setting.starts_with(' ') => {
+                if is_example && !has_examples {
+                    line
+                } else {
+                    setting
+                }
+            }
+            _ => line,
+        }
     });
     lines.collect::<Vec<_>>().join("\n")
 }
 
+/// What it says of the design it starts from is so: it looks the same with all of that set.
 #[test]
-fn a_new_design_is_right_as_it_is_and_with_all_that_it_suggests() -> Result {
+fn a_new_design_looks_like_the_one_it_extends() -> Result {
     let folder = tempfile::tempdir()?;
     let folder = folder.path();
+    let page = include_str!("../cases/designs/everything.md");
+    fs::write(folder.join("page.md"), page)?;
     for base in [
         "plain",
         "modern",
@@ -54,19 +68,95 @@ fn a_new_design_is_right_as_it_is_and_with_all_that_it_suggests() -> Result {
         "swiss",
         "datasheet",
     ] {
+        let look = |design: &str| -> Result<Vec<Vec<u8>>> {
+            let formats = ["html", "docx"].into_iter().map(|format| {
+                let output = format!("page.{format}");
+                let args = ["convert", "page.md", "-o", &output, "--design", design];
+                succeed(folder, &args)?;
+                Ok(fs::read(folder.join(output))?)
+            });
+            formats.collect()
+        };
         let place = format!("./of/{base}");
         succeed(folder, &["designs", "new", &place, "--from", base])?;
-        succeed(folder, &["designs", "check", &place])?;
         let file = folder.join(&place).join("design.yaml");
         let text = fs::read_to_string(&file)?;
-        let all = with_all(&text);
+        let expected = look(base)?;
+        assert!(look(&place)? == expected, "{base}: as it was made");
+        let own = with_settings(&text, false);
+        assert!(own.contains("\nheadings:") && own != text, "{own}");
+        fs::write(&file, own)?;
+        assert!(look(&place)? == expected, "{base}: with its own settings");
+        let all = with_settings(&text, true);
+        assert!(all.contains("\nlogo:") && !all.contains("\n#logo"), "{all}");
+        fs::write(
+            &file,
+            all.replace("logo: { file: logo.svg", "logo: { file: ../logo.svg"),
+        )?;
+        let checked = run(folder, &["designs", "check", &place])?;
+        // All but that the logo is not there.
         assert!(
-            all.contains("\nprimary: ") && all.contains("\nheadings:"),
-            "{all}"
+            described(&checked).contains("logo"),
+            "{}",
+            described(&checked)
         );
-        fs::write(&file, all)?;
-        succeed(folder, &["designs", "check", &place])?;
     }
+    Ok(())
+}
+
+#[test]
+fn a_design_and_the_one_it_extends_can_move_together() -> Result {
+    let folder = tempfile::tempdir()?;
+    let folder = folder.path();
+    let logo = r#"<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><path d="M0 0h9v9z"/></svg>"#;
+    succeed(
+        folder,
+        &["designs", "new", "./project/base", "--from", "bold"],
+    )?;
+    let base = folder.join("project/base");
+    fs::write(base.join("logo.svg"), logo)?;
+    let file = base.join("design.yaml");
+    let text = fs::read_to_string(&file)?;
+    fs::write(&file, text + "\nlogo: logo.svg\n")?;
+    let args = [
+        "designs",
+        "new",
+        "./project/looks/child",
+        "--from",
+        "./project/base",
+    ];
+    succeed(folder, &args)?;
+    fs::rename(folder.join("project"), folder.join("moved"))?;
+    succeed(folder, &["designs", "check", "./moved/looks/child"])?;
+    let child = fs::read_to_string(folder.join("moved/looks/child/design.yaml"))?;
+    assert!(child.contains("extends: \"../../base\"\n"), "{child}");
+    assert!(child.contains("has one, which this has too"), "{child}");
+    Ok(())
+}
+
+#[test]
+fn a_new_design_has_a_name_that_a_config_can_use() -> Result {
+    let folder = tempfile::tempdir()?;
+    let folder = folder.path();
+    for name in [
+        "", " ", "true", "No", "12", "a b", "~", "*a", "CON", "com1", "a:b", "Modern",
+    ] {
+        let made = run(folder, &["designs", "new", name])?;
+        assert_eq!(
+            made.status.code(),
+            Some(2),
+            "{name:?}: {}",
+            described(&made)
+        );
+    }
+    assert!(!folder.join("settings").exists());
+    for name in ["Größe", "acme-2026", "名前"] {
+        succeed(folder, &["designs", "new", name])?;
+        succeed(folder, &["designs", "check", name])?;
+    }
+    let failed = run(folder, &["designs", "new", "./left", "--from", "nope"])?;
+    assert_eq!(failed.status.code(), Some(2));
+    assert!(!folder.join("left").exists(), "a failure leaves nothing");
     Ok(())
 }
 
@@ -121,10 +211,22 @@ fn a_preview_has_the_changes_asked_for() -> Result {
         folder,
         &[&preview[..], &["--set", "primary=#aa0044"]].concat(),
     )?;
-    let page = fs::read_to_string(folder.join("modern.html"))?;
+    let page = fs::read_to_string(folder.join("modern-preview.html"))?;
     assert!(page.contains("#aa0044") && page.contains("<svg") | page.contains("image/svg"));
-    let wrong = run(folder, &[&preview[..], &["--set", "nope=1"]].concat())?;
-    assert_eq!(wrong.status.code(), Some(2));
-    assert!(described(&wrong).contains("--set nope: not something to change in modern"));
+    for (change, message) in [
+        ("nope=1", "--set nope: not something to change in modern"),
+        ("primary=", "--set primary=: must be like primary=#0f4c5c"),
+        (
+            "extends=bold",
+            "--set extends=bold: is not something to change",
+        ),
+        ("charts=[#aa0044, #00ff00]", "put each colour in quotes"),
+    ] {
+        let wrong = run(folder, &[&preview[..], &["--set", change]].concat())?;
+        assert_eq!(wrong.status.code(), Some(2), "{change}");
+        assert!(described(&wrong).contains(message), "{}", described(&wrong));
+    }
+    let output = run(folder, &["designs", "preview", "bold", "-o", "-"])?;
+    assert!(output.stdout.starts_with(b"%PDF-") && output.stdout.ends_with(b"%%EOF"));
     Ok(())
 }

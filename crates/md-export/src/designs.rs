@@ -11,8 +11,8 @@ use serde_json::{Map, Value};
 
 use crate::{
     Failure,
-    config::{Source, designs_folder, installed, shown},
-    convert::{creation_date, failed, warn_of, write},
+    config::{Source, designs_folder, installed, shown, without_prefix},
+    convert::{creation_date, failed, is_dash, warn_of, write},
     jobs::write_all,
     plugins::{plain, print},
 };
@@ -36,7 +36,7 @@ pub(crate) enum Command {
     Preview {
         /// Its name, or its directory
         name: String,
-        /// Where to write; by default a file with the design's name in the current directory
+        /// Where to write; by default NAME-preview.pdf, or so, in the current directory
         #[arg(short, long)]
         output: Option<PathBuf>,
         /// Output format; by default from the output's extension, or else PDF
@@ -55,7 +55,10 @@ pub(crate) enum Command {
 
 pub(crate) fn run(command: &Command, config: Option<&Path>) -> Result<(), Failure> {
     match command {
-        Command::List => print(&list(&installed()?.designs())),
+        Command::List => {
+            let designs = installed()?.designs().map_err(Failure::Usage)?;
+            print(&list(&designs))
+        }
         Command::New { name, from } => start(name, from),
         Command::Preview {
             name,
@@ -115,11 +118,7 @@ fn start(name: &str, from: &str) -> Result<(), Failure> {
     let folder = if is_path {
         PathBuf::from(name)
     } else {
-        if name.is_empty() || name.contains(|it: char| it.is_control() || "{}[]:,#\"'".contains(it))
-        {
-            let message = format!("{name:?} cannot be the name of a design");
-            return Err(Failure::Usage(message));
-        }
+        check_name(name).map_err(Failure::Usage)?;
         if installed.has_design(name) {
             let message = format!("{name} is a design of md-export; choose another name");
             return Err(Failure::Usage(message));
@@ -130,35 +129,113 @@ fn start(name: &str, from: &str) -> Result<(), Failure> {
         })?;
         place.join(name)
     };
-    // A relative path would start in the new folder.
+    if folder.symlink_metadata().is_ok() {
+        return Err(Failure::Usage(format!(
+            "{} is already there",
+            shown(&folder)
+        )));
+    }
+    installed.check_design(from).map_err(Failure::Usage)?;
+    let fail = |error| Failure::Document(format!("{}: {error}", shown(&folder)));
+    let made = Made::new(&folder).map_err(fail)?;
     let base = if is_design_path(from) {
-        let path = Path::new(from).canonicalize();
-        let path = path.map_err(|error| Failure::Usage(format!("{from}: {error}")))?;
-        crate::config::without_prefix(path).display().to_string()
+        path_from(&folder, Path::new(from), is_path).map_err(fail)?
     } else {
         from.into()
     };
-    let text = installed.start_design(&base).map_err(Failure::Usage)?;
+    let text = installed.start_design(from, &base);
+    let text = text.map_err(Failure::Usage)?;
     let file = folder.join("design.yaml");
-    make(&folder, &file, &text).map_err(|error| match error.kind() {
-        io::ErrorKind::AlreadyExists => {
-            Failure::Usage(format!("{} is already there", shown(&folder)))
-        }
-        _ => Failure::Document(format!("{}: {error}", shown(&folder))),
-    })?;
-    let shown = shown(&file);
+    fs::write(&file, text).map_err(fail)?;
+    made.keep();
+    let own = if is_path && !is_design_path(from) && !installed.has_design(from) {
+        format!("It extends {from}, which is only on this computer\n")
+    } else {
+        String::new()
+    };
+    let named = if name.contains(char::is_whitespace) {
+        format!("\"{name}\"")
+    } else {
+        name.into()
+    };
     print(&format!(
-        "Made {shown}\nChange it, look at it with `md-export designs preview {name}`, and use it with `design: {name}` in a config\n"
+        "Made {}\n{own}Change it, look at it with `md-export designs preview {named}`, and use it with `design: {named}` in a config\n",
+        shown(&file)
     ))
 }
 
-/// Never writes over a design.
-fn make(folder: &Path, file: &Path, text: &str) -> io::Result<()> {
-    if let Some(parent) = folder.parent() {
-        fs::create_dir_all(parent)?;
+/// A folder that goes away again if nothing comes to be in it.
+struct Made<'a>(Option<&'a Path>);
+
+impl<'a> Made<'a> {
+    fn new(folder: &'a Path) -> io::Result<Self> {
+        if let Some(parent) = folder.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::create_dir(folder)?;
+        Ok(Self(Some(folder)))
     }
-    fs::create_dir(folder)?;
-    fs::write(file, text)
+
+    fn keep(mut self) {
+        self.0 = None;
+    }
+}
+
+impl Drop for Made<'_> {
+    fn drop(&mut self) {
+        if let Some(folder) = self.0 {
+            let _ = fs::remove_file(folder.join("design.yaml"));
+            let _ = fs::remove_dir(folder);
+        }
+    }
+}
+
+/// Fails for what a config would read as something else, or Windows cannot have as a folder.
+fn check_name(name: &str) -> Result<(), String> {
+    let is_word = name.starts_with(char::is_alphabetic)
+        && name
+            .chars()
+            .all(|it| it.is_alphanumeric() || "-_".contains(it));
+    if !is_word {
+        return Err(format!(
+            "{name:?} cannot be the name of a design: it must start with a letter, and have only letters, digits, - and _"
+        ));
+    }
+    let lower = name.to_lowercase();
+    let is_value = ["true", "false", "null", "yes", "no", "on", "off", "y", "n"];
+    let is_device = ["con", "prn", "aux", "nul"].contains(&lower.as_str())
+        || ["com", "lpt"].iter().any(|start| {
+            let end = lower.strip_prefix(start);
+            end.is_some_and(|end| end.len() == 1 && end.as_bytes()[0].is_ascii_digit())
+        });
+    if is_value.contains(&lower.as_str()) || is_device {
+        return Err(format!(
+            "{name:?} cannot be the name of a design, as it means something else"
+        ));
+    }
+    Ok(())
+}
+
+/// The path to `base` from a design in `folder`: a relative one if they can move together, as in a project.
+fn path_from(folder: &Path, base: &Path, is_together: bool) -> io::Result<String> {
+    let real = |path: &Path| Ok::<_, io::Error>(without_prefix(path.canonicalize()?));
+    let (folder, base) = (real(folder)?, real(base)?);
+    let same = folder.components().zip(base.components());
+    let same = same.take_while(|(one, other)| one == other).count();
+    if !is_together || same == 0 {
+        return Ok(base.display().to_string());
+    }
+    let up = folder.components().skip(same).map(|_| "..".into());
+    let down = base.components().skip(same);
+    let down = down.map(|part| part.as_os_str().to_string_lossy());
+    let path: Vec<_> = up.chain(down).collect();
+    // In a folder inside it, it would be a name.
+    let start = if path.first().is_some_and(|first| first == "..") {
+        ""
+    } else {
+        "./"
+    };
+    Ok(format!("{start}{}", path.join("/")))
 }
 
 /// The design as a config would name and change it.
@@ -168,18 +245,33 @@ fn changed(name: &str, changes: &[String]) -> Result<Value, Failure> {
         let wrong = |message: &str| Failure::Usage(format!("--set {change}: {message}"));
         let (option, value) = change
             .split_once('=')
+            .filter(|(_, value)| !value.trim().is_empty() && !value.contains('\n'))
             .ok_or_else(|| wrong("must be like primary=#0f4c5c"))?;
-        // A comment in YAML.
-        let value = if value.starts_with('#') {
-            value.into()
-        } else {
-            let read = SettingsFormat::Yaml.read(&format!("value: {value}"));
-            let mut read = read.map_err(|error| wrong(&error.to_string()))?;
-            read.shift_remove("value").unwrap_or_default()
-        };
-        table.insert(option.trim().into(), value);
+        let option = option.trim();
+        if option == "extends" {
+            return Err(wrong(
+                "is not something to change; preview that design instead",
+            ));
+        }
+        let value = read_value(value).map_err(|message| wrong(&message))?;
+        table.insert(option.into(), value);
     }
     Ok(table.into())
+}
+
+/// As in a config, but that a colour alone needs no quotes.
+fn read_value(text: &str) -> Result<Value, String> {
+    if text.starts_with('#') {
+        return Ok(text.into());
+    }
+    let read = SettingsFormat::Yaml.read(&format!("value: {text}"));
+    let hint = if text.contains('#') {
+        "; put each colour in quotes"
+    } else {
+        ""
+    };
+    let mut read = read.map_err(|error| format!("{error}{hint}"))?;
+    Ok(read.shift_remove("value").unwrap_or_default())
 }
 
 fn preview(
@@ -218,7 +310,7 @@ fn preview(
             let last = path.as_deref().and_then(Path::file_name);
             let last = last.filter(|_| is_design_path(name));
             let stem = last.map_or_else(|| name.into(), |last| last.to_string_lossy());
-            PathBuf::from(format!("{stem}.{format}"))
+            PathBuf::from(format!("{stem}-preview.{format}"))
         },
         PathBuf::from,
     );
@@ -232,6 +324,9 @@ fn preview(
         Drawn::File(file) => write(&output, &file)
             .map_err(|error| Failure::Document(format!("{}: {error}", shown(&output))))?,
         Drawn::Pages(pages) => write_all(&page_names(&output, pages.len()), &pages)?,
+    }
+    if is_dash(&output) {
+        return Ok(());
     }
     print(&format!("Made {}\n", shown(&output)))
 }

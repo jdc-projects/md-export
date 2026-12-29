@@ -156,7 +156,7 @@ md-export designs new acme --from modern
 ```
 
 This makes `designs/acme/design.yaml` in your [config directory](config.md), and says where that is. The file has every setting as a comment that explains it, with the value of the design that you
-started from. For a logo and two colours, put the logo beside it and add these lines, or change the ones there:
+started from, or an example if that has none. For a logo and two colours, put the logo beside it and add these lines, or change the ones there:
 
 ```yaml
 primary: "#0f4c5c"
@@ -170,6 +170,8 @@ Then look at it, on a sample document that has some of everything, and use it by
 md-export designs preview acme
 md-export convert report.md --design acme
 ```
+
+The preview is `acme-preview.pdf` in the current directory, and replaces the last one.
 
 To try something out first, add it to the preview, as in `--set primary=#aa0044 --set cover=true`. `md-export designs list` shows all there are, and `designs check` what is wrong with one.
 

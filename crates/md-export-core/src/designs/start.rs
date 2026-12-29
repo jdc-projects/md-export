@@ -13,6 +13,7 @@ const SCHEMA: &str = concat!(
     env!("CARGO_PKG_VERSION"),
     "/crates/md-export-contract/schemas/1/design.json"
 );
+const EXAMPLE: &str = "For example:";
 /// More characters than this go on lines of their own.
 const LONGEST: usize = 100;
 
@@ -20,7 +21,7 @@ const LONGEST: usize = 100;
 const SETTINGS: [(&str, &str, &str); 26] = [
     (
         "primary",
-        "Titles, headings and the headers of tables. A colour is \"#rrggbb\", the name of another, or { light: …, dark: … }",
+        "Titles, headings and the headers of tables, and what has no colour of its own below. A colour is \"#rrggbb\", the name of another, or { light: …, dark: … }",
         "\"#4f46e5\"",
     ),
     (
@@ -57,8 +58,8 @@ const SETTINGS: [(&str, &str, &str); 26] = [
     ("numbered_headings", "Numbers such as 1.2", "false"),
     (
         "logo",
-        "A picture in this folder, such as logo.svg, or { file: logo.svg, alt: Acme, height: 9mm }",
-        "false",
+        "A picture in this folder",
+        "{ file: logo.svg, alt: Acme, height: 9mm }",
     ),
     (
         "header",
@@ -86,7 +87,11 @@ const SETTINGS: [(&str, &str, &str); 26] = [
         "{ quiet: \"#59636e\" }",
     ),
     ("page", "The paper and its margins", "{ margin: 20mm }"),
-    ("body", "The text", "{ size: 11pt, line_height: 1.35 }"),
+    (
+        "body",
+        "Its size and lines",
+        "{ size: 11pt, line_height: 1.35 }",
+    ),
     (
         "headings",
         "By level. Sizes are multiples of that of text",
@@ -94,7 +99,7 @@ const SETTINGS: [(&str, &str, &str); 26] = [
     ),
     (
         "tables",
-        "Lines are none, rows or all",
+        "Lines are all, rows, ends or none",
         "{ lines: rows, line: { width: 0.75pt, colour: line } }",
     ),
     (
@@ -106,25 +111,35 @@ const SETTINGS: [(&str, &str, &str); 26] = [
     ("code", "Blocks of code", "{ fill: soft }"),
 ];
 
-/// The text of a design that extends `base`, whose own `settings` are there as comments.
-pub(super) fn text(base: &str, settings: &Table) -> String {
+/// The text of a design that extends the one called `base` as `extends`. The base's own `settings` are there as comments.
+pub(super) fn text(base: &str, extends: &str, settings: &Table) -> String {
     let mut text = format!(
         "# yaml-language-server: $schema={SCHEMA}\n\
-         # A design of your own. Take away the \"#\" before a setting to change it. What it says until then is how it is in {base}.\n\
+         # A design of your own, which looks like {base} until you change it. To do that, take away the \"#\" before a setting.\n\
+         # Each has the value of {base}, or an example if that does not set it.\n\
          version: {DESIGN}\nextends: {}\n",
-        written(&Value::from(base)),
+        written(&Value::from(extends)),
     );
-    for (name, purpose, other) in SETTINGS {
+    for (name, purpose, example) in SETTINGS {
         let _ = writeln!(text, "\n# {purpose}");
-        // A logo is in the folder of that design, and not of this one.
-        let own = settings.get(name).filter(|_| name != "logo");
-        let lines = own.map_or_else(|| format!("{name}: {other}"), |own| setting(name, own));
+        let lines = match settings.get(name) {
+            Some(Value::Object(_)) if name == "logo" => {
+                // It is in the folder of that design, and not of this one.
+                let _ = writeln!(text, "# {base} has one, which this has too. {EXAMPLE}");
+                format!("{name}: logo.svg")
+            }
+            Some(own) => setting(name, own),
+            None => {
+                let _ = writeln!(text, "# {EXAMPLE}");
+                format!("{name}: {example}")
+            }
+        };
         for line in lines.lines() {
             let _ = writeln!(text, "#{line}");
         }
     }
     text += "\n# What a config that uses this design may change, if not all that it could in the one above\n";
-    text += "#options: [primary, secondary, logo]\n";
+    let _ = writeln!(text, "# {EXAMPLE}\n#options: [primary, secondary, logo]");
     text
 }
 

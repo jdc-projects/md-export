@@ -39,12 +39,12 @@ design: ./acme # a folder with a design.yaml
 - A name that is not found is an error that lists those there are, and says that a path is better for a project that others use.
 - `config check` says in which folder the design is.
 
-| Command                | Does                                                                                                                                                                                                         |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `designs list`         | Lists ours and one's own, where these are, and what can be changed in each. One with a mistake is still listed                                                                                               |
-| `designs new NAME`     | Makes a folder with a `design.yaml` that extends another, `--from`, and has every setting as a comment with what that has. It is right as it is and with every comment made a setting. Never writes over one |
-| `designs preview NAME` | Converts a sample document that has something of all that a design changes. `--set` changes an option. Uses nothing of the config but its fonts                                                              |
-| `designs check NAME`   | Says what is wrong with one, without converting                                                                                                                                                              |
+| Command                | Does                                                                                                                                                                                                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `designs list`         | Lists ours and one's own, where these are, and what can be changed in each. One with a mistake is still listed                                                                                                                                                                             |
+| `designs new NAME`     | Makes a folder with a `design.yaml` that extends another, `--from`, and has every setting as a comment: with the value of that design, so that nothing changes if it is set, or marked as an example. A path to that design is relative, so that a project can move. Never writes over one |
+| `designs preview NAME` | Converts a sample document that has something of all that a design changes. `--set` changes an option. By default `NAME-preview.pdf`, which it replaces. Uses nothing of the config but its fonts                                                                                          |
+| `designs check NAME`   | Says what is wrong with one, without converting                                                                                                                                                                                                                                            |
 
 ## Options
 

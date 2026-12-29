@@ -252,7 +252,7 @@ Arguments:
   <NAME>  Its name, or its directory
 
 Options:
-  -o, --output <OUTPUT>          Where to write; by default a file with the design's name in the current directory
+  -o, --output <OUTPUT>          Where to write; by default NAME-preview.pdf, or so, in the current directory
       --format <FORMAT>          Output format; by default from the output's extension, or else PDF
       --set <OPTION=VALUE>       Something to change in it, such as `primary=#0f4c5c`. Can be given more than once
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's

@@ -36,6 +36,12 @@ Some text.
 
 Some more.
 
+##### One of level 5
+
+###### One of level 6
+
+The last of these.
+
 ## A table
 
 | Quarter | Visitors | On time |
