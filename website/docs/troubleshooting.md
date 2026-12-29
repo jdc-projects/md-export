@@ -43,8 +43,8 @@ one that does in your config, such as `fonts: [Noto Sans JP]`. See [other langua
 
 **`… is not trusted; if you trust its programs`:** the config takes a plugin from Git. See [safety](safety.md#trust-an-owner).
 
-**`not installed; run md-export install`:** the plugin or font was never downloaded on this computer, or the plugin's `git` or `ref` has
-changed. See [plugins from Git](plugins/index.md#from-git) and [fonts from Google Fonts](fonts.md#from-google-fonts).
+**`not installed; run md-export install`:** the plugin, design or font was never downloaded on this computer, or the `git` or `ref` has
+changed. See [plugins from Git](plugins/index.md#from-git), [designs from Git](designs.md#for-several-projects) and [fonts from Google Fonts](fonts.md#from-google-fonts).
 
 **`no font named … here`:** the font is not on this computer. If it is from Google Fonts, add its name to
 [`fonts`](fonts.md#from-google-fonts) and run `md-export install`.

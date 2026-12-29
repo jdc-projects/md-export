@@ -1,8 +1,9 @@
-//! Installs the plugins that a config takes from Git repositories, and the fonts it names from Google Fonts. Only this uses
-//! the network, and only when asked to install or update. Never prints.
+//! Installs the plugins and designs that a config takes from Git repositories, and the fonts it names from Google Fonts. Only
+//! this uses the network, and only when asked to install or update. Never prints.
 
 mod address;
 mod archive;
+mod designs;
 mod folder;
 mod fonts;
 mod git;
@@ -17,7 +18,7 @@ use std::{
     time::Duration,
 };
 
-use md_export_core::{GitPlugin, MANIFESTS, read_manifest};
+use md_export_core::{GitPlugin, GitSource, MANIFESTS, read_manifest};
 use sha2::{Digest, Sha256};
 
 use address::Address;
@@ -26,6 +27,7 @@ use lock::{Downloaded, Locked};
 
 pub use address::source;
 pub use archive::unpack_new as unpack;
+pub use designs::WantedDesign;
 pub use fonts::WantedFont;
 pub use lock::Lock;
 pub use network::fetch;
@@ -35,9 +37,12 @@ const TEMPORARY: &str = ".new-";
 const LONGEST_INSTALL: Duration = Duration::from_hours(24);
 
 /// What one config uses, and where every config's is kept.
+#[derive(Clone, Debug)]
 pub struct Installs {
     /// Holds each version of each repository in a folder of its own.
     pub plugins: PathBuf,
+    /// The same for repositories with designs, apart as they may lack what a plugin downloads.
+    pub designs: PathBuf,
     /// The same for each font.
     pub fonts: PathBuf,
     pub lock: Lock,
@@ -63,7 +68,7 @@ impl Installs {
     /// If it is not from a trusted owner, or not installed.
     pub fn locate(&self, plugin: &GitPlugin) -> Result<PathBuf, String> {
         let (address, _) = self.trusted_address(plugin)?;
-        let path = folder::inside(plugin.path.as_deref().unwrap_or_default())?;
+        let path = path_of(&plugin.source)?;
         let version = self.lock.of(plugin).map(|locked| {
             // Joining nothing would add a separator.
             self.version(&address, &path, locked)
@@ -81,7 +86,7 @@ impl Installs {
     /// For each that is not, or whose settings have a mistake.
     pub fn check(&self, plugins: &[GitPlugin]) -> Result<(), String> {
         let checked = each(plugins, |plugin| {
-            let path = folder::inside(plugin.path.as_deref().unwrap_or_default());
+            let path = path_of(&plugin.source);
             let checked = path.and_then(|_| self.trusted_address(plugin));
             checked.map_err(|error| named(&plugin.name, &error))
         });
@@ -103,11 +108,11 @@ impl Installs {
 
     fn wanted(&self, plugin: &GitPlugin, is_update: bool) -> Result<Option<Wanted>, String> {
         let (address, sources) = self.trusted_address(plugin)?;
-        let path = folder::inside(plugin.path.as_deref().unwrap_or_default())?;
+        let path = path_of(&plugin.source)?;
         let locked = self.lock.of(plugin);
         let commit = match locked {
             Some(locked) if !is_update => locked.commit.clone(),
-            _ => git::resolve(&address, &plugin.reference)?,
+            _ => git::resolve(&address, &plugin.source.reference)?,
         };
         let is_installed = locked.is_some_and(|locked| {
             locked.commit == commit && self.version(&address, &path, locked).is_dir()
@@ -135,7 +140,12 @@ impl Installs {
     fn fetch(&self, wanted: &Wanted) -> Result<Locked, String> {
         add_folder(&self.plugins, |temporary| {
             let files = Folder::new(temporary.join("files"));
-            git::export(&temporary.join("git"), wanted, &files)?;
+            git::export(
+                &temporary.join("git"),
+                &wanted.address,
+                &wanted.commit,
+                &files,
+            )?;
 
             let plugin = files.inside(&wanted.path);
             if !plugin.root().is_dir() {
@@ -150,7 +160,7 @@ impl Installs {
 
     /// With the trusted places it is in.
     fn trusted_address(&self, plugin: &GitPlugin) -> Result<(Address, Vec<String>), String> {
-        let address = Address::repository(&plugin.git)?;
+        let address = Address::repository(&plugin.source.git)?;
         let sources = self.trusted.iter().filter(|source| address.is_from(source));
         let sources: Vec<_> = sources.cloned().collect();
         if !sources.is_empty() {
@@ -167,10 +177,20 @@ impl Installs {
         let commit = &locked.commit;
         let sum = locked.sum().unwrap_or_default();
         let hash = format!("{:x}", Sha256::digest(format!("{commit}\n{path}\n{sum}")));
-        let mut folder = self.plugins.clone();
-        folder.extend(address.place().replace(':', "_").split('/'));
-        folder.join(format!("{commit:.12}-{hash:.16}"))
+        folder_of(&self.plugins, address).join(format!("{commit:.12}-{hash:.16}"))
     }
+}
+
+/// Where the versions of a repository are in `store`.
+fn folder_of(store: &Path, address: &Address) -> PathBuf {
+    let mut folder = store.to_owned();
+    folder.extend(address.place().replace(':', "_").split('/'));
+    folder
+}
+
+/// In the repository, and empty for its root.
+fn path_of(source: &GitSource) -> Result<String, String> {
+    folder::inside(source.path.as_deref().unwrap_or_default())
 }
 
 /// Makes a folder in `store` in one step. `make` fills the folder `files` in the one it is given, and says where that goes.

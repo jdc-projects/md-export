@@ -21,6 +21,13 @@ design: acme # one's own, by its name
 design: ./acme # a folder with a design.yaml
 ```
 
+```yaml
+design: # one from a Git repository
+  git: https://github.com/acme/brand
+  ref: v3 # or a branch or commit
+  path: design # optional: its folder there
+```
+
 - `design` is a setting of the [config](configuration.md), or of one job, which replaces the config's. `--design` takes a name or a
   folder, and replaces both.
 - **Data only.** A design holds no code, CSS or templates, so it needs no trust. An unknown setting or a bad value is an error
@@ -45,6 +52,29 @@ design: ./acme # a folder with a design.yaml
 | `designs new NAME`     | Makes a folder with a `design.yaml` that extends another, `--from`, and has every setting as a comment: with the value of that design, so that nothing changes if it is set, or marked as an example. A path to that design is relative, so that a project can move. Never writes over one |
 | `designs preview NAME` | Converts a sample document that has something of all that a design changes. `--set` changes an option. By default `NAME-preview.pdf`, which it replaces. Uses nothing of the config but its fonts                                                                                          |
 | `designs check NAME`   | Says what is wrong with one, without converting                                                                                                                                                                                                                                            |
+
+## From Git
+
+For a design that several projects follow, so that it can change in one place.
+
+- **It works as [plugins from Git](configuration.md#plugins-from-git) do**, with the same code: `install`, `update`, the lock file and tokens for private
+  repositories. Converting never downloads one.
+- **`extends` takes the same**, in a config, to change what the design offers, and in a design. `install` also gets the designs that others extend, and asks only
+  once, before the first, as they are data.
+- **It needs no trust**, as it is data. A plugin in the same repository still does.
+- **It stays in its repository.** A path in it that leads out of there is an error, and so is a link, as none are installed. Its logo is in its own folder, as that of any
+  design. By name, it can extend only ours, as it has to look the same for everyone.
+- **Installed designs** are in `$XDG_DATA_HOME/md-export-designs`; on Windows, `%LOCALAPPDATA%\md-export\designs`. They are apart from plugins, as one of the same
+  repository may lack what the plugin downloads.
+- **The lock file** has the commit of each. A version before 2.5 refuses one with designs, instead of losing them.
+- **No gallery or registry.** The website can link to good ones.
+
+## Fonts
+
+- **`fonts`** in a `design.yaml` lists those it needs from Google Fonts, as [in a config](configuration.md#fonts-from-google-fonts), besides those of the design it extends. This
+  works for a design by name or path too.
+- `install` gets those of the designs that the config and its jobs name, and the config's lock file has them. For one that only `--design` names, the error says
+  that a config has to name it.
 
 ## Options
 

@@ -67,7 +67,7 @@ md-export install --yes
 md-export
 ```
 
-- **`md-export install --yes`** gets the plugins and [fonts](fonts.md#from-google-fonts) that the config takes from elsewhere. For plugins from Git, first run
+- **`md-export install --yes`** gets the plugins, [designs](designs.md#for-several-projects) and [fonts](fonts.md#from-google-fonts) that the config takes from elsewhere. For plugins from Git, first run
   `md-export trust add github.com/someone` for each owner.
 - **If the config adds plugins from a folder**, run `md-export trust add .` first. On pull requests from people you don't know, that runs
   their code.

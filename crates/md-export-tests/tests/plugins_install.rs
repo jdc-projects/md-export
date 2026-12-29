@@ -1,6 +1,7 @@
 //! Plugins from Git repositories, and fonts, on a server of this computer's own.
 
 mod fonts;
+mod git_designs;
 
 use std::{
     env,
@@ -363,8 +364,7 @@ fn a_branch_moves_only_with_update() -> Result {
 #[test]
 fn install_and_update_do_all_that_the_config_uses() -> Result {
     let (computer, first, second) = Computer::with_two_commits()?;
-    let nothing =
-        "The config takes no plugins from Git repositories, and names no fonts from Google Fonts\n";
+    let nothing = "The config takes no plugins or designs from Git repositories, and names no fonts from Google Fonts\n";
     assert_eq!(computer.succeeds(&["install"])?, nothing);
     computer.config("someone/shout", "main")?;
     computer.fails(&["install"], "use --yes")?;

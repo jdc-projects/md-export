@@ -220,13 +220,57 @@ Open it as [PDF](https://md-export.jdc-projects.dev/examples/files/designs/own/r
 Others can use it as they do ours, with `extends: ./ferries` and colours of their own. `options` says what they may change, by default all that the design it extends offers.
 A design is only settings and a logo, not a program, so it needs no [trust](safety.md).
 
+### For several projects
+
+Put the design in a Git repository, and each project can take it from there, in its `md-export.yaml`:
+
+```yaml
+version: 1
+design:
+  git: https://github.com/acme/brand
+  ref: v3
+  path: design
+```
+
+```bash
+md-export install
+```
+
+- **`ref`** is a tag, branch or commit, and **`path`** is the design's folder, if it is not at the top.
+- **`md-export.lock`** beside your config records the exact commit, so that everybody gets the same. Keep it in version control.
+- **When the design changes**, run `md-export update` in each project that should follow.
+- **To change what it offers**, name it in `extends`:
+
+  ```yaml
+  design:
+    extends: { git: https://github.com/acme/brand, ref: v3, path: design }
+    cover: true
+  ```
+
+- **A private repository** needs a token, [as for plugins](plugins/index.md#from-git).
+
+It needs no trust, unlike a plugin. A design can extend one from Git in the same way.
+
+### Its fonts
+
+A design can bring [fonts from Google Fonts](fonts.md#from-google-fonts), which `md-export install` gets with it:
+
+```yaml title="design.yaml"
+version: 1
+extends: modern
+fonts: [Inter]
+body_font: Inter
+heading_font: Inter
+```
+
 ### Settings
 
 `version: 1` is required. The options above are settings here too. The others:
 
 | Setting       | What it has                                                                                                                                                                                                       |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `extends`     | The design to start from: a name, or a folder that starts from this one. By default `plain`                                                                                                                       |
+| `extends`     | The design to start from: a name, a folder that starts from this one, or one [from Git](#for-several-projects). By default `plain`                                                                                |
+| `fonts`       | The [fonts from Google Fonts](#its-fonts) that it needs                                                                                                                                                           |
 | `options`     | A list of the options that others may change                                                                                                                                                                      |
 | `above_title` | `left`, `middle` and `right`, as in a header, for what is above the title, on the same block of colour                                                                                                            |
 | `colours`     | `quiet`, for less important text, `line`, and `soft`, a background                                                                                                                                                |

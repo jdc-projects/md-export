@@ -1,13 +1,13 @@
 use std::collections::BTreeMap;
 
-use md_export_core::{FontStyle, GitPlugin};
+use md_export_core::{FontStyle, GitPlugin, GitSource};
 use serde::{Deserialize, Serialize};
 
-use crate::{Wanted, git::is_commit, google::Face};
+use crate::{Wanted, WantedDesign, git::is_commit, google::Face};
 
 const VERSION: u32 = 1;
 
-/// What each plugin's `ref` led to when it was installed, and the files of each font, so that installing again gives the
+/// What the `ref` of each plugin and design led to when it was installed, and the files of each font, so that installing again gives the
 /// same.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -17,6 +17,39 @@ pub struct Lock {
     /// Left out without any, as versions before 2.1 do not know it.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     fonts: BTreeMap<String, LockedFont>,
+    /// The same for versions before 2.5.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    designs: Vec<LockedDesign>,
+}
+
+/// What a design's `ref` led to. Several may be in one repository.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct LockedDesign {
+    git: String,
+    #[serde(rename = "ref")]
+    reference: String,
+    pub(crate) commit: String,
+}
+
+impl LockedDesign {
+    pub(crate) fn new(wanted: &WantedDesign) -> Self {
+        Self {
+            git: wanted.source.git.clone(),
+            reference: wanted.source.reference.clone(),
+            commit: wanted.commit.clone(),
+        }
+    }
+
+    fn is_of(&self, source: &GitSource) -> bool {
+        is_of(source, &self.git, &self.reference, &self.commit)
+    }
+}
+
+/// Whether an entry is still that of `source`, whose config may have changed since. A commit in the config always wins.
+fn is_of(source: &GitSource, git: &str, reference: &str, commit: &str) -> bool {
+    let is_right = !is_commit(&source.reference) || source.reference.eq_ignore_ascii_case(commit);
+    git == source.git && reference == source.reference && is_right
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -101,6 +134,7 @@ impl Default for Lock {
             version: VERSION,
             plugins: BTreeMap::new(),
             fonts: BTreeMap::new(),
+            designs: vec![],
         }
     }
 }
@@ -123,6 +157,12 @@ impl Lock {
         for (name, locked) in &lock.plugins {
             if !is_commit(&locked.commit) {
                 return Err(format!("the commit of {name} is not 40 hexadecimal digits"));
+            }
+        }
+        for design in &lock.designs {
+            if !is_commit(&design.commit) {
+                let git = &design.git;
+                return Err(format!("the commit of {git} is not 40 hexadecimal digits"));
             }
         }
         for (name, font) in &lock.fonts {
@@ -162,6 +202,33 @@ impl Lock {
         self.fonts.retain(|family, _| families.contains(family));
     }
 
+    /// The same for designs.
+    pub fn keep_only_designs(&mut self, sources: &[GitSource]) {
+        self.designs
+            .retain(|design| sources.iter().any(|source| design.is_of(source)));
+    }
+
+    pub(crate) fn design(&self, source: &GitSource) -> Option<&LockedDesign> {
+        self.designs.iter().find(|design| design.is_of(source))
+    }
+
+    /// Whether installing this adds nothing here.
+    #[must_use]
+    pub fn has_design(&self, wanted: &WantedDesign) -> bool {
+        let locked = self.design(&wanted.source);
+        locked.is_some_and(|locked| locked.commit == wanted.commit)
+    }
+
+    pub(crate) fn put_design(&mut self, design: LockedDesign) {
+        let is_same =
+            |known: &LockedDesign| known.git == design.git && known.reference == design.reference;
+        self.designs.retain(|known| !is_same(known));
+        self.designs.push(design);
+        // So that the file does not depend on what was installed first.
+        self.designs
+            .sort_by(|one, other| (&one.git, &one.reference).cmp(&(&other.git, &other.reference)));
+    }
+
     pub(crate) fn font(&self, family: &str) -> Option<&LockedFont> {
         self.fonts.get(family)
     }
@@ -177,13 +244,16 @@ impl Lock {
         locked.is_some_and(|locked| locked.commit == wanted.commit)
     }
 
-    /// What there is for a plugin, unless its config has changed since. A commit in the config always wins.
+    /// What there is for a plugin, unless its config has changed since.
     pub(crate) fn of(&self, plugin: &GitPlugin) -> Option<&Locked> {
         let locked = self.plugins.get(&plugin.name)?;
-        let reference = &plugin.reference;
-        let is_same = locked.git == plugin.git && locked.reference == *reference;
-        let is_right = !is_commit(reference) || reference.eq_ignore_ascii_case(&locked.commit);
-        (is_same && is_right).then_some(locked)
+        is_of(
+            &plugin.source,
+            &locked.git,
+            &locked.reference,
+            &locked.commit,
+        )
+        .then_some(locked)
     }
 
     /// The entry for a plugin about to be installed, with the checksums already known for that commit.
@@ -192,8 +262,8 @@ impl Lock {
         let known = self.of(plugin);
         let known = known.filter(|locked| locked.commit == wanted.commit);
         Locked {
-            git: plugin.git.clone(),
-            reference: plugin.reference.clone(),
+            git: plugin.source.git.clone(),
+            reference: plugin.source.reference.clone(),
             commit: wanted.commit.clone(),
             downloads: known.map_or_else(BTreeMap::new, |locked| locked.downloads.clone()),
         }
@@ -245,19 +315,21 @@ mod tests {
         let lock = Lock::parse(TEXT).unwrap();
         let mut plugin = GitPlugin {
             name: "a".into(),
-            git: "https://github.com/someone/a".into(),
-            reference: "main".into(),
-            path: None,
+            source: GitSource {
+                git: "https://github.com/someone/a".into(),
+                reference: "main".into(),
+                path: None,
+            },
         };
         assert!(lock.of(&plugin).is_some());
-        plugin.reference = "other".into();
+        plugin.source.reference = "other".into();
         assert!(lock.of(&plugin).is_none());
 
         let [commit, other] = ["0123456789abcdef", "f123456789abcdef"]
             .map(|start| format!("{start}0123456789abcdef01234567"));
         for (locked, is_right) in [(&commit, true), (&other, false)] {
             let text = TEXT.replace("main", locked);
-            plugin.reference.clone_from(locked);
+            plugin.source.reference.clone_from(locked);
             assert_eq!(Lock::parse(&text).unwrap().of(&plugin).is_some(), is_right);
         }
     }

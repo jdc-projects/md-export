@@ -20,10 +20,8 @@ use crate::{
 
 pub(crate) fn run(name: &str, design: Option<&str>, config: Option<&Path>) -> Result<(), Failure> {
     let mut source = Source::find(config)?;
-    let mut config = source.read_with_fonts()?;
-    if let Some(design) = design {
-        source.use_design(&mut config, &design.into())?;
-    }
+    let design = design.map(serde_json::Value::from);
+    let config = source.read_to_convert(design.as_ref())?;
     let job = config.jobs().iter().find(|job| job.name == name);
     let job = job.ok_or_else(|| {
         let names: Vec<_> = config
@@ -42,8 +40,8 @@ pub(crate) fn run(name: &str, design: Option<&str>, config: Option<&Path>) -> Re
 
 /// Runs each job, going on after one that fails. Gives whether there are any.
 pub(crate) fn run_all(config: Option<&Path>) -> Result<bool, Failure> {
-    let source = Source::find(config)?;
-    let config = source.read_with_fonts()?;
+    let mut source = Source::find(config)?;
+    let config = source.read_to_convert(None)?;
     let mut run = Run::new(&source, &config)?;
     let jobs = config.jobs();
     if let [job] = jobs {

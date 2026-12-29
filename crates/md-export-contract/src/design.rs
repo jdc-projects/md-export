@@ -15,8 +15,11 @@ pub const DESIGN: u32 = 1;
 pub struct DesignFile {
     #[schemars(extend("const" = DESIGN))]
     pub version: u32,
-    /// The design it starts from: the name of one of md-export's, or a folder relative to this one. By default `plain`.
-    pub extends: Option<String>,
+    /// The design it starts from: the name of one of md-export's, a folder relative to this one, or one in a Git repository. By
+    /// default `plain`.
+    pub extends: Option<Extends>,
+    /// The fonts from Google Fonts that it needs, besides those of the design it extends.
+    pub fonts: Option<Vec<String>>,
     /// Those that its users may change. By default those of the design it extends.
     pub options: Option<Vec<DesignOption>>,
     /// For the title, headings and headers of tables.
@@ -58,6 +61,25 @@ pub struct DesignFile {
     pub boxes: Option<BoxesLook<Shade, Length>>,
     pub quotes: Option<QuoteLook<Shade, Length>>,
     pub code: Option<CodeLook<Shade, Length>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Extends {
+    Named(String),
+    Git(InGit),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct InGit {
+    /// The address of the repository, which starts with `https://`.
+    pub git: String,
+    /// A tag, branch or commit.
+    #[serde(rename = "ref")]
+    pub reference: String,
+    /// The folder of the design in the repository, if not its root.
+    pub path: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]

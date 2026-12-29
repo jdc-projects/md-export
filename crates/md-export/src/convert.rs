@@ -56,10 +56,8 @@ pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
     let document = |cause: &dyn std::fmt::Display| Failure::Document(format!("{name}: {cause}"));
 
     let mut config = Source::find(config)?;
-    let mut settings = config.read_with_fonts()?;
-    if let Some(design) = &args.design {
-        config.use_design(&mut settings, &design.as_str().into())?;
-    }
+    let design = args.design.as_deref().map(serde_json::Value::from);
+    let settings = config.read_to_convert(design.as_ref())?;
     let format = format(args, &settings)?;
     let output = match &args.output {
         Some(path) => path.clone(),

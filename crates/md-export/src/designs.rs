@@ -11,7 +11,7 @@ use serde_json::{Map, Value};
 
 use crate::{
     Failure,
-    config::{Source, designs_folder, installed, shown, without_prefix},
+    config::{Source, designs_folder, shown, without_prefix},
     convert::{creation_date, failed, is_dash, warn_of, write},
     jobs::write_all,
     plugins::{plain, print},
@@ -56,10 +56,11 @@ pub(crate) enum Command {
 pub(crate) fn run(command: &Command, config: Option<&Path>) -> Result<(), Failure> {
     match command {
         Command::List => {
-            let designs = installed()?.designs().map_err(Failure::Usage)?;
+            let installed = Source::find(config)?.installed()?;
+            let designs = installed.designs().map_err(Failure::Usage)?;
             print(&list(&designs))
         }
-        Command::New { name, from } => start(name, from),
+        Command::New { name, from } => start(name, from, config),
         Command::Preview {
             name,
             output,
@@ -70,7 +71,8 @@ pub(crate) fn run(command: &Command, config: Option<&Path>) -> Result<(), Failur
             preview(name, &design, output.as_deref(), format.as_deref(), config)
         }
         Command::Check { name } => {
-            let options = installed()?.check_design(name).map_err(Failure::Usage)?;
+            let installed = Source::find(config)?.installed()?;
+            let options = installed.check_design(name).map_err(Failure::Usage)?;
             print(&format!("{}: ok. {}\n", plain(name), offer(&options)))
         }
     }
@@ -112,8 +114,8 @@ fn entry(design: &NamedDesign, is_ours: bool) -> String {
     format!("  {}\n{place}    {what}\n", plain(&design.name))
 }
 
-fn start(name: &str, from: &str) -> Result<(), Failure> {
-    let installed = installed()?;
+fn start(name: &str, from: &str, config: Option<&Path>) -> Result<(), Failure> {
+    let installed = Source::find(config)?.installed()?;
     let is_path = is_design_path(name);
     let folder = if is_path {
         PathBuf::from(name)
@@ -290,9 +292,8 @@ fn preview(
         on.join(", ")
     );
     let mut source = source.with_text(text);
-    let mut settings = source.read_with_fonts()?;
-    let used = source.use_design(&mut settings, design);
-    used.map_err(|failure| {
+    let settings = source.read_to_convert(Some(design));
+    let settings = settings.map_err(|failure| {
         let message = failure.message();
         let change = message.strip_prefix("--design.");
         let change = change.map(|change| format!("--set {change}"));

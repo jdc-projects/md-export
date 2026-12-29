@@ -16,7 +16,7 @@ const SHOWS_FONTS: &str = "const { fonts } = await Bun.stdin.json();
 const output = Buffer.from(JSON.stringify(fonts ?? null)).toString('base64');
 await Bun.write(Bun.stdout, JSON.stringify({ contract: 1, output }));
 ";
-const STYLES: [(&str, u16, &str); 4] = [
+pub(super) const STYLES: [(&str, u16, &str); 4] = [
     ("Regular", 400, "normal"),
     ("Bold", 700, "normal"),
     ("Italic", 400, "italic"),
@@ -56,7 +56,12 @@ impl Computer {
     }
 
     /// Makes the server have a font, or another version of one.
-    fn publish_font(&self, name: &str, version: &str, styles: &[(&str, u16, &str)]) -> Result {
+    pub(super) fn publish_font(
+        &self,
+        name: &str,
+        version: &str,
+        styles: &[(&str, u16, &str)],
+    ) -> Result {
         let mut css = String::new();
         for (file, weight, style) in styles {
             let path = format!("s/{name}/{version}/{file}.ttf");
@@ -241,8 +246,7 @@ Installed Brimo
     let said = computer.succeeds(&INSTALL)?;
     assert_eq!(said, "The config names no fonts from Google Fonts\n");
     let said = computer.succeeds(&EVERYTHING)?;
-    let expected =
-        "The config takes no plugins from Git repositories, and names no fonts from Google Fonts\n";
+    let expected = "The config takes no plugins or designs from Git repositories, and names no fonts from Google Fonts\n";
     assert_eq!(said, expected);
     Ok(())
 }

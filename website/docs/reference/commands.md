@@ -21,7 +21,7 @@ Commands:
   designs  Shows, makes and tries out designs, which say how documents look
   fonts    Installs the fonts that the config names from Google Fonts
   trust    Says which projects and owners of Git repositories may bring plugins, which are programs
-  install  Installs what the config uses, as the lock file beside it says: plugins from Git repositories, and fonts from Google Fonts
+  install  Installs what the config uses, as the lock file beside it says: plugins and designs from Git repositories, and fonts from Google Fonts
   update   Updates what the config uses, and the lock file beside it. For md-export itself, use `upgrade`
   upgrade  Upgrades md-export itself, over the network, if the install script installed it
   docs     Opens the documentation of this version in the browser, without a network
@@ -398,7 +398,7 @@ Options:
 ## md-export install
 
 ```text
-Installs what the config uses, as the lock file beside it says: plugins from Git repositories, and fonts from Google Fonts
+Installs what the config uses, as the lock file beside it says: plugins and designs from Git repositories, and fonts from Google Fonts
 
 Usage: md-export install [OPTIONS]
 

@@ -295,6 +295,11 @@ impl Job {
         })
     }
 
+    /// Its own, if it does not look as the config says.
+    pub(crate) fn design(&self) -> Option<&Arc<designs::Whole>> {
+        self.design.as_ref()?.0.as_ref()
+    }
+
     pub(crate) fn forget_design(&mut self) {
         self.design = None;
     }
