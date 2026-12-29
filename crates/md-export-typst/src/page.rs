@@ -16,7 +16,7 @@ use md_export_render::{
     Places, code, collect_text, contents_depth, inline_images, is_dark, problem, wrong,
 };
 use md_export_text::{
-    fonts::{self, Choice, Fonts, Named, NoChoice},
+    fonts::{self, Choice, EMOJI, Fonts, Named, NoChoice},
     svg_text,
 };
 use serde::{Deserialize, Serialize};
@@ -200,6 +200,20 @@ impl Room {
     }
 }
 
+/// A header or footer whose text is in pieces.
+fn band(band: &Band) -> Value {
+    let mut view = json!(band);
+    for side in ["left", "middle", "right"] {
+        let pieces = view.get_mut(side).and_then(Value::as_array_mut);
+        for piece in pieces.into_iter().flatten() {
+            if let Some(text) = piece["text"].as_str() {
+                piece["pieces"] = apart(text, 0);
+            }
+        }
+    }
+    view
+}
+
 fn texts_of(band: &Band) -> impl Iterator<Item = &str> {
     let pieces = [&band.left, &band.middle, &band.right]
         .into_iter()
@@ -284,8 +298,8 @@ pub(crate) fn render(
         "lang": request.metadata.lang,
         "options": view,
         "design": request.design.clone().unwrap_or_default(),
-        "header": request.header,
-        "footer": request.footer,
+        "header": request.header.as_ref().map(band),
+        "footer": request.footer.as_ref().map(band),
         "inline": inline,
         "sides": sides(&request.assets),
     });
@@ -642,7 +656,7 @@ fn placed(whole: &str, shortest: usize) -> Value {
         }
         start = end;
     }
-    json!({ "whole": whole, "words": words })
+    json!({ "whole": whole, "words": words, "pieces": apart(whole, 1) })
 }
 
 /// By the text of the line, as Typst draws it.
@@ -686,6 +700,9 @@ fn place_pieces(view: &mut Value, whole: &mut String) {
             let text = view["value"].as_str().unwrap_or_default();
             let text = text.replace(['\n', '\t'], " ");
             view["from"] = (whole.len() + 1).into();
+            if view["type"] == "text" {
+                view["pieces"] = apart(&text, whole.len() + 1);
+            }
             whole.push_str(&text);
             view["value"] = text.into();
         }
@@ -697,6 +714,28 @@ fn place_pieces(view: &mut Value, whole: &mut String) {
             place_pieces(child, whole);
         }
     }
+}
+
+/// Asks for the character before it as an emoji, where many fonts have a black one too, such as for ❤.
+const AS_EMOJI: char = '\u{fe0f}';
+const JOINER: char = '\u{200d}';
+
+/// The text in pieces, each with its place and whether it is of such emoji, which the font for text must not draw.
+fn apart(text: &str, start: usize) -> Value {
+    if !text.contains(AS_EMOJI) {
+        return json!([[start, text, false]]);
+    }
+    let clusters: Vec<_> = text
+        .grapheme_indices(true)
+        .map(|(at, cluster)| (at, cluster, cluster.contains(AS_EMOJI)))
+        .collect();
+    let pieces = clusters.chunk_by(|(.., one), (.., next)| one == next);
+    let pieces = pieces.map(|piece| {
+        let (at, _, is_emoji) = piece[0];
+        let text: String = piece.iter().map(|(_, cluster, _)| *cluster).collect();
+        json!([start + at, text, is_emoji])
+    });
+    pieces.collect()
 }
 
 /// Moves the footnotes out of the tree, and marks the reference that draws each one with `first`. Also gives, for each
@@ -816,7 +855,7 @@ impl Sources {
         };
         let mut files: HashMap<_, _> = assets
             .iter()
-            .map(|(name, asset)| (id(name), Bytes::new(asset.data.clone())))
+            .map(|(name, asset)| (id(name), Bytes::new(drawable(asset))))
             .collect();
         files.insert(id("document.json"), Bytes::from_string(data.to_string()));
         Self {
@@ -826,6 +865,30 @@ impl Sources {
             files,
         }
     }
+}
+
+/// The file. If it is an SVG, without what joins characters to one emoji, as the library that draws it would leave boxes for
+/// every emoji on such a line. That does not happen to those with the font for emoji by name, as from Mermaid.
+fn drawable(asset: &Asset) -> Vec<u8> {
+    let svg = str::from_utf8(&asset.data).ok();
+    let svg = svg.filter(|svg| asset.format == ImageFormat::Svg && !svg.contains(EMOJI));
+    let Some(svg) = svg.filter(|svg| svg.contains([AS_EMOJI, JOINER])) else {
+        return asset.data.clone();
+    };
+    let mut kept = String::with_capacity(svg.len());
+    let mut rest = svg.chars().peekable();
+    while let Some(character) = rest.next() {
+        // Letters are joined by it too.
+        let is_left_out = match character {
+            AS_EMOJI => true,
+            JOINER => rest.peek().is_some_and(|next| !next.is_alphabetic()),
+            _ => false,
+        };
+        if !is_left_out {
+            kept.push(character);
+        }
+    }
+    kept.into()
 }
 
 impl World for Sources {
