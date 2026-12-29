@@ -8,6 +8,10 @@ jobs:
       - website/docs/install.md
       - website/docs/quick-start.md
       - website/docs/examples.md
+      - website/docs/guides/pdf-with-mermaid.md
+      - website/docs/guides/word.md
+      - website/docs/guides/folder-as-one-pdf.md
+      - website/docs/guides/github-actions.md
       - website/docs/command-line.md
       - website/docs/config.md
       - website/docs/designs.md

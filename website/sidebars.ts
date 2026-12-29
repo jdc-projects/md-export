@@ -8,6 +8,17 @@ export default {
     "examples",
     {
       type: "category",
+      label: "Guides",
+      collapsed: false,
+      items: [
+        "guides/pdf-with-mermaid",
+        "guides/word",
+        "guides/folder-as-one-pdf",
+        "guides/github-actions",
+      ],
+    },
+    {
+      type: "category",
       label: "Using md-export",
       collapsed: false,
       items: [
