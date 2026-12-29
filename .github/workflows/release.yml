@@ -466,8 +466,8 @@ jobs:
     needs: [prepare, gather]
     if: needs.prepare.outputs.release == 'release' # not for each change to the packaging
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    continue-on-error: true # a release does not wait for a better result
+    timeout-minutes: 40
+    continue-on-error: true # a release can do without
     permissions:
       contents: read
     env:
@@ -496,6 +496,7 @@ jobs:
           gh release download --pattern 'md-export-*-x86_64-unknown-linux-gnu.tar.gz' --output target/before.tar.gz
           tar -xzf target/before.tar.gz -C target/before --strip-components 1
       - run: bun scripts/performance.ts target/now/md-export --before target/before/md-export
+        timeout-minutes: 30 # not that of the job, which would cancel the whole run
       - run: cat target/performance/performance.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -6,7 +6,7 @@ only informs: nothing fails if md-export becomes slower.
 - **What it converts** is made by a script and is the same each time: a page to each format, a book of 300 chapters, a long table, hundreds
   of drawings, large pictures, thousands of short files, many files as one document, and many small jobs. `scripts/performance-scenarios.ts` has them all.
 - **As a user has it:** the whole program with its plugins, through the command line, with a configuration folder of its own.
-- **Time** is that of the middle one of up to five runs, but of a single one if it takes more than 20 seconds. **Memory** is the most that md-export and its plugins had at the same moment,
+- **Time** is that of the middle one of up to five runs, or fewer for what takes long. **Memory** is the most that md-export and its plugins had at the same moment,
   measured in a run of its own, as watching slows it down. Memory that programs share counts for each, and a peak of a few milliseconds can be missed. **Output** is the size of what it wrote.
 - **A failure is a result**, as is taking longer than the scenario's limit. The others still run.
 - **Only results of the same run can be compared**, as computers differ, and so do GitHub's from day to day. So the version before is measured
