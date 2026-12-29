@@ -14,6 +14,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 - The colours of code in PDF and PNG are now the darker ones that HTML and Word have, which are easier to read, and code is readable on whatever background a design gives it, in every format.
 - A design with a paler colour for text keeps its background for code, which became white.
+- Diagrams, charts, formulas, emoji and images in a PNG no longer lack a row or column of their pixels, which could cut letters.
 - Emoji such as ❤️, ☀️ and ⚠️ are in colour in PDF and PNG too, except in code and keys, and no longer black.
 - In PDF, PNG and Word, such emoji and joined ones, such as 👩‍💻, no longer turn every emoji on their line of an SVG of yours into boxes.
 
