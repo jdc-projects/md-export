@@ -85,15 +85,33 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
-# Fonts, diagrams and drawing pages take several times longer without these.
+# Tests take half as long again without these, and building all others so as well would take three times as long.
 [profile.dev.package.brotli]
 opt-level = 3
 
 [profile.dev.package.bytemuck]
 opt-level = 3
 
+[profile.dev.package.comemo]
+opt-level = 2
+
+[profile.dev.package.comrak]
+opt-level = 2
+
+[profile.dev.package.ecow]
+opt-level = 2
+
+[profile.dev.package.fdeflate]
+opt-level = 2
+
 [profile.dev.package.fearless_simd]
 opt-level = 3
+
+[profile.dev.package.flate2]
+opt-level = 2
+
+[profile.dev.package.fontdb]
+opt-level = 2
 
 [profile.dev.package.hayro]
 opt-level = 3
@@ -103,6 +121,21 @@ opt-level = 3
 
 [profile.dev.package.hayro-syntax]
 opt-level = 3
+
+[profile.dev.package.html5ever]
+opt-level = 2
+
+[profile.dev.package.hypher]
+opt-level = 2
+
+[profile.dev.package.image]
+opt-level = 2
+
+[profile.dev.package.indexmap]
+opt-level = 2
+
+[profile.dev.package.krilla]
+opt-level = 2
 
 [profile.dev.package.krilla-svg]
 opt-level = 3
@@ -116,8 +149,17 @@ opt-level = 3
 [profile.dev.package.read-fonts]
 opt-level = 3
 
+[profile.dev.package.regex-automata]
+opt-level = 2
+
 [profile.dev.package.resvg]
 opt-level = 3
+
+[profile.dev.package.rustybuzz]
+opt-level = 2
+
+[profile.dev.package.serde_json]
+opt-level = 2
 
 [profile.dev.package.sha2]
 opt-level = 3
@@ -128,11 +170,53 @@ opt-level = 3
 [profile.dev.package.strict-num]
 opt-level = 3
 
+[profile.dev.package.syntect]
+opt-level = 2
+
 [profile.dev.package.tiny-skia]
 opt-level = 3
 
 [profile.dev.package.tiny-skia-path]
 opt-level = 3
+
+[profile.dev.package.ttf-parser]
+opt-level = 2
+
+[profile.dev.package.typst]
+opt-level = 2
+
+[profile.dev.package.typst-eval]
+opt-level = 2
+
+[profile.dev.package.typst-html]
+opt-level = 2
+
+[profile.dev.package.typst-layout]
+opt-level = 2
+
+[profile.dev.package.typst-library]
+opt-level = 2
+
+[profile.dev.package.typst-pdf]
+opt-level = 2
+
+[profile.dev.package.typst-realize]
+opt-level = 2
+
+[profile.dev.package.typst-render]
+opt-level = 2
+
+[profile.dev.package.typst-svg]
+opt-level = 2
+
+[profile.dev.package.typst-syntax]
+opt-level = 2
+
+[profile.dev.package.typst-utils]
+opt-level = 2
+
+[profile.dev.package.usvg]
+opt-level = 2
 
 [profile.dev.package.vello_common]
 opt-level = 3
