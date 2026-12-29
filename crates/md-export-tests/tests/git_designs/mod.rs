@@ -195,11 +195,13 @@ fn a_design_stays_in_its_repository() -> Result {
     let own = computer.home.path().join("config/md-export/designs/mine");
     fs::create_dir_all(&own)?;
     fs::write(own.join("design.yaml"), BLUE)?;
+    computer.succeeds(&INSTALL)?;
     let up = "../".repeat(12);
     let outside = outside.to_str().ok_or("not text")?.replace('\\', "/");
     let nowhere = "no such directory in the repository";
     for (extends, message) in [
         (outside.clone(), nowhere),
+        ("\\\\localhost\\share".into(), nowhere),
         (format!("{up}{}", outside.trim_start_matches('/')), nowhere),
         ("../../../elsewhere".into(), nowhere),
         (
@@ -210,7 +212,6 @@ fn a_design_stays_in_its_repository() -> Result {
         let text = format!("version: 1\nextends: {extends:?}\n");
         computer.commit("brand", &[("design.yaml", &text)])?;
         computer.fails(&UPDATE, message)?;
-        computer.fails(&CONVERT, message)?;
     }
     // Others in the repository are fine, and so is one of md-export's.
     let team = "version: 1\nextends: ../base\n";
@@ -309,5 +310,104 @@ fn a_plugin_beside_a_design_still_needs_trust() -> Result {
     assert_eq!(computer.converts()?, "one undefined");
     computer.is_page("#aa0011")?;
     assert!(Path::new(&computer.store()).is_dir());
+    Ok(())
+}
+
+#[test]
+fn an_update_follows_what_designs_extend_now() -> Result {
+    let computer = Computer::with_design()?;
+    computer.make_repository("team")?;
+    computer.git("brand", &["branch", "v1"])?;
+    let team = |reference: &str| {
+        let extends = computer.design("brand", reference, "");
+        let text = format!("version: 1\nextends: {extends}\n");
+        computer.commit("team", &[("design.yaml", &text)])
+    };
+    team("v1")?;
+    computer.uses(&computer.design("team", "main", ""))?;
+    computer.succeeds(&INSTALL)?;
+    computer.is_page("#aa0011")?;
+    // The branch that the old one extends is gone.
+    computer.commit("brand", &[("design.yaml", BLUE)])?;
+    computer.git("brand", &["branch", "v2"])?;
+    computer.git("brand", &["branch", "-D", "v1"])?;
+    team("v2")?;
+    computer.succeeds(&UPDATE)?;
+    computer.is_page("#0011aa")?;
+    assert!(!computer.lock()?.contains("v1"), "{}", computer.lock()?);
+    Ok(())
+}
+
+#[test]
+fn an_update_that_fails_changes_nothing() -> Result {
+    let computer = Computer::with_design()?;
+    computer.succeeds(&INSTALL)?;
+    let lock = computer.lock()?;
+    let nowhere = computer.design("brand", "nowhere", "");
+    for (design, message) in [
+        ("primary: nocolour".into(), "nocolour"),
+        (
+            format!("extends: {nowhere}"),
+            "no tag or branch \"nowhere\"",
+        ),
+        ("fonts: [Nofont]".into(), "Nofont"),
+        (
+            "extends: { git: x }".into(),
+            "extends.git: needs a `ref` too",
+        ),
+        ("extends: 3".into(), "extends: expected a name, a path or"),
+    ] {
+        computer.commit(
+            "brand",
+            &[("design.yaml", &format!("version: 1\n{design}\n"))],
+        )?;
+        computer.fails(&UPDATE, message)?;
+        assert_eq!(computer.lock()?, lock, "{design}");
+        computer.is_page("#aa0011")?;
+    }
+    Ok(())
+}
+
+#[test]
+fn a_newer_folder_needs_an_update() -> Result {
+    let computer = Computer::with_design()?;
+    computer.succeeds(&INSTALL)?;
+    // A name that not every computer can have does not stop the rest.
+    #[cfg(unix)]
+    computer.commit("brand", &[("notes/10:30.txt", "")])?;
+    computer.commit("brand", &[("dark/design.yaml", BLUE)])?;
+    computer.uses(&computer.design("brand", "main", ", path: dark"))?;
+    computer.fails(&INSTALL, "run `md-export update`")?;
+    let said = computer.succeeds(&UPDATE)?;
+    assert!(
+        said.contains("someone/brand, dark, main, commit "),
+        "{said}"
+    );
+    computer.is_page("#0011aa")
+}
+
+#[test]
+fn a_design_that_no_config_has_says_so() -> Result {
+    let computer = Computer::with_design()?;
+    let house = computer.project().join("house");
+    fs::create_dir(&house)?;
+    let extends = computer.design("brand", "main", "");
+    let text = format!("version: 1\nextends: {extends}\n");
+    fs::write(house.join("design.yaml"), text)?;
+    // It replaces the config's, which need not be there then.
+    computer.succeeds(&[&CONVERT[..], &["--design", "modern"]].concat())?;
+    let missing = "not installed; run `md-export install` with a config that has this design";
+    computer.fails(&["designs", "check", "./house"], missing)?;
+    computer.uses("./house")?;
+    computer.succeeds(&INSTALL)?;
+    computer.succeeds(&["designs", "check", "./house"])?;
+    // Without it, nothing of it stays in the lock file, which older versions could not read.
+    computer.uses("modern")?;
+    computer.succeeds(&INSTALL)?;
+    assert!(
+        !computer.lock()?.contains("designs"),
+        "{}",
+        computer.lock()?
+    );
     Ok(())
 }

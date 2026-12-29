@@ -35,7 +35,7 @@ impl GitSource {
         let (git, reference) = (text("git")?, text("ref")?);
         match (git, reference) {
             (None, None) => Ok(None),
-            (None, Some(_)) => Err(wrong(&join(key, "ref"), "only for a plugin with `git`")),
+            (None, Some(_)) => Err(wrong(&join(key, "ref"), "only with `git`")),
             (Some(_), None) => {
                 let message = "needs a `ref` too: a commit, tag or branch";
                 Err(wrong(&join(key, "git"), message))

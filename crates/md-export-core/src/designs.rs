@@ -476,7 +476,8 @@ type Mistake = (Vec<String>, String);
 
 /// Checks each setting by itself, to say which is wrong.
 fn check(settings: &Table) -> Result<(), Mistake> {
-    for (name, value) in settings {
+    // What reads that says better what is wrong with it.
+    for (name, value) in settings.iter().filter(|(name, _)| *name != "extends") {
         if let Value::Object(inside) = value {
             check_section(&[name], inside)?;
         }

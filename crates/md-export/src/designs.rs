@@ -104,7 +104,7 @@ fn list(designs: &[NamedDesign]) -> String {
 fn entry(design: &NamedDesign, is_ours: bool) -> String {
     let what = match &design.options {
         Ok(options) => offer(options),
-        Err(message) => format!("Has a mistake: {}", plain(message)),
+        Err(message) => format!("Does not work: {}", plain(message)),
     };
     let place = if is_ours {
         String::new()

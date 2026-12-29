@@ -746,7 +746,7 @@ fn a_plugin_from_git_is_where_the_caller_says() {
 fn a_plugin_from_git_needs_an_address_and_a_ref() {
     for (plugin, expected) in [
         ("{ git = 'x' }", "git: needs a `ref` too"),
-        ("{ ref = 'x' }", "ref: only for a plugin with `git`"),
+        ("{ ref = 'x' }", "ref: only with `git`"),
         (
             "{ git = 1, ref = 'x' }",
             "git: expected a string, not a number",

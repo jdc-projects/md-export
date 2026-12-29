@@ -1,6 +1,6 @@
 //! Installs what a config uses: plugins and designs from Git repositories, and fonts from Google Fonts.
 
-use std::{fmt::Write, io, path::Path};
+use std::{fmt::Write, io, mem::take, path::Path};
 
 use md_export_core::{GitPlugin, GitSource};
 use md_export_install::{Installs, Wanted, WantedDesign, WantedFont};
@@ -77,65 +77,71 @@ pub(crate) fn run(source: &Source, what: What, how: How) -> Result<(), Failure> 
     if what != What::Fonts {
         plugins = source.git_plugins()?;
     }
-    let mut fonts = vec![];
-    let mut needs = Needs::default();
     let mut installs = source.installs()?;
-    if what != What::Plugins {
-        fonts = source.fonts()?;
-        needs = source.needs(&installs)?;
-    }
-    if what == What::Fonts {
-        needs.designs.clear();
-    }
     installs.check(&plugins).map_err(Failure::Usage)?;
+    let mut chain = Chain::new(&installs, how.is_update);
+    let mut needs = match what {
+        What::Plugins => Needs::default(),
+        What::Fonts => source.needs(&installs)?,
+        What::All => chain.follow(source, &installs)?,
+    };
     let mut wanted = Plan {
-        designs: failed(installs.plan_designs(&needs.designs, how.is_update))?,
+        designs: take(&mut chain.missing),
         ..Plan::default()
     };
+    let mut fonts = needs.fonts.clone();
     if wanted.designs.is_empty() {
         needs.failure.take().map_or(Ok(()), Err)?;
-        // Another version of a design may need others.
-        fonts.clone_from(&needs.fonts);
-    }
-    if plugins.is_empty() && fonts.is_empty() && needs.designs.is_empty() {
-        return print(what.nothing());
+    } else {
+        // Those of the designs may change with them.
+        fonts = source.fonts()?;
     }
     wanted.add(&installs, &plugins, &fonts, how.is_update)?;
     how.ask(&wanted)?;
     let mut saved = installs.lock.clone();
-    if what != What::Fonts {
-        installs.lock.keep_only(&plugins);
-    }
-    if installs.lock != saved || !wanted.are_locked(&installs) {
+    if !wanted.are_locked(&installs) {
         source.check_lock_file()?;
     }
-    let mut save = |installs: &Installs| source.save_lock(&installs.lock, &mut saved);
-    wanted.install(&mut installs, &mut save)?;
-    let has_designs = !needs.designs.is_empty();
+    if !wanted.designs.is_empty() {
+        // In the lock file only once all of them work, so that a mistake in one leaves the project as it was.
+        needs = chain.install_all(source, &installs, &wanted.designs)?;
+        let new = needs.fonts.iter().filter(|font| !fonts.contains(font));
+        let late = new.cloned().collect::<Vec<_>>();
+        let mut plan = Plan::default();
+        plan.add(&installs, &[], &late, how.is_update)?;
+        plan.install(&mut chain.installs, &mut |_| Ok(()))?;
+        wanted.fonts.extend(plan.fonts);
+        fonts = needs.fonts;
+    }
     if what == What::All {
-        let more = install_rest(source, &mut installs, &needs.designs, how, &mut save)?;
-        let new = more.fonts.iter().filter(|font| !fonts.contains(font));
-        let new: Vec<_> = new.cloned().collect();
-        let mut late = Plan::default();
-        late.add(&installs, &[], &new, how.is_update)?;
-        late.install(&mut installs, &mut save)?;
-        wanted.fonts.extend(late.fonts);
-        fonts = more.fonts;
-        installs.lock.keep_only_designs(&more.designs);
+        installs = chain.installs;
+        installs.lock.keep_only_designs(&needs.designs);
+    }
+    if what != What::Fonts {
+        installs.lock.keep_only(&plugins);
     }
     if what != What::Plugins {
         installs.lock.keep_only_fonts(&fonts);
     }
+    let mut save = |installs: &Installs| source.save_lock(&installs.lock, &mut saved);
     save(&installs)?;
-    say_which(&[
-        ("plugin", !plugins.is_empty(), wanted.plugins.is_empty()),
-        ("design", has_designs, wanted.designs.is_empty()),
-        ("font", !fonts.is_empty(), wanted.fonts.is_empty()),
-    ])
+    wanted.install(&mut installs, &mut save)?;
+    let has_designs = what == What::All && !needs.designs.is_empty();
+    say_which(
+        what,
+        &[
+            ("plugin", !plugins.is_empty(), wanted.plugins.is_empty()),
+            ("design", has_designs, wanted.designs.is_empty()),
+            ("font", !fonts.is_empty(), wanted.fonts.is_empty()),
+        ],
+    )
 }
 
 /// Says of which kinds there was nothing to install, for those that are used at all.
-fn say_which(kinds: &[(&str, bool, bool)]) -> Result<(), Failure> {
+fn say_which(what: What, kinds: &[(&str, bool, bool)]) -> Result<(), Failure> {
+    if kinds.iter().all(|(_, is_used, _)| !is_used) {
+        return print(what.nothing());
+    }
     let done = kinds
         .iter()
         .filter(|(_, is_used, is_done)| *is_used && *is_done);
@@ -143,29 +149,84 @@ fn say_which(kinds: &[(&str, bool, bool)]) -> Result<(), Failure> {
     print(&lines.collect::<String>())
 }
 
-/// Installs the designs that others extend, which are only known once those are there. Gives what all of them need.
-fn install_rest(
-    source: &Source,
-    installs: &mut Installs,
-    done: &[GitSource],
-    how: How,
-    save: &mut Save,
-) -> Result<Needs, Failure> {
-    let mut done = done.to_vec();
-    loop {
-        let mut needs = source.needs(installs)?;
-        let new = needs.designs.iter().filter(|design| !done.contains(design));
-        let new: Vec<_> = new.cloned().collect();
-        if new.is_empty() {
-            return needs.failure.take().map_or(Ok(needs), Err);
+/// The designs of a config and those that they extend, each of which is only known once the one before is there.
+struct Chain {
+    /// As they will be.
+    installs: Installs,
+    is_update: bool,
+    /// Those whose commit is known.
+    known: Vec<GitSource>,
+    missing: Vec<WantedDesign>,
+}
+
+impl Chain {
+    fn new(installs: &Installs, is_update: bool) -> Self {
+        let mut installs = installs.clone();
+        if is_update {
+            installs.lock.forget_designs();
         }
-        let plan = Plan {
-            designs: failed(installs.plan_designs(&new, how.is_update))?,
-            ..Plan::default()
-        };
-        plan.install(installs, save)?;
-        done.extend(new);
+        Self {
+            installs,
+            is_update,
+            known: vec![],
+            missing: vec![],
+        }
     }
+
+    /// Goes as far as designs are installed, and notes which are `missing`. `current` has what there was before.
+    fn follow(&mut self, source: &Source, current: &Installs) -> Result<Needs, Failure> {
+        loop {
+            let needs = source.needs(&self.installs)?;
+            let new = needs.designs.iter();
+            let new = new.filter(|design| !self.known.contains(design));
+            let new: Vec<_> = new.cloned().collect();
+            if new.is_empty() {
+                return Ok(needs);
+            }
+            let wanted = failed(current.plan_designs(&new, self.is_update))?;
+            let (there, missing): (Vec<_>, Vec<_>) =
+                wanted.into_iter().partition(|wanted| wanted.is_installed);
+            for wanted in &there {
+                self.installs.lock.note_design(wanted);
+            }
+            self.missing.extend(missing);
+            self.known.extend(new);
+        }
+    }
+
+    /// Installs `first`, which `follow` found, and all that these lead to.
+    fn install_all(
+        &mut self,
+        source: &Source,
+        current: &Installs,
+        first: &[WantedDesign],
+    ) -> Result<Needs, Failure> {
+        self.install(first)?;
+        loop {
+            let mut needs = self.follow(source, current)?;
+            let missing = take(&mut self.missing);
+            if missing.is_empty() {
+                return needs.failure.take().map_or(Ok(needs), Err);
+            }
+            self.install(&missing)?;
+        }
+    }
+
+    fn install(&mut self, designs: &[WantedDesign]) -> Result<(), Failure> {
+        for wanted in designs {
+            let name = title(&wanted.source);
+            print(&format!("Downloading {name}\n"))?;
+            failed(self.installs.install_design(wanted))?;
+            print(&format!("Installed {name}\n"))?;
+        }
+        Ok(())
+    }
+}
+
+/// What to call a design.
+fn title(source: &GitSource) -> String {
+    let path = source.path.iter().map(|path| format!(", {path}"));
+    plain(&(source.git.clone() + &path.collect::<String>()))
 }
 
 fn failed<T>(result: Result<T, String>) -> Result<T, Failure> {
@@ -226,10 +287,9 @@ impl Plan {
             text += "To install, with the designs and fonts from Google Fonts that they need:\n";
         }
         for wanted in &self.designs {
-            let GitSource { git, reference, .. } = &wanted.source;
+            let (name, reference) = (title(&wanted.source), &wanted.source.reference);
             let commit = &wanted.commit;
-            text += &plain(&format!("  {git}, {reference}, commit {commit}"));
-            text += "\n";
+            let _ = writeln!(text, "  {name}, {}, commit {commit}", plain(reference));
         }
         if !self.fonts.is_empty() {
             text += "To install, from Google Fonts:\n";
@@ -243,26 +303,16 @@ impl Plan {
     /// Whether the lock file stays as it is, apart from checksums for another kind of computer.
     fn are_locked(&self, installs: &Installs) -> bool {
         self.plugins.iter().all(|wanted| installs.lock.has(wanted))
-            && self
-                .designs
-                .iter()
-                .all(|wanted| installs.lock.has_design(wanted))
+            && self.designs.is_empty()
             && self.fonts.iter().all(WantedFont::is_locked)
     }
 
-    /// Calls `save` after each, as the next one may fail.
+    /// Installs all but the designs. Calls `save` after each, as the next one may fail.
     fn install(&self, installs: &mut Installs, save: &mut Save) -> Result<(), Failure> {
         for wanted in &self.plugins {
             let name = plain(&wanted.plugin.name);
             print(&format!("Downloading {name}\n"))?;
             installs.install(wanted).map_err(Failure::Document)?;
-            save(installs)?;
-            print(&format!("Installed {name}\n"))?;
-        }
-        for wanted in &self.designs {
-            let name = plain(&wanted.source.git);
-            print(&format!("Downloading {name}\n"))?;
-            installs.install_design(wanted).map_err(Failure::Document)?;
             save(installs)?;
             print(&format!("Installed {name}\n"))?;
         }

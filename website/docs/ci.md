@@ -26,7 +26,7 @@ jobs:
           path: dist
 ```
 
-The action works on Linux, macOS and Windows. It installs the md-export of the version that you name, with the plugins and fonts that the config
+The action works on Linux, macOS and Windows. It installs the md-export of the version that you name, with the plugins, designs and fonts that the config
 uses, and runs the jobs. The first few warnings and errors, as many as GitHub allows, appear on their lines in a pull request. In a container, it
 needs `bash` and `curl`, and `git` for the date.
 
@@ -51,7 +51,7 @@ needs `bash` and `curl`, and `git` for the date.
 - **Trusting plugins lets them run** as part of the workflow. With `.`, that includes plugins which a pull request adds, also from people you
   don't know.
 - **The same commit gives the same files**, as the action sets [`SOURCE_DATE_EPOCH`](command-line.md#the-same-file-every-time) to its date, unless you do.
-- **Keep `md-export.lock` in the repository**, if there is one, so that each run gets the same plugins and fonts. The action also keeps those between
+- **Keep `md-export.lock` in the repository**, if there is one, so that each run gets the same plugins, designs and fonts. The action also keeps those between
   runs.
 - **`strict: true`** in a job fails on warnings, such as a link that leads nowhere.
 

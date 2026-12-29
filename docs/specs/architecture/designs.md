@@ -66,7 +66,7 @@ For a design that several projects follow, so that it can change in one place.
   design. By name, it can extend only ours, as it has to look the same for everyone.
 - **Installed designs** are in `$XDG_DATA_HOME/md-export-designs`; on Windows, `%LOCALAPPDATA%\md-export\designs`. They are apart from plugins, as one of the same
   repository may lack what the plugin downloads.
-- **The lock file** has the commit of each. A version before 2.5 refuses one with designs, instead of losing them.
+- **The lock file** has the commit of each, and changes only once all that they need is there. So an `update` to a design with a mistake leaves the project as it was. A version before 2.5 refuses one with designs, instead of losing them.
 - **No gallery or registry.** The website can link to good ones.
 
 ## Fonts

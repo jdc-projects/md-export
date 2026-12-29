@@ -300,10 +300,6 @@ impl Job {
         self.design.as_ref()?.0.as_ref()
     }
 
-    pub(crate) fn forget_design(&mut self) {
-        self.design = None;
-    }
-
     /// The plugins of `config`, with the job's settings over their own.
     pub(crate) fn steps(&self, config: &Config) -> Steps {
         let mut steps = config.steps.clone();

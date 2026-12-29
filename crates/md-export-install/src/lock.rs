@@ -212,14 +212,17 @@ impl Lock {
         self.designs.iter().find(|design| design.is_of(source))
     }
 
-    /// Whether installing this adds nothing here.
-    #[must_use]
-    pub fn has_design(&self, wanted: &WantedDesign) -> bool {
-        let locked = self.design(&wanted.source);
-        locked.is_some_and(|locked| locked.commit == wanted.commit)
+    /// Notes the commit of a design that is installed.
+    pub fn note_design(&mut self, wanted: &WantedDesign) {
+        self.put_design(LockedDesign::new(wanted));
     }
 
-    pub(crate) fn put_design(&mut self, design: LockedDesign) {
+    /// So that nothing leads to one that an update no longer has.
+    pub fn forget_designs(&mut self) {
+        self.designs.clear();
+    }
+
+    fn put_design(&mut self, design: LockedDesign) {
         let is_same =
             |known: &LockedDesign| known.git == design.git && known.reference == design.reference;
         self.designs.retain(|known| !is_same(known));

@@ -138,8 +138,9 @@ fn locate_path(path: &str, around: &Place) -> Result<Place, String> {
     let folder = around.folder.join(path);
     let shown = folder.display();
     if let Some(repository) = &around.repository {
-        // Before looking whether it is there, which is nothing that a repository should learn.
-        let real = folder.canonicalize().ok().filter(|_| is_relative(path));
+        // First, as even looking for one on another computer could tell that who is asking.
+        let real = is_relative(path).then_some(&folder);
+        let real = real.and_then(|folder| folder.canonicalize().ok());
         let inside = repository.canonicalize().ok();
         let is_inside = real
             .zip(inside)

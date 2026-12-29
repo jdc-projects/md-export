@@ -286,8 +286,8 @@ Installs the fonts that the config names from Google Fonts
 Usage: md-export fonts [OPTIONS] <COMMAND>
 
 Commands:
-  install  Downloads the fonts that the config names from Google Fonts, as they are in the lock file beside it
-  update   Downloads the newest version of each font that the config names, and changes the lock file
+  install  Downloads the fonts that the config and its designs name from Google Fonts, as they are in the lock file beside it
+  update   Downloads the newest version of each font that the config and its designs name, and changes the lock file
   help     Print this message or the help of the given subcommand(s)
 
 Options:
@@ -300,7 +300,7 @@ Options:
 ## md-export fonts install
 
 ```text
-Downloads the fonts that the config names from Google Fonts, as they are in the lock file beside it
+Downloads the fonts that the config and its designs name from Google Fonts, as they are in the lock file beside it
 
 Usage: md-export fonts install [OPTIONS]
 
@@ -315,7 +315,7 @@ Options:
 ## md-export fonts update
 
 ```text
-Downloads the newest version of each font that the config names, and changes the lock file
+Downloads the newest version of each font that the config and its designs name, and changes the lock file
 
 Usage: md-export fonts update [OPTIONS]
 

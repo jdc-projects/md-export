@@ -45,8 +45,8 @@ pub(crate) struct Source {
     text: Option<(String, SettingsFormat, Place)>,
     path: PathBuf,
     folder: PathBuf,
-    /// Whether `--design` says how documents look, whatever the config does.
-    has_other_design: bool,
+    /// What `--design` says, which wins over the config.
+    other_design: Option<Value>,
 }
 
 impl Source {
@@ -77,7 +77,7 @@ impl Source {
                 text: None,
                 path: PathBuf::new(),
                 folder: PathBuf::new(),
-                has_other_design: false,
+                other_design: None,
             });
         };
         let name = shown(&path);
@@ -90,7 +90,7 @@ impl Source {
             text: Some((text, format, place)),
             folder: path.parent().map_or_else(PathBuf::new, PathBuf::from),
             path,
-            has_other_design: false,
+            other_design: None,
         })
     }
 
@@ -192,7 +192,10 @@ impl Source {
     }
 
     pub(crate) fn read(&self) -> Result<Config, Failure> {
-        let installed = self.installed()?;
+        let mut installed = self.installed()?;
+        if let Some(design) = &self.other_design {
+            installed = installed.looking_as(design.clone());
+        }
         let Some((text, format, place)) = &self.text else {
             return Config::without_file(&installed).map_err(|error| self.failure(&error));
         };
@@ -222,15 +225,11 @@ impl Source {
 
     /// With the files of its fonts, all of which converting needs. It looks as `design` says, if that is there.
     pub(crate) fn read_to_convert(&mut self, design: Option<&Value>) -> Result<Config, Failure> {
+        self.other_design = design.cloned();
         let mut config = self.read()?;
-        if let Some(design) = design {
-            self.has_other_design = true;
-            let used = config.use_design(design);
-            used.map_err(|error| self.failure(&error))?;
-        }
         let own = self.fonts()?;
         self.find_fonts(&mut config, |family| {
-            let is_of_design = self.has_other_design && !own.iter().any(|own| own == family);
+            let is_of_design = self.other_design.is_some() && !own.iter().any(|own| own == family);
             Err(missing(is_of_design))
         })?;
         Ok(config)
@@ -278,7 +277,9 @@ impl Source {
     pub(crate) fn failure(&self, error: &Error) -> Failure {
         let name = &self.name;
         let message = match error {
-            Error::Config { key, .. } if self.has_other_design && key.starts_with("design") => {
+            Error::Config { key, .. }
+                if self.other_design.is_some() && key.starts_with("design") =>
+            {
                 format!("--{error}")
             }
             Error::Untrusted { .. } => format!(
@@ -305,12 +306,10 @@ pub(crate) struct Needs {
 }
 
 fn find_design(installs: &Installs, source: &GitSource) -> Result<GitFolder, String> {
-    installs
-        .locate_design(source)?
-        .ok_or_else(|| missing(false))
+    installs.locate_design(source)?.ok_or_else(|| missing(true))
 }
 
-/// `is_of_design` is for what only `--design` asks for, and so no config.
+/// `is_of_design` is for what no config may ask for yet.
 fn missing(is_of_design: bool) -> String {
     let more = if is_of_design {
         " with a config that has this design"

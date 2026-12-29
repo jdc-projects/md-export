@@ -29,7 +29,7 @@ use gix::{
 use crate::{
     address::Address,
     archive::leave_out,
-    folder::Folder,
+    folder::{Folder, inside},
     network::{USER, causes, certificates, set_up, token, token_variable},
 };
 
@@ -98,6 +98,11 @@ fn write_tree(repository: &Repository, commit: gix::Object, to: &Folder) -> Resu
                 continue;
             }
         };
+        // Such as one with a colon, which not every computer can have.
+        if inside(path).is_err() {
+            leave_out(path);
+            continue;
+        }
         let blob = repository.find_object(file.oid).map_err(failed)?;
         to.write(path, blob.data.as_slice(), is_program, &mut used)?;
     }
