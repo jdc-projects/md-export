@@ -16,7 +16,7 @@ use md_export_render::{
     Places, code, collect_text, contents_depth, inline_images, is_dark, problem, wrong,
 };
 use md_export_text::{
-    fonts::{self, Choice, Fonts, Named, NoChoice},
+    fonts::{self, Choice, EMOJI, Fonts, Named, NoChoice},
     svg_text,
 };
 use serde::{Deserialize, Serialize};
@@ -704,6 +704,7 @@ fn place_pieces(view: &mut Value, whole: &mut String) {
 
 /// Asks for the character before it as an emoji, where many fonts have a black one too, such as for ❤.
 const AS_EMOJI: char = '\u{fe0f}';
+const JOINER: char = '\u{200d}';
 
 /// The text in pieces, each with its place and whether it is of such emoji, which the font for text must not draw.
 fn apart(text: &str, start: usize) -> Value {
@@ -840,7 +841,7 @@ impl Sources {
         };
         let mut files: HashMap<_, _> = assets
             .iter()
-            .map(|(name, asset)| (id(name), Bytes::new(asset.data.clone())))
+            .map(|(name, asset)| (id(name), Bytes::new(drawable(asset))))
             .collect();
         files.insert(id("document.json"), Bytes::from_string(data.to_string()));
         Self {
@@ -850,6 +851,30 @@ impl Sources {
             files,
         }
     }
+}
+
+/// The file. If it is an SVG, without what joins characters to one emoji, as the library that draws it would leave boxes for
+/// every emoji on such a line. That does not happen to those with the font for emoji by name, as from Mermaid.
+fn drawable(asset: &Asset) -> Vec<u8> {
+    let svg = str::from_utf8(&asset.data).ok();
+    let svg = svg.filter(|svg| asset.format == ImageFormat::Svg && !svg.contains(EMOJI));
+    let Some(svg) = svg.filter(|svg| svg.contains([AS_EMOJI, JOINER])) else {
+        return asset.data.clone();
+    };
+    let mut kept = String::with_capacity(svg.len());
+    let mut rest = svg.chars().peekable();
+    while let Some(character) = rest.next() {
+        // Letters are joined by it too.
+        let is_left_out = match character {
+            AS_EMOJI => true,
+            JOINER => rest.peek().is_some_and(|next| !next.is_alphabetic()),
+            _ => false,
+        };
+        if !is_left_out {
+            kept.push(character);
+        }
+    }
+    kept.into()
 }
 
 impl World for Sources {

@@ -8,3 +8,7 @@ In colour ❤️ ☀️ ⚠️, in **bold ✔️** and [a link ❤️](https://e
 
 > [!WARNING]
 > In a box.
+
+Press <kbd>❤️ Like</kbd>.
+
+![A drawing](drawing.svg)

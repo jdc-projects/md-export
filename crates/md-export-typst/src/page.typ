@@ -651,7 +651,11 @@
   if space != none { v(calc.min(space * size, most)) }
   if kind != "paragraph" { anchor(node) }
   if kind == "text" and data-of(node, "filler") == true and not options.is_whole { [ ]; box(width: 1fr, repeat(gap: 0.15em)[.]); [ ] }
-  else if kind == "text" { styled(node, if "pieces" in node { in-pieces(node.pieces) } else { node.value }) }
+  else if kind == "text" {
+    // A key has a line around each of its pieces, so it is one.
+    let is-whole = "pieces" not in node or "kbd" in node.at("data", default: (:)).at("style", default: ())
+    styled(node, if is-whole { starts(node.at("from", default: 0), node.value) } else { in-pieces(node.pieces) })
+  }
   else if kind == "paragraph" {
     if node.children.len() == 1 and node.children.first().type == "image" {
       let picture = { anchor(node); anchor(node.children.first()); picture(node.children.first(), width: width) }
