@@ -3,6 +3,7 @@
 use std::{
     collections::HashSet,
     fs, io,
+    ops::ControlFlow,
     path::{Path, PathBuf},
 };
 
@@ -16,6 +17,7 @@ use crate::{
     Failure,
     config::{Source, shown},
     convert::{Earlier, Written, creation_date, failed, warn_of, warn_of_others},
+    parallel,
 };
 
 pub(crate) fn run(name: &str, design: Option<&str>, config: Option<&Path>) -> Result<(), Failure> {
@@ -148,25 +150,23 @@ impl<'a> Run<'a> {
         name: &str,
         documents: &[JobDocument],
     ) -> Result<Vec<Drawn>, Failure> {
-        each(name, documents, |index| {
+        each(job, name, documents, |index| {
             let from = Input::open(job, &documents[index], self.source)?;
             let (markdown, files) = (&from.markdown, &from.files);
             let done = job.convert(self.config, documents, index, markdown, files, self.date);
             let done = done.map_err(|error| failed(&from.name, &error, self.source))?;
-            warn(&from.name, job, &done.warnings)?;
-            Ok(done.data)
+            Ok((from.name, done.data, done.warnings))
         })
     }
 
     fn combine(&self, job: &Job, name: &str, documents: &[JobDocument]) -> Result<Drawn, Failure> {
-        let parts = each(name, documents, |index| {
+        let parts = each(job, name, documents, |index| {
             let document = &documents[index];
             let from = Input::open(job, document, self.source)?;
             let (markdown, files) = (&from.markdown, &from.files);
             let done = job.prepare(self.config, document, markdown, files, self.date);
             let (part, warnings) = done.map_err(|error| failed(&from.name, &error, self.source))?;
-            warn(&from.name, job, &warnings)?;
-            Ok(part)
+            Ok((from.name, part, warnings))
         })?;
         let whole = job.combine(self.config, parts, self.date);
         let whole = whole.map_err(|error| failed(name, &error, self.source))?;
@@ -248,29 +248,45 @@ fn warn(name: &str, job: &Job, warnings: &[Warning]) -> Result<(), Failure> {
     Ok(())
 }
 
-/// Does `work` for each document, going on after one that fails, which then fails them all.
-fn each<T>(
-    job: &str,
+/// Does `work` for each document, which gives its name, the result and warnings. Goes on after one that fails, which then
+/// fails them all.
+fn each<T: Send>(
+    job: &Job,
+    name: &str,
     documents: &[JobDocument],
-    work: impl Fn(usize) -> Result<T, Failure>,
+    work: impl Fn(usize) -> Result<(String, T, Vec<Warning>), Failure> + Sync,
 ) -> Result<Vec<T>, Failure> {
+    let size = |document: &JobDocument| fs::metadata(&document.path).map_or(0, |file| file.len());
+    let sizes: Vec<_> = documents.iter().map(size).collect();
     let mut done = vec![];
     let mut failures = vec![];
-    for index in 0..documents.len() {
-        match work(index) {
+    let mut usage = None;
+    parallel::each(&sizes, work, |result| {
+        let result = result.and_then(|(name, result, warnings)| {
+            warn(&name, job, &warnings)?;
+            Ok(result)
+        });
+        match result {
             Ok(result) => done.push(result),
             // It would be the same for the rest.
-            Err(failure @ Failure::Usage(_)) => return Err(failure),
+            Err(failure @ Failure::Usage(_)) => {
+                usage = Some(failure);
+                return ControlFlow::Break(());
+            }
             Err(failure) => {
                 error!("{}", failure.message());
                 failures.push(failure);
             }
         }
+        ControlFlow::Continue(())
+    });
+    if let Some(failure) = usage {
+        return Err(failure);
     }
     if let Some(first) = failures.first() {
         let (failed, all) = (failures.len(), documents.len());
         return Err(first.with(format!(
-            "{job}: nothing written, as {failed} of {all} documents failed"
+            "{name}: nothing written, as {failed} of {all} documents failed"
         )));
     }
     Ok(done)

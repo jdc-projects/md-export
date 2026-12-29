@@ -6,6 +6,10 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Changed
+
+- A job converts its files at the same time, as many as suit the computer, which is several times faster for many files. If you write plugins, note that several copies of one may now run at once.
+
 ### Fixed
 
 - The colours of code in PDF and PNG are now the darker ones that HTML and Word have, which are easier to read, and code is readable on whatever background a design gives it, in every format.

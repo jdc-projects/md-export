@@ -57,6 +57,7 @@ that its jobs work for any project.
 
 ## Results
 
+- md-export converts several files at the same time, as many as suit your computer. The results and the order of messages stay the same.
 - The results keep the folders that their documents are in.
 - A link from one document to another in the job leads to its result.
 - If any document fails, the others are still tried, to show every mistake, but the job writes nothing.

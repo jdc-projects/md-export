@@ -127,3 +127,37 @@ fn many_jobs_and_files_take_little_time() -> Result {
     );
     Ok(())
 }
+
+/// The first takes the longest, and so ends after others.
+#[test]
+fn messages_are_in_the_order_of_the_files() -> Result {
+    let folder = tempfile::tempdir()?;
+    let folder = folder.path();
+    let config = "{ version: 1, jobs: { all: { files: ['*.md'], output: out.zip } } }";
+    fs::write(folder.join("md-export.yaml"), config)?;
+    let mut expected = vec![];
+    for index in 10..40 {
+        let name = format!("{index}.md");
+        let long = "Text. ".repeat(if index == 10 { 30_000 } else { 1 });
+        let (wrong, said) = if index % 3 == 0 {
+            ("![](gone.png)", " ERROR")
+        } else {
+            ("<u>x", " WARN")
+        };
+        fs::write(folder.join(&name), format!("{wrong}\n\n{long}\n"))?;
+        expected.push(format!("{said} {name}:"));
+    }
+    expected.push(" ERROR all: nothing written, as 10 of 30 documents failed".into());
+    let output = run(folder, &["run", "all"])?;
+    let stderr = String::from_utf8(output.stderr)?;
+    let said: Vec<_> = stderr.lines().collect();
+    assert_eq!(output.status.code(), Some(1), "{stderr}");
+    assert_eq!(said.len(), expected.len(), "{stderr}");
+    for (said, expected) in said.iter().zip(&expected) {
+        assert!(
+            said.trim_start().starts_with(expected.trim_start()),
+            "{said}, not {expected}"
+        );
+    }
+    Ok(())
+}
