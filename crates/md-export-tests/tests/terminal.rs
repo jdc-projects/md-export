@@ -4,6 +4,7 @@
 use std::{
     env,
     error::Error,
+    ffi::OsString,
     fs,
     io::Read,
     path::Path,
@@ -69,8 +70,16 @@ struct Terminal {
 }
 
 fn start(folder: &Path, columns: u16, args: &[&str]) -> Result<Terminal> {
-    let binary =
-        env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set: use `mise run test`")?;
+    let mut program = Command::new(binary()?);
+    program.args(args);
+    start_as(program, folder, columns)
+}
+
+fn binary() -> Result<OsString> {
+    Ok(env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set: use `mise run test`")?)
+}
+
+fn start_as(mut program: Command, folder: &Path, columns: u16) -> Result<Terminal> {
     let ours = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY)?;
     grantpt(&ours)?;
     unlockpt(&ours)?;
@@ -86,8 +95,7 @@ fn start(folder: &Path, columns: u16, args: &[&str]) -> Result<Terminal> {
         ws_ypixel: 0,
     };
     tcsetwinsize(&theirs, size)?;
-    let program = Command::new(binary)
-        .args(args)
+    let program = program
         .current_dir(folder)
         .env("TERM", "xterm")
         .env("HOME", folder)
@@ -110,6 +118,14 @@ fn start(folder: &Path, columns: u16, args: &[&str]) -> Result<Terminal> {
 }
 
 impl Terminal {
+    /// Does what Ctrl-C does, once progress shows.
+    fn interrupt(self) -> Result<Self> {
+        thread::sleep(Duration::from_millis(800));
+        let id = i32::try_from(self.program.id())?;
+        kill_process(Pid::from_raw(id).ok_or("no process")?, Signal::INT)?;
+        Ok(self)
+    }
+
     /// Its exit code, stdout, and all that it wrote to the terminal.
     fn end(mut self) -> Result<(Option<i32>, String, String)> {
         let start = Instant::now();
@@ -288,11 +304,23 @@ fn a_failure_or_ctrl_c_leaves_no_progress() -> Result {
 
     let args = ["convert", "c.md", "--config", "config.yaml"];
     let terminal = start(folder.path(), 80, &args)?;
-    thread::sleep(Duration::from_millis(800));
-    let id = i32::try_from(terminal.program.id())?;
-    kill_process(Pid::from_raw(id).ok_or("no process")?, Signal::INT)?;
-    let (code, _, screen) = terminal.end()?;
+    let (code, _, screen) = terminal.interrupt()?.end()?;
     assert_eq!(code, None, "{screen}"); // ended by the signal, as the shell must know
     assert_eq!(left(&screen).concat(), "", "{screen}");
+    Ok(())
+}
+
+#[test]
+fn a_script_can_have_it_ignore_ctrl_c() -> Result {
+    let folder = folder()?;
+    let mut program = Command::new("sh");
+    program.args(["-c", "trap '' INT; exec \"$0\" \"$@\""]);
+    program.arg(binary()?);
+    program.args(["convert", "c.md", "--config", "config.yaml"]);
+    let terminal = start_as(program, folder.path(), 80)?;
+    let (code, _, screen) = terminal.interrupt()?.end()?;
+    assert_eq!(code, Some(0), "{screen}");
+    assert!(screen.contains("Converting"), "{screen}");
+    assert_eq!(timeless(&left(&screen)), ["Converted c.md to c.pdf in T s"]);
     Ok(())
 }

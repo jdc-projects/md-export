@@ -139,7 +139,6 @@ fn draw() {
             return;
         };
         if is_first {
-            #[cfg(unix)]
             erase_when_stopped();
             is_first = false;
         }
@@ -233,24 +232,26 @@ fn columns() -> usize {
     USUAL
 }
 
-/// Leaves the terminal as it was, also after Ctrl-C. Not SIGHUP, after which there is no terminal.
-#[cfg(unix)]
+/// Leaves the terminal as it was, also after Ctrl-C, unless whoever started this program had it ignore that.
 fn erase_when_stopped() {
-    use signal_hook::{
-        consts::{SIGINT, SIGTERM},
-        iterator::Signals,
-        low_level::emulate_default_handler,
-    };
-    let Ok(mut signals) = Signals::new([SIGINT, SIGTERM]) else {
-        return;
-    };
-    thread::spawn(move || {
-        for signal in signals.forever() {
-            let mut line = line();
-            line.erase();
-            let _ = emulate_default_handler(signal);
-        }
+    let _ = ctrlc::try_set_handler(|| {
+        let mut line = line();
+        line.erase();
+        stop();
     });
+}
+
+/// Ends as Ctrl-C does, which the shell must know.
+#[cfg(unix)]
+fn stop() {
+    use signal_hook::{consts::SIGINT, low_level::emulate_default_handler};
+    let _ = emulate_default_handler(SIGINT);
+}
+
+#[cfg(not(unix))]
+fn stop() {
+    const STATUS_CONTROL_C_EXIT: u32 = 0xC000_013A;
+    std::process::exit(STATUS_CONTROL_C_EXIT.cast_signed());
 }
 
 /// Where warnings and errors go: above the line, which comes back after them.
