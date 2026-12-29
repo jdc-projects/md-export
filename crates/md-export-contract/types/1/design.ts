@@ -71,7 +71,7 @@ export type Spacing = "tight" | "normal" | "roomy";
 /** Which lines and backgrounds tables have. */
 export type TableStyle = "minimal" | "lines" | "striped" | "grid";
 
-/** A picture: an SVG, PNG or JPEG in the folder of the design, or in that of the config that sets it. */
+/** A picture: an SVG, PNG, JPEG, GIF or WebP in the folder of the design, or in that of the config that sets it. */
 export type Logo = boolean | string | LogoPicture;
 
 export type LogoPicture = {

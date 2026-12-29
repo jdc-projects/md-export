@@ -321,7 +321,7 @@
           "$ref": "#/$defs/LogoPicture"
         }
       ],
-      "description": "A picture: an SVG, PNG or JPEG in the folder of the design, or in that of the config that sets it."
+      "description": "A picture: an SVG, PNG, JPEG, GIF or WebP in the folder of the design, or in that of the config that sets it."
     },
     "LogoPicture": {
       "type": "object",

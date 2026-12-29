@@ -163,7 +163,8 @@ cover: true
   authors. A long name is cut in a header, never on the page.
 - **Page numbers**: with a footer, or a page number in the header, the format adds none of its own. If its option `page_numbers` is false,
   there are none at all.
-- **The logo** is an SVG, PNG or JPEG in the folder of the design or config that names it, never outside, and never from the network. An SVG is
+- **Dates** are in UTC, as those of files are.
+- **The logo** is an SVG, PNG, JPEG, GIF or WebP in the folder of the design or config that names it, never outside, and never from the network. An SVG is
   cleaned as those of documents are. It has a place in the header of all our designs, and shows as soon as there is one. The margin grows if it needs to.
 - **The cover** has the logo, title, authors and date, and no header or footer. Its page counts. The title moves there from the document. Without a title,
   authors and logo, there is none.

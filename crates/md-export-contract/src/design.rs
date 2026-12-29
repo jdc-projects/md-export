@@ -107,9 +107,10 @@ impl DesignOption {
     }
 }
 
-/// A picture: an SVG, PNG or JPEG in the folder of the design, or in that of the config that sets it.
+/// A picture: an SVG, PNG, JPEG, GIF or WebP in the folder of the design, or in that of the config that sets it.
 #[derive(Clone, Debug, PartialEq, Deserialize, JsonSchema)]
-#[serde(untagged)]
+#[serde(untagged, try_from = "Value")]
+#[schemars(!try_from)]
 pub enum Logo {
     /// `false` for none.
     Shown(bool),
@@ -127,13 +128,43 @@ pub struct LogoPicture {
     pub height: Option<Length>,
 }
 
+impl TryFrom<Value> for Logo {
+    type Error = String;
+
+    fn try_from(value: Value) -> Result<Self, String> {
+        match value {
+            Value::Bool(shown) => Ok(Self::Shown(shown)),
+            Value::String(file) if !file.is_empty() => Ok(Self::File(file)),
+            Value::Object(_) => serde_json::from_value(value)
+                .map(Self::Picture)
+                .map_err(|error| error.to_string()),
+            _ => Err("must be a file, a table with `file`, or false".into()),
+        }
+    }
+}
+
 /// What is at the top or bottom of each page.
 #[derive(Clone, Debug, PartialEq, Deserialize, JsonSchema)]
-#[serde(untagged)]
+#[serde(untagged, try_from = "Value")]
+#[schemars(!try_from)]
 pub enum Running {
     /// `false` for none.
     Shown(bool),
     Text(Box<RunningText>),
+}
+
+impl TryFrom<Value> for Running {
+    type Error = String;
+
+    fn try_from(value: Value) -> Result<Self, String> {
+        match value {
+            Value::Bool(shown) => Ok(Self::Shown(shown)),
+            Value::Object(_) => serde_json::from_value(value)
+                .map(Self::Text)
+                .map_err(|error| error.to_string()),
+            _ => Err("must be a table with `left`, `middle` and `right`, or false".into()),
+        }
+    }
 }
 
 /// Text where `{title}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}` stand for what they name. The left is where

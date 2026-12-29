@@ -46,37 +46,66 @@
 }
 #let thickness(line) = line.at("width", default: 0.75) * 1pt
 // What is in a header or footer. `room` says how much it has.
-#let band-of(band, room, is-footer) = {
-  set text(size: band.size * size, weight: band.at("weight", default: "regular"), fill: colour(band, "colour", default: colour("colours", "quiet", default: rgb("#59636e"))))
+#let band-at(band, room, is-footer, scale) = {
+  set text(size: band.size * size * scale, weight: band.at("weight", default: "regular"), fill: colour(band, "colour", default: colour("colours", "quiet", default: rgb("#59636e"))))
   set par(leading: 0.5em, justify: false)
-  let slots = ("left", "middle", "right").map(side => band.at(side, default: ()).map(piece => {
+  let draw-piece(piece) = {
     if "text" in piece { piece.text }
     else if "page" in piece { if options.is_whole { } else { context str((if piece.page == "number" { counter(page).get() } else { counter(page).final() }).first()) } }
     else {
       let logo = image.with(piece.image.url.trim("asset:", at: start), alt: piece.image.alt)
       context {
-        let most = 0.4 * options.line * 1pt
-        let own = measure(logo(height: piece.image.height * 1pt))
+        let most = 0.3 * options.line * 1pt * scale
+        let own = measure(logo(height: piece.image.height * 1pt * scale))
         let height = own.height * calc.min(1, most / own.width)
         // So that text beside it is at its middle.
         box(baseline: height / 2 - 0.35em, logo(height: height))
       }
     }
-  }).join())
+  }
+  let slots = ("left", "middle", "right").map(side => band.at(side, default: ()))
+  // Lines of text are beside a logo and not below it.
+  let cells = slots.map(slot => {
+    let is-logo(piece) = "image" in piece
+    if slot.len() > 1 and is-logo(slot.first()) and not slot.slice(1).any(is-logo) {
+      let (next, ..others) = slot.slice(1)
+      let next = if "text" in next { (text: next.text.trim(at: start)) } else { next }
+      let text = (next, ..others).map(draw-piece).join()
+      std.grid(columns: (auto, auto), column-gutter: 0.6em, align: horizon, draw-piece(slot.first()), text)
+    } else { slot.map(draw-piece).join() }
+  })
+  context {
+    // Each has at least its logo, or what is short, and shares the rest by what it takes.
+    let own = cells.map(cell => measure(cell).width / 1pt)
+    let least = slots.map(slot => slot.filter(piece => "image" in piece).map(piece => measure(draw-piece(piece)).width / 1pt).sum(default: 0))
+    let least = own.zip(least).map(((own, least)) => calc.max(least, calc.min(own, 0.2 * options.line)))
+    let has-middle = slots.at(1).len() > 0
+    if has-middle {
+      let (left, right) = (0, 2).map(at => (own.at(at), least.at(at)))
+      (own, least) = (own, least).enumerate().map(((at, all)) => {
+        let side = calc.max(left.at(at), right.at(at))
+        (side, all.at(1), side)
+      })
+    }
+    let used = if has-middle { (0, 1, 2) } else { (0, 2) }
+    let gutter = 1em.to-absolute() / 1pt
+    let free = calc.max(0, options.line - gutter * (used.len() - 1) - used.map(at => least.at(at)).sum())
+    let wanted = calc.max(0.01, used.map(at => own.at(at) - least.at(at)).sum())
+    let columns = used.map(at => (least.at(at) + free * (own.at(at) - least.at(at)) / wanted) * 1pt)
+    let aligns = (start, center, end)
+    std.grid(columns: columns, column-gutter: 1fr, align: used.map(at => aligns.at(at) + horizon), ..used.map(at => cells.at(at)))
+  }
+}
+#let band-of(band, room, is-footer) = {
   let line = line-of(band.at("line", default: none))
   let gap = 5pt
   block(width: 100%, above: 0pt, below: 0pt, stroke: if line != none { if is-footer { (top: line) } else { (bottom: line) } },
     inset: if line != none { if is-footer { (top: gap) } else { (bottom: gap) } } else { 0pt },
     block(width: 100%, height: room.height * 1pt, context {
-      // Each has what it takes, and the rest is shared.
-      let (left, middle, right) = slots.map(slot => calc.max(0.01, measure(slot).width / 1pt))
-      set std.align(horizon)
-      if band.at("middle", default: ()).len() == 0 {
-        std.grid(columns: (left * 1fr, right * 1fr), rows: 100%, column-gutter: 1em, slots.at(0), std.align(end + horizon, slots.at(2)))
-      } else {
-        let side = calc.max(left, right)
-        std.grid(columns: (side * 1fr, middle * 1fr, side * 1fr), rows: 100%, column-gutter: 1em, slots.at(0), std.align(center + horizon, slots.at(1)), std.align(end + horizon, slots.at(2)))
-      }
+      // On small paper, all of it is as small as it has to be.
+      let fits(scale) = measure(width: options.line * 1pt, band-at(band, room, is-footer, scale)).height <= room.height * 1pt + 0.5pt
+      let scale = (1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3).find(fits)
+      std.align(horizon, band-at(band, room, is-footer, if scale == none { 0.2 } else { scale }))
     }))
 }
 #let on-each-page(body) = context if not (has-cover and here().page() == 1) { body }
@@ -85,6 +114,7 @@
   if bar != none and thickness(bar) > 0pt { place(edge, rect(width: 100%, height: thickness(bar), stroke: none, fill: colour(bar, "colour", default: ink))) }
 }
 #let (header, footer) = (doc.header, doc.footer)
+#let has-foot = options.is_whole and footer != none and options.bottom.height > 0
 #set page(
   background: if header != none or footer != none { on-each-page({
     if header != none { bar-of(header, top) }
@@ -100,13 +130,17 @@
   // A page that ends with its last line ends at the foot of its letters, which leaves out the tails of some.
   margin: {
     let margin = options.margin * 1pt
-    let all = if options.is_whole { (x: margin, top: calc.max(margin, 0.6 * size), bottom: calc.max(margin, 0.6 * size)) } else { (x: margin, top: options.top.margin * 1pt, bottom: options.bottom.margin * 1pt) }
+    // In the margin, as notes are at the end of the page.
+    let foot = if has-foot { options.bottom.height * 1pt + 2 * size + 6pt } else { 0pt }
+    let all = if options.is_whole { (x: margin, top: calc.max(margin, 0.6 * size), bottom: calc.max(margin, 0.6 * size) + foot) } else { (x: margin, top: options.top.margin * 1pt, bottom: options.bottom.margin * 1pt) }
     if indent > 0pt { (top: all.top, bottom: all.bottom, (side): margin + indent, (other-side): margin) } else { all }
   },
   numbering: if options.page_numbers { "1 / 1" },
   footer: if options.page_numbers {
     // Small enough for the margin.
     on-each-page(context pad(..((side): -indent), align(center, text(size: calc.min(size, 0.5pt * options.margin), box(counter(page).display(both: true))))))
+  } else if has-foot {
+    block(width: 100%, height: 100%, place(top, dy: 2 * size, pad(..((side): -indent), band-of(doc.footer, options.bottom, true))))
   } else if doc.footer != none and not options.is_whole {
     on-each-page(block(width: 100%, height: options.bottom.margin * 1pt,
       place(bottom, dy: -options.bottom.start * 1pt, pad(..((side): -indent), band-of(doc.footer, options.bottom, true)))))
@@ -619,7 +653,9 @@
   let inner(narrower: 0pt) = for child in node.at("children", default: ()) { draw(child, width: width - narrower) }
   if data-of(node, "newPage") == true and not options.is_whole { pagebreak(weak: true) }
   let space = data-of(node, "space")
-  if space != none { v(space * size) }
+  // On low paper, a cover starts higher up, to be one page.
+  let most = if data-of(node, "role") == "cover" { 0.2 * options.height * 1pt } else { 100000pt }
+  if space != none { v(calc.min(space * size, most)) }
   if kind != "paragraph" { anchor(node) }
   if kind == "text" and data-of(node, "filler") == true and not options.is_whole { [ ]; box(width: 1fr, repeat(gap: 0.15em)[.]); [ ] }
   else if kind == "text" { styled(node, starts(node.at("from", default: 0), node.value)) }
@@ -789,12 +825,8 @@
     block(..if design.len() > 0 { (width: 100%) }, below: 1.5em, pad(..((side): -indent), title))
   }
 }
-#let once(band, room, is-footer) = if options.is_whole and band != none and room.height > 0 {
-  pad(..((side): -indent), band-of(band, room, is-footer))
-}
-#{
-  let head = once(doc.header, options.top, false)
-  if head != none { block(width: 100%, below: 1.5em, head) }
+#if options.is_whole and doc.header != none and options.top.height > 0 {
+  block(width: 100%, below: 1.5em, pad(..((side): -indent), band-of(doc.header, options.top, false)))
 }
 #let (before, rest) = {
   let children = doc.root.at("children", default: ())
@@ -816,7 +848,3 @@
   if index == 0 and before.len() > 0 { let _ = node.data.remove("newPage", default: none) }
   node
 }))))
-#{
-  let foot = once(doc.footer, options.bottom, true)
-  if foot != none { block(width: 100%, above: 2em, foot) }
-}

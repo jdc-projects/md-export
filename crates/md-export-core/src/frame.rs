@@ -4,9 +4,9 @@ use std::{collections::HashSet, mem, path::Path};
 
 use jiff::{Timestamp, tz::TimeZone};
 use md_export_contract::{
-    Align, Asset, Attributes, Band, BandImage, COVER, Colour, Data, DesignFile, HeadingAlign, Kind,
-    Logo, Look, Manifest, Node, PageNumber, Part, Piece, Running, RunningText, Slots, TITLE, Tone,
-    Width,
+    Align, Asset, Attributes, Band, BandImage, CONTENTS, COVER, Colour, Data, DesignFile,
+    HeadingAlign, Kind, Logo, Look, Manifest, Node, PageNumber, Part, Piece, Running, RunningText,
+    Slots, TITLE, Tone, Width,
 };
 use serde_json::Value;
 
@@ -15,6 +15,7 @@ use crate::{
     colours::Colours,
     designs::{Drawn, SIZES, line, within},
     headings::{collect_ids, text},
+    html::is_note,
     images,
 };
 
@@ -61,8 +62,10 @@ struct Template {
 
 impl Template {
     fn is_for_logo(&self) -> bool {
-        let mut items = self.slots.iter().flatten();
-        self.band.bar.is_none() && items.all(|item| *item == Item::Field(Field::Logo))
+        let mut items = self.slots.iter().flatten().peekable();
+        let is_logo = |item: &Item| *item == Item::Field(Field::Logo);
+        // One that is empty is so on purpose, and also means no page numbers.
+        self.band.bar.is_none() && items.peek().is_some() && items.all(is_logo)
     }
 }
 
@@ -197,7 +200,8 @@ fn logo(given: Option<&Logo>) -> Drawn<Option<Picture>> {
             (file, picture.alt.clone(), picture.height)
         }
     };
-    let height = within(height.map(|it| it.0), LOGO_HEIGHTS, "logo.height")?;
+    let height = within(height.map(|it| it.0), LOGO_HEIGHTS, "logo.height")
+        .map_err(|message| format!("{message} points"))?;
     let path = Path::new(file);
     let fail = |message: &str| format!("logo: {}: {message}", path.display());
     let folder = path.parent().unwrap_or(Path::new(""));
@@ -269,12 +273,16 @@ impl Frame {
         let shows = Shows::of(manifest, options);
         let is_combined = !whole.parts.is_empty();
         let first = place_of_title(whole.root).filter(|_| !is_combined);
-        let given = metadata.title.clone();
-        let title = given.filter(|title| !title.trim().is_empty());
-        let title = title.or_else(|| Some(text(&whole.root.children()[first?], whole.assets)));
+        let given = metadata.title.as_deref().and_then(one_line);
+        let own = || one_line(&text(&whole.root.children()[first?], whole.assets));
+        let authors: Vec<_> = metadata
+            .authors
+            .iter()
+            .filter_map(|it| one_line(it))
+            .collect();
         let said = Said {
-            title: title.filter(|title| !title.trim().is_empty()),
-            authors: Some(metadata.authors.join(", ")).filter(|authors| !authors.is_empty()),
+            title: given.or_else(own),
+            authors: Some(authors.join(", ")).filter(|authors| !authors.is_empty()),
             date: metadata
                 .date
                 .map(|date| shown_date(date, metadata.lang.as_deref())),
@@ -390,11 +398,9 @@ impl Frame {
         if shows.pages {
             data.space = Some(COVER_SPACE);
         }
-        let next = usize::from(first.is_some());
-        if let Some(next) = root
-            .children_mut()
-            .and_then(|children| children.get_mut(next))
-        {
+        let children = root.children_mut().into_iter().flatten().enumerate();
+        let mut others = children.filter(|(place, node)| Some(*place) != first && !is_note(node));
+        if let Some((_, next)) = others.next() {
             next.data.get_or_insert_default().new_page = true;
         }
         Some(front)
@@ -434,6 +440,7 @@ impl Frame {
         };
         let block = with_data(directive(TITLE, vec![row, title]), |data| {
             data.role = Some(TITLE.into());
+            data.group = true;
             data.look = Some(Look {
                 fill: Some(fill),
                 ..Look::default()
@@ -520,7 +527,7 @@ impl Pieces {
     }
 }
 
-/// Puts `front` where the title was, or else before all.
+/// Puts `front` before all, and takes the title away from where it was.
 fn put_before(whole: &mut Whole<'_>, front: Vec<Node>, first: Option<usize>, manifest: &Manifest) {
     if front.is_empty() {
         return;
@@ -529,11 +536,14 @@ fn put_before(whole: &mut Whole<'_>, front: Vec<Node>, first: Option<usize>, man
     boxes::simplify(&mut front, manifest);
     let front = mem::take(front.children_mut().expect("a root has children"));
     let count = front.len();
-    let taken = usize::from(first.is_some());
     let children = whole.root.children_mut().expect("a root has children");
-    children.splice(0..taken, front);
+    if let Some(first) = first {
+        children.remove(first);
+    }
+    children.splice(0..0, front);
+    // Those of several documents have no such title.
     for start in whole.parts.iter_mut() {
-        *start = *start + count - taken;
+        *start += count;
     }
 }
 
@@ -559,12 +569,18 @@ fn clear(band: &mut Band) {
     };
 }
 
-/// Where the heading is that is the title of a document: first, and the only one of its level.
+/// Where the heading is that is the title of a document: before all but a list of contents, and the only one of its level.
 fn place_of_title(root: &Node) -> Option<usize> {
     let is_first = |node: &Node| matches!(node.kind, Kind::Heading { depth: 1, .. });
     let children = root.children();
     let count = children.iter().filter(|node| is_first(node)).count();
-    (count == 1 && is_first(&children[0])).then_some(0)
+    let is_contents = |node: &Node| {
+        let role = node.data.as_ref().and_then(|data| data.role.as_deref());
+        role == Some(CONTENTS)
+    };
+    let mut drawn = children.iter().enumerate();
+    let (place, node) = drawn.find(|(_, node)| !is_note(node) && !is_contents(node))?;
+    (count == 1 && is_first(node)).then_some(place)
 }
 
 /// As a name has it in the middle of other text.
@@ -600,6 +616,12 @@ fn from_separator(text: &str) -> &str {
 
 fn after_separator(text: &str) -> &str {
     separator(text, false).map_or("", |(_, end)| text[end..].trim_start())
+}
+
+/// Without line breaks, if it says anything.
+fn one_line(text: &str) -> Option<String> {
+    let words: Vec<_> = text.split_whitespace().collect();
+    (!words.is_empty()).then(|| words.join(" "))
 }
 
 fn cut(piece: Piece) -> Piece {

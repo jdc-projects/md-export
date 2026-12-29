@@ -152,7 +152,9 @@ export class Writer {
                   new Paragraph({
                     alignment,
                     spacing: { before: 0, after: 0, line: 240 },
-                    children: slot.flatMap((piece) => this.#piece(piece, place, look)),
+                    children: slot.flatMap((piece) =>
+                      this.#piece(piece, { ...place, width: Math.min(place.width, share) }, look),
+                    ),
                   }),
                 ],
               }),

@@ -1,0 +1,17 @@
+# What follows the cover starts a new page, also if a note is written before it.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "[^1]: The note.\n\n# Title\n\n[^2]: Another.\n\nText[^1] and more[^2]\n"
+"logo.svg" = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><rect width="120" height="40" fill="#c8102e"/></svg>'
+"md-export.yaml" = "{ version: 1, design: { extends: modern, logo: logo.svg, cover: true } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 2
+text = ["Title", "Text"]
