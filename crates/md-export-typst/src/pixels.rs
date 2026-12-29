@@ -3,6 +3,8 @@
 //! Typst would draw each with its size rounded up to whole pixels, and then leave out a row or a column for it to fit its
 //! real size, which cuts letters.
 
+use std::collections::HashMap;
+
 use image::{DynamicImage, GenericImage, RgbaImage, imageops::FilterType};
 use resvg::{
     tiny_skia::{self, Pixmap},
@@ -16,6 +18,7 @@ use typst::{
         TextItem,
         color::{GlyphFrameItem, glyph_frame},
     },
+    utils::hash128,
     visualize::{Image, ImageKind, PixelEncoding, PixelFormat, RasterImage},
 };
 
@@ -23,86 +26,175 @@ use typst::{
 const MOST: f64 = 40_000.0;
 /// How far over the edge of a pixel does not count, as it only comes from rounding.
 const SLACK: f64 = 0.01;
+/// How high, in points, a picture is that hardly anybody puts in a line of text.
+const TALL: f64 = 48.0;
 
-/// The same frame with its pictures as the pixels that it has for them, of which there are `scale` to a point.
-pub(crate) fn with_pictures(frame: &Frame, scale: f64) -> Frame {
-    draw(
-        frame,
-        Transform::scale(Ratio::new(scale), Ratio::new(scale)),
-    )
-}
+/// The pictures drawn so far, as many documents have the same logo on every page.
+#[derive(Default)]
+pub(crate) struct Pictures(HashMap<Key, Option<Image>>);
 
-/// `at` leads from the frame to the pixels.
-fn draw(frame: &Frame, at: Transform) -> Frame {
-    let mut drawn = Frame::new(frame.size(), frame.kind());
-    if frame.has_baseline() {
-        drawn.set_baseline(frame.baseline());
+/// A picture, and its place on the pixels that it has.
+type Key = (u128, (u32, u32), [u64; 4]);
+
+impl Pictures {
+    /// The same frame with its pictures as the pixels that it has for them, of which there are `scale` to a point.
+    pub(crate) fn draw(&mut self, frame: &Frame, scale: f64) -> Frame {
+        let scale = Ratio::new(scale);
+        self.frame(frame, Transform::scale(scale, scale))
     }
-    for (point, item) in frame.items() {
-        let here = at.pre_concat(Transform::translate(point.x, point.y));
-        match item {
-            FrameItem::Group(group) => {
-                let frame = draw(&group.frame, here.pre_concat(group.transform));
-                let group = GroupItem {
-                    frame,
-                    ..group.clone()
-                };
-                drawn.push(*point, FrameItem::Group(group));
-            }
-            FrameItem::Image(image, size, _) => {
-                let pixels = pixels(image, *size, here).map(FrameItem::Group);
-                drawn.push(*point, pixels.unwrap_or_else(|| item.clone()));
-            }
-            FrameItem::Text(text) => {
-                let items = with_emoji(text, here).into_iter();
-                drawn.push_multiple(items.map(|(offset, item)| (*point + offset, item)));
-            }
-            _ => drawn.push(*point, item.clone()),
+
+    /// `at` leads from the frame to the pixels.
+    fn frame(&mut self, frame: &Frame, at: Transform) -> Frame {
+        let mut drawn = Frame::new(frame.size(), frame.kind());
+        if frame.has_baseline() {
+            drawn.set_baseline(frame.baseline());
         }
+        for (point, item) in frame.items() {
+            let here = at.pre_concat(Transform::translate(point.x, point.y));
+            match item {
+                FrameItem::Group(group) => {
+                    let frame = self.frame(&group.frame, here.pre_concat(group.transform));
+                    let group = GroupItem {
+                        frame,
+                        ..group.clone()
+                    };
+                    drawn.push(*point, FrameItem::Group(group));
+                }
+                FrameItem::Image(image, size, _) => {
+                    let picture = self.picture(image, *size, here).map(FrameItem::Group);
+                    drawn.push(*point, picture.unwrap_or_else(|| item.clone()));
+                }
+                FrameItem::Text(text) => {
+                    let items = self.text(text, here).into_iter();
+                    drawn.push_multiple(items.map(|(offset, item)| (*point + offset, item)));
+                }
+                _ => drawn.push(*point, item.clone()),
+            }
+        }
+        drawn
     }
-    drawn
-}
 
-/// The text without its emoji, and those as pictures, each with where it starts.
-fn with_emoji(text: &TextItem, at: Transform) -> Vec<(Point, FrameItem)> {
-    let tables = text.font.ttf().tables();
-    let has_emoji = tables.colr.is_some()
-        || tables.svg.is_some()
-        || tables.sbix.is_some()
-        || tables.cbdt.is_some();
-    let mut start = Point::zero();
-    if !has_emoji {
-        return vec![(start, FrameItem::Text(text.clone()))];
+    /// The text without its emoji, and those as pictures, each with where it starts.
+    fn text(&mut self, text: &TextItem, at: Transform) -> Vec<(Point, FrameItem)> {
+        let tables = text.font.ttf().tables();
+        let has_emoji = tables.colr.is_some()
+            || tables.svg.is_some()
+            || tables.sbix.is_some()
+            || tables.cbdt.is_some();
+        let mut start = Point::zero();
+        if !has_emoji {
+            return vec![(start, FrameItem::Text(text.clone()))];
+        }
+        let items = text.glyphs.iter().map(|glyph| {
+            let glyph = TextItem {
+                glyphs: vec![glyph.clone()],
+                ..text.clone()
+            };
+            let from = start;
+            start += Point::new(glyph.width(), -glyph.height());
+            let emoji = self.emoji(&glyph, from, at);
+            emoji.unwrap_or_else(|| (from, FrameItem::Text(glyph)))
+        });
+        items.collect()
     }
-    let items = text.glyphs.iter().map(|glyph| {
-        let glyph = TextItem {
-            glyphs: vec![glyph.clone()],
-            ..text.clone()
+
+    /// That of a text of one glyph, unless it is an ordinary one.
+    fn emoji(
+        &mut self,
+        text: &TextItem,
+        start: Point,
+        at: Transform,
+    ) -> Option<(Point, FrameItem)> {
+        let [glyph] = &text.glyphs[..] else {
+            return None;
         };
-        let from = start;
-        start += Point::new(glyph.width(), -glyph.height());
-        let emoji = emoji(&glyph, from, at);
-        emoji.unwrap_or_else(|| (from, FrameItem::Text(glyph)))
-    });
-    items.collect()
+        let frame = glyph_frame(&text.font, glyph.id)?;
+        let GlyphFrameItem::Image(point, image, size) = frame.item else {
+            return None;
+        };
+        // Its picture is in the units of the font.
+        let scale = text.size / frame.upem;
+        let offset = Point::new(glyph.x_offset.at(text.size), -glyph.y_offset.at(text.size));
+        let start = start + offset + point * scale;
+        let at = at.pre_concat(Transform::translate(start.x, start.y));
+        let group = self.picture(&image, size * scale, at)?;
+        Some((start, FrameItem::Group(group)))
+    }
+
+    /// What draws the picture on the pixels that it has, unless it is turned or of another kind.
+    fn picture(&mut self, image: &Image, size: Size, at: Transform) -> Option<GroupItem> {
+        let (x, y) = (at.sx.get(), at.sy.get());
+        let is_upright = at.kx.is_zero() && at.ky.is_zero() && x > 0.0 && y > 0.0;
+        let (left, top) = (at.tx.to_pt(), at.ty.to_pt());
+        let area = Area {
+            left,
+            top,
+            right: left + size.x.to_pt() * x,
+            bottom: top + size.y.to_pt() * y,
+        };
+        if !is_upright || !area.is_fine() {
+            return None;
+        }
+        let (area, drawn) = match image.kind() {
+            // Exactly where it is, as text is, if it may be in a line of that.
+            ImageKind::Svg(_) if size.y.to_pt() < TALL => (area, area.around()),
+            // Or else its straight lines are as clear as its size allows.
+            ImageKind::Svg(_) => (area.started(), area.started().around()),
+            // A photo would be blurred between two pixels.
+            ImageKind::Raster(_) => (area.closest(), area.closest()),
+            ImageKind::Pdf(_) => return None,
+        };
+        let place = [
+            area.left - drawn.left,
+            area.top - drawn.top,
+            area.width(),
+            area.height(),
+        ];
+        let key = (hash128(image), whole(drawn), place.map(f64::to_bits));
+        let pixels = self.0.entry(key);
+        let image = pixels
+            .or_insert_with(|| pixels_of(image, area, drawn))
+            .clone()?;
+
+        // Typst draws a picture with as many columns as its size rounded up, and with the rows that suit those. It only looks
+        // at the scale across the page for that, so that the one down the page can make up for a size that is certain not to
+        // matter.
+        let (columns, rows) = (image.width(), image.height());
+        let width = (columns - SLACK) / x;
+        let height = width * rows / columns * 0.9;
+        let transform = Transform {
+            sy: Ratio::new(rows / (height * y)),
+            ..Transform::translate(
+                Abs::pt((drawn.left - left) / x),
+                Abs::pt((drawn.top - top) / y),
+            )
+        };
+        let size = Size::new(Abs::pt(width), Abs::pt(height));
+        let mut frame = Frame::soft(size);
+        let image = FrameItem::Image(image, size, Span::detached());
+        frame.push(Point::zero(), image);
+        Some(GroupItem {
+            transform,
+            ..GroupItem::new(frame)
+        })
+    }
 }
 
-/// That of a text of one glyph, unless it is an ordinary one.
-fn emoji(text: &TextItem, start: Point, at: Transform) -> Option<(Point, FrameItem)> {
-    let [glyph] = &text.glyphs[..] else {
-        return None;
+/// The picture in `area`, as the pixels of `on`.
+fn pixels_of(image: &Image, area: Area, on: Area) -> Option<Image> {
+    let pixels = match image.kind() {
+        ImageKind::Svg(svg) => vector(svg.tree(), area, on)?,
+        ImageKind::Raster(raster) => photo(raster.dynamic(), on),
+        ImageKind::Pdf(_) => return None,
     };
-    let frame = glyph_frame(&text.font, glyph.id)?;
-    let GlyphFrameItem::Image(point, image, size) = frame.item else {
-        return None;
+    let pixels = padded(pixels)?;
+    let format = PixelFormat {
+        encoding: PixelEncoding::Rgba8,
+        width: pixels.width(),
+        height: pixels.height(),
     };
-    // Its picture is in the units of the font.
-    let scale = text.size / frame.upem;
-    let offset = Point::new(glyph.x_offset.at(text.size), -glyph.y_offset.at(text.size));
-    let start = start + offset + point * scale;
-    let at = at.pre_concat(Transform::translate(start.x, start.y));
-    let group = pixels(&image, size * scale, at)?;
-    Some((start, FrameItem::Group(group)))
+    let image = RasterImage::plain(Bytes::new(pixels.into_raw()), format).ok()?;
+    Some(Image::plain(image))
 }
 
 /// Where a picture is on the page, in pixels.
@@ -130,6 +222,17 @@ impl Area {
             .all(|side| (f64::EPSILON..=MOST).contains(side))
     }
 
+    /// As large, but from the closest whole pixel.
+    fn started(self) -> Self {
+        let (left, top) = (self.left.round(), self.top.round());
+        Self {
+            left,
+            top,
+            right: left + self.width(),
+            bottom: top + self.height(),
+        }
+    }
+
     /// All the pixels that some of it is on.
     fn around(self) -> Self {
         Self {
@@ -150,63 +253,6 @@ impl Area {
             bottom: self.bottom.round().max(top + 1.0),
         }
     }
-}
-
-/// What draws the picture on the pixels that it has, unless it is turned or of another kind.
-fn pixels(image: &Image, size: Size, at: Transform) -> Option<GroupItem> {
-    let (x, y) = (at.sx.get(), at.sy.get());
-    let is_upright = at.kx.is_zero() && at.ky.is_zero() && x > 0.0 && y > 0.0;
-    let (left, top) = (at.tx.to_pt(), at.ty.to_pt());
-    let area = Area {
-        left,
-        top,
-        right: left + size.x.to_pt() * x,
-        bottom: top + size.y.to_pt() * y,
-    };
-    if !is_upright || !area.is_fine() {
-        return None;
-    }
-    let (pixels, drawn) = match image.kind() {
-        // Exactly where it is, as text is.
-        ImageKind::Svg(svg) => {
-            let around = area.around();
-            (vector(svg.tree(), area, around)?, around)
-        }
-        // A photo would be blurred between two pixels.
-        ImageKind::Raster(raster) => {
-            let closest = area.closest();
-            (photo(raster.dynamic(), closest), closest)
-        }
-        ImageKind::Pdf(_) => return None,
-    };
-    let pixels = padded(pixels)?;
-    let (columns, rows) = (f64::from(pixels.width()), f64::from(pixels.height()));
-
-    // Typst draws a picture with as many columns as its size rounded up, and with the rows that suit those. It only looks at
-    // the scale across the page for that, so that the one down the page can make up for a size that is certain not to matter.
-    let width = (columns - SLACK) / x;
-    let height = width * rows / columns * 0.9;
-    let transform = Transform {
-        sy: Ratio::new(rows / (height * y)),
-        ..Transform::translate(
-            Abs::pt((drawn.left - left) / x),
-            Abs::pt((drawn.top - top) / y),
-        )
-    };
-    let format = PixelFormat {
-        encoding: PixelEncoding::Rgba8,
-        width: pixels.width(),
-        height: pixels.height(),
-    };
-    let image = RasterImage::plain(Bytes::new(pixels.into_raw()), format).ok()?;
-    let size = Size::new(Abs::pt(width), Abs::pt(height));
-    let mut frame = Frame::soft(size);
-    let image = FrameItem::Image(Image::plain(image), size, Span::detached());
-    frame.push(Point::zero(), image);
-    Some(GroupItem {
-        transform,
-        ..GroupItem::new(frame)
-    })
 }
 
 #[expect(clippy::cast_possible_truncation, reason = "as precise as it draws")]
