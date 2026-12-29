@@ -41,9 +41,6 @@ for tag in $(gh release list --limit 100 --json tagName --jq '.[].tagName | sele
 done
 ```
 
-After the first release with the container image, somebody who administers the organisation makes it public, as GitHub keeps a new package private: in the
-[package's settings](https://github.com/orgs/jdc-projects/packages/container/md-export-cli/settings), "Change visibility". Then re-run the release's last job.
-
 ## Validation
 
 - The release has five archives, four Linux packages with `InRelease`, `Packages` and the index for `dnf`, the JSON Schemas, the docs as one page, `install.sh`, `install.ps1` and `SHA256SUMS`.
