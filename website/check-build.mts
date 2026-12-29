@@ -101,7 +101,8 @@ for (const [docs, prefix] of versions) {
       withoutLinks(built.replace(`\n> ${description}\n`, "")) === withoutLinks(text),
       `${markdown} says what ${source} does`,
     );
-    assert.doesNotMatch(built, /\]\((?!https?:|#)/, `${markdown} has a relative link`);
+    const prose = built.replace(/^(`{3,})[^]*?^\1$/gm, ""); // files to copy may link to each other
+    assert.doesNotMatch(prose, /\]\((?!https?:|#)/, `${markdown} has a relative link`);
     for (const [, address = ""] of built.matchAll(
       /\]\(https:\/\/md-export\.jdc-projects\.dev\/([^)#]*)/g,
     ))

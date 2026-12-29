@@ -2,6 +2,7 @@
 import { afterAll, expect, setDefaultTimeout, test } from "bun:test";
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -71,7 +72,7 @@ test.each(pages.filter((page) => files(page).length))(
     for (const { name, text } of files(page)) {
       mkdirSync(dirname(join(folder, name)), { recursive: true });
       writeFileSync(join(folder, name), text);
-      if (name.includes("plugins/")) continue;
+      if (/plugins\/|^\.github\//.test(name)) continue;
       if (name.endsWith(".md")) {
         const { code, log } = run([...config, "convert", "--strict", name], folder);
         expect({ code, log }).toEqual({ code: 0, log: "" });
@@ -83,8 +84,8 @@ test.each(pages.filter((page) => files(page).length))(
         const { code, log } = run([...config, "plugins", "check"], folder);
         expect({ code, log }).toEqual({ code: 0, log: "" });
         expect(run([...config, "config", "check"], folder).code).toBe(0);
-        if (page === "quick-start.md" && text.includes("jobs:"))
-          expect(run([...config, "run", "book"], folder)).toEqual({ code: 0, output: "", log: "" });
+        if (/^(quick-start|guides\/.*)\.md$/.test(page) && text.includes("jobs:"))
+          expect(run(config, folder)).toEqual({ code: 0, output: "", log: "" });
       }
     }
   },
@@ -113,7 +114,9 @@ test.each(["docs", `versioned_docs/version-${latest}`])(
 test("the versions to install are of the minor version that this will be", () => {
   const minor = /^version = "(\d+\.\d+)\./m.exec(read(repository, "Cargo.toml"))?.[1];
   const named = pages.flatMap((page) => [
-    ...read(docs, page).matchAll(/jdc-projects\/md-export\/releases\/download\/v(\d+\.\d+)\./g),
+    ...read(docs, page).matchAll(
+      /jdc-projects\/md-export(?:\/releases\/download\/|@)v(\d+\.\d+)\./g,
+    ),
   ]);
   expect(new Set(named.map(([, version]) => version))).toEqual(new Set([minor]));
 });
@@ -175,6 +178,44 @@ test.each([
   expect(log).toContain(`wrong.md: line 1: ${name}: ${message}`);
 });
 
+test("the guide to GitHub Actions uploads the files that its config makes", () => {
+  const folder = mkdtempSync(join(scratch, "actions-"));
+  const all = files("guides/github-actions.md");
+  mkdirSync(join(folder, "docs"));
+  for (const { name, text } of all)
+    if (!name.startsWith(".")) writeFileSync(join(folder, name), text);
+  expect(run(["--config", "md-export.yaml"], folder).code).toBe(0);
+  const workflows = all.map(({ text }) => text).join("");
+  const [, uploaded = ""] = /gh release upload "\$TAG" (\S+)/.exec(workflows) ?? [];
+  expect([...new Bun.Glob(uploaded).scanSync(folder)]).toHaveLength(1);
+});
+
+test.each([
+  ["pdf-with-mermaid", ["convert", "orders.md"]],
+  ["word", ["convert", "proposal.md"]],
+  ["folder-as-one-pdf", ["run", "book"]],
+])("the picture of the guide %s is its document", (name, args) => {
+  const folder = mkdtempSync(join(scratch, "guide-"));
+  mkdirSync(join(folder, "handbook"));
+  for (const { name: file, text } of files(`guides/${name}.md`))
+    if (!existsSync(join(folder, file))) writeFileSync(join(folder, file), text);
+  // The first page, as a PDF has it.
+  const settings = {
+    version: 1,
+    plugins: { png: { options: { paper: "a5", pages: "separate", scale: 3 } } },
+  };
+  const path = join(folder, "md-export.yaml");
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the guide's own file
+  const own = (existsSync(path) ? Bun.YAML.parse(readFileSync(path, "utf8")) : {}) as {
+    jobs?: { book: object };
+  };
+  const jobs = own.jobs && { book: { ...own.jobs.book, output: "out.png" } };
+  writeFileSync(path, JSON.stringify({ ...settings, ...(jobs && { jobs }) }));
+  const to = jobs ? [] : ["-o", "out.png"];
+  expect(run([...args, ...to, "--config", path], folder)).toEqual({ code: 0, output: "", log: "" });
+  approve(join(docs, `guides/images/${name}.png`), readFileSync(join(folder, "out-1.png")));
+});
+
 /** Each option and its default, such as `titles.note` for one in a table. */
 type Options = { [name: string]: string | number | boolean | Options };
 const flat = (options: Options, before = ""): string[][] =>
@@ -230,5 +271,6 @@ test("the specs name every command, and everything at the top of a release", () 
   const system = read(specs, "architecture/overview.md");
   const release = readdirSync(dirname(program)).map((name) => name.replace(/\.exe$/, ""));
   expect(release).toContain("plugins");
+  release.push("licences"); // which only the archives have
   expect(release.filter((name) => !new RegExp(`^${name}(/|$)`, "m").test(system))).toEqual([]);
 });

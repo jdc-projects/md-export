@@ -59,7 +59,8 @@ md-export really prints.
 
 `website/tests` checks the [website](../operations/website.md)'s docs of `trunk` against the program: the files they show
 convert, the command reference is what `--help` says, and each of our plugins' options and defaults are those in its
-manifest. The picture of the example is an approved page of the suites above. Each page of `trunk` and of the latest release has
+manifest. The picture of the example is an approved page of the suites above, and those of the guides are made from the files
+they show. The specs name every command and part of a release. Each page of `trunk` and of the latest release has
 a description.
 
 They also make the [examples](../operations/website.md#examples) without a warning, compare the pictures of them, and check that each
