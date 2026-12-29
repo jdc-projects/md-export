@@ -26,7 +26,7 @@ jobs:
           path: dist
 ```
 
-The action works on Linux, macOS and Windows. It installs the md-export of the version that you name, with the plugins, designs and fonts that the config
+The action is made for Linux runners. It should work on those with macOS and Windows too, but we do not test that. It installs the md-export of the version that you name, with the plugins, designs and fonts that the config
 uses, and runs the jobs. The first few warnings and errors, as many as GitHub allows, appear on their lines in a pull request. In a container, it
 needs `bash` and `curl`, and `git` for the date.
 

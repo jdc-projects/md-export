@@ -52,7 +52,7 @@ supported: it installs, updates from an older version, converts a document and r
 
 ## GitHub action
 
-The Action workflow uses the action as others would, on each system. `scripts/action.test.ts` checks that GitHub would find the line of what
+The Action workflow uses the action as others would, on Linux only. `scripts/action.test.ts` checks that GitHub would find the line of what
 md-export really prints.
 
 ## Website

@@ -44,7 +44,7 @@ flowchart LR
   tried when the packaging changes and in every release's pull request, before they are in the docs of a release.
 - **Few jobs in ordinary pull requests.** A new platform or kind of system goes into the release's pull request only. A job in every
   pull request needs a reason: that it often finds what nothing else there does.
-- **The [GitHub action](../operations/releases.md#github-action) is tried on each system only if its own files change**, with the md-export released last. Nothing is built for it.
+- **The [GitHub action](../operations/releases.md#github-action) is tried on Linux, and only if its own files change**, with the md-export released last. Nothing is built for it.
 - **A pull request finishes within 15 minutes** once the caches are warm. Going over is a bug, except when it also builds the release archives.
 - **Failures leave evidence:** the PDFs, page images and visual differences are kept as artefacts.
 
