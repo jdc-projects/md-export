@@ -309,3 +309,14 @@ heat
 {"mark": "rect", "data": {"values": [{"q": "Q1", "k": "Tea", "v": 2}, {"q": "Q1", "k": "Coffee", "v": 7}, {"q": "Q1", "k": "Milk", "v": 5}, {"q": "Q1", "k": "Juice", "v": 3}, {"q": "Q1", "k": "Water", "v": 8}, {"q": "Q1", "k": "Cola", "v": 6}, {"q": "Q1", "k": "Soup", "v": 4}, {"q": "Q2", "k": "Tea", "v": 5}, {"q": "Q2", "k": "Coffee", "v": 3}, {"q": "Q2", "k": "Milk", "v": 8}, {"q": "Q2", "k": "Juice", "v": 6}, {"q": "Q2", "k": "Water", "v": 4}, {"q": "Q2", "k": "Cola", "v": 2}, {"q": "Q2", "k": "Soup", "v": 7}, {"q": "Q3", "k": "Tea", "v": 8}, {"q": "Q3", "k": "Coffee", "v": 6}, {"q": "Q3", "k": "Milk", "v": 4}, {"q": "Q3", "k": "Juice", "v": 2}, {"q": "Q3", "k": "Water", "v": 7}, {"q": "Q3", "k": "Cola", "v": 5}, {"q": "Q3", "k": "Soup", "v": 3}]}, "encoding": {"x": {"field": "q"}, "y": {"field": "k"}, "color": {"field": "v", "type": "quantitative"}}}
 ```
 
+steps
+
+```vega-lite
+{"mark": "bar", "data": {"values": [{"q": "a", "v": 2}, {"q": "b", "v": 3}, {"q": "c", "v": 4}, {"q": "d", "v": 5}, {"q": "e", "v": 6}, {"q": "f", "v": 7}]}, "encoding": {"x": {"field": "q"}, "y": {"field": "v", "type": "quantitative"}, "color": {"field": "q", "type": "ordinal"}}}
+```
+
+bins
+
+```vega-lite
+{"mark": "bar", "data": {"values": [{"q": "a", "v": 2}, {"q": "b", "v": 12}, {"q": "c", "v": 22}, {"q": "d", "v": 32}, {"q": "e", "v": 42}]}, "encoding": {"x": {"field": "q"}, "y": {"field": "v", "type": "quantitative"}, "color": {"field": "v", "bin": true, "type": "quantitative"}}}
+```

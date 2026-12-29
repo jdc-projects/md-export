@@ -33,8 +33,10 @@ const DESIGNS: [&str; 7] = [
 const PAPERS: [&str; 4] = ["a4", "a5", "a6", "presentation-16-9"];
 /// Pixels to a point.
 const SCALE: f32 = 3.0;
-/// Between a letter and what is behind it, as WCAG counts it. Large text needs this much.
-const CONTRAST: f64 = 3.0;
+/// The least that there is between a letter and what is behind it, as WCAG counts it, but for rounding.
+const CONTRAST: f64 = 4.45;
+/// Some colours of highlighted code have less (#198).
+const CONTRAST_OF_CODE: f64 = 4.05;
 /// How much of a letter may be on another, as some slant.
 const SHARED: f64 = 0.1;
 
@@ -48,7 +50,13 @@ const LOGO: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" width="120" heigh
 
 /// Finds where each letter is, in pixels.
 #[derive(Default)]
-struct Letters(Vec<(String, Rect)>);
+struct Letters(Vec<Letter>);
+
+struct Letter {
+    text: String,
+    area: Rect,
+    light: Option<f64>,
+}
 
 impl Letters {
     fn of(page: &Page<'_>) -> Self {
@@ -64,13 +72,22 @@ impl Letters {
     }
 
     fn text(&self) -> String {
-        self.0.iter().map(|(text, _)| text.as_str()).collect()
+        self.0.iter().map(|letter| letter.text.as_str()).collect()
+    }
+
+    /// A later letter that shares its place with this one. The next one may reach below or above it, such as the u of Qu.
+    fn on(&self, index: usize) -> Option<&Letter> {
+        let area = self.0[index].area;
+        self.0.iter().skip(index + 2).find(|other| {
+            let shared = area.intersect(other.area).area();
+            shared > SHARED * area.area().min(other.area.area())
+        })
     }
 
     /// The text around a letter, to find it by.
     fn near(&self, index: usize) -> String {
         let letters = self.0.iter().skip(index.saturating_sub(12)).take(24);
-        letters.map(|(text, _)| text.as_str()).collect()
+        letters.map(|letter| letter.text.as_str()).collect()
     }
 }
 
@@ -80,7 +97,7 @@ impl<'a> Device<'a> for Letters {
         glyph: &Glyph<'a>,
         transform: Affine,
         own: Affine,
-        _: &Paint<'a>,
+        paint: &Paint<'a>,
         _: &GlyphDrawMode,
     ) {
         // Emoji are pictures.
@@ -94,7 +111,14 @@ impl<'a> Device<'a> for Letters {
                 Some(BfString::String(letters)) => letters,
                 None => String::new(),
             };
-            self.0.push((text, area));
+            let light = match paint {
+                Paint::Color(colour) => {
+                    let [red, green, blue, _] = colour.to_rgba().to_rgba8();
+                    Some(light([red, green, blue]))
+                }
+                Paint::Pattern(_) => None,
+            };
+            self.0.push(Letter { text, area, light });
         }
     }
 
@@ -108,22 +132,15 @@ impl<'a> Device<'a> for Letters {
     fn pop_transparency_group(&mut self) {}
 }
 
-fn convert(design: &str, paper: &str, has_cover: bool) -> Result<Vec<u8>> {
+/// The PDF of a document with a logo beside it. `config` has the design and the options.
+fn convert(document: &str, config: &str) -> Result<Vec<u8>> {
     let program =
         env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set: use `mise run test`")?;
     let folder = tempfile::tempdir()?;
-    let everything = include_str!("../cases/designs/everything.md");
-    let (_, body) = everything
-        .split_once("\n---\n")
-        .ok_or("the page has no front matter")?;
-    let config = format!(
-        "{{ version: 1, design: {{ extends: {design}, logo: logo.svg, cover: {has_cover} }},
-            plugins: {{ callouts: {{ enabled: true }}, pdf: {{ options: {{ paper: {paper} }} }} }} }}"
-    );
     for (name, text) in [
-        ("page.md", [FRONT, body].concat().as_str()),
+        ("page.md", document),
         ("logo.svg", LOGO),
-        ("md-export.yaml", &config),
+        ("md-export.yaml", config),
     ] {
         fs::write(folder.path().join(name), text)?;
     }
@@ -139,15 +156,14 @@ fn convert(design: &str, paper: &str, has_cover: bool) -> Result<Vec<u8>> {
     Ok(fs::read(folder.path().join("page.pdf"))?)
 }
 
-/// What is wrong with the pages.
-fn mistakes(pdf: &[u8], has_cover: bool) -> Result<Vec<String>> {
+/// What is wrong with the pages, of which `body` must start on the one counted from 0.
+fn mistakes(pdf: &[u8], (body, first): (&str, usize), least: f64) -> Result<Vec<String>> {
     let pdf = Pdf::new(pdf.to_vec()).map_err(|error| format!("cannot draw: {error:?}"))?;
     let pages = pdf.pages();
     let letters: Vec<_> = pages.iter().map(Letters::of).collect();
     let mut found = vec![];
-    let body = "paragraphafterthetitle";
     let start = letters.iter().position(|page| page.text().contains(body));
-    if start != Some(usize::from(has_cover)) {
+    if start != Some(first) {
         found.push(format!("the text starts on page {start:?}, counted from 0"));
     }
     let settings = RenderSettings {
@@ -161,49 +177,47 @@ fn mistakes(pdf: &[u8], has_cover: bool) -> Result<Vec<String>> {
         let image = render(page, &cache, &InterpreterSettings::default(), &settings);
         let (width, height) = (image.width(), image.height());
         let whole = Rect::new(0.0, 0.0, width.into(), height.into());
-        for (index, (text, area)) in letters.0.iter().enumerate() {
-            let mut say = |what: &str| {
+        for (index, Letter { text, area, light }) in letters.0.iter().enumerate() {
+            let mut say = |what: String| {
                 let near = letters.near(index);
-                found.push(format!("page {}: {what} in {near:?}", number + 1));
+                found.push(format!("page {}: {text:?} {what} in {near:?}", number + 1));
             };
-            if !whole.contains_rect(*area) {
-                say(&format!("{text:?} is off the page"));
-            } else if text.chars().all(char::is_alphanumeric) // others can be thinner than a pixel
-                && contrast(image.data_as_u8_slice(), width.into(), *area) < CONTRAST
-            {
-                say(&format!("{text:?} is too pale"));
+            let is_there = whole.contains_rect(*area);
+            if !is_there {
+                say("is off the page".into());
             }
-            // The next one may reach below or above it, such as the u of Qu.
-            let others = letters.0.iter().skip(index + 2);
-            let mut on = others.filter(|(_, other)| {
-                let shared = area.intersect(*other).area();
-                shared > SHARED * area.area().min(other.area())
-            });
-            if let Some((other, _)) = on.next() {
-                say(&format!("{text:?} is on {other:?}"));
+            let contrast = light
+                .filter(|_| is_there)
+                .map(|light| contrast(image.data_as_u8_slice(), width.into(), *area, light));
+            if let Some(contrast) = contrast.filter(|contrast| *contrast < least) {
+                say(format!("has a contrast of only {contrast:.2}"));
+            }
+            if let Some(other) = letters.on(index) {
+                say(format!("is on {:?}", other.text));
             }
         }
     }
     Ok(found)
 }
 
-/// Between the lightest and the darkest pixel there, and right beside it, as a thin letter fills all of its area.
+/// Between a letter's own `light` and the pixel there that differs most from it, which is behind it.
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // It is on the page.
-fn contrast(pixels: &[u8], width: usize, area: Rect) -> f64 {
-    let (mut darkest, mut lightest) = (1.0_f64, 0.0_f64);
+fn contrast(pixels: &[u8], width: usize, area: Rect, own: f64) -> f64 {
+    // A thin letter fills all of its area.
     let area = area.inflate(1.0, 1.0);
-    for y in area.y0 as usize..=area.y1 as usize {
-        for x in area.x0 as usize..=area.x1 as usize {
-            let pixel = pixels.get((y * width + x) * 4..);
-            let Some([red, green, blue, _]) = pixel.and_then(<[u8]>::first_chunk) else {
-                continue;
-            };
-            let light = 0.2126 * linear(*red) + 0.7152 * linear(*green) + 0.0722 * linear(*blue);
-            darkest = darkest.min(light);
-            lightest = lightest.max(light);
-        }
-    }
-    (lightest + 0.05) / (darkest + 0.05)
+    let rows = area.y0 as usize..=area.y1 as usize;
+    let places =
+        rows.flat_map(|y| (area.x0 as usize..=area.x1 as usize).map(move |x| y * width + x));
+    let there = places.filter_map(|place| pixels.get(place * 4..)?.first_chunk());
+    let contrasts = there.map(|pixel| {
+        let behind = light(*pixel);
+        (own.max(behind) + 0.05) / (own.min(behind) + 0.05)
+    });
+    contrasts.fold(1.0, f64::max)
+}
+
+fn light([red, green, blue]: [u8; 3]) -> f64 {
+    0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
 }
 
 fn linear(part: u8) -> f64 {
@@ -215,28 +229,88 @@ fn linear(part: u8) -> f64 {
     }
 }
 
-/// In one design, on every paper.
-fn check(design: &str) -> Vec<String> {
-    let mut wrong = vec![];
-    for paper in PAPERS {
-        for has_cover in [false, true] {
-            let found = convert(design, paper, has_cover);
-            let found = found.and_then(|pdf| mistakes(&pdf, has_cover));
-            let found = found.unwrap_or_else(|error| vec![error.to_string()]);
-            let cover = if has_cover { " with a cover" } else { "" };
-            let found = found.into_iter().take(5);
-            wrong.extend(found.map(|what| format!("{design} on {paper}{cover}: {what}")));
-        }
-    }
-    wrong
+/// Runs a check for each at the same time, and fails if any finds something wrong.
+fn check_all(all: &[&str], check: impl Fn(&str) -> Vec<String> + Sync) {
+    let wrong: Vec<_> = thread::scope(|scope| {
+        let check = &check;
+        let checks: Vec<_> = all
+            .iter()
+            .map(|one| scope.spawn(move || check(one)))
+            .collect();
+        let checks = checks.into_iter();
+        checks
+            .flat_map(|check| check.join().expect("a check does not panic"))
+            .collect()
+    });
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// What is wrong with a document, after what it is.
+fn check(what: &str, document: &str, config: &str, body: (&str, usize), least: f64) -> Vec<String> {
+    let found = convert(document, config).and_then(|pdf| mistakes(&pdf, body, least));
+    let found = found.unwrap_or_else(|error| vec![error.to_string()]);
+    let found = found.into_iter().take(5);
+    found.map(|mistake| format!("{what}: {mistake}")).collect()
 }
 
 #[test]
 fn every_design_is_readable_on_every_paper() {
-    let wrong = thread::scope(|scope| {
-        let checks = DESIGNS.map(|design| scope.spawn(move || check(design)));
-        let checks = checks.map(|check| check.join().expect("a check does not panic"));
-        checks.concat()
+    let everything = include_str!("../cases/designs/everything.md");
+    let (_, body) = everything
+        .split_once("\n---\n")
+        .expect("it has front matter");
+    let document = [FRONT, body].concat();
+    check_all(&DESIGNS, |design| {
+        let kinds = PAPERS
+            .iter()
+            .flat_map(|paper| [(paper, false), (paper, true)]);
+        let wrong = kinds.flat_map(|(paper, has_cover)| {
+            let config = format!(
+                "{{ version: 1, design: {{ extends: {design}, logo: logo.svg, cover: {has_cover} }},
+                    plugins: {{ callouts: {{ enabled: true }}, pdf: {{ options: {{ paper: {paper} }} }} }} }}"
+            );
+            let cover = if has_cover { " with a cover" } else { "" };
+            let start = ("paragraphafterthetitle", usize::from(has_cover));
+            check(&format!("{design} on {paper}{cover}"), &document, &config, start, CONTRAST_OF_CODE)
+        });
+        wrong.collect()
     });
-    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Also with colours that are hard to match others to.
+#[test]
+fn pictures_are_readable_in_the_colours_of_every_design() {
+    let designs = [
+        "modern",
+        "bold",
+        "formal",
+        "compact",
+        "swiss",
+        "datasheet",
+        "{ extends: modern, text: '#555555' }",
+        "{ extends: modern, text: '#1d4ed8' }",
+        "{ extends: modern, primary: '#000000' }",
+        "{ extends: modern, primary: '#00b5e2' }",
+        "{ extends: modern, primary: '#ffff00' }",
+        "{ extends: modern, charts: ['#fde68a', '#bfdbfe'] }",
+    ];
+    let document = include_str!("../cases/designs/pictures.md");
+    // Sankey diagrams keep Mermaid's own colours.
+    let (before, rest) = document
+        .split_once("```mermaid\nsankey")
+        .expect("it has one");
+    let (_, after) = rest.split_once("```\n").expect("it ends");
+    let document = [before, after].concat();
+    check_all(&designs, |design| {
+        let config = format!(
+            "{{ version: 1, design: {design}, plugins: {{ charts: {{ enabled: true }} }} }}"
+        );
+        check(
+            design,
+            &document,
+            &config,
+            ("Diagramsandcharts", 0),
+            CONTRAST,
+        )
+    });
 }

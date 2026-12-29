@@ -29,6 +29,13 @@ export const tint = (colour: string, text: string, most: number) => {
   return mix(colour, "#ffffff", Math.min(share, 1));
 };
 
+/** `colour`, or as much darker as its lines must be to be seen on a light page. */
+export const clear = (colour: string) => {
+  let share = 0;
+  while (contrast(mix(colour, "#000000", share), "#ffffff") < 3) share += 0.05;
+  return mix(colour, "#000000", share);
+};
+
 /** Black or white, whichever is clearer on `colour`. */
 export const inkOn = (colour: string) =>
   contrast(colour, "#ffffff") >= contrast(colour, "#000000") ? "#ffffff" : "#000000";
@@ -43,8 +50,7 @@ export const pictureColours = (design: Design | null | undefined) => {
   const [first, ...others] = (design?.charts ?? []).map((colour) => light(colour, "#256fd1"));
   if (!first) return undefined;
   const { primary, text, quiet, line, soft } = design?.colours ?? {};
-  const own = light(primary, first);
-  const main = contrast(own, "#ffffff") >= 3 ? own : first; // or its lines would be hard to see
+  const main = clear(light(primary, first));
   return {
     /** For things that differ, the most important first. */
     series: [first, ...others],

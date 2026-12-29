@@ -100,6 +100,7 @@ A design that extends another changes only what it sets. One that extends itself
 
 - **Lengths** such as `10.5pt` are in `mm`, `cm`, `in` or `pt`. Other sizes and spaces are multiples of the size of text.
 - **A line** has a `width` and a `colour`.
+- **On small paper** the title is smaller, so that at least nine of its letters' heights fit across a line, and a cover starts higher up. So neither fills more than its page.
 - The title is the heading of level 1. A combined document's title looks the same.
 
 ## Colours
@@ -175,10 +176,10 @@ cover: true
 
 ## Diagrams and charts
 
-- **The core makes the list of colours for series**, so that every plugin has the same: those in `charts`, or else the design's main colours that are clear on paper. It adds more, up to eight, each the one
-  that differs most from those before it for people who see all colours and for those who are red-green colour-blind. A design without colours of its own has none.
+- **The core makes the list of colours for series**, so that every plugin has the same: those in `charts`, or else the design's main colours, darker if they are too pale to be seen on paper. It adds more, up to eight, each the one
+  that differs most from those before it for people who see all colours and for those who are red-green colour-blind. A design that sets no `primary`, `secondary`, `accent` or `charts` has none, so diagrams and charts look as they do without it.
 - **Mermaid and charts draw with them** and with the colours of text and lines. They have no code for one design by name. Backgrounds have as much of a colour as leaves text on them readable.
-- **What is set by hand wins**: options, then the diagram or chart itself. One that names a theme gets none of the design's colours, as they would be mixed with that of the theme.
+- **What is set by hand wins**: options, then the diagram or chart itself. One that names a theme, or whose type has one in the options, gets none of the design's colours, as they would be mixed with that of the theme.
 - **Pictures are made for a light page**, and have one behind them in the dark.
 
 ## What plugins get

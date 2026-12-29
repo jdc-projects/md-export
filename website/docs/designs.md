@@ -221,6 +221,6 @@ A design is only settings and a logo, not a program, so it needs no [trust](safe
 
 - **Word** has no round corners, so boxes are square there. It names fonts that readers have: Arial for Arimo, Cambria for Libertinus Serif, and Consolas for DejaVu Sans Mono.
 - **HTML** names the fonts of our designs, and similar ones for readers without them. It has a dark version of each.
-- **Diagrams and charts** have the colours of the design, unless they [set](plugins/mermaid.md) [their own](plugins/charts.md). If there are more things to tell apart than colours in `charts`, md-export adds others that people who are colour-blind can tell apart too.
+- **Diagrams and charts** have the colours of the design, unless they [set](plugins/mermaid.md) [their own](plugins/charts.md). If there are more things to tell apart than colours in `charts`, md-export adds others that people who are colour-blind can tell apart too, up to eight in all. Set at least one of `primary`, `secondary`, `accent` and `charts` for this.
 - **Warnings** and other boxes that say what they are by their colour keep it.
 - **A document cannot choose its design**, in its front matter or otherwise.

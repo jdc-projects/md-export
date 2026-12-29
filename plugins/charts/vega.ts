@@ -97,17 +97,26 @@ const explain = (message: string): { error?: string; warning?: string } => {
 const configOf = ({ series, main, text, quiet }: PictureColours) => {
   const scale = [mix(main, "#ffffff", 0.88), mix(main, "#ffffff", 0.35), mix(main, "#000000", 0.3)];
   const grid = mix(quiet, "#ffffff", 0.75); // lighter than some designs have lines
-  const labels = { labelColor: quiet, titleColor: text };
   return {
     mark: { color: series[0] },
     text: { color: text },
     rule: { color: text },
-    title: { color: text, subtitleColor: quiet },
-    axis: { ...labels, domainColor: quiet, tickColor: quiet, gridColor: grid },
-    legend: labels,
-    header: labels,
+    // Weaker than what a chart sets for its axes, legend or title, or in `style` itself.
+    style: {
+      "guide-label": { fill: quiet },
+      "guide-title": { fill: text },
+      "group-title": { fill: text },
+      "group-subtitle": { fill: quiet },
+    },
+    axis: { domainColor: quiet, tickColor: quiet, gridColor: grid },
     view: { stroke: grid },
-    range: { category: series, ordinal: scale, ramp: scale, heatmap: scale },
+    range: {
+      category: series,
+      // As a scheme, which has as many steps as there are values. Plain lists start again after the last.
+      ordinal: { scheme: scale },
+      ramp: { scheme: scale },
+      heatmap: { scheme: scale },
+    },
   };
 };
 

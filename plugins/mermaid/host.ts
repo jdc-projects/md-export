@@ -1,7 +1,7 @@
 // Sets Mermaid up with the options, and draws diagrams with it.
 import "../shared/utc.ts"; // first, as Mermaid must not see the usual dates
 import type { InitializeConfig, Mermaid } from "mermaid";
-import { inkOn, mix, type PictureColours, tint } from "../shared/colours.ts";
+import { clear, inkOn, mix, type PictureColours, tint } from "../shared/colours.ts";
 import { isObject, type Problem } from "../shared/messages.ts";
 import { width } from "../shared/text.ts";
 
@@ -49,6 +49,7 @@ const variablesOf = ({ series, main, text, quiet, line, soft }: PictureColours) 
   const second = series.find((colour) => colour !== main) ?? main;
   const list = (length: number, make: (colour: string) => string) =>
     Array.from({ length }, (_, at) => make(series[at % series.length] ?? main));
+  const lines = mix(quiet, text, 0.5);
   const pale = (colour: string) => tint(colour, text, 0.1);
   const fill = (colour: string) => tint(colour, text, 0.45);
   const numbered = (name: string, colours: string[]) =>
@@ -63,7 +64,7 @@ const variablesOf = ({ series, main, text, quiet, line, soft }: PictureColours) 
     primaryBorderColor: main,
     secondaryBorderColor: second,
     tertiaryBorderColor: line,
-    lineColor: mix(quiet, text, 0.5),
+    lineColor: lines,
     mainBkg: pale(main),
     clusterBkg: soft,
     clusterBorder: mix(line, quiet, 0.5),
@@ -88,8 +89,22 @@ const variablesOf = ({ series, main, text, quiet, line, soft }: PictureColours) 
     sectionBkgColor2: soft,
     activeTaskBkgColor: fill(main),
     activeTaskBorderColor: main,
+    critBkgColor: tint("#e5484d", text, 0.45),
+    critBorderColor: "#c62f36",
     ...numbered("fillType", list(8, pale)),
-    pie4: fill(series[3 % series.length] ?? main),
+    ...Object.fromEntries(
+      list(12, fill).flatMap((colour, at) => [
+        [`pie${at + 1}`, colour],
+        [`pieStroke${at + 1}`, series[at % series.length]],
+      ]),
+    ),
+    c4PersonBgColor: tint(main, text, 0.31),
+    c4SystemBgColor: tint(main, text, 0.21),
+    c4ContainerBgColor: tint(main, text, 0.15),
+    c4ComponentBgColor: tint(main, text, 0.1),
+    // The names of the sets are darker ones of these.
+    ...Object.fromEntries(list(8, clear).map((colour, at) => [`venn${at + 1}`, colour])),
+    sequenceNumberColor: inkOn(lines),
     quadrant1Fill: pale(main),
     quadrant2Fill: tint(main, text, 0.06),
     quadrant3Fill: tint(main, text, 0.04),
@@ -143,11 +158,20 @@ const configErrors = async (config: Config) => {
   return errors;
 };
 
-/** Whether a diagram, or the config for its type, names a theme. The design's colours would be mixed with that one's. */
-const hasTheme = async (source: string) => {
-  const { config = {} } = await mermaid.parse(source);
-  const sections: unknown[] = [config, ...Object.values<unknown>(config)];
-  return sections.some((section) => isObject(section) && typeof section.theme === "string");
+/** Whether a diagram, or a config for its type, names a theme. The design's colours would be mixed with that one's. */
+const hasTheme = async (source: string, options: Config) => {
+  const { config = {}, diagramType } = await mermaid.parse(source);
+  // Such as `flowchart` for `flowchart-v2`, and `class` for `classDiagram`.
+  const isOfType = ([name]: [string, unknown]) =>
+    diagramType.toLowerCase().startsWith(name.toLowerCase());
+  const ofType = [config, options].flatMap((all) =>
+    Object.entries<unknown>(all)
+      .filter(isOfType)
+      .map(([, section]) => section),
+  );
+  return [config, ...ofType].some(
+    (section) => isObject(section) && typeof section.theme === "string",
+  );
 };
 
 /** Gets Mermaid ready for a diagram. */
@@ -177,7 +201,8 @@ export const setUp = async (options: Options, colours?: PictureColours) => {
       });
     const ofDesign = options.theme === OF_DESIGN && colours && variablesOf(colours);
     start(ofDesign || {});
-    if (ofDesign) prepare = async (source) => start((await hasTheme(source)) ? {} : ofDesign);
+    if (ofDesign)
+      prepare = async (source) => start((await hasTheme(source, config)) ? {} : ofDesign);
     if (!errors.length)
       for (const { source, message } of await trySettings({}))
         (source === "initialize" ? warnings : possible).push(message);

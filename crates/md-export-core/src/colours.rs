@@ -314,11 +314,11 @@ impl<'a> Colours<'a> {
             .into_iter()
             .filter(|_| own.is_empty())
             .filter_map(|name| both(&shade(name)))
-            // Lighter ones would be hard to see.
-            .filter(|[light, _]| light.contrast(WHITE) >= CLEAR_LINE)
+            // Pale ones would be hard to see.
             .map(|[light, dark]| {
-                let is_clear = |it: Rgb| it.contrast(DARK_PAGE) >= CLEAR_LINE;
-                [light, dark.towards(WHITE, is_clear)]
+                [(light, Mode::Light), (dark, Mode::Dark)].map(|(own, mode)| {
+                    own.towards(mode.ink(), |it| it.contrast(mode.page()) >= CLEAR_LINE)
+                })
             })
             .collect();
         let filled = series::fill(own, main);
