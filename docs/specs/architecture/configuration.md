@@ -84,7 +84,9 @@ jobs:
   output cannot be replaced, those before it are put back. Nor does a job that fails stop the next.
 - **The files of a job are converted at the same time**, one for each processor that md-export may use, but at most 16, and fewer if they are long, as
   those need much memory. The results do not depend on it, and warnings and errors come in the order of the files.
-- Jobs run in the order they are written, and need no [trust](#safety), as only plugins do.
+- **Jobs run at the same time too**, sharing those processors, but write in the order of the config, which is also that of their messages. **A job can use what an
+  earlier one wrote**, as a document, an image or an included file: if it had looked for that before it was written, it runs again. Only files that a plugin reads by itself are not noticed.
+- Jobs need no [trust](#safety), as only plugins do.
 
 `config check` checks the settings of jobs, but does not look for their files.
 

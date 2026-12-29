@@ -2,21 +2,28 @@
 
 use std::{
     collections::HashSet,
-    fs, io,
-    ops::ControlFlow,
+    fs, mem,
     path::{Path, PathBuf},
+    slice,
+    sync::{
+        Mutex, MutexGuard, PoisonError,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, Receiver, Sender},
+    },
 };
 
 use jiff::Timestamp;
 use md_export_core::{
-    Config, Directory, Drawn, Job, JobDocument, Mode, Warning, archive, page_names,
+    Config, Directory, Drawn, Error, FileError, Files, Job, JobDocument, Mode, Output, Part,
+    Warning, archive,
 };
-use tracing::{error, info_span};
+use tracing::{Span, error, info_span, warn};
 
 use crate::{
     Failure,
     config::{Source, shown},
-    convert::{Earlier, Written, creation_date, failed, warn_of, warn_of_others},
+    convert::{creation_date, failed, warn_of, warn_of_others},
+    outputs::{check_outputs, each_file, write_all},
     parallel,
 };
 
@@ -44,50 +51,152 @@ pub(crate) fn run(name: &str, design: Option<&str>, config: Option<&Path>) -> Re
 pub(crate) fn run_all(config: Option<&Path>) -> Result<bool, Failure> {
     let mut source = Source::find(config)?;
     let config = source.read_to_convert(None)?;
-    let mut run = Run::new(&source, &config)?;
     let jobs = config.jobs();
+    let mut run = Run::new(&source, &config)?;
     if let [job] = jobs {
         return run.job(job).map(|()| true);
     }
     let mut failures = vec![];
-    for job in jobs {
-        if let Err(failure) = run.job(job) {
-            error!("{}", failure.message());
-            failures.push(failure);
-        }
-    }
+    run.jobs(jobs, false, |failure| {
+        error!("{}", failure.message());
+        failures.push(failure);
+    });
     match failures.first() {
         Some(first) => Err(first.with(format!("{} of {} jobs failed", failures.len(), jobs.len()))),
         None => Ok(!jobs.is_empty()),
     }
 }
 
-struct Run<'a> {
+/// What every job needs.
+#[derive(Clone, Copy)]
+struct Setting<'a> {
     source: &'a Source,
     config: &'a Config,
     date: Timestamp,
+}
+
+struct Run<'a> {
+    setting: Setting<'a>,
     /// The files that earlier jobs wrote.
     written: HashSet<PathBuf>,
 }
 
 impl<'a> Run<'a> {
     fn new(source: &'a Source, config: &'a Config) -> Result<Self, Failure> {
+        let date = creation_date()?;
         Ok(Self {
-            source,
-            config,
-            date: creation_date()?,
+            setting: Setting {
+                source,
+                config,
+                date,
+            },
             written: HashSet::new(),
         })
     }
 
-    /// Converts everything before it writes anything.
     fn job(&mut self, job: &Job) -> Result<(), Failure> {
-        let name = shown(job.name.as_ref());
-        let _span = info_span!("job", name).entered();
-        let base = self.source.base();
-        let documents = job.find(&base);
-        let documents = documents.map_err(|error| self.source.failure(&error))?;
-        let output = base.join(&job.output);
+        let mut result = Ok(());
+        self.jobs(slice::from_ref(job), true, |failure| result = Err(failure));
+        result
+    }
+
+    /// Converts the documents of all jobs at the same time, but writes, and says what is wrong, in the order of the jobs. Each job
+    /// converts everything before it writes anything.
+    ///
+    /// A job can use what an earlier one wrote. One that had read such a file, or looked for it, before it was there runs again,
+    /// unless `is_alone` says that there is none before it.
+    fn jobs(&mut self, jobs: &[Job], is_alone: bool, mut failed: impl FnMut(Failure)) {
+        let setting = self.setting;
+        let running: Vec<_> = jobs.iter().map(|job| Running::new(job, setting)).collect();
+        let tasks = running.iter().flat_map(|running| {
+            let documents = running.documents.iter().flatten().enumerate();
+            let documents = documents.map(|(index, document)| (Some(index), size(document)));
+            let documents: Vec<_> = documents.collect();
+            let all = documents.iter().map(|(_, size)| size).sum();
+            let whole = if running.job.mode == Mode::Combined {
+                all
+            } else {
+                0
+            };
+            let tasks = documents.into_iter().chain([(None, whole)]);
+            tasks.map(move |(document, size)| (size, running, document))
+        });
+        let (sizes, tasks): (Vec<_>, Vec<_>) = tasks
+            .map(|(size, running, document)| (size, (running, document)))
+            .unzip();
+        let mut so_far = SoFar::default();
+        let work = |index: usize| {
+            let (running, document) = tasks[index];
+            let done = running.span().in_scope(|| match document {
+                Some(index) => Done::Document(running.document(index)),
+                None => Done::Job(running.combine()),
+            });
+            (running, done)
+        };
+        parallel::each(&sizes, work, |(running, done)| {
+            let shows = is_alone || self.written.is_empty();
+            let whole = match done {
+                Done::Document(done) => return so_far.add(running, done, shows),
+                Done::Job(whole) => whole,
+            };
+            let so_far = mem::take(&mut so_far);
+            let span = running.span();
+            let result = span.in_scope(|| self.end(running, so_far, whole, shows));
+            running.end();
+            if let Err(failure) = result {
+                failed(failure);
+            }
+        });
+    }
+
+    fn end(
+        &mut self,
+        running: &Running,
+        so_far: SoFar,
+        whole: Whole,
+        is_alone: bool,
+    ) -> Result<(), Failure> {
+        if !is_alone && running.is_outdated(&so_far.read, &self.written) {
+            return self.job(running.job);
+        }
+        so_far.messages.iter().for_each(Message::show);
+        self.finish(running, so_far, whole)
+    }
+
+    /// Writes what the job made.
+    fn finish(&mut self, running: &Running, so_far: SoFar, whole: Whole) -> Result<(), Failure> {
+        let Running { job, name, .. } = running;
+        let documents = match &running.documents {
+            Ok(documents) => documents,
+            Err(error) => return Err(self.setting.source.failure(error)),
+        };
+        if let Some(failure) = so_far.usage {
+            return Err(failure);
+        }
+        if let Some(first) = so_far.failures.first() {
+            let (failed, all) = (so_far.failures.len(), documents.len());
+            return Err(first.with(format!(
+                "{name}: nothing written, as {failed} of {all} documents failed"
+            )));
+        }
+        let mut drawn = so_far.drawn;
+        if let Some(whole) = whole {
+            let whole = whole.map_err(|error| failed(name, &error, self.setting.source))?;
+            warn_of(name, &whole.warnings);
+            check_strict(name, job, &whole.warnings)?;
+            drawn.push(whole.data);
+        }
+        self.write(job, name, documents, drawn)
+    }
+
+    fn write(
+        &mut self,
+        job: &Job,
+        name: &str,
+        documents: &[JobDocument],
+        drawn: Vec<Drawn>,
+    ) -> Result<(), Failure> {
+        let output = self.setting.source.base().join(&job.output);
         let outputs: Vec<PathBuf> = match job.mode {
             Mode::Zip | Mode::Combined => vec![output],
             Mode::Files => documents
@@ -100,10 +209,6 @@ impl<'a> Run<'a> {
         let inputs = inputs
             .filter_map(|document| document.path.canonicalize().ok())
             .collect();
-        let drawn = match job.mode {
-            Mode::Combined => vec![self.combine(job, &name, &documents)?],
-            Mode::Zip | Mode::Files => self.convert(job, &name, &documents)?,
-        };
         if job.mode == Mode::Zip {
             check_outputs(&inputs, &self.written, &outputs).map_err(usage)?;
             let names = documents
@@ -114,7 +219,7 @@ impl<'a> Run<'a> {
             let zip = archive(names.zip(files.iter().map(Vec::as_slice)));
             let output = shown(&outputs[0]);
             let zip = zip.map_err(|error| Failure::Document(format!("{output}: {error}")))?;
-            return self.write(&outputs, &[zip]);
+            return self.write_files(&outputs, &[zip]);
         }
         let paged: Vec<_> = drawn
             .iter()
@@ -126,7 +231,7 @@ impl<'a> Run<'a> {
             .collect();
         let (outputs, files) = each_file(outputs.into_iter(), drawn).map_err(usage)?;
         check_outputs(&inputs, &self.written, &outputs).map_err(usage)?;
-        self.write(&outputs, &files)?;
+        self.write_files(&outputs, &files)?;
         for (output, count) in paged {
             warn_of_others(&output, count, |other| {
                 other
@@ -137,110 +242,236 @@ impl<'a> Run<'a> {
         Ok(())
     }
 
-    fn write(&mut self, outputs: &[PathBuf], files: &[Vec<u8>]) -> Result<(), Failure> {
+    fn write_files(&mut self, outputs: &[PathBuf], files: &[Vec<u8>]) -> Result<(), Failure> {
         write_all(outputs, files)?;
         let written = outputs.iter().filter_map(|path| path.canonicalize().ok());
         self.written.extend(written);
         Ok(())
     }
+}
+
+/// The bytes of its Markdown.
+fn size(document: &JobDocument) -> u64 {
+    fs::metadata(&document.path).map_or(0, |file| file.len())
+}
+
+/// The combined document, if the job makes one and each part of it worked.
+type Whole = Option<Result<Output, Error>>;
+
+type PartSender = Sender<(usize, Part)>;
+
+enum Done {
+    Document(Converted),
+    Job(Whole),
+}
+
+/// What came of a document.
+#[derive(Default)]
+struct Converted {
+    result: Option<Result<Document, Failure>>,
+    /// The files that it read or looked for.
+    read: Vec<PathBuf>,
+}
+
+struct Document {
+    name: String,
+    /// Unless it is part of a combined one.
+    drawn: Option<Drawn>,
+    warnings: Vec<Warning>,
+}
+
+/// A job whose documents are being converted.
+struct Running<'a> {
+    job: &'a Job,
+    name: String,
+    documents: Result<Vec<JobDocument>, Error>,
+    setting: Setting<'a>,
+    /// For each document of a combined one, what takes it to the thread that combines them.
+    senders: Vec<Mutex<Option<PartSender>>>,
+    parts: Mutex<Receiver<(usize, Part)>>,
+    /// Whether the rest is of no use.
+    is_over: AtomicBool,
+    /// From when its first document starts.
+    span: Mutex<Option<Span>>,
+}
+
+impl<'a> Running<'a> {
+    fn new(job: &'a Job, setting: Setting<'a>) -> Self {
+        let documents = job.find(&setting.source.base());
+        let (sender, parts) = mpsc::channel();
+        let each = documents.iter().flatten();
+        Self {
+            job,
+            name: shown(job.name.as_ref()),
+            senders: each.map(|_| Mutex::new(Some(sender.clone()))).collect(),
+            documents,
+            setting,
+            parts: Mutex::new(parts),
+            is_over: AtomicBool::new(false),
+            span: Mutex::new(None),
+        }
+    }
+
+    fn span(&self) -> Span {
+        let mut span = lock(&self.span);
+        let span = span.get_or_insert_with(|| info_span!("job", name = self.name));
+        span.clone()
+    }
+
+    fn end(&self) {
+        lock(&self.span).take();
+    }
+
+    fn document(&self, index: usize) -> Converted {
+        // Gone at the end, whatever happens, as the thread that combines them waits for that.
+        let sender = lock(&self.senders[index]).take();
+        let (Ok(documents), false) = (&self.documents, self.is_over.load(Ordering::Relaxed)) else {
+            return Converted::default();
+        };
+        let mut read = vec![];
+        let result = self.convert(documents, index, sender, &mut read);
+        if matches!(result, Err(Failure::Usage(_))) {
+            // It would be the same for the rest.
+            self.is_over.store(true, Ordering::Relaxed);
+        }
+        Converted {
+            result: Some(result),
+            read,
+        }
+    }
 
     fn convert(
         &self,
-        job: &Job,
-        name: &str,
         documents: &[JobDocument],
-    ) -> Result<Vec<Drawn>, Failure> {
-        each(job, name, documents, |index| {
-            let from = Input::open(job, &documents[index], self.source)?;
-            let (markdown, files) = (&from.markdown, &from.files);
-            let done = job.convert(self.config, documents, index, markdown, files, self.date);
-            let done = done.map_err(|error| failed(&from.name, &error, self.source))?;
-            Ok((from.name, done.data, done.warnings))
+        index: usize,
+        sender: Option<PartSender>,
+        read: &mut Vec<PathBuf>,
+    ) -> Result<Document, Failure> {
+        let (job, document) = (self.job, &documents[index]);
+        let Setting {
+            source,
+            config,
+            date,
+        } = self.setting;
+        let from = Input::open(job, document, source)?;
+        let (name, markdown, files) = (from.name, &from.markdown, &from.files);
+        let (drawn, warnings) = if job.mode == Mode::Combined {
+            let done = job.prepare(config, document, markdown, files, date);
+            let done = done.map(|(part, warnings)| {
+                let sender = sender.filter(|_| !job.strict || warnings.is_empty());
+                sender.map(|sender| sender.send((index, part)).ok());
+                (None, warnings)
+            });
+            read.append(&mut lock(&files.read));
+            done
+        } else {
+            let done = job.convert(config, documents, index, markdown, files, date);
+            read.append(&mut lock(&files.read));
+            done.map(|done| (Some(done.data), done.warnings))
+        }
+        .map_err(|error| failed(&name, &error, source))?;
+        Ok(Document {
+            name,
+            drawn,
+            warnings,
         })
     }
 
-    fn combine(&self, job: &Job, name: &str, documents: &[JobDocument]) -> Result<Drawn, Failure> {
-        let parts = each(job, name, documents, |index| {
-            let document = &documents[index];
-            let from = Input::open(job, document, self.source)?;
-            let (markdown, files) = (&from.markdown, &from.files);
-            let done = job.prepare(self.config, document, markdown, files, self.date);
-            let (part, warnings) = done.map_err(|error| failed(&from.name, &error, self.source))?;
-            Ok((from.name, part, warnings))
-        })?;
-        let whole = job.combine(self.config, parts, self.date);
-        let whole = whole.map_err(|error| failed(name, &error, self.source))?;
-        warn(name, job, &whole.warnings)?;
-        Ok(whole.data)
+    /// Makes one document of the parts, once all are there.
+    fn combine(&self) -> Whole {
+        let documents = self.documents.as_ref().ok()?;
+        if self.job.mode != Mode::Combined {
+            return None;
+        }
+        let mut parts: Vec<_> = lock(&self.parts).iter().collect();
+        if parts.len() < documents.len() {
+            return None;
+        }
+        parts.sort_by_key(|(index, _)| *index);
+        let parts = parts.into_iter().map(|(_, part)| part).collect();
+        let Setting { config, date, .. } = self.setting;
+        Some(self.job.combine(config, parts, date))
     }
-}
 
-/// Refuses to replace an input, or an output that is as new. `earlier` holds what earlier jobs wrote.
-pub(crate) fn check_outputs(
-    inputs: &HashSet<PathBuf>,
-    earlier: &HashSet<PathBuf>,
-    outputs: &[PathBuf],
-) -> Result<(), String> {
-    let mut seen = HashSet::new();
-    for output in outputs {
-        let Ok(real) = output.canonicalize() else {
-            continue; // not there yet
+    /// Whether what earlier jobs wrote since it started changes what it converts.
+    fn is_outdated(&self, read: &[PathBuf], written: &HashSet<PathBuf>) -> bool {
+        let paths = |documents: &Result<Vec<JobDocument>, Error>| {
+            let documents = documents.iter().flatten();
+            let paths = documents.map(|document| document.path.clone());
+            paths.collect::<Vec<_>>()
         };
-        let output = shown(output);
-        if inputs.contains(&real) {
-            return Err(format!("{output} would overwrite itself"));
-        }
-        if earlier.contains(&real) {
-            return Err(format!("{output} is the output of an earlier job"));
-        }
-        if !seen.insert(real) {
-            return Err(format!("{output} is a link to another output"));
-        }
+        let documents = paths(&self.documents);
+        let mut read = read.iter().chain(&documents);
+        read.any(|path| {
+            path.canonicalize()
+                .is_ok_and(|path| written.contains(&path))
+        }) || paths(&self.job.find(&self.setting.source.base())) != documents
     }
-    Ok(())
 }
 
-/// Each file of what was drawn, and its name, which two cannot share.
-fn each_file(
-    outputs: impl Iterator<Item = PathBuf>,
+fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
+    value.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// What the documents of a job have come to until now.
+#[derive(Default)]
+struct SoFar {
     drawn: Vec<Drawn>,
-) -> Result<(Vec<PathBuf>, Vec<Vec<u8>>), String> {
-    let mut names = vec![];
-    let mut files = vec![];
-    for (output, drawn) in outputs.zip(drawn) {
-        match drawn {
-            Drawn::File(file) => {
-                names.push(output);
-                files.push(file);
+    failures: Vec<Failure>,
+    /// The first that would be the same for every document.
+    usage: Option<Failure>,
+    /// Those still to be shown.
+    messages: Vec<Message>,
+    read: Vec<PathBuf>,
+}
+
+impl SoFar {
+    fn add(&mut self, running: &Running, done: Converted, shows: bool) {
+        self.read.extend(done.read);
+        let Some(result) = done.result.filter(|_| self.usage.is_none()) else {
+            return;
+        };
+        let mut say = |message: Message| {
+            if shows {
+                running.span().in_scope(|| message.show());
+            } else {
+                self.messages.push(message);
             }
-            Drawn::Pages(pages) => {
-                names.extend(page_names(&output, pages.len()));
-                files.extend(pages);
+        };
+        let result = result.and_then(|document| {
+            let Document { name, warnings, .. } = &document;
+            for warning in warnings {
+                say(Message::Warning(format!("{name}: {warning}")));
+            }
+            check_strict(name, running.job, warnings)?;
+            Ok(document.drawn)
+        });
+        match result {
+            Ok(drawn) => self.drawn.extend(drawn),
+            Err(failure @ Failure::Usage(_)) => self.usage = Some(failure),
+            Err(failure) => {
+                say(Message::Error(failure.message().into()));
+                self.failures.push(failure);
             }
         }
     }
-    // Some systems take names in any case as the same.
-    let key = |name: &Path| name.to_string_lossy().to_lowercase();
-    let mut seen = HashSet::new();
-    if let Some(name) = names.iter().find(|name| !seen.insert(key(name))) {
-        return Err(format!("two documents would both make {}", shown(name)));
-    }
-    let folders = names.iter().flat_map(|name| name.ancestors().skip(1));
-    match folders
-        .into_iter()
-        .find(|folder| seen.contains(&key(folder)))
-    {
-        Some(folder) => Err(format!(
-            "{} would be both a file and a directory",
-            shown(folder)
-        )),
-        None => Ok((names, files)),
+}
+
+enum Message {
+    Warning(String),
+    Error(String),
+}
+
+impl Message {
+    fn show(&self) {
+        match self {
+            Self::Warning(message) => warn!("{message}"),
+            Self::Error(message) => error!("{message}"),
+        }
     }
 }
 
-/// Shows the warnings, which fail a strict job.
-fn warn(name: &str, job: &Job, warnings: &[Warning]) -> Result<(), Failure> {
-    warn_of(name, warnings);
+fn check_strict(name: &str, job: &Job, warnings: &[Warning]) -> Result<(), Failure> {
     if job.strict && !warnings.is_empty() {
         let message = "has warnings, which `strict` does not allow";
         return Err(Failure::Document(format!("{name}: {message}")));
@@ -248,55 +479,25 @@ fn warn(name: &str, job: &Job, warnings: &[Warning]) -> Result<(), Failure> {
     Ok(())
 }
 
-/// Does `work` for each document, which gives its name, the result and warnings. Goes on after one that fails, which then
-/// fails them all.
-fn each<T: Send>(
-    job: &Job,
-    name: &str,
-    documents: &[JobDocument],
-    work: impl Fn(usize) -> Result<(String, T, Vec<Warning>), Failure> + Sync,
-) -> Result<Vec<T>, Failure> {
-    let size = |document: &JobDocument| fs::metadata(&document.path).map_or(0, |file| file.len());
-    let sizes: Vec<_> = documents.iter().map(size).collect();
-    let mut done = vec![];
-    let mut failures = vec![];
-    let mut usage = None;
-    parallel::each(&sizes, work, |result| {
-        let result = result.and_then(|(name, result, warnings)| {
-            warn(&name, job, &warnings)?;
-            Ok(result)
-        });
-        match result {
-            Ok(result) => done.push(result),
-            // It would be the same for the rest.
-            Err(failure @ Failure::Usage(_)) => {
-                usage = Some(failure);
-                return ControlFlow::Break(());
-            }
-            Err(failure) => {
-                error!("{}", failure.message());
-                failures.push(failure);
-            }
-        }
-        ControlFlow::Continue(())
-    });
-    if let Some(failure) = usage {
-        return Err(failure);
+/// The files of a document, and which of them it has read or looked for.
+struct Recorded {
+    files: Directory,
+    beside: PathBuf,
+    read: Mutex<Vec<PathBuf>>,
+}
+
+impl Files for Recorded {
+    fn read(&self, path: &str) -> Result<Vec<u8>, FileError> {
+        lock(&self.read).push(self.beside.join(path));
+        self.files.read(path)
     }
-    if let Some(first) = failures.first() {
-        let (failed, all) = (failures.len(), documents.len());
-        return Err(first.with(format!(
-            "{name}: nothing written, as {failed} of {all} documents failed"
-        )));
-    }
-    Ok(done)
 }
 
 /// One document, and what it needs.
 struct Input {
     name: String,
     markdown: String,
-    files: Directory,
+    files: Recorded,
 }
 
 impl Input {
@@ -315,46 +516,11 @@ impl Input {
         Ok(Self {
             name,
             markdown,
-            files,
+            files: Recorded {
+                files,
+                beside: beside.into(),
+                read: Mutex::default(),
+            },
         })
     }
-}
-
-/// Replaces no earlier output until all the new ones are on the disk, and puts them back if one cannot be replaced.
-pub(crate) fn write_all(outputs: &[PathBuf], data: &[Vec<u8>]) -> Result<(), Failure> {
-    let mut made = vec![];
-    let mut earlier = vec![];
-    let done = replace(outputs, data, &mut made, &mut earlier);
-    if done.is_err() {
-        earlier.into_iter().rev().for_each(Earlier::restore);
-        for folder in made.iter().rev() {
-            _ = fs::remove_dir(folder); // unless something else is in it by now
-        }
-    }
-    done
-}
-
-fn replace(
-    outputs: &[PathBuf],
-    data: &[Vec<u8>],
-    made: &mut Vec<PathBuf>,
-    earlier: &mut Vec<Earlier>,
-) -> Result<(), Failure> {
-    let fail =
-        |output: &Path, error: io::Error| Failure::Document(format!("{}: {error}", shown(output)));
-    let mut written = vec![];
-    for (output, data) in outputs.iter().zip(data) {
-        let folder = output.parent().unwrap_or(Path::new(""));
-        let missing = folder.ancestors().take_while(|folder| !folder.exists());
-        let missing: Vec<_> = missing.map(Path::to_owned).collect();
-        made.extend(missing.into_iter().rev());
-        let new = fs::create_dir_all(folder).and_then(|()| Written::new(output, data));
-        written.push(new.map_err(|error| fail(output, error))?);
-    }
-    for (output, written) in outputs.iter().zip(written) {
-        let kept = written.earlier().map_err(|error| fail(output, error))?;
-        written.finish().map_err(|error| fail(output, error))?;
-        earlier.extend(kept);
-    }
-    Ok(())
 }

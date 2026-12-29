@@ -13,7 +13,7 @@ use tracing::warn;
 use crate::{
     Failure,
     config::Source,
-    jobs::{check_outputs, write_all},
+    outputs::{check_outputs, write_all},
 };
 
 /// Of a page's number, so up to a million pages.

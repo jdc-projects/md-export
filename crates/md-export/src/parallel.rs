@@ -1,7 +1,6 @@
 //! Work on several documents at the same time.
 
 use std::{
-    ops::ControlFlow,
     sync::{Condvar, Mutex, MutexGuard, PoisonError, mpsc},
     thread,
 };
@@ -57,20 +56,15 @@ impl Queue<'_> {
         }
     }
 
-    /// Does work until none is left, or nobody wants it any more.
+    /// Does work until none is left.
     fn work<T>(&self, work: impl Fn(usize) -> T, done: &mpsc::Sender<(usize, T)>) {
         while let Some((index, room)) = self.next() {
             let result = work(index);
             drop(room);
             if done.send((index, result)).is_err() {
-                break;
+                break; // the one who takes them has failed
             }
         }
-    }
-
-    fn stop(&self) {
-        self.lock().next = self.sizes.len();
-        self.changed.notify_all();
     }
 }
 
@@ -86,12 +80,12 @@ impl Drop for Room<'_> {
     }
 }
 
-/// Does `work` for documents of these sizes, as many at a time as suit the computer. `take` gets the results in the order of the
-/// documents, and can end it all.
+/// Does `work` for documents of these sizes, starting in their order, as many at a time as suit the computer. `take` gets the
+/// results in that order too.
 pub(crate) fn each<T: Send>(
     sizes: &[u64],
     work: impl Fn(usize) -> T + Sync,
-    mut take: impl FnMut(T) -> ControlFlow<()>,
+    mut take: impl FnMut(T),
 ) {
     let processors = thread::available_parallelism().map_or(1, usize::from);
     let processors = processors.min(MOST);
@@ -115,16 +109,12 @@ pub(crate) fn each<T: Send>(
         drop(sender);
         let mut early: Vec<Option<T>> = sizes.iter().map(|_| None).collect();
         let mut next = 0;
-        let ended = done.into_iter().try_for_each(|(index, result)| {
+        for (index, result) in done {
             early[index] = Some(result);
             while let Some(result) = early.get_mut(next).and_then(Option::take) {
                 next += 1;
-                take(result)?;
+                take(result);
             }
-            ControlFlow::Continue(())
-        });
-        if ended.is_break() {
-            queue.stop();
         }
     });
 }

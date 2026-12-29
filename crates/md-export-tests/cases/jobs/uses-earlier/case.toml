@@ -1,0 +1,24 @@
+# A job can use what an earlier one has just made, though both run at the same time: the picture is there only once the first is done.
+args = []
+
+[files]
+"picture.md" = "Drawn first\n"
+"report.md" = "<u>x\n\n![a](made/picture.png)\n"
+"other.md" = "Other\n"
+"md-export.yaml" = '''
+version: 1
+jobs:
+  picture: { files: [picture.md], output: made, mode: files, format: png }
+  report: { files: [report.md, other.md], output: out, mode: files, format: html }
+  book: { files: [other.md, report.md], output: out/book.html, mode: combined }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [" WARN report.md: line 1: "]
+stderr_lines = 2
+
+[expect.made]
+"made" = [["picture.png", ""]]
+"out" = [["book.html", "data:image/png"], ["other.html", "Other"], ["report.html", "data:image/png"]]

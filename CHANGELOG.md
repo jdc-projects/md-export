@@ -8,7 +8,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Changed
 
-- A job converts its files at the same time, as many as suit the computer, which is several times faster for many files. If you write plugins, note that several copies of one may now run at once.
+- Jobs and their files are converted at the same time, as many as suit the computer, which is several times faster for many files. Results, messages and their order stay the same, and a job can still use what an earlier one made. If you write plugins, note that several copies of one may now run at once.
 
 ### Fixed
 
