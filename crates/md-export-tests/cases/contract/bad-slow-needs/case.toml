@@ -14,8 +14,10 @@ priority: 10
 match: [{ type: code, lang: include }]
 '''
 "include/plugin.mjs" = '''
+const { files = {} } = JSON.parse((await import("node:fs")).readFileSync(0, "utf8"));
 await new Promise((done) => setTimeout(done, 600));
-console.log(JSON.stringify({ contract: 1, needs: [{ path: "a", as: "text" }] }));
+const path = String(Object.keys(files).length); // another each time
+console.log(JSON.stringify({ contract: 1, needs: [{ path, as: "text" }] }));
 '''
 
 [expect]

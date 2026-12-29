@@ -1,11 +1,15 @@
 //! Runs plugins, which are separate programs.
 
 use std::{
+    collections::HashMap,
     fs,
     io::{Read, Write},
     path::{Path, PathBuf},
     process::{ChildStdin, Command, ExitStatus, Stdio},
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    sync::{
+        Arc, Mutex, MutexGuard, OnceLock, PoisonError,
+        atomic::{AtomicUsize, Ordering},
+    },
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
@@ -22,6 +26,8 @@ use crate::{SettingsFormat, Transform, format::check_filled, running::Running};
 const LARGEST_ANSWER: usize = 1 << 30;
 /// As much of the end of a plugin's log as is kept.
 const LARGEST_LOG: usize = 1 << 20;
+/// How many bytes of requests to keep with their answers, which only helps if somebody asks the same again.
+const MOST_REQUESTS: usize = 1 << 24;
 /// Between looks at whether a plugin has ended.
 const PAUSE: Duration = Duration::from_millis(2);
 /// How long what a plugin wrote may take to arrive once it has ended.
@@ -89,6 +95,29 @@ pub(crate) struct Program {
     pub(crate) folder: PathBuf,
     runtimes: PathBuf,
     pub(crate) timeout: Duration,
+    answers: Arc<Answers>,
+}
+
+type Answer = Result<Response, String>;
+
+/// What a transform has answered in this run, by the request. Documents that become several formats ask the same each time.
+#[derive(Debug, Default)]
+struct Answers {
+    by_request: Mutex<HashMap<Vec<u8>, Arc<OnceLock<Answer>>>>,
+    /// The bytes of those requests.
+    size: AtomicUsize,
+}
+
+impl Answers {
+    /// The answer to this request, from `ask` if it is new. Whoever wants the same meanwhile waits for it.
+    fn get(&self, request: Vec<u8>, ask: impl FnOnce() -> Answer) -> Answer {
+        let size = self.size.fetch_add(request.len(), Ordering::Relaxed);
+        if size > MOST_REQUESTS {
+            return ask();
+        }
+        let answer = Arc::clone(lock(&self.by_request).entry(request).or_default());
+        answer.get_or_init(ask).clone()
+    }
 }
 
 /// The part of an answer that says how to read the rest.
@@ -116,6 +145,7 @@ impl Program {
             folder,
             runtimes: absolute(runtimes)?,
             timeout: Duration::ZERO,
+            answers: Arc::default(),
         })
     }
 
@@ -228,7 +258,7 @@ impl Program {
     }
 }
 
-fn lock(data: &Mutex<Vec<u8>>) -> MutexGuard<'_, Vec<u8>> {
+fn lock<T>(data: &Mutex<T>) -> MutexGuard<'_, T> {
     data.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -241,7 +271,7 @@ struct Pipe {
 impl Pipe {
     /// Keeps the last `most` bytes, or slightly more.
     fn read(from: Option<impl Read + Send + 'static>, most: usize) -> Self {
-        let data = Arc::default();
+        let data: Arc<Mutex<Vec<u8>>> = Arc::default();
         let kept = Arc::clone(&data);
         let thread = thread::spawn(move || {
             let Some(mut from) = from else { return };
@@ -318,6 +348,8 @@ impl Transform for Program {
     }
 
     fn run(&self, request: &Request, used: Duration) -> Result<Response, String> {
-        self.ask("transform", request, used)
+        let key = serde_json::to_vec(request).map_err(|error| error.to_string())?;
+        let ask = || self.ask("transform", request, used);
+        self.answers.get(key, ask)
     }
 }

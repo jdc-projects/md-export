@@ -13,7 +13,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 ### Changed
 
 - With `--log-format json`, the last message says what was converted. Its `level` is `INFO`.
-- Jobs and their files are converted at the same time, as many as suit the computer, which is several times faster for many files. Results, messages and their order stay the same, and a job can still use what an earlier one made. If you write plugins, note that several copies of one may now run at once.
+- Jobs and their files are converted at the same time, as many as suit the computer, which is several times faster for many files. Results, messages and their order stay the same, and a job can still use what an earlier one made. If you write plugins, note that several copies of one may now run at once, and that a transform is asked only once in a run for what stays the same, such as for the PDF and the HTML of a document.
 
 ### Fixed
 
