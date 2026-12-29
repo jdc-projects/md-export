@@ -3,7 +3,8 @@ args = ["convert", "page.md", "--log-format", "json"]
 [expect]
 code = 0
 stdout = []
-stderr = ["\"level\":\"WARN\"", "\"message\":\"page.md: line 1: "]
+stderr = ["\"level\":\"WARN\"", "\"message\":\"page.md: line 1: ", "\"level\":\"INFO\"", "\"message\":\"Converted page.md to page.pdf in ", "\"files\":1,\"jobs\":1,", "\"warnings\":1"]
+stderr_lines = 2
 
 [pdf]
 file = "page.pdf"

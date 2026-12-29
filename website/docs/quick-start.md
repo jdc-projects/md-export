@@ -23,7 +23,7 @@ Then convert it:
 md-export convert hello.md
 ```
 
-This writes `hello.pdf` beside it. For a web page instead, add `--format html`.
+This writes `hello.pdf` beside it, and says so. For a web page instead, add `--format html`.
 
 ## Change how it looks
 

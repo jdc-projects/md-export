@@ -30,6 +30,7 @@ Commands:
 Options:
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
   -V, --version                  Print version
@@ -55,6 +56,7 @@ Options:
       --strict                   Fail if there is any warning
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -73,6 +75,7 @@ Options:
       --design <NAME>            How it looks: the name of a design, or the directory of one. Replaces those in the config
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -91,6 +94,7 @@ Commands:
 Options:
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -105,6 +109,7 @@ Usage: md-export config check [OPTIONS]
 Options:
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -126,6 +131,7 @@ Commands:
 Options:
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -140,6 +146,7 @@ Usage: md-export plugins list [OPTIONS]
 Options:
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -154,6 +161,7 @@ Usage: md-export plugins check [OPTIONS]
 Options:
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -169,6 +177,7 @@ Options:
       --yes                      Do not ask first
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -184,6 +193,7 @@ Options:
       --yes                      Do not ask first
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -205,6 +215,7 @@ Commands:
 Options:
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -219,6 +230,7 @@ Usage: md-export designs list [OPTIONS]
 Options:
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -237,6 +249,7 @@ Options:
       --from <NAME>              The design it starts from [default: plain]
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -257,6 +270,7 @@ Options:
       --set <OPTION=VALUE>       Something to change in it, such as `primary=#0f4c5c`. Can be given more than once
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -274,6 +288,7 @@ Arguments:
 Options:
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -293,6 +308,7 @@ Commands:
 Options:
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -308,6 +324,7 @@ Options:
       --yes                      Do not ask first
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -323,6 +340,7 @@ Options:
       --yes                      Do not ask first
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -343,6 +361,7 @@ Commands:
 Options:
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -360,6 +379,7 @@ Arguments:
 Options:
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -374,6 +394,7 @@ Usage: md-export trust list [OPTIONS]
 Options:
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -391,6 +412,7 @@ Arguments:
 Options:
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -406,6 +428,7 @@ Options:
       --yes                      Do not ask first
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -421,6 +444,7 @@ Options:
       --yes                      Do not ask first
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -436,6 +460,7 @@ Options:
       --check                    Only say whether there is a newer version, whatever installed this one
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```
@@ -451,6 +476,7 @@ Options:
       --path                     Only print where the page is
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
+  -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
   -h, --help                     Print help
 ```

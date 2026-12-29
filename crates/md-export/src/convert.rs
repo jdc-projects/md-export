@@ -12,8 +12,10 @@ use tracing::warn;
 
 use crate::{
     Failure,
-    config::Source,
+    config::{Source, shown},
     outputs::{check_outputs, write_all},
+    progress::{At, Progress},
+    report::{Made, Outputs, Report},
 };
 
 /// Of a page's number, so up to a million pages.
@@ -55,6 +57,7 @@ pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
     };
     let document = |cause: &dyn std::fmt::Display| Failure::Document(format!("{name}: {cause}"));
 
+    let mut report = Report::new();
     let mut config = Source::find(config)?;
     let design = args.design.as_deref().map(serde_json::Value::from);
     let settings = config.read_to_convert(design.as_ref())?;
@@ -78,26 +81,54 @@ pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
     let files = Directory::new(root, base)
         .map_err(|error| Failure::Usage(format!("image root {}: {error}", root.display())))?;
 
+    let progress = Progress::start(None);
+    let at = At::file(&shown(Path::new(&name)));
     let converted = convert(&markdown, &format, date, &files, &settings);
+    drop((at, progress));
     let converted = converted.map_err(|error| failed(&name, &error, &config))?;
     warn_of(&name, &converted.warnings);
     if args.strict && !converted.warnings.is_empty() {
         return Err(document(&"has warnings, which --strict does not allow"));
     }
-    match converted.data {
-        Drawn::File(file) => write(&output, &file)
-            .map_err(|error| Failure::Document(format!("{}: {error}", output.display()))),
-        Drawn::Pages(_) if is_dash(&output) => Err(Failure::Usage(format!(
-            "{name}: stdout cannot take a file for each page: use --output"
-        ))),
-        Drawn::Pages(pages) => {
-            let input = args.input.canonicalize().ok().filter(|_| !from_stdin);
-            write_pages(&output, &pages, &input.into_iter().collect())
-        }
+    if is_dash(&output) {
+        return match converted.data {
+            Drawn::File(file) => write(&output, &file)
+                .map_err(|error| Failure::Document(format!("{}: {error}", output.display()))),
+            Drawn::Pages(_) => Err(Failure::Usage(format!(
+                "{name}: stdout cannot take a file for each page: use --output"
+            ))),
+        };
     }
+    let input = args.input.canonicalize().ok().filter(|_| !from_stdin);
+    report.add(Made {
+        name: String::new(),
+        first: name.into(),
+        files: 1,
+        outputs: write_drawn(&output, &converted.data, input)?,
+        warnings: converted.warnings.len(),
+    });
+    report.say(1, 1);
+    Ok(())
 }
 
-fn write_pages(output: &Path, pages: &[Vec<u8>], inputs: &HashSet<PathBuf>) -> Result<(), Failure> {
+fn write_drawn(output: &Path, drawn: &Drawn, input: Option<PathBuf>) -> Result<Outputs, Failure> {
+    let files = match drawn {
+        Drawn::File(file) => {
+            write(output, file)
+                .map_err(|error| Failure::Document(format!("{}: {error}", output.display())))?;
+            vec![output.into()]
+        }
+        Drawn::Pages(pages) => write_pages(output, pages, &input.into_iter().collect())?,
+    };
+    let folder = output.parent().unwrap_or(Path::new(""));
+    Ok(Outputs::of(&files, folder))
+}
+
+fn write_pages(
+    output: &Path,
+    pages: &[Vec<u8>],
+    inputs: &HashSet<PathBuf>,
+) -> Result<Vec<PathBuf>, Failure> {
     let folder = output.parent().filter(|folder| *folder != Path::new(""));
     let problem = if output.is_dir() {
         Some((output, io::ErrorKind::IsADirectory))
@@ -115,7 +146,7 @@ fn write_pages(output: &Path, pages: &[Vec<u8>], inputs: &HashSet<PathBuf>) -> R
     warn_of_others(output, pages.len(), |other| {
         outputs.iter().any(|name| name == other)
     });
-    Ok(())
+    Ok(outputs)
 }
 
 /// Says if there is a page that an earlier, longer version may have left, as it could be anything else too.

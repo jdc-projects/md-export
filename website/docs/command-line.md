@@ -29,6 +29,23 @@ md-export run handbook   # one job
 md-export                # all of them
 ```
 
+## What it says
+
+In a terminal, work of more than half a second shows how far it is:
+
+```text
+Converting  ██████████░░░░░░░░░░  7 of 14  handbook/baking.md
+```
+
+In the end, md-export says what it made, where, and how long that took:
+
+```text
+Converted hello.md to hello.pdf in 0.1 s
+Converted 14 files in 7 jobs in 3.9 s, in out/
+```
+
+Scripts and logs only get warnings and errors, and `--quiet` does the same in a terminal. All of this goes to standard error, never into a document on standard output.
+
 ## Read these docs offline
 
 ```bash
@@ -50,7 +67,7 @@ ERROR c.md: line 3: mermaid: Expected a node id, got the end of the text.
 
 - **`--strict`** makes any warning a failure, which is useful [in CI](ci.md).
 - **`-v`** shows how long each stage takes, and `-vv` more, including what plugins write to their logs.
-- **`--log-format json`** writes one JSON object for each message, for other programs to read.
+- **`--log-format json`** writes one JSON object for each message, for other programs to read. The last says what was converted.
 
 | Exit code | Meaning                                                                    |
 | --------- | -------------------------------------------------------------------------- |
