@@ -59,6 +59,7 @@ would, but starts no program except md-export. Only this and
 
 `action.yml` makes this repository a GitHub action, which installs md-export and runs a config's jobs.
 
+- **It is for Linux runners**, as hardly anybody makes documents on others. macOS and Windows are best effort: it has what they need, but nothing tests it there.
 - **Its version is md-export's:** it installs the version in the `Cargo.toml` of the commit that it is used at. There is no moving tag such as `v2`,
   as version tags never move, and a new version should change nobody's documents unasked.
 - **It installs into the runner's tool cache**, with a folder for each version and processor, after checking the archive's checksum. So it downloads
