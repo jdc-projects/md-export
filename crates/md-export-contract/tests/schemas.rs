@@ -151,6 +151,8 @@ fn what_the_core_sends_is_valid() {
             licence: Some("OFL-1.1".into()),
             path: Some("/fonts/inter/400-normal.ttf".into()),
         }],
+        header: None,
+        footer: None,
         design: Some(Design::default()),
     };
     let render = json!(Message {

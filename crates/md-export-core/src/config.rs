@@ -202,7 +202,7 @@ pub(crate) struct Steps {
     pub(crate) transforms: Vec<Step>,
     /// Those with the highest priority first.
     pub(crate) renderers: Vec<Step>,
-    pub(crate) design: Option<Arc<Design>>,
+    pub(crate) design: Option<Arc<designs::Whole>>,
 }
 
 /// What there is to know of a plugin without starting it.
@@ -403,7 +403,7 @@ impl Config {
         given: &Value,
         key: &str,
         folder: &Path,
-    ) -> Result<Option<Arc<Design>>, Error> {
+    ) -> Result<Option<Arc<designs::Whole>>, Error> {
         Ok(self.designs.read(given, key, folder)?.map(Arc::new))
     }
 
@@ -463,7 +463,7 @@ impl Config {
         for step in self.steps.transforms.iter().chain(&self.steps.renderers) {
             let options = &mut settings["plugins"][step.name()]["options"];
             if let Some(options) = options.as_object_mut() {
-                let origins = step.follow(self.steps.design.as_deref(), options);
+                let origins = step.follow(self.steps.look(), options);
                 followed.extend(origins.map(|(option, origin)| ((step.name(), option), origin)));
             }
         }
@@ -490,6 +490,10 @@ impl Config {
 }
 
 impl Steps {
+    pub(crate) fn look(&self) -> Option<&Design> {
+        self.design.as_ref()?.look()
+    }
+
     fn new(on_error: OnError, mut steps: Vec<Step>) -> Result<Self, Error> {
         steps.sort_by_key(|step| Reverse(step.priority)); // those with the same one stay in order of name
         let (transforms, renderers): (Vec<_>, _) = steps

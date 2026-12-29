@@ -64,10 +64,7 @@ fn forget(node: &mut Node) {
 /// to those, unless something else has the name.
 pub(crate) fn follow_texts(root: &mut Node, assets: &Assets) {
     let mut taken = HashSet::new();
-    collect_places(root, &mut taken);
-    let mut headings = vec![];
-    find(root, &mut headings);
-    taken.extend(headings.iter().filter_map(|node| node.id().map(Into::into)));
+    collect_ids(root, &mut taken);
     let mut anchors = Anchorizer::new();
     headings_of(root, &mut |heading| {
         let name = anchors.anchorize(&text(heading, assets));
@@ -191,6 +188,14 @@ fn collect_places(node: &Node, places: &mut HashSet<String>) {
     for child in node.children() {
         collect_places(child, places);
     }
+}
+
+/// The names of all places, those of headings too.
+pub(crate) fn collect_ids(root: &Node, ids: &mut HashSet<String>) {
+    collect_places(root, ids);
+    let mut headings = vec![];
+    find(root, &mut headings);
+    ids.extend(headings.iter().filter_map(|node| node.id().map(Into::into)));
 }
 
 fn find<'a>(node: &'a Node, headings: &mut Vec<&'a Node>) {

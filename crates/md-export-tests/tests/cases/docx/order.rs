@@ -91,10 +91,12 @@ const IN_ORDER: &[(&str, &[&str])] = &[
     (
         "w:sectPr",
         &[
+            "w:headerReference",
             "w:footerReference",
             "w:pgSz",
             "w:pgMar",
             "w:pgNumType",
+            "w:titlePg",
             "w:docGrid",
         ],
     ),
@@ -148,7 +150,10 @@ const IN_ORDER: &[(&str, &[&str])] = &[
     ("w:tblStylePr", &["w:rPr", "w:tcPr"]),
     ("w:tcBorders", SIDES),
     ("w:tcMar", SIDES),
-    ("w:tcPr", &["w:tcW", "w:tcBorders", "w:shd", "w:tcMar"]),
+    (
+        "w:tcPr",
+        &["w:tcW", "w:tcBorders", "w:shd", "w:tcMar", "w:vAlign"],
+    ),
     ("w:tr", &["w:trPr", "w:tc"]),
 ];
 
@@ -168,17 +173,18 @@ const IN_ANY_ORDER: &[(&str, &[&str])] = &[
     ),
     ("w:compat", &["", "w:compatSetting"]),
     ("w:document", &["", "w:body"]),
-    ("w:drawing", &["", "wp:inline"]),
+    ("w:drawing", &["", "wp:inline", "wp:anchor"]),
     ("w:endnote", &["", "w:p"]),
     ("w:endnotes", &["", "w:endnote"]),
     ("w:fonts", &["", "w:font"]),
     ("w:footnote", &["", "w:p", "w:tbl", "w:sdt"]),
     ("w:footnotes", &["", "w:footnote"]),
-    ("w:ftr", &["", "w:p"]),
+    ("w:ftr", &["", "w:p", "w:tbl"]),
     (
         "w:hyperlink",
         &["", "w:r", "w:bookmarkStart", "w:bookmarkEnd"],
     ),
+    ("w:hdr", &["", "w:p", "w:tbl"]),
     ("w:lvlOverride", &["w:startOverride"]),
     (
         "w:p",

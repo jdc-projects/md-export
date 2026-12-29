@@ -1,5 +1,6 @@
 //! Reads a render request from stdin, and writes the answer to stdout.
 
+mod band;
 mod code;
 mod design;
 mod fonts;

@@ -28,6 +28,15 @@ export type DesignFile = {
   table_style?: TableStyle;
   /** Whether headings have numbers, such as `1.2`. */
   numbered_headings?: boolean;
+  logo?: Logo;
+  /** At the top of each page. */
+  header?: Running;
+  /** At the bottom of each page. */
+  footer?: Running;
+  /** Whether there is a page before all others, with the title, the authors, the date and the logo. */
+  cover?: boolean;
+  /** What is above the title, on the same block of colour if that has one. */
+  above_title?: Slots;
   /** The other colours. */
   colours?: OtherColours;
   page?: PageLook;
@@ -39,7 +48,7 @@ export type DesignFile = {
   code?: CodeLook;
 };
 
-export type DesignOption = "primary" | "secondary" | "accent" | "text" | "charts" | "heading_font" | "body_font" | "code_font" | "corners" | "align" | "spacing" | "table_style" | "numbered_headings";
+export type DesignOption = "primary" | "secondary" | "accent" | "text" | "charts" | "heading_font" | "body_font" | "code_font" | "corners" | "align" | "spacing" | "table_style" | "numbered_headings" | "logo" | "header" | "footer" | "cover";
 
 /** A colour in a `design.yaml`: `#rrggbb`, the name of one of the design's, or one for each of `light` and `dark`. */
 export type Shade = Named | {
@@ -62,6 +71,55 @@ export type Spacing = "tight" | "normal" | "roomy";
 /** Which lines and backgrounds tables have. */
 export type TableStyle = "minimal" | "lines" | "striped" | "grid";
 
+/** A picture: an SVG, PNG, JPEG, GIF or WebP in the folder of the design, or in that of the config that sets it. */
+export type Logo = boolean | string | LogoPicture;
+
+export type LogoPicture = {
+  file?: string;
+  /** What it says to those who cannot see it. */
+  alt?: string;
+  /** In a header or footer. On a cover it is twice as tall. */
+  height?: Length;
+};
+
+/** Such as `20mm`. */
+export type Length = string;
+
+/** What is at the top or bottom of each page. */
+export type Running = boolean | RunningText;
+
+/** `Slots`, and how they look. */
+export type RunningText = {
+  left?: string;
+  middle?: string;
+  right?: string;
+  /** As a multiple of the size of text. */
+  size?: number;
+  weight?: Weight;
+  colour?: Shade;
+  /** Between it and the text of the page. */
+  line?: Line;
+  /** At the edge of the paper, all the way. */
+  bar?: Line;
+};
+
+/** How heavy letters are. */
+export type Weight = "regular" | "bold";
+
+/** One of no width is none. */
+export type Line = {
+  width?: Length;
+  colour?: Shade;
+};
+
+/** Text where `{title}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}` stand for what they name. The left is where
+ * lines start, also if that is on the right. */
+export type Slots = {
+  left?: string;
+  middle?: string;
+  right?: string;
+};
+
 /** The other colours of a `design.yaml`. */
 export type OtherColours = {
   /** Of text that matters less. */
@@ -79,9 +137,6 @@ export type PageLook = {
   /** On each side. */
   margin?: Length;
 };
-
-/** Such as `20mm`. */
-export type Length = string;
 
 /** The text. */
 export type BodyLook = {
@@ -135,17 +190,8 @@ export type HeadingLook = {
   line_below?: Line;
 };
 
-/** How heavy letters are. */
-export type Weight = "regular" | "bold";
-
 /** Where something is on the page. */
 export type HeadingAlign = "center" | "start";
-
-/** One of no width is none. */
-export type Line = {
-  width?: Length;
-  colour?: Shade;
-};
 
 /** Tables. */
 export type TableLook = {

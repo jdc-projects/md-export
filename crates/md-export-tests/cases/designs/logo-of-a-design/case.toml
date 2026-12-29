@@ -1,0 +1,27 @@
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+# Hi
+'''
+"house/design.yaml" = '''
+version: 1
+extends: modern
+logo: art/logo.svg
+'''
+"house/art/logo.svg" = '''
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><rect width="40" height="40" fill="#e36414"/><rect x="50" y="8" width="70" height="8" fill="#0f4c5c"/><rect x="50" y="24" width="45" height="8" fill="#0f4c5c"/></svg>
+'''
+"md-export.yaml" = '''
+version: 1
+design: { extends: ./house, logo: { height: 10mm } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["style=\"height:28.3"]

@@ -4,7 +4,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{Asset, Design, Kind, Node};
+use crate::{Asset, Colour, Design, Kind, Line, Node, Weight};
 
 /// The version of the contract, which both sides give.
 pub const CONTRACT: u32 = 1;
@@ -176,6 +176,62 @@ pub struct RenderRequest {
     /// How the document is to look, unless the config leaves that to each format.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub design: Option<Design>,
+    /// What is at the top of each page, or once at the start if there are no pages.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub header: Option<Band>,
+    /// What is at the bottom of each page, or once at the end. If there is one, there are no other page numbers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub footer: Option<Band>,
+}
+
+/// A header or footer. It is not on a first page whose first node has the role `cover`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct Band {
+    /// Where lines start, also if that is on the right.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub left: Vec<Piece>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub middle: Vec<Piece>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub right: Vec<Piece>,
+    /// As a multiple of the size of text.
+    pub size: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weight: Option<Weight>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colour: Option<Colour>,
+    /// Between it and the text of the page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<Line<Colour, f64>>,
+    /// At the edge of the paper, all the way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bar: Option<Line<Colour, f64>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Piece {
+    Text { text: String },
+    Page { page: PageNumber },
+    Image { image: BandImage },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum PageNumber {
+    /// That of this page.
+    Number,
+    /// How many there are.
+    Count,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct BandImage {
+    /// That of an asset, as an `image` has it.
+    pub url: String,
+    pub alt: String,
+    /// In points.
+    pub height: f64,
 }
 
 /// One style of a font. A family may lack some, and then has those closest to them.

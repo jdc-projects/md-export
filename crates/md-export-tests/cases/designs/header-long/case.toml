@@ -1,0 +1,26 @@
+args = ["convert", "page.md", "-o", "page.pdf"]
+
+[files]
+"page.md" = '''
+---
+title: The harbour and all of its ferries, boats and buoys through the ages, as told by those who were there
+author: [Somebody Withalongname0, Somebody Withalongname1, Somebody Withalongname2, Somebody Withalongname3, Somebody Withalongname4, Somebody Withalongname5, Somebody Withalongname6, Somebody Withalongname7, Somebody Withalongname8]
+lang: ar
+---
+
+Text
+'''
+"md-export.yaml" = '''
+version: 1
+design: { extends: formal }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Text"]

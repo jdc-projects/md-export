@@ -1,6 +1,7 @@
 ---
 title: Harbour Ferry Review
 author: Planning team
+date: 2026-03-02
 ---
 
 # Harbour Ferry Review

@@ -6,7 +6,9 @@ use std::{collections::BTreeMap, io};
 use base64::{Engine, prelude::BASE64_STANDARD};
 use image::codecs::{jpeg::JpegEncoder, png::PngEncoder};
 use image::{DynamicImage, ImageEncoder, ImageResult};
-use md_export_contract::{Asset, ImageFormat, Kind, Node, Problem, RenderRequest, Width};
+use md_export_contract::{
+    Asset, ImageFormat, Kind, Node, Piece as BandPiece, Problem, RenderRequest, Width,
+};
 use md_export_render::{
     code::{self, Look, Piece},
     inline_images, is_dark, problem, problem_at, wrong,
@@ -51,7 +53,7 @@ pub(crate) fn prepare(
     options: &Options,
     warnings: &mut Vec<Problem>,
 ) -> Result<Vec<u8>, Problem> {
-    let view = options.view(false, request.design.as_ref())?;
+    let view = options.view(false, request)?;
     let sides = [view["width"].as_f64(), height(&view)];
     if sides.into_iter().flatten().any(|side| side > LARGEST_PAPER) {
         let message = format!(
@@ -86,6 +88,7 @@ pub(crate) fn prepare(
     let page = ["line", "height"].map(|side| view[side].as_f64().unwrap_or_default());
     let mut uses = BTreeMap::new();
     find_uses(&request.document, page, &mut uses);
+    find_band_uses(request, &mut uses);
     let pictures = request.assets.iter().map(|(name, asset)| {
         let name = format!("asset:{name}");
         let uses = uses.get(&*name).map_or(&[][..], Vec::as_slice);
@@ -99,6 +102,8 @@ pub(crate) fn prepare(
         "leads": leads,
         "options": view,
         "design": request.design,
+        "header": request.header,
+        "footer": request.footer,
         "pictures": pictures?,
         "inline": inline,
     });
@@ -126,7 +131,11 @@ fn check_fonts(request: &RenderRequest, options: &Options) -> Result<(), Problem
 }
 
 fn height(view: &Value) -> Option<f64> {
-    Some(view["height"].as_f64()? + 2.0 * view["margin"].as_f64()?)
+    Some(
+        view["height"].as_f64()?
+            + view["top"]["margin"].as_f64()?
+            + view["bottom"]["margin"].as_f64()?,
+    )
 }
 
 /// `place` is the last node whose line is known.
@@ -144,6 +153,17 @@ fn check_tables<'a>(node: &'a Node, place: &'a Node) -> Result<(), Problem> {
 
 /// The width and height in pixels that the document wants a picture to have, if any.
 type Use = [Option<f64>; 2];
+
+fn find_band_uses<'a>(request: &'a RenderRequest, uses: &mut BTreeMap<&'a str, Vec<Use>>) {
+    let bands = [&request.header, &request.footer].into_iter().flatten();
+    let pieces = bands.flat_map(|band| [&band.left, &band.middle, &band.right]);
+    for piece in pieces.flatten() {
+        if let BandPiece::Image { image } = piece {
+            let wanted = [None, Some(image.height * PIXELS_PER_POINT)];
+            uses.entry(&image.url).or_default().push(wanted);
+        }
+    }
+}
 
 /// Finds these by address. None is larger than `page`, the space for text in points.
 fn find_uses<'a>(node: &'a Node, page: [f64; 2], uses: &mut BTreeMap<&'a str, Vec<Use>>) {

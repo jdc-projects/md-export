@@ -33,6 +33,26 @@ main {
   max-width: var(--width);
   margin: 0 auto;
 }
+.band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em 1.5em;
+  max-width: var(--width);
+  margin: 0 auto;
+}
+.band img {
+  max-width: 40vw;
+  vertical-align: middle;
+  object-fit: contain;
+}
+header.band {
+  margin-bottom: 2rem;
+}
+footer.band {
+  margin-top: 3rem;
+}
 main > :first-child,
 .part > :first-child {
   margin-top: 0;
@@ -360,7 +380,8 @@ sup:target {
     padding: 0;
     font-size: 11pt;
   }
-  main {
+  main,
+  .band {
     max-width: none;
   }
   pre {

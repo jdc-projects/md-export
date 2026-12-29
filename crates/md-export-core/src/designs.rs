@@ -10,8 +10,8 @@ use std::{
 
 use md_export_contract::{
     BodyLook, BoxesLook, CodeLook, Colour, DESIGN, Design, DesignFile, DesignOption, FromDesign,
-    HeadingLook, LeadLook, Length, Levels, Line, OtherColours, PageLook, Palette, QuoteLook, Shade,
-    Spacing, TableHeader, TableLook,
+    HeadingLook, LeadLook, Length, Levels, Line, LogoPicture, OtherColours, PageLook, Palette,
+    QuoteLook, RunningText, Shade, Slots, Spacing, TableHeader, TableLook,
 };
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
@@ -21,6 +21,7 @@ use crate::{
     colours::{Colours, shade},
     config::{Table, kind, put_over, wrong},
     format::{check_filled, join},
+    frame::Frame,
 };
 
 /// What a design that names no other starts from, and what applies without one.
@@ -30,12 +31,27 @@ const LARGEST: u64 = 1 << 20;
 /// Of designs that extend each other.
 const DEEPEST: usize = 20;
 
-const SIZES: RangeInclusive<f64> = 0.5..=8.0;
+pub(crate) const SIZES: RangeInclusive<f64> = 0.5..=8.0;
 const SPACES: RangeInclusive<f64> = 0.0..=20.0;
 const TEXT_SIZES: RangeInclusive<f64> = 4.0..=48.0;
 /// In points: 200mm.
 const MARGINS: RangeInclusive<f64> = 0.0..=567.0;
 const WIDTHS: RangeInclusive<f64> = 0.0..=40.0;
+
+/// All that a design says.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Whole {
+    /// What plugins get.
+    pub(crate) design: Design,
+    pub(crate) frame: Frame,
+}
+
+impl Whole {
+    /// What plugins get, if it says anything of what they draw.
+    pub(crate) fn look(&self) -> Option<&Design> {
+        Some(&self.design).filter(|design| **design != Design::default())
+    }
+}
 
 /// Where designs are.
 #[derive(Clone, Debug)]
@@ -57,7 +73,7 @@ impl Designs {
         given: &Value,
         key: &str,
         folder: &Path,
-    ) -> Result<Option<Design>, Error> {
+    ) -> Result<Option<Whole>, Error> {
         let fail = |message: String| wrong(key, message);
         let (name, changes) = match given {
             Value::String(name) => (name.clone(), Table::new()),
@@ -82,11 +98,13 @@ impl Designs {
         let Layers { settings, offered } = self.layers(&name, folder, &mut vec![]).map_err(fail)?;
         check_offered(&changes, &offered, &name, key)?;
         check(&changes).map_err(|(at, message)| wrong(&join_all(key, &at), message))?;
+        let mut changes = changes;
+        place_logo(&mut changes, folder).map_err(|message| wrong(&join(key, "logo"), message))?;
         let settings = lay(settings, changes);
         let file: DesignFile =
             serde_json::from_value(settings.into()).map_err(|error| fail(error.to_string()))?;
-        let design = resolve(&file).map_err(fail)?;
-        Ok((design != Design::default()).then_some(design))
+        let whole = resolve(&file).map_err(fail)?;
+        Ok((whole != Whole::default()).then_some(whole))
     }
 
     /// `seen` has the folders of those that led here.
@@ -105,6 +123,7 @@ impl Designs {
         }
         seen.push(real);
         let mut own = read_file(&path).map_err(|message| fail(&message))?;
+        place_logo(&mut own, &place).map_err(|message| fail(&format!("logo: {message}")))?;
         let file: DesignFile =
             serde_json::from_value(own.clone().into()).map_err(|error| fail(&error))?;
         let base = match own.shift_remove("extends") {
@@ -220,6 +239,38 @@ fn lay(mut lower: Table, upper: Table) -> Table {
         }
     }
     put_over(lower, upper)
+}
+
+/// Gives the file of a logo its whole path, as another design or a config may take it from this one. It must be in `folder`.
+fn place_logo(settings: &mut Table, folder: &Path) -> Drawn<()> {
+    let file = match settings.get_mut("logo") {
+        Some(Value::Object(logo)) => logo.get_mut("file"),
+        // So that another design can change the rest of it.
+        Some(logo @ Value::String(_)) => {
+            *logo = json!({ "file": logo.take() });
+            logo.get_mut("file")
+        }
+        _ => None,
+    };
+    let Some(Value::String(file)) = file else {
+        return Ok(());
+    };
+    let here = if folder == Path::new("") {
+        Path::new(".")
+    } else {
+        folder
+    };
+    let missing = |_| format!("{file}: not found");
+    let path = here.join(&*file).canonicalize().map_err(missing)?;
+    let here = here.canonicalize().map_err(missing)?;
+    if !path.starts_with(here) {
+        return Err(format!("{file}: outside the folder"));
+    }
+    let path = path
+        .to_str()
+        .ok_or_else(|| format!("{file}: a name that is not text"))?;
+    *file = path.into();
+    Ok(())
 }
 
 fn has_soft(settings: &Table) -> bool {
@@ -361,6 +412,9 @@ fn check_section(at: &[&str], settings: &Table) -> Result<(), Mistake> {
             ["tables", "header"] => read_as::<TableHeader<Shade, Length>>(alone, &inner)?,
             ["boxes"] => read_as::<BoxesLook<Shade, Length>>(alone, &inner)?,
             ["quotes"] => read_as::<QuoteLook<Shade, Length>>(alone, &inner)?,
+            ["logo"] => read_as::<LogoPicture>(alone, &inner)?,
+            ["header" | "footer"] => read_as::<RunningText>(alone, &inner)?,
+            ["above_title"] => read_as::<Slots>(alone, &inner)?,
             ["code"] => read_as::<CodeLook<Shade, Length>>(alone, &inner)?,
             [.., "line" | "bar" | "border" | "line_above" | "line_below"] => {
                 read_as::<Line<Shade, Length>>(alone, &inner)?;
@@ -398,7 +452,7 @@ fn filled<T: Serialize>(look: T) -> Option<T> {
     (!is_empty).then_some(look)
 }
 
-type Drawn<T> = Result<T, String>;
+pub(crate) type Drawn<T> = Result<T, String>;
 
 /// What `work` makes of a part of a design, if there is one and it sets anything.
 fn part<A, B: Serialize>(given: Option<&A>, work: impl FnOnce(&A) -> Drawn<B>) -> Drawn<Option<B>> {
@@ -415,7 +469,7 @@ fn stretch(file: &DesignFile) -> Option<f64> {
 }
 
 /// Works out all that plugins get.
-fn resolve(file: &DesignFile) -> Drawn<Design> {
+fn resolve(file: &DesignFile) -> Drawn<Whole> {
     let colours = &Colours::new(file)?;
     let charts = file.charts.iter().flatten();
     for (key, font) in [
@@ -431,7 +485,7 @@ fn resolve(file: &DesignFile) -> Drawn<Design> {
             return Err(format!("{key}: {font:?} is not the name of a font"));
         }
     }
-    Ok(Design {
+    let design = Design {
         colours: palette(colours),
         charts: charts
             .filter_map(|colour| colours.block(Some(colour)))
@@ -455,7 +509,9 @@ fn resolve(file: &DesignFile) -> Drawn<Design> {
         code: part(file.code.as_ref(), |code| code_look(code, colours))?,
         numbered_headings: file.numbered_headings == Some(true),
         spacing: stretch(file),
-    })
+    };
+    let frame = Frame::read(file, colours)?;
+    Ok(Whole { design, frame })
 }
 
 fn palette(colours: &Colours) -> Palette {
@@ -589,7 +645,7 @@ fn table_look(
     })
 }
 
-fn line(
+pub(crate) fn line(
     given: Option<&Line<Shade, Length>>,
     colours: &Colours,
     at: &str,
@@ -612,7 +668,11 @@ fn width(given: Option<Length>, at: &str) -> Drawn<Option<f64>> {
     within(given.map(|width| width.0), WIDTHS, at)
 }
 
-fn within(given: Option<f64>, range: RangeInclusive<f64>, at: &str) -> Drawn<Option<f64>> {
+pub(crate) fn within(
+    given: Option<f64>,
+    range: RangeInclusive<f64>,
+    at: &str,
+) -> Drawn<Option<f64>> {
     match given {
         Some(value) if !range.contains(&value) => Err(format!(
             "{at}: must be from {} to {}",
@@ -692,14 +752,14 @@ mod tests {
         let pairs: Vec<_> = pairs.collect();
         for name in names {
             if let Some(own) = read(&json!(name)) {
-                check_contrast(&own, &name);
+                check_contrast(&own.design, &name);
             }
             for (primary, secondary) in &pairs {
                 let given = json!({ "extends": name, "primary": primary, "secondary": secondary, "text": secondary });
-                check_contrast(&read(&given).unwrap(), &given.to_string());
+                check_contrast(&read(&given).unwrap().design, &given.to_string());
                 let mut striped = given;
                 striped["table_style"] = "striped".into();
-                check_contrast(&read(&striped).unwrap(), &striped.to_string());
+                check_contrast(&read(&striped).unwrap().design, &striped.to_string());
             }
         }
     }

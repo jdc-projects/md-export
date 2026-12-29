@@ -9,7 +9,8 @@ use ::image::ImageReader;
 use icu_segmenter::{LineSegmenter, options::LineBreakOptions};
 use jiff::{Timestamp, tz::TimeZone};
 use md_export_contract::{
-    Asset, Design, Drawn, FontFile, FontStyle, ImageFormat, Kind, Node, Problem, RenderRequest,
+    Asset, Band, Design, Drawn, FontFile, FontStyle, ImageFormat, Kind, Line, Node, Piece, Problem,
+    RenderRequest,
 };
 use md_export_render::{
     Places, collect_text, contents_depth, inline_images, is_dark, problem, wrong,
@@ -18,7 +19,7 @@ use md_export_text::{
     fonts::{self, Choice, Fonts, Named, NoChoice},
     svg_text,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Number, Value, json};
 use typst::{
     Library, LibraryExt, World,
@@ -75,7 +76,8 @@ pub(crate) struct Options {
 
 impl Options {
     /// What the template reads, with lengths in points. With `is_whole`, there is one page, as tall as what is in it.
-    pub(crate) fn view(&self, is_whole: bool, design: Option<&Design>) -> Result<Value, Problem> {
+    pub(crate) fn view(&self, is_whole: bool, request: &RenderRequest) -> Result<Value, Problem> {
+        let design = request.design.as_ref();
         let paper = Paper::from_str(&self.paper)
             .map_err(|_| wrong("paper", format!("unknown paper {:?}", self.paper)))?;
         let margin = length("margin", &self.margin)?;
@@ -105,22 +107,105 @@ impl Options {
         let indent = indent
             .map(|indent| indent * size)
             .filter(|indent| line - indent >= LEAST_LINE);
+        let has_numbers = self.page_numbers && !is_whole && request.footer.is_none();
+        let [top, bottom] = [&request.header, &request.footer].map(|band| {
+            let room = band.as_ref().map(|band| Room::of(band, size, line));
+            room.unwrap_or_default().within(margin.to_pt())
+        });
         Ok(json!({
             "paper": self.paper.to_lowercase(),
             "width": paper.width().to_pt(),
             "margin": margin.to_pt(),
             "line": line,
             "indent": indent.unwrap_or_default(),
-            "height": (paper.height() - margin * 2.0).to_pt(),
+            "height": (paper.height() - Abs::pt(top.margin + bottom.margin)).to_pt(),
+            "top": top,
+            "bottom": bottom,
             "is_whole": is_whole,
             "font": self.font,
             "font_size": size,
-            "page_numbers": self.page_numbers && !is_whole,
+            "page_numbers": has_numbers,
             // For Word, as the core makes the list.
             "contents_depth": contents_depth(&self.contents_depth)?,
             "dark_code": is_dark("code_theme", &self.code_theme)?,
         }))
     }
+}
+
+/// Around what is in a header or footer, in points.
+const AROUND_BAND: f64 = 11.0;
+/// Between it and its line.
+const TO_LINE: f64 = 5.0;
+/// Of an average character, of the size of text.
+const CHARACTER: f64 = 0.5;
+
+/// What a header or footer takes, in points.
+#[derive(Clone, Copy, Default, Serialize)]
+pub(crate) struct Room {
+    /// Of the page on that side, which is more than the usual one if it has to be.
+    margin: f64,
+    /// From the edge of the paper.
+    start: f64,
+    /// Of what is in it, without the line.
+    height: f64,
+    #[serde(skip)]
+    bar: f64,
+    #[serde(skip)]
+    line: f64,
+}
+
+impl Room {
+    fn of(band: &Band, size: f64, width: f64) -> Self {
+        let own = band.size * size;
+        let pieces = || {
+            [&band.left, &band.middle, &band.right]
+                .into_iter()
+                .flatten()
+        };
+        let characters: usize = texts_of(band).map(|text| text.chars().count()).sum();
+        let characters = f64::from(u32::try_from(characters).unwrap_or(u32::MAX));
+        let is_long = characters * CHARACTER * own > width;
+        let text = if is_long { 2.4 * own } else { 1.2 * own };
+        let heights = pieces().map(|piece| match piece {
+            Piece::Image { image } => image.height,
+            _ => text,
+        });
+        let thickness =
+            |line: &Option<Line<_, f64>>| line.as_ref().map(|line| line.width.unwrap_or(0.75));
+        Self {
+            height: heights.fold(0.0, f64::max),
+            bar: thickness(&band.bar).unwrap_or_default(),
+            line: thickness(&band.line).map_or(0.0, |line| line + TO_LINE),
+            ..Self::default()
+        }
+    }
+
+    /// In the middle of the margin, or of a larger one.
+    fn within(self, usual: f64) -> Self {
+        let height = self.height + self.line;
+        let least = self.bar
+            + if height > 0.0 {
+                height + 2.0 * AROUND_BAND
+            } else {
+                0.0
+            };
+        let margin = usual.max(least);
+        Self {
+            margin,
+            start: self.bar + (margin - self.bar - height) / 2.0,
+            ..self
+        }
+    }
+}
+
+fn texts_of(band: &Band) -> impl Iterator<Item = &str> {
+    let pieces = [&band.left, &band.middle, &band.right]
+        .into_iter()
+        .flatten();
+    pieces.filter_map(|piece| match piece {
+        Piece::Text { text } => Some(text.as_str()),
+        _ => None,
+    })
 }
 
 type ToLength = fn(f64) -> Abs;
@@ -162,12 +247,11 @@ pub(crate) fn render(
         }
         _ => None,
     };
-    let mut view = options.view(
-        image.is_some_and(|(_, is_separate)| !is_separate),
-        request.design.as_ref(),
-    )?;
+    let mut view = options.view(image.is_some_and(|(_, is_separate)| !is_separate), request)?;
     let mut texts = vec![];
     collect_text(&request.document, &HashMap::new(), &mut texts);
+    let bands = [&request.header, &request.footer].into_iter().flatten();
+    texts.extend(bands.flat_map(texts_of));
     let Choice {
         fonts, fallbacks, ..
     } = choose_fonts(
@@ -198,6 +282,8 @@ pub(crate) fn render(
         "lang": request.metadata.lang,
         "options": view,
         "design": request.design.clone().unwrap_or_default(),
+        "header": request.header,
+        "footer": request.footer,
         "inline": inline,
         "sides": sides(&request.assets),
     });

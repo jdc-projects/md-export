@@ -71,7 +71,9 @@ impl Expect {
 pub(crate) fn check_drawn(png: &[u8]) -> Result<()> {
     let image = Image::read(png)?;
     let (pixels, _) = image.data.as_chunks::<4>();
-    if pixels.first() != Some(&[255; 4]) {
+    // Beside the text, as a design may have a bar at the top.
+    let beside = (image.height / 2 * image.width) as usize;
+    if pixels.get(beside) != Some(&[255; 4]) {
         return Err("the image is not on white".into());
     }
     let last_row = pixels.rchunks(image.width as usize).next();

@@ -1,0 +1,20 @@
+# What there is nothing to say of takes the text beside it along.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+Text
+'''
+"md-export.yaml" = '''
+version: 1
+design: { extends: plain, header: { left: "{title} · {authors} ({date})", right: "By {authors}" }, footer: { left: "{date}, page {page}" }, cover: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<body>\n<main>\n<p>Text</p>\n</main>\n</body>"]

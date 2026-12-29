@@ -3,13 +3,13 @@
 use std::{path::Path, sync::Arc};
 
 use jiff::Timestamp;
-use md_export_contract::{Design, PluginKind};
+use md_export_contract::PluginKind;
 use tracing::info_span;
 
 use crate::{
     Assets, Config, Directory, Error, FileError, Files, OnError, Prepared, Source, Warning,
     config::{Step, Steps},
-    draw, one_line, parse, prepare, render, transform, with_stack,
+    designs, draw, fonts, one_line, parse, prepare, transform, with_stack,
 };
 
 /// How an enabled plugin did.
@@ -92,7 +92,11 @@ pub fn check_plugins(config: &Config) -> Vec<Checked> {
     })
 }
 
-fn check_plugin(step: &Step, renderer: Option<&Step>, design: Option<&Arc<Design>>) -> Checked {
+fn check_plugin(
+    step: &Step,
+    renderer: Option<&Step>,
+    design: Option<&Arc<designs::Whole>>,
+) -> Checked {
     let manifest = &step.program.manifest;
     let name = &manifest.name;
     let mut checked = Checked {
@@ -139,8 +143,9 @@ fn check_plugin(step: &Step, renderer: Option<&Step>, design: Option<&Arc<Design
     checked
 }
 
-fn check_options(step: &Step, design: Option<&Design>) -> Result<Vec<Warning>, Error> {
+fn check_options(step: &Step, design: Option<&designs::Whole>) -> Result<Vec<Warning>, Error> {
     if step.program.manifest.kind == PluginKind::Transform {
+        let design = design.and_then(designs::Whole::look);
         return transform::try_options(&step.program, &step.options_in(design), design);
     }
     let mut warnings = vec![];
@@ -161,7 +166,7 @@ fn convert_sample(
     step: &Step,
     sample: &str,
     renderer: &Step,
-    design: Option<&Arc<Design>>,
+    design: Option<&Arc<designs::Whole>>,
     warnings: &mut Vec<Warning>,
 ) -> Result<(), Error> {
     let name = &step.program.manifest.name;
@@ -189,13 +194,15 @@ fn convert_sample(
     let source = Source {
         markdown: &text,
         date: Timestamp::UNIX_EPOCH,
+        stated: None,
         lang: None,
         files: &open(beside)?,
         links: None,
     };
     let prepared = prepare(&source, &alone, renderer, warnings)?;
     let has_work = !prepared.transforms.is_empty();
-    render(
+    fonts::check_located(renderer)?;
+    draw(
         renderer,
         prepared,
         vec![],

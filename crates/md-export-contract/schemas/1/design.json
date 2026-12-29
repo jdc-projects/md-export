@@ -101,6 +101,41 @@
       "type": "boolean",
       "description": "Whether headings have numbers, such as `1.2`."
     },
+    "logo": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Logo"
+        }
+      ]
+    },
+    "header": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Running"
+        }
+      ],
+      "description": "At the top of each page."
+    },
+    "footer": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Running"
+        }
+      ],
+      "description": "At the bottom of each page."
+    },
+    "cover": {
+      "type": "boolean",
+      "description": "Whether there is a page before all others, with the title, the authors, the date and the logo."
+    },
+    "above_title": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Slots"
+        }
+      ],
+      "description": "What is above the title, on the same block of colour if that has one."
+    },
     "colours": {
       "anyOf": [
         {
@@ -181,7 +216,11 @@
         "align",
         "spacing",
         "table_style",
-        "numbered_headings"
+        "numbered_headings",
+        "logo",
+        "header",
+        "footer",
+        "cover"
       ]
     },
     "Shade": {
@@ -269,6 +308,154 @@
       ],
       "description": "Which lines and backgrounds tables have."
     },
+    "Logo": {
+      "anyOf": [
+        {
+          "type": "boolean",
+          "description": "`false` for none."
+        },
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/LogoPicture"
+        }
+      ],
+      "description": "A picture: an SVG, PNG, JPEG, GIF or WebP in the folder of the design, or in that of the config that sets it."
+    },
+    "LogoPicture": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "alt": {
+          "type": "string",
+          "description": "What it says to those who cannot see it."
+        },
+        "height": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Length"
+            }
+          ],
+          "description": "In a header or footer. On a cover it is twice as tall."
+        }
+      }
+    },
+    "Length": {
+      "type": "string",
+      "description": "Such as `20mm`."
+    },
+    "Running": {
+      "anyOf": [
+        {
+          "type": "boolean",
+          "description": "`false` for none."
+        },
+        {
+          "$ref": "#/$defs/RunningText"
+        }
+      ],
+      "description": "What is at the top or bottom of each page."
+    },
+    "RunningText": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "left": {
+          "type": "string"
+        },
+        "middle": {
+          "type": "string"
+        },
+        "right": {
+          "type": "string"
+        },
+        "size": {
+          "type": "number",
+          "format": "double",
+          "description": "As a multiple of the size of text."
+        },
+        "weight": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Weight"
+            }
+          ]
+        },
+        "colour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shade"
+            }
+          ]
+        },
+        "line": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Line"
+            }
+          ],
+          "description": "Between it and the text of the page."
+        },
+        "bar": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Line"
+            }
+          ],
+          "description": "At the edge of the paper, all the way."
+        }
+      },
+      "description": "`Slots`, and how they look."
+    },
+    "Weight": {
+      "type": "string",
+      "enum": [
+        "regular",
+        "bold"
+      ],
+      "description": "How heavy letters are."
+    },
+    "Line": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Length"
+            }
+          ]
+        },
+        "colour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shade"
+            }
+          ]
+        }
+      },
+      "description": "One of no width is none."
+    },
+    "Slots": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "left": {
+          "type": "string"
+        },
+        "middle": {
+          "type": "string"
+        },
+        "right": {
+          "type": "string"
+        }
+      },
+      "description": "Text where `{title}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}` stand for what they name. The left is where\nlines start, also if that is on the right."
+    },
     "OtherColours": {
       "type": "object",
       "additionalProperties": false,
@@ -318,10 +505,6 @@
         }
       },
       "description": "For formats with pages."
-    },
-    "Length": {
-      "type": "string",
-      "description": "Such as `20mm`."
     },
     "BodyLook": {
       "type": "object",
@@ -521,14 +704,6 @@
       },
       "description": "Its sizes are multiples of the size of text, but for `letter_spacing`, which is one of its own."
     },
-    "Weight": {
-      "type": "string",
-      "enum": [
-        "regular",
-        "bold"
-      ],
-      "description": "How heavy letters are."
-    },
     "HeadingAlign": {
       "oneOf": [
         {
@@ -544,27 +719,6 @@
         }
       ],
       "description": "Where something is on the page."
-    },
-    "Line": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "width": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Length"
-            }
-          ]
-        },
-        "colour": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Shade"
-            }
-          ]
-        }
-      },
-      "description": "One of no width is none."
     },
     "TableLook": {
       "type": "object",

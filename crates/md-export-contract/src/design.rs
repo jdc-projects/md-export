@@ -40,6 +40,15 @@ pub struct DesignFile {
     pub table_style: Option<TableStyle>,
     /// Whether headings have numbers, such as `1.2`.
     pub numbered_headings: Option<bool>,
+    pub logo: Option<Logo>,
+    /// At the top of each page.
+    pub header: Option<Running>,
+    /// At the bottom of each page.
+    pub footer: Option<Running>,
+    /// Whether there is a page before all others, with the title, the authors, the date and the logo.
+    pub cover: Option<bool>,
+    /// What is above the title, on the same block of colour if that has one.
+    pub above_title: Option<Slots>,
     /// The other colours.
     pub colours: Option<OtherColours>,
     pub page: Option<PageLook<Length>>,
@@ -67,6 +76,10 @@ pub enum DesignOption {
     Spacing,
     TableStyle,
     NumberedHeadings,
+    Logo,
+    Header,
+    Footer,
+    Cover,
 }
 
 impl DesignOption {
@@ -86,8 +99,99 @@ impl DesignOption {
             Self::Spacing => "spacing",
             Self::TableStyle => "table_style",
             Self::NumberedHeadings => "numbered_headings",
+            Self::Logo => "logo",
+            Self::Header => "header",
+            Self::Footer => "footer",
+            Self::Cover => "cover",
         }
     }
+}
+
+/// A picture: an SVG, PNG, JPEG, GIF or WebP in the folder of the design, or in that of the config that sets it.
+#[derive(Clone, Debug, PartialEq, Deserialize, JsonSchema)]
+#[serde(untagged, try_from = "Value")]
+#[schemars(!try_from)]
+pub enum Logo {
+    /// `false` for none.
+    Shown(bool),
+    File(String),
+    Picture(LogoPicture),
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LogoPicture {
+    pub file: Option<String>,
+    /// What it says to those who cannot see it.
+    pub alt: Option<String>,
+    /// In a header or footer. On a cover it is twice as tall.
+    pub height: Option<Length>,
+}
+
+impl TryFrom<Value> for Logo {
+    type Error = String;
+
+    fn try_from(value: Value) -> Result<Self, String> {
+        match value {
+            Value::Bool(shown) => Ok(Self::Shown(shown)),
+            Value::String(file) if !file.is_empty() => Ok(Self::File(file)),
+            Value::Object(_) => serde_json::from_value(value)
+                .map(Self::Picture)
+                .map_err(|error| error.to_string()),
+            _ => Err("must be a file, a table with `file`, or false".into()),
+        }
+    }
+}
+
+/// What is at the top or bottom of each page.
+#[derive(Clone, Debug, PartialEq, Deserialize, JsonSchema)]
+#[serde(untagged, try_from = "Value")]
+#[schemars(!try_from)]
+pub enum Running {
+    /// `false` for none.
+    Shown(bool),
+    Text(Box<RunningText>),
+}
+
+impl TryFrom<Value> for Running {
+    type Error = String;
+
+    fn try_from(value: Value) -> Result<Self, String> {
+        match value {
+            Value::Bool(shown) => Ok(Self::Shown(shown)),
+            Value::Object(_) => serde_json::from_value(value)
+                .map(Self::Text)
+                .map_err(|error| error.to_string()),
+            _ => Err("must be a table with `left`, `middle` and `right`, or false".into()),
+        }
+    }
+}
+
+/// Text where `{title}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}` stand for what they name. The left is where
+/// lines start, also if that is on the right.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Slots {
+    pub left: Option<String>,
+    pub middle: Option<String>,
+    pub right: Option<String>,
+}
+
+/// `Slots`, and how they look.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RunningText {
+    pub left: Option<String>,
+    pub middle: Option<String>,
+    pub right: Option<String>,
+    /// As a multiple of the size of text.
+    pub size: Option<f64>,
+    pub weight: Option<Weight>,
+    pub colour: Option<Shade>,
+    /// Between it and the text of the page.
+    pub line: Option<Line<Shade, Length>>,
+    /// At the edge of the paper, all the way.
+    pub bar: Option<Line<Shade, Length>>,
 }
 
 /// How corners look.

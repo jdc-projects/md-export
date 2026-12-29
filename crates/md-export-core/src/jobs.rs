@@ -9,7 +9,7 @@ use std::{
 };
 
 use jiff::Timestamp;
-use md_export_contract::{Design, Kind, Node};
+use md_export_contract::{Kind, Node};
 use percent_encoding::{percent_decode_str, utf8_percent_encode};
 use serde_json::Value;
 use tracing::info_span;
@@ -19,15 +19,16 @@ use crate::{
     Config, Document, Error, Files, Metadata, OnError, Output, Part, Prepared, Source, Warning,
     combine::combine,
     config::{Steps, Table, default_options, kind, merge, put_over, read_on_error, wrong},
-    convert_source,
+    convert_source, designs, draw,
     find::{Found, Pattern, find},
+    fonts,
     format::join,
     one_line,
     parse::{language, not_a_date, not_a_language, timestamp},
     parts::{UNSAFE, is_relative},
     prepare,
     program::Program,
-    render, with_stack,
+    with_stack,
 };
 
 /// What a job makes of the outputs of its documents.
@@ -70,7 +71,7 @@ pub struct Job {
 
 /// A job's own design, which may be to have none.
 #[derive(Clone, Debug)]
-struct Chosen(Option<Arc<Design>>);
+struct Chosen(Option<Arc<designs::Whole>>);
 
 /// One of a job's documents.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -378,6 +379,7 @@ impl Job {
         let source = Source {
             markdown,
             date: self.date.unwrap_or(date),
+            stated: self.date,
             lang: self.lang.as_deref(),
             files,
             links: Some(Links::new(documents, &documents[index].name)),
@@ -403,6 +405,7 @@ impl Job {
         let source = Source {
             markdown,
             date: self.date.unwrap_or(date),
+            stated: self.date,
             lang: self.lang.as_deref(),
             files,
             links: None,
@@ -452,13 +455,9 @@ impl Job {
                 date: self.date.unwrap_or(date),
                 transforms: vec![],
             };
-            let drawn = render(
-                renderer,
-                whole,
-                starts,
-                steps.design.as_deref(),
-                &mut warnings,
-            );
+            let whole_design = steps.design.as_deref();
+            let drawn = fonts::check_located(renderer)
+                .and_then(|()| draw(renderer, whole, starts, whole_design, &mut warnings));
             Ok(Output {
                 data: drawn.map_err(|error| self.own(error))?,
                 warnings,

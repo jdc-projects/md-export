@@ -12,6 +12,7 @@ mod files;
 mod find;
 mod fonts;
 mod format;
+mod frame;
 mod headings;
 mod html;
 mod images;
@@ -33,7 +34,7 @@ use std::{
 };
 
 use jiff::Timestamp;
-use md_export_contract::{Design, Node, Problem, RenderRequest};
+use md_export_contract::{Design, Node, Part::Numbers, Problem, RenderRequest};
 use tracing::{Span, field::Empty, info_span};
 
 use config::Steps;
@@ -87,6 +88,7 @@ pub fn convert(
     let source = Source {
         markdown,
         date,
+        stated: None,
         lang: None,
         files,
         links: None,
@@ -99,6 +101,8 @@ struct Source<'a> {
     markdown: &'a str,
     /// For a document that does not say, as is `lang`.
     date: Timestamp,
+    /// That of the job, if it has one.
+    stated: Option<Timestamp>,
     lang: Option<&'a str>,
     files: &'a (dyn Files + Sync),
     /// Where links to other documents of the same job lead.
@@ -110,7 +114,8 @@ fn convert_source(source: &Source, format: &str, steps: &Steps) -> Result<Output
         let renderer = steps.renderer(format)?;
         let mut warnings = vec![];
         let prepared = prepare(source, steps, renderer, &mut warnings)?;
-        let data = render(
+        fonts::check_located(renderer)?;
+        let data = draw(
             renderer,
             prepared,
             vec![],
@@ -154,6 +159,7 @@ fn prepare(
     })?;
     images::check_names(&document.root)?;
     let created = document.metadata.date.unwrap_or(source.date);
+    document.metadata.date = document.metadata.date.or(source.stated);
     if document.metadata.lang.is_none() {
         document.metadata.lang = source.lang.map(Into::into);
     }
@@ -162,11 +168,11 @@ fn prepare(
         on_error: steps.on_error,
         files,
         syntax: &syntax,
-        design: steps.design.as_deref(),
+        design: steps.look(),
     };
     let (mut assets, transforms) = transform_all(steps, &context, &mut document.root, warnings)?;
     parse::remove_optional(&mut document.root);
-    boxes::follow_names(&mut document.root, steps.design.as_deref());
+    boxes::follow_names(&mut document.root, steps.look());
     boxes::settle_flow(&mut document.root);
     boxes::separate_columns(&mut document.root);
     let manifest = &renderer.program.manifest;
@@ -222,42 +228,40 @@ fn transform_all(
 }
 
 /// `parts` is where each document starts, if it is several combined.
-fn render(
-    step: &config::Step,
-    prepared: Prepared,
-    parts: Vec<usize>,
-    design: Option<&Design>,
-    warnings: &mut Vec<Warning>,
-) -> Result<Drawn, Error> {
-    fonts::check_located(step)?;
-    draw(step, prepared, parts, design, warnings)
-}
-
-/// As [`render`], also with fonts that are not installed.
 fn draw(
     step: &config::Step,
     prepared: Prepared,
     parts: Vec<usize>,
-    design: Option<&Design>,
+    whole: Option<&designs::Whole>,
     warnings: &mut Vec<Warning>,
 ) -> Result<Drawn, Error> {
     let name = step.program.name();
     let _span = info_span!("render", plugin = name).entered();
+    let design = whole.and_then(designs::Whole::look);
     let Document { mut root, metadata } = prepared.document;
     let mut parts = parts;
-    contents::add(step, &mut root, &prepared.assets, &mut parts);
+    let mut assets = prepared.assets;
+    contents::add(step, &mut root, &assets, &mut parts);
     numbers::remove(&mut root);
     if design.is_some_and(|design| design.numbered_headings) {
-        let is_drawn = step
-            .program
-            .manifest
-            .is_drawing(md_export_contract::Part::Numbers);
-        numbers::add(&mut root, &prepared.assets, is_drawn);
+        let is_drawn = step.program.manifest.is_drawing(Numbers);
+        numbers::add(&mut root, &assets, is_drawn);
     }
+    let options = step.options_in(design);
+    // Last, so that neither the list of contents nor the numbers have what is around the document.
+    let mut document = frame::Whole {
+        root: &mut root,
+        parts: &mut parts,
+        assets: &mut assets,
+        metadata: &metadata,
+    };
+    let manifest = &step.program.manifest;
+    let put = |whole: &designs::Whole| whole.frame.put_around(&mut document, manifest, &options);
+    let [header, footer] = whole.map_or_default(put);
     let request = RenderRequest {
         date: prepared.date.to_string(),
         format: step.program.manifest.format.clone().unwrap_or_default(),
-        options: step.options_in(design),
+        options,
         document: root,
         parts,
         metadata: md_export_contract::Metadata {
@@ -265,38 +269,50 @@ fn draw(
             authors: metadata.authors,
             lang: metadata.lang,
         },
-        assets: prepared.assets,
+        assets,
         fonts: step.fonts.clone(),
         design: design.cloned(),
+        header,
+        footer,
     };
     let failed = |message| Error::Plugin {
         name: name.into(),
         message,
     };
     let response = step.program.render(&request).map_err(failed)?;
-    let place = |problem: &Problem| At {
-        file: problem.file.clone(),
-        line: problem.line,
-    };
     warnings.extend(response.warnings.iter().map(|problem| Warning {
         at: place(problem),
         message: one_line(&problem.message),
     }));
     match response.errors.first() {
-        Some(Problem {
-            option: Some(option),
-            message,
-            ..
-        }) => Err(step.wrong_option(option, one_line(message), design)),
-        Some(problem) if place(problem) != At::default() => Err(Error::Document {
-            at: place(problem),
-            message: format!("{name}: {}", one_line(&problem.message)),
-        }),
-        Some(problem) => Err(Error::Render {
-            name: name.into(),
-            message: one_line(&problem.message),
-        }),
+        Some(problem) => Err(drawing_failed(step, problem, design)),
         None => response.drawn().map_err(failed),
+    }
+}
+
+fn drawing_failed(step: &config::Step, problem: &Problem, design: Option<&Design>) -> Error {
+    let name = step.program.name();
+    let message = one_line(&problem.message);
+    let at = place(problem);
+    if let Some(option) = &problem.option {
+        step.wrong_option(option, message, design)
+    } else if at != At::default() {
+        Error::Document {
+            at,
+            message: format!("{name}: {message}"),
+        }
+    } else {
+        Error::Render {
+            name: name.into(),
+            message,
+        }
+    }
+}
+
+fn place(problem: &Problem) -> At {
+    At {
+        file: problem.file.clone(),
+        line: problem.line,
     }
 }
 

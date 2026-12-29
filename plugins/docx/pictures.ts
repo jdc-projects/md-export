@@ -1,4 +1,5 @@
 // Pictures, as large as in a browser.
+import { deflateSync } from "node:zlib";
 import { ImageRun, ImportedXmlComponent, XmlComponent } from "docx";
 import type { Prepared, View } from "./prepared.ts";
 import type { Place } from "./place.ts";
@@ -35,6 +36,42 @@ const wantedSize = ({ data }: Image, own: Size, space: number): Size => {
     width: width ?? (height ?? own.height) * (own.width / own.height),
     height: height ?? (width ?? own.width) * (own.height / own.width),
   };
+};
+
+/** One pixel of a colour. */
+const pixel = (colour: string) => {
+  const chunk = (name: string, data: Uint8Array) => {
+    const body = Buffer.concat([Buffer.from(name, "latin1"), data]);
+    const [length, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    length.writeUInt32BE(data.length);
+    sum.writeUInt32BE(Bun.hash.crc32(body));
+    return Buffer.concat([length, body, sum]);
+  };
+  const header = Uint8Array.of(0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0);
+  const row = Uint8Array.of(0, ...Buffer.from(colour, "hex"));
+  const start = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+  const parts = [
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(row)),
+    chunk("IEND", new Uint8Array()),
+  ];
+  return Buffer.concat([start, ...parts]);
+};
+
+/** A block of colour from one side of the paper to the other, `top` below its upper edge. Lengths are in points. */
+export const bar = (color: string, width: number, height: number, top: number) => {
+  const offset = (length: number) => Math.round(length * 12_700);
+  return new ImageRun({
+    type: "png",
+    data: pixel(color),
+    transformation: { width: width * PIXELS_PER_POINT, height: height * PIXELS_PER_POINT },
+    altText: { name: "Bar", description: "" },
+    floating: {
+      horizontalPosition: { relative: "page", offset: 0 },
+      verticalPosition: { relative: "page", offset: offset(top) },
+      behindDocument: true,
+    },
+  });
 };
 
 export class Pictures {
@@ -85,7 +122,8 @@ export class Pictures {
     };
   }
 
-  draw(image: Image, place: Place) {
+  /** `lower` is how much of it is below the line of text, in points, if not what it says itself. */
+  draw(image: Image, place: Place, lower?: number) {
     const { url, alt, title } = image;
     const picture = this.#prepared.pictures[url];
     const size = this.sizeOf(image, place);
@@ -101,7 +139,7 @@ export class Pictures {
         ...(title && { title: clean(title) }),
       },
     };
-    const depth = Math.round(size.depth * 2);
+    const depth = Math.round((lower ?? size.depth) * 2);
     if (picture.type !== "svg") return new LoweredRun({ type: picture.type, ...shared }, depth);
     const fallback = { type: "png", data: Buffer.from(picture.bitmap, "base64") } as const;
     return new LoweredRun({ type: "svg", ...shared, fallback }, depth);

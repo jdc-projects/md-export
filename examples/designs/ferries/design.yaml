@@ -1,10 +1,14 @@
 # A design of one's own. What it leaves out is as in the one that it extends.
 version: 1
 extends: modern
-options: [primary, secondary]
+options: [primary, secondary, cover]
 
 primary: "#0f4c5c"
 secondary: "#e36414"
+
+logo: { file: logo.svg, alt: Harbour Trust }
+header: { bar: { colour: secondary } }
+footer: { left: "{title} · {date}" }
 
 headings:
   1: { size: 2.4, align: center, line_below: { width: 2pt, colour: secondary } }

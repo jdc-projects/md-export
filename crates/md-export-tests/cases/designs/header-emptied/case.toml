@@ -1,0 +1,16 @@
+# A footer without anything also means no page numbers, with a logo or without.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "# Title\n\nText\n"
+"md-export.yaml" = "{ version: 1, design: { extends: formal, footer: { middle: '' } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Title", "Text"]

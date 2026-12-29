@@ -1,10 +1,10 @@
 use std::{collections::HashMap, fmt::Write, ptr};
 
-use md_export_contract::{Drawn, Kind, Node, Problem, RenderRequest};
+use md_export_contract::{Band, COVER, Drawn, Kind, Node, Problem, RenderRequest, TITLE};
 use md_export_render::{Places, collect_text, inline_images};
 
 use crate::{
-    code, design, fonts,
+    band, code, design, fonts,
     notes::Notes,
     options::{Options, font},
     picture,
@@ -53,12 +53,13 @@ pub(crate) fn render(
     warnings.append(&mut writer.warnings);
     warnings.sort_by_key(|problem| problem.line);
 
-    let mut shown = String::from("<body>\n<main>\n");
-    if let Some(title) = title.filter(|_| is_combined) {
-        let _ = writeln!(shown, "<p class=\"title\">{}</p>", escape(title));
-    }
-    shown.push_str(&body);
-    shown.push_str("</main>\n</body>\n");
+    let has_title = document
+        .children()
+        .first()
+        .and_then(Node::role)
+        .is_some_and(|role| [COVER, TITLE].contains(&role));
+    let front = title.filter(|_| is_combined && !has_title);
+    let shown = shown(request, front, &body, &pictures);
     let mut faces = Faces {
         request,
         shown: &shown,
@@ -74,16 +75,36 @@ pub(crate) fn render(
     let code_font = add(design.and_then(|design| design.code_font.as_ref()))?;
     let more =
         design.map(|design| design::rules(design, heading_font.as_deref(), code_font.as_deref()));
+    let bands = band::rules(request.header.as_ref(), request.footer.as_ref());
     let mut html = head(
         request,
         &options,
         &page_title,
         faces.css.as_deref(),
-        &more.unwrap_or_default(),
+        &(more.unwrap_or_default() + &bands),
     );
     html.push_str(&shown);
     html.push_str("</html>\n");
     Ok(Drawn::File(html.into_bytes()))
+}
+
+/// The body of the page. `title` is that of a combined document.
+fn shown(
+    request: &RenderRequest,
+    title: Option<&str>,
+    body: &str,
+    pictures: &HashMap<String, String>,
+) -> String {
+    let band = |band: &Option<Band>, tag| {
+        let band = band.as_ref();
+        band.map_or_else(String::new, |band| band::draw(band, tag, pictures))
+    };
+    let title = title.map_or_else(String::new, |title| {
+        format!("<p class=\"title\">{}</p>\n", escape(title))
+    });
+    let header = band(&request.header, "header");
+    let footer = band(&request.footer, "footer");
+    format!("<body>\n{header}<main>\n{title}{body}</main>\n{footer}</body>\n")
 }
 
 /// The fonts that the page brings.

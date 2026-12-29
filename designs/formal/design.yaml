@@ -13,6 +13,10 @@ options:
     spacing,
     table_style,
     numbered_headings,
+    logo,
+    header,
+    footer,
+    cover,
   ]
 primary: "#1e3a5f"
 numbered_headings: true
@@ -25,6 +29,8 @@ colours:
   line: { light: "#aaaaaa", dark: "#4d5459" }
 page: { margin: 25mm }
 body: { size: 11.5pt, line_height: 1.45, align: justify }
+header: { left: "{logo}  {title}", right: "{authors}", line: { width: 0.5pt, colour: line } }
+footer: { middle: "{page} / {pages}" }
 headings:
   1: { size: 1.9, colour: primary, align: center, above: 0.8, below: 1 }
   2: { size: 1.3, colour: primary, above: 1.6, below: 0.5 }
