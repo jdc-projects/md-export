@@ -54,7 +54,9 @@
   set text(size: band.size * size * scale, weight: band.at("weight", default: "regular"), fill: colour(band, "colour", default: colour("colours", "quiet", default: rgb("#59636e"))))
   set par(leading: 0.5em, justify: false)
   let draw-piece(piece) = {
-    if "text" in piece { piece.text }
+    if "pieces" in piece {
+      for (_, value, is-emoji) in piece.pieces { if is-emoji { text(font: "Noto Color Emoji", value) } else { value } }
+    }
     else if "page" in piece { if options.is_whole { } else { context str((if piece.page == "number" { counter(page).get() } else { counter(page).final() }).first()) } }
     else {
       let logo = image.with(piece.image.url.trim("asset:", at: start), alt: piece.image.alt)
@@ -73,7 +75,7 @@
     let is-logo(piece) = "image" in piece
     if slot.len() > 1 and is-logo(slot.first()) and not slot.slice(1).any(is-logo) {
       let (next, ..others) = slot.slice(1)
-      let next = if "text" in next { (text: next.text.trim(at: start)) } else { next }
+      if "pieces" in next { next.pieces.first().at(1) = next.pieces.first().at(1).trim(at: start) }
       let text = (next, ..others).map(draw-piece).join()
       std.grid(columns: (auto, auto), column-gutter: 0.6em, align: horizon, draw-piece(slot.first()), text)
     } else { slot.map(draw-piece).join() }
@@ -257,6 +259,11 @@
 // Marks where a piece of text starts in the whole that `fit` is given, from 1. No font has such a feature.
 #let starts(at, body) = text(features: (from: at), body)
 
+// Text in pieces of ordinary text and of emoji.
+#let in-pieces(pieces) = for (at, value, is-emoji) in pieces {
+  if is-emoji { text(font: ("Noto Color Emoji", ..others), starts(at, value)) } else { starts(at, value) }
+}
+
 // A column as wide as a word may be less than that by a rounding error.
 #let slack = 0.01pt
 
@@ -297,7 +304,7 @@
   }
   body
 } }
-#let fit-text(width, text) = fit(width, text, starts(1, text.whole))
+#let fit-text(width, text) = fit(width, text, in-pieces(text.pieces))
 
 // Highlighted code is a piece for each colour.
 #let fit-line(width, line, lines) = {
@@ -646,7 +653,11 @@
   if space != none { v(calc.min(space * size, most)) }
   if kind != "paragraph" { anchor(node) }
   if kind == "text" and data-of(node, "filler") == true and not options.is_whole { [ ]; box(width: 1fr, repeat(gap: 0.15em)[.]); [ ] }
-  else if kind == "text" { styled(node, starts(node.at("from", default: 0), node.value)) }
+  else if kind == "text" {
+    // A key has a line around each of its pieces, so it is one.
+    let is-whole = "pieces" not in node or "kbd" in node.at("data", default: (:)).at("style", default: ())
+    styled(node, if is-whole { starts(node.at("from", default: 0), node.value) } else { in-pieces(node.pieces) })
+  }
   else if kind == "paragraph" {
     if node.children.len() == 1 and node.children.first().type == "image" {
       let picture = { anchor(node); anchor(node.children.first()); picture(node.children.first(), width: width) }
