@@ -4,7 +4,7 @@ use std::{
     env,
     error::Error,
     fs,
-    path::Path,
+    path::{Path, PathBuf},
     process::{Command, Output},
 };
 
@@ -167,7 +167,9 @@ fn a_design_works_by_name_in_every_project() -> Result {
     let made = succeed(folder, &["designs", "new", "acme", "--from", "modern"])?;
     let place = folder.join("settings/md-export/designs/acme");
     let file = place.join("design.yaml");
-    assert!(made.contains(&file.display().to_string()), "{made}");
+    // With the separators of this computer alone.
+    let shown: PathBuf = file.components().collect();
+    assert!(made.contains(&shown.display().to_string()), "{made}");
     let text = fs::read_to_string(&file)?;
     fs::write(&file, text + "\nprimary: \"#0f4c5c\"\n")?;
 

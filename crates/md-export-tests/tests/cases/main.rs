@@ -11,7 +11,7 @@ use std::{
     ffi::OsStr,
     fs,
     io::Write,
-    path::{Path, PathBuf},
+    path::{MAIN_SEPARATOR, Path, PathBuf},
     process::{Command, Output, Stdio},
 };
 
@@ -255,9 +255,15 @@ fn shown(output: &[u8], user: &Path, here: &Path) -> String {
     let user = user.join(""); // ends it with a separator
     let here = here.display().to_string();
     let here = here.strip_prefix(r"\\?\").unwrap_or(&here); // on Windows
-    String::from_utf8_lossy(output)
-        .replace(&user.display().to_string(), "USER/")
-        .replace(here, "HERE")
+    let text = String::from_utf8_lossy(output).replace(here, "HERE");
+    let user = user.display().to_string();
+    let mut parts = text.split(&user);
+    let start = parts.next().unwrap_or_default().to_owned();
+    parts.fold(start, |text, part| {
+        let end = part.find([' ', ':', '\n']).unwrap_or(part.len());
+        let (path, rest) = part.split_at(end);
+        text + "USER/" + &path.replace(MAIN_SEPARATOR, "/") + rest
+    })
 }
 
 /// Runs the binary in a copy of the case's directory.
