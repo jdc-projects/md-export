@@ -1,0 +1,220 @@
+// Measures how md-export copes with documents of many kinds and sizes, on macOS and Linux:
+// bun scripts/performance.ts <md-export> [--before <another md-export>] [--quick] [--to <folder>] [scenario...]
+// It writes performance.json, and performance.md for people. A scenario that fails is a result too.
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { arch, cpus, platform, tmpdir, totalmem } from "node:os";
+import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+
+import { write } from "./performance-documents.ts";
+import { SCENARIOS, type Scenario } from "./performance-scenarios.ts";
+
+const { values: options, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    before: { type: "string" },
+    quick: { type: "boolean", default: false },
+    to: { type: "string", default: "target/performance" },
+  },
+});
+const [program, ...names] = positionals;
+if (!program) throw new Error("needs the md-export to measure");
+for (const name of names) {
+  if (!SCENARIOS.some((scenario) => scenario.name === name)) {
+    throw new Error(`no scenario ${name}: ${SCENARIOS.map(({ name }) => name).join(", ")}`);
+  }
+}
+
+const RUNS = 5;
+/** After this many seconds, a program has no more runs of a scenario. */
+const ENOUGH = options.quick ? 4 : 20;
+const PAUSE = 10;
+const MB = 1024 ** 2;
+
+type Measured = {
+  /** Each run, in seconds. */
+  runs: number[];
+  /** That in the middle. */
+  seconds?: number;
+  /** The most that md-export and its plugins had at the same time, in MB. */
+  memory?: number;
+  /** All that it wrote, in MB. */
+  output?: number;
+  failure?: string;
+};
+
+const work = mkdtempSync(join(tmpdir(), "md-export-performance-"));
+const home = join(work, "home");
+// Nothing of whoever runs this changes the results.
+const env = {
+  PATH: process.env["PATH"],
+  HOME: home,
+  XDG_CONFIG_HOME: join(home, "config"),
+  XDG_DATA_HOME: join(home, "data"),
+  SOURCE_DATE_EPOCH: "1767225600",
+};
+
+/** The memory of a process and all that it started, in MB. */
+async function memoryOf(root: number): Promise<number> {
+  const listed = await Bun.$`ps -A -o pid=,ppid=,rss=`.quiet().text();
+  const processes = listed
+    .trim()
+    .split("\n")
+    .map((line) => line.trim().split(/\s+/).map(Number));
+  const family = new Set([root]);
+  // A process may be listed before the one that started it.
+  for (let size = 0; size !== family.size;) {
+    size = family.size;
+    for (const [pid = 0, parent = 0] of processes) if (family.has(parent)) family.add(pid);
+  }
+  const sizes = processes.map(([pid = 0, , size = 0]) => (family.has(pid) ? size : 0));
+  return sizes.reduce((sum, size) => sum + size, 0) / 1024;
+}
+
+type Run = { seconds: number; memory: number; failure?: string };
+
+async function run(
+  md: string,
+  { args, limit }: Scenario,
+  folder: string,
+  watch: boolean,
+): Promise<Run> {
+  rmSync(join(folder, "out"), { recursive: true, force: true });
+  mkdirSync(join(folder, "out"));
+  const start = performance.now();
+  const child = Bun.spawn([md, ...args], {
+    cwd: folder,
+    env,
+    stdout: "ignore",
+    stderr: "pipe",
+    timeout: limit * 1000,
+  });
+  const log = new Response(child.stderr).text();
+  let memory = 0;
+  while (watch && child.exitCode === null && child.signalCode === null) {
+    memory = Math.max(memory, await memoryOf(child.pid));
+    await Promise.race([child.exited, Bun.sleep(PAUSE)]);
+  }
+  const code = await child.exited;
+  // That of the largest process alone, as a short run is over before anybody has looked at it often enough.
+  memory = Math.max(memory, (child.resourceUsage()?.maxRSS ?? 0) / MB);
+  const seconds = (performance.now() - start) / 1000;
+  if (code === 0) return { seconds, memory };
+  const why = child.signalCode
+    ? `stopped after ${limit} s`
+    : `exit code ${code}: ${(await log).trim().slice(-300)}`;
+  return { seconds, memory, failure: why };
+}
+
+function sizeOf(folder: string): number {
+  const files = readdirSync(folder, { recursive: true, withFileTypes: true });
+  const sizes = files
+    .filter((file) => file.isFile())
+    .map((file) => statSync(join(file.parentPath, file.name)).size);
+  return sizes.reduce((sum, size) => sum + size, 0) / MB;
+}
+
+const rounded = (value: number, digits = 3) => Number(value.toFixed(digits));
+
+/** Measures each program in turn, so that what slows the computer down for a while slows both. */
+async function measure(scenario: Scenario, programs: string[]): Promise<Measured[]> {
+  const folder = join(work, scenario.name);
+  mkdirSync(folder);
+  write(folder, scenario.files());
+  const results = programs.map((md) => ({ md, measured: { runs: [] } as Measured }));
+  const working = () => results.filter(({ measured }) => measured.failure === undefined);
+  let spent = 0;
+  for (let count = 0; count < RUNS && spent < ENOUGH * programs.length; count++) {
+    for (const { md, measured } of working()) {
+      const { seconds, failure } = await run(md, scenario, folder, false);
+      spent += seconds;
+      if (failure === undefined) measured.runs.push(rounded(seconds));
+      else measured.failure = failure;
+    }
+  }
+  // Apart, as watching slows it down.
+  for (const { md, measured } of working()) {
+    const { memory, failure } = await run(md, scenario, folder, true);
+    if (failure !== undefined) measured.failure = failure;
+    measured.memory = Math.round(memory);
+    measured.output = rounded(sizeOf(join(folder, "out")), 2);
+    const sorted = measured.runs.toSorted((a, b) => a - b);
+    const middle = sorted[Math.floor((sorted.length - 1) / 2)];
+    if (middle !== undefined) measured.seconds = middle;
+  }
+  rmSync(folder, { recursive: true });
+  return results.map(({ measured }) => measured);
+}
+
+const versionOf = (md: string) =>
+  Bun.spawnSync([md, "--version"], { env }).stdout.toString().trim();
+
+const programs = [program, ...(options.before ? [options.before] : [])].map((path) =>
+  resolve(path),
+);
+const versions = programs.map(versionOf);
+const machine = {
+  system: `${platform()} ${arch()}`,
+  processor: cpus()[0]?.model ?? "unknown",
+  cores: cpus().length,
+  memory: Math.round(totalmem() / MB / 1024),
+};
+
+const chosen = SCENARIOS.filter(({ name, quick }) =>
+  names.length > 0 ? names.includes(name) : !options.quick || quick,
+);
+const scenarios = [];
+for (const scenario of chosen) {
+  const [now, before] = await measure(scenario, programs);
+  const { name, about } = scenario;
+  scenarios.push({ name, about, ...now, ...(before && { before }) });
+  const said = [now, before].map(
+    (result) => result && (result.failure ?? `${result.seconds} s, ${result.memory} MB`),
+  );
+  console.error(`${name}: ${said.filter(Boolean).join("; before: ")}`);
+}
+rmSync(work, { recursive: true });
+
+const number = (value: number | undefined, unit: string) =>
+  value === undefined
+    ? ""
+    : `${value >= 10 ? Math.round(value).toLocaleString("en") : value.toFixed(value < 1 ? 2 : 1)} ${unit}`;
+/** How the time or memory differs from before, in percent. */
+const change = (now?: number, before?: number) => {
+  if (!now || !before) return "";
+  const percent = Math.round((now / before - 1) * 100);
+  return `${percent > 0 ? "+" : ""}${percent}%`;
+};
+const rows = scenarios.map(({ about, before, failure, memory, output, seconds }) => {
+  const cells = [
+    about,
+    failure === undefined ? number(seconds, "s") : "failed",
+    ...(options.before ? [change(seconds, before?.seconds)] : []),
+    number(memory, "MB"),
+    ...(options.before ? [change(memory, before?.memory)] : []),
+    number(output, "MB"),
+  ];
+  return `| ${cells.join(" | ")} |`;
+});
+const heads = options.before
+  ? ["What", "Time", "Change", "Memory", "Change", "Output"]
+  : ["What", "Time", "Memory", "Output"];
+const compared = options.before
+  ? `, and how that differs from ${versions[1]} on the same computer`
+  : "";
+const page = `${versions[0]} on ${machine.system}, ${machine.processor}, ${machine.cores} cores, ${machine.memory} GB${compared}:
+
+| ${heads.join(" | ")} |
+| --- |${" ---: |".repeat(heads.length - 1)}
+${rows.join("\n")}
+`;
+mkdirSync(options.to, { recursive: true });
+const all = {
+  version: versions[0],
+  ...(options.before && { before: versions[1] }),
+  machine,
+  scenarios,
+};
+writeFileSync(join(options.to, "performance.json"), `${JSON.stringify(all, null, 2)}\n`);
+writeFileSync(join(options.to, "performance.md"), page);
+console.log(page);

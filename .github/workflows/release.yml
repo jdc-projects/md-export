@@ -25,6 +25,7 @@ on:
       - scripts/licences.ts
       - scripts/linux-*
       - scripts/new-version.sh
+      - scripts/performance*
       - scripts/publish-image.sh
       - scripts/release-notes.ts
       - scripts/release-platforms.sh
@@ -460,6 +461,48 @@ jobs:
           [ "$(docker run --rm "$NAME:$VERSION" --version)" = "md-export $VERSION" ]
           docker manifest inspect --insecure "$NAME:$VERSION" | jq --exit-status '[.manifests[].platform.architecture] | sort == ["amd64", "arm64"]'
 
+  performance:
+    name: Measure performance
+    needs: [prepare, gather]
+    if: needs.prepare.outputs.release == 'release' # not for each change to the packaging
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true # a release does not wait for a better result
+    permissions:
+      contents: read
+    env:
+      NAME: md-export-${{ needs.prepare.outputs.version }}-x86_64-unknown-linux-gnu
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ env.COMMIT }}
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.16
+          install_args: bun
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archive-x86_64-unknown-linux-gnu
+          path: target
+      - name: Unpack it, and the latest release to compare it with
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir target/now target/before
+          tar -xzf "target/$NAME.tar.gz" -C target/now --strip-components 1
+          gh release download --pattern 'md-export-*-x86_64-unknown-linux-gnu.tar.gz' --output target/before.tar.gz
+          tar -xzf target/before.tar.gz -C target/before --strip-components 1
+      - run: bun scripts/performance.ts target/now/md-export --before target/before/md-export
+      - run: cat target/performance/performance.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: performance
+          path: target/performance
+          if-no-files-found: error
+
   sign:
     name: Sign the index of the Linux packages
     needs: [prepare, install, try-image]
@@ -503,7 +546,7 @@ jobs:
 
   publish:
     name: Publish
-    needs: [prepare, sign]
+    needs: [prepare, sign, performance] # that only so as to have its results, if it has any
     if: ${{ !cancelled() && needs.sign.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -530,6 +573,15 @@ jobs:
         with:
           name: linux-index
           path: release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true # a release can do without
+        with:
+          name: performance
+          path: performance
+          run-id: ${{ needs.prepare.outputs.tested || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Add how fast it is
+        run: if [ -f performance/performance.json ]; then cp performance/performance.json release; fi
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: release/*
@@ -553,6 +605,14 @@ jobs:
             echo "| Download | Size |"
             echo "| --- | --- |"
             for file in md-export-*; do echo "| $file | $(du -m "$file" | cut -f1) MB |"; done
+            if [ -f ../performance/performance.md ]; then
+              echo
+              echo "## Performance"
+              echo
+              cat ../performance/performance.md
+              echo
+              echo "[What this measures](https://github.com/$GH_REPO/blob/$TAG/docs/specs/testing/performance.md). \`performance.json\` has each run."
+            fi
             echo
             echo "[Built and tested](https://github.com/$GH_REPO/actions/runs/$RUN) by GitHub, which keeps the record for 90 days."
           } > ../notes.md

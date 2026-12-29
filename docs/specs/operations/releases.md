@@ -15,6 +15,7 @@
 - **The docs for reading offline**, `docs.html`, are one page made of the [website](website.md)'s docs of the same commit. Each
   platform's build makes it with the md-export that it has just built, and any warning stops the release. All platforms must
   make the same bytes, and the release has that page as a file too. `md-export docs` opens it.
+- **`performance.json`** and a table in its notes say [how fast it is](../testing/performance.md) and how much memory it takes, next to the release before.
 - It also has the two [install scripts](../architecture/overview.md#install-scripts), covered by the same checksums and
   provenance. Each installs the release it came with, so the address of the latest release gives the latest version.
   Publishing needs them to have installed, updated and removed the archives on every system they support.

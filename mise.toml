@@ -130,6 +130,17 @@ depends = ["dist"]
 run = "bun test website/tests"
 env = { MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export{% if os() == 'windows' %}.exe{% endif %}" }
 
+[tasks.performance]
+description = "Measure the release build under load: `-- --quick` takes a minute, `-- <scenario>...` only those, `-- --before <md-export>` compares"
+depends = ["packages"]
+raw_args = true
+run = [
+  "cargo build --locked --release --workspace",
+  "bun scripts/assemble.ts target/release target/performance/dist",
+  "bun scripts/performance.ts target/performance/dist/md-export",
+]
+env = { CARGO_TARGET_DIR = "{{config_root}}/target" }
+
 [tasks.test-install]
 description = "Test the install and release scripts, and upgrading; the install script in a container if $MD_EXPORT_IMAGE names an image that has curl"
 wait_for = ["test"] # which makes the target/dist that this updates
