@@ -36,18 +36,80 @@
 #let (language, ..subtags) = if doc.lang == none { ("en",) } else { doc.lang.split("-") }
 #let (side, other-side) = if lower(language) in ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi") { ("right", "left") } else { ("left", "right") }
 #set document(title: doc.title, author: doc.authors)
+#let first-role = {
+  let first = doc.root.at("children", default: ()).at(0, default: (:))
+  if first.at("type", default: none) == "part" { none } else { first.at("data", default: (:)).at("role", default: none) }
+}
+// Whether the first page is a cover, which has no header or footer.
+#let has-cover = {
+  not options.is_whole and first-role == "cover"
+}
+#let thickness(line) = line.at("width", default: 0.75) * 1pt
+// What is in a header or footer. `room` says how much it has.
+#let band-of(band, room, is-footer) = {
+  set text(size: band.size * size, weight: band.at("weight", default: "regular"), fill: colour(band, "colour", default: colour("colours", "quiet", default: rgb("#59636e"))))
+  set par(leading: 0.5em, justify: false)
+  let slots = ("left", "middle", "right").map(side => band.at(side, default: ()).map(piece => {
+    if "text" in piece { piece.text }
+    else if "page" in piece { if options.is_whole { } else { context str((if piece.page == "number" { counter(page).get() } else { counter(page).final() }).first()) } }
+    else {
+      let logo = image.with(piece.image.url.trim("asset:", at: start), alt: piece.image.alt)
+      context {
+        let most = 0.4 * options.line * 1pt
+        let own = measure(logo(height: piece.image.height * 1pt))
+        let height = own.height * calc.min(1, most / own.width)
+        // So that text beside it is at its middle.
+        box(baseline: height / 2 - 0.35em, logo(height: height))
+      }
+    }
+  }).join())
+  let line = line-of(band.at("line", default: none))
+  let gap = 5pt
+  block(width: 100%, above: 0pt, below: 0pt, stroke: if line != none { if is-footer { (top: line) } else { (bottom: line) } },
+    inset: if line != none { if is-footer { (top: gap) } else { (bottom: gap) } } else { 0pt },
+    block(width: 100%, height: room.height * 1pt, context {
+      // Each has what it takes, and the rest is shared.
+      let (left, middle, right) = slots.map(slot => calc.max(0.01, measure(slot).width / 1pt))
+      set std.align(horizon)
+      if band.at("middle", default: ()).len() == 0 {
+        std.grid(columns: (left * 1fr, right * 1fr), rows: 100%, column-gutter: 1em, slots.at(0), std.align(end + horizon, slots.at(2)))
+      } else {
+        let side = calc.max(left, right)
+        std.grid(columns: (side * 1fr, middle * 1fr, side * 1fr), rows: 100%, column-gutter: 1em, slots.at(0), std.align(center + horizon, slots.at(1)), std.align(end + horizon, slots.at(2)))
+      }
+    }))
+}
+#let on-each-page(body) = context if not (has-cover and here().page() == 1) { body }
+#let bar-of(band, edge) = {
+  let bar = band.at("bar", default: none)
+  if bar != none and thickness(bar) > 0pt { place(edge, rect(width: 100%, height: thickness(bar), stroke: none, fill: colour(bar, "colour", default: ink))) }
+}
+#let (header, footer) = (doc.header, doc.footer)
+#set page(
+  background: if header != none or footer != none { on-each-page({
+    if header != none { bar-of(header, top) }
+    if footer != none { bar-of(footer, bottom) }
+  }) },
+  ..if header != none { (header-ascent: 0pt) },
+  ..if footer != none { (footer-descent: 0pt) },
+  header: if header != none and not options.is_whole { on-each-page(block(width: 100%, height: options.top.margin * 1pt,
+    place(top, dy: options.top.start * 1pt, pad(..((side): -indent), band-of(header, options.top, false))))) },
+)
 #set page(
   ..if options.is_whole { (width: options.width * 1pt, height: auto) } else { (paper: options.paper) },
   // A page that ends with its last line ends at the foot of its letters, which leaves out the tails of some.
   margin: {
     let margin = options.margin * 1pt
-    let all = if options.is_whole { (x: margin, y: calc.max(margin, 0.6 * size)) } else { (x: margin, y: margin) }
-    if indent > 0pt { (y: all.y, (side): margin + indent, (other-side): margin) } else { all }
+    let all = if options.is_whole { (x: margin, top: calc.max(margin, 0.6 * size), bottom: calc.max(margin, 0.6 * size)) } else { (x: margin, top: options.top.margin * 1pt, bottom: options.bottom.margin * 1pt) }
+    if indent > 0pt { (top: all.top, bottom: all.bottom, (side): margin + indent, (other-side): margin) } else { all }
   },
   numbering: if options.page_numbers { "1 / 1" },
   footer: if options.page_numbers {
     // Small enough for the margin.
-    context pad(..((side): -indent), align(center, text(size: calc.min(size, 0.5pt * options.margin), box(counter(page).display(both: true)))))
+    on-each-page(context pad(..((side): -indent), align(center, text(size: calc.min(size, 0.5pt * options.margin), box(counter(page).display(both: true))))))
+  } else if doc.footer != none and not options.is_whole {
+    on-each-page(block(width: 100%, height: options.bottom.margin * 1pt,
+      place(bottom, dy: -options.bottom.start * 1pt, pad(..((side): -indent), band-of(doc.footer, options.bottom, true)))))
   },
 )
 // Without the other embedded fonts, fonts from this computer could draw characters those have. The one for code has letters
@@ -714,7 +776,7 @@
   }
 }
 #let front = {
-  if doc.title != none {
+  if doc.title != none and first-role not in ("cover", "title") {
     // As the title of a document of its own.
     let look = look-of(1)
     let place = if look.at("align", default: none) == "center" { center } else { start }
@@ -727,9 +789,34 @@
     block(..if design.len() > 0 { (width: 100%) }, below: 1.5em, pad(..((side): -indent), title))
   }
 }
+#let once(band, room, is-footer) = if options.is_whole and band != none and room.height > 0 {
+  pad(..((side): -indent), band-of(band, room, is-footer))
+}
+#{
+  let head = once(doc.header, options.top, false)
+  if head != none { block(width: 100%, below: 1.5em, head) }
+}
+#let (before, rest) = {
+  let children = doc.root.at("children", default: ())
+  // A cover comes before the title of the contents, and may have the contents start on a new page.
+  let at = if is-combined and first-role in ("cover", "title") { children.position(node => data-of(node, "role") == "contents") }
+  if at == none { ((), children) } else { (children.slice(0, at), children.slice(at)) }
+}
 #if is-combined {
   front
+  with-looks(draw((..doc.root, children: before)))
   // Only the title, in the language of the document, as there is nothing like this.
-  if doc.root.children.any(node => data-of(node, "role") == "contents") { outline(target: metadata.where(value: "nothing")) }
+  if rest.any(node => data-of(node, "role") == "contents") {
+    if data-of(rest.first(), "newPage") == true and not options.is_whole { pagebreak(weak: true) }
+    outline(target: metadata.where(value: "nothing"))
+  }
 }
-#with-looks(draw(doc.root))
+#with-looks(draw((..doc.root, children: rest.enumerate().map(((index, node)) => {
+  // It is where it has to be already.
+  if index == 0 and before.len() > 0 { let _ = node.data.remove("newPage", default: none) }
+  node
+}))))
+#{
+  let foot = once(doc.footer, options.bottom, true)
+  if foot != none { block(width: 100%, above: 2em, foot) }
+}

@@ -15,7 +15,12 @@ options:
     spacing,
     table_style,
     numbered_headings,
+    logo,
+    header,
+    footer,
+    cover,
   ]
+header: { left: "{logo}" }
 headings:
   1: { colour: primary }
   2: { colour: primary }

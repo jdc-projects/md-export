@@ -31,21 +31,24 @@ design: ./acme # one's own: a folder with a design.yaml
 
 Those that users of a design may change, in the config or in a design that extends it.
 
-| Option                                   | Used for                                              | If left out                                  |
-| ---------------------------------------- | ----------------------------------------------------- | -------------------------------------------- |
-| `primary`                                | Title, headings, headers of tables                    | The design's own                             |
-| `secondary`                              | Notes, quotes                                         | `primary`, if that is set                    |
-| `accent`                                 | Links                                                 | `secondary`, if that is set, or `primary`    |
-| `text`                                   | The text                                              | The design's own                             |
-| `charts`                                 | A list of colours, for several series                 | Up to the plugin                             |
-| `heading_font`, `body_font`, `code_font` | A font of md-export or from the `fonts`               | The design's own, or else that of the format |
-| `corners`                                | `square` or `round`, of boxes and code                | The design's own                             |
-| `align`                                  | `left` or `justified` text                            | The design's own                             |
-| `spacing`                                | `tight`, `normal` or `roomy`                          | `normal`, which is the design's own          |
-| `table_style`                            | `minimal`, `lines`, `striped` or `grid`               | The design's own                             |
-| `numbered_headings`                      | Whether [headings have numbers](#numbers-of-headings) | The design's own                             |
+| Option                                   | Used for                                                                       | If left out                                  |
+| ---------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------- |
+| `primary`                                | Title, headings, headers of tables                                             | The design's own                             |
+| `secondary`                              | Notes, quotes                                                                  | `primary`, if that is set                    |
+| `accent`                                 | Links                                                                          | `secondary`, if that is set, or `primary`    |
+| `text`                                   | The text                                                                       | The design's own                             |
+| `charts`                                 | A list of colours, for several series                                          | Up to the plugin                             |
+| `heading_font`, `body_font`, `code_font` | A font of md-export or from the `fonts`                                        | The design's own, or else that of the format |
+| `corners`                                | `square` or `round`, of boxes and code                                         | The design's own                             |
+| `align`                                  | `left` or `justified` text                                                     | The design's own                             |
+| `spacing`                                | `tight`, `normal` or `roomy`                                                   | `normal`, which is the design's own          |
+| `table_style`                            | `minimal`, `lines`, `striped` or `grid`                                        | The design's own                             |
+| `numbered_headings`                      | Whether [headings have numbers](#numbers-of-headings)                          | The design's own                             |
+| `logo`                                   | [A picture](#around-the-document): a file, or its `file`, `alt` and `height`   | None                                         |
+| `header`, `footer`                       | [What is at the top and bottom of each page](#around-the-document), or `false` | The design's own                             |
+| `cover`                                  | Whether there is [a page before all others](#around-the-document)              | `false`                                      |
 
-- **The last five are short ways** to set several of the settings below, and the core works these out. So renderers need nothing for an
+- **`corners` to `numbered_headings` are short ways** to set several of the settings below, and the core works these out. So renderers need nothing for an
   option but `spacing`. In one file, a setting of its own wins over an option, but
   `spacing` changes that too.
 - `spacing` makes all spaces between lines, paragraphs and headings smaller or larger, in the proportions of the design.
@@ -83,16 +86,17 @@ tables:
 
 A design that extends another changes only what it sets. One that extends itself, also through others, is an error.
 
-| Setting    | Holds                                                                                                                                                                                         |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `colours`  | `quiet` for text that matters less, `line` and `soft`, a background                                                                                                                           |
-| `page`     | `paper` and `margin`, for formats with pages                                                                                                                                                  |
-| `body`     | `size`, `line_height`, `space` between paragraphs, `align` (`start` or `justify`), `indent` from where headings start, and `lead`, a paragraph right after the title: its `size` and `colour` |
-| `headings` | By level, from 1 to 6: `size`, `weight` (`regular` or `bold`), `italic`, `colour`, `align` (`start` or `center`), `letter_spacing`, `above`, `below`, `fill`, `line_above`, `line_below`      |
-| `tables`   | `width` (`auto` or `full`), `align`, `lines` (`all`, `rows`, `ends` or `none`), `line`, `header` with `fill`, `colour` and `line`, and `stripes`                                              |
-| `boxes`    | `colour` of notes and plain boxes, `bar`, `border`, `tint`, `title_fill` and `radius`                                                                                                         |
-| `quotes`   | `size`, `weight`, `italic`, `colour`, `bar` and `indent`                                                                                                                                      |
-| `code`     | `fill`, `border` (`all`, `ends` or `none`), `line` and `radius`                                                                                                                               |
+| Setting       | Holds                                                                                                                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `above_title` | `left`, `middle` and `right`, as in a header, on the title's block of colour if it has one                                                                                                    |
+| `colours`     | `quiet` for text that matters less, `line` and `soft`, a background                                                                                                                           |
+| `page`        | `paper` and `margin`, for formats with pages                                                                                                                                                  |
+| `body`        | `size`, `line_height`, `space` between paragraphs, `align` (`start` or `justify`), `indent` from where headings start, and `lead`, a paragraph right after the title: its `size` and `colour` |
+| `headings`    | By level, from 1 to 6: `size`, `weight` (`regular` or `bold`), `italic`, `colour`, `align` (`start` or `center`), `letter_spacing`, `above`, `below`, `fill`, `line_above`, `line_below`      |
+| `tables`      | `width` (`auto` or `full`), `align`, `lines` (`all`, `rows`, `ends` or `none`), `line`, `header` with `fill`, `colour` and `line`, and `stripes`                                              |
+| `boxes`       | `colour` of notes and plain boxes, `bar`, `border`, `tint`, `title_fill` and `radius`                                                                                                         |
+| `quotes`      | `size`, `weight`, `italic`, `colour`, `bar` and `indent`                                                                                                                                      |
+| `code`        | `fill`, `border` (`all`, `ends` or `none`), `line` and `radius`                                                                                                                               |
 
 - **Lengths** such as `10.5pt` are in `mm`, `cm`, `in` or `pt`. Other sizes and spaces are multiples of the size of text.
 - **A line** has a `width` and a `colour`.
@@ -141,6 +145,32 @@ With `numbered_headings: true`, headings have numbers such as `1.2`.
   renderer that draws `numbers` gets them in `data` instead. Word does, so that its own numbering keeps them right when
   somebody edits the document. But
   Word has only one number or bullet for a line, so if a heading starts beside a bullet, all numbers are text there.
+
+## Around the document
+
+```yaml
+logo: { file: logo.svg, alt: Acme, height: 9mm }
+header: { left: "{logo}", right: "{authors}", bar: { width: 5pt, colour: primary } }
+footer: { left: "{title}", right: "{page} / {pages}" }
+cover: true
+```
+
+- **Header and footer** have a text for `left`, `middle` and `right`, where left is where lines start. They can also have a `size`, `weight` and
+  `colour`, a `line` between them and the page, and a `bar` at the edge of the paper. What they do not set is that of the design.
+- **Fields** are `{title}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}`. Another one is an error. The title is that of the front matter or job, or
+  the heading that is the title. The date is only there if the front matter or job has one, in words for English and else as `2026-12-28`.
+- **A field with nothing to say** takes the text beside it along, up to a separator such as `·`. So `{title} · {authors}` is only the title if there are no
+  authors. A long name is cut in a header, never on the page.
+- **Page numbers**: with a footer, or a page number in the header, the format adds none of its own. If its option `page_numbers` is false,
+  there are none at all.
+- **The logo** is an SVG, PNG or JPEG in the folder of the design or config that names it, never outside, and never from the network. An SVG is
+  cleaned as those of documents are. It has a place in the header of all our designs, and shows as soon as there is one. The margin grows if it needs to.
+- **The cover** has the logo, title, authors and date, and no header or footer. Its page counts. The title moves there from the document. Without a title,
+  authors and logo, there is none.
+- **Without pages**, in HTML and an image of the whole document, the header is once at the start, the footer once at the end, and a cover is
+  the start. There are no page numbers, and nothing is said twice right below itself.
+- **The core makes the cover** and what is above the title of nodes that every renderer draws. Renderers get the header and footer
+  as `header` and `footer` of the request, ready to draw, and may ignore them.
 
 ## What plugins get
 

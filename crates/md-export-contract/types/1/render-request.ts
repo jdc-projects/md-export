@@ -19,6 +19,10 @@ export type RenderRequest = {
   fonts?: Array<FontFile>;
   /** How the document is to look, unless the config leaves that to each format. */
   design?: Design | null;
+  /** What is at the top of each page, or once at the start if there are no pages. */
+  header?: Band | null;
+  /** What is at the bottom of each page, or once at the end. If there is one, there are no other page numbers. */
+  footer?: Band | null;
 };
 
 /** One node of the document, and what is inside it. */
@@ -426,3 +430,37 @@ export type CodeLook = {
 
 /** Which lines a block of code has. */
 export type CodeBorder = "none" | "all" | "ends";
+
+/** A header or footer. It is not on a first page whose first node has the role `cover`. */
+export type Band = {
+  /** Where lines start, also if that is on the right. */
+  left?: Array<Piece>;
+  middle?: Array<Piece>;
+  right?: Array<Piece>;
+  /** As a multiple of the size of text. */
+  size: number;
+  weight?: Weight | null;
+  colour?: Colour | null;
+  /** Between it and the text of the page. */
+  line?: Line | null;
+  /** At the edge of the paper, all the way. */
+  bar?: Line | null;
+};
+
+export type Piece = {
+  text: string;
+} | {
+  page: PageNumber;
+} | {
+  image: BandImage;
+};
+
+export type PageNumber = "number" | "count";
+
+export type BandImage = {
+  /** That of an asset, as an `image` has it. */
+  url: string;
+  alt: string;
+  /** In points. */
+  height: number;
+};

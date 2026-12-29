@@ -1,5 +1,5 @@
 // Writes the document as a Word file.
-import { Document, Footer, Packer, PageNumber, Paragraph, TextRun } from "docx";
+import { Document, Footer, Header, Packer, PageNumber, Paragraph, TextRun } from "docx";
 import type {
   Metadata,
   RenderRequest,
@@ -44,14 +44,17 @@ const pageOf = (options: Options, isReversed: boolean) => {
   const margin = points(options.margin);
   const further = points(options.margin + options.indent);
   return {
-    size: { width: points(options.width), height: points(options.height + 2 * options.margin) },
+    size: {
+      width: points(options.width),
+      height: points(options.height + options.top.margin + options.bottom.margin),
+    },
     margin: {
-      top: margin,
+      top: points(options.top.margin),
       right: isReversed ? further : margin,
-      bottom: margin,
+      bottom: points(options.bottom.margin),
       left: isReversed ? margin : further,
-      header: footerPlace(options),
-      footer: footerPlace(options),
+      header: points(options.top.start),
+      footer: options.page_numbers ? footerPlace(options) : points(options.bottom.start),
       gutter: 0,
     },
   };
@@ -65,7 +68,7 @@ const pageNumbers = () => {
 };
 
 const write = async (prepared: Prepared) => {
-  const { root, options, design } = prepared;
+  const { root, options, design, header, footer } = prepared;
   const theme = new Theme(design, options);
   const own = await embeddedIn(theme.fonts, fonts);
   const name = Bun.hash(input).toString(36);
@@ -73,7 +76,9 @@ const write = async (prepared: Prepared) => {
   const writer = new Writer(prepared, theme, name, isReversed);
   const nodes = "children" in root ? root.children : [];
   const isCombined = Boolean(parts?.length);
-  const title = (isCombined && metadata.title?.trim()) || undefined;
+  const role = nodes[0]?.data?.role;
+  const hasTitle = role === "cover" || role === "title";
+  const title = (isCombined && !hasTitle && metadata.title?.trim()) || undefined;
   const front = title ? [new Paragraph({ style: "Title", children: textRuns(title) })] : [];
   const body = nodes.flatMap((node, index) => {
     const blocks = writer.blocks([node], writer.page);
@@ -91,8 +96,17 @@ const write = async (prepared: Prepared) => {
     footnotes,
     sections: [
       {
-        properties: { page: pageOf(options, isReversed) },
-        footers: options.page_numbers ? { default: pageNumbers() } : {},
+        properties: {
+          page: pageOf(options, isReversed),
+          // A first page of its own, with nothing around it.
+          titlePage: role === "cover" || undefined,
+        },
+        headers: header ? { default: new Header({ children: writer.band(header, "top") }) } : {},
+        footers: footer
+          ? { default: new Footer({ children: writer.band(footer, "bottom") }) }
+          : options.page_numbers
+            ? { default: pageNumbers() }
+            : {},
         children: [...front, ...finish(body)],
       },
     ],

@@ -14,6 +14,10 @@ options:
     spacing,
     table_style,
     numbered_headings,
+    logo,
+    header,
+    footer,
+    cover,
   ]
 primary: "#4f46e5"
 text: { light: "#1f2328", dark: "#e6edf3" }
@@ -28,6 +32,8 @@ body:
   size: 10.5pt
   line_height: 1.55
   lead: { size: 1.18, colour: quiet }
+header: { left: "{logo}", right: "{authors}", bar: { width: 5pt, colour: primary } }
+footer: { left: "{title}", right: "{page} / {pages}" }
 headings:
   1: { size: 2.6, colour: primary-dark, letter_spacing: -0.02, above: 0, below: 0.8 }
   2: { size: 1.5, colour: primary, above: 1.9, below: 0.6 }

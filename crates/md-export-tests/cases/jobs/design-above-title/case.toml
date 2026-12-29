@@ -1,0 +1,28 @@
+args = ["run", "all"]
+
+[files]
+"a.md" = '''
+# One
+
+Text
+'''
+"b.md" = '''
+# Two
+
+More
+'''
+"md-export.yaml" = '''
+version: 1
+design: { extends: bold }
+jobs:
+  all: { files: [a.md, b.md], output: out/all.docx, mode: combined, title: Everything, author: [Ana Brown], format: docx }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "out/all.docx"
+has = ["Ana Brown", "Everything"]

@@ -13,6 +13,10 @@ options:
     spacing,
     table_style,
     numbered_headings,
+    logo,
+    header,
+    footer,
+    cover,
   ]
 primary: text
 secondary: "#ffd500"
@@ -27,6 +31,15 @@ colours:
   soft: { light: "#d9d9d9", dark: "#30363d" }
 page: { margin: 16mm }
 body: { size: 9.3pt, line_height: 1.42 }
+header:
+  {
+    left: "{logo}  {title}",
+    right: "{authors}",
+    weight: bold,
+    colour: text,
+    line: { width: 2pt, colour: text },
+  }
+footer: { left: "{date}", right: "{page} / {pages}", line: { width: 0.75pt, colour: line } }
 headings:
   1: { size: 2.15, colour: text, above: 0.5, below: 0.7 }
   2: { size: 1.08, fill: primary, above: 1.4, below: 0.7 }

@@ -323,6 +323,8 @@ If the user chose a [design](../designs.md), each request to a transform or rend
 - **It has the [settings of a `design.yaml`](../designs.md#settings)**, ready to use: each colour is one that text can be read in, or one for a light and one for a dark page, and lengths are in points.
 - **`colours`** also has `link`. For a chart or drawing, use `primary`, `secondary` and `accent`, or the list in `charts`.
 - **Anything can be missing.** Then do as you would without a design.
+- **`header` and `footer`** are beside `design` in the request to a renderer: lists of pieces for `left`, `middle` and `right`, each a `text`, a `page` (`number` or `count`) or an `image`, and how they look. If there is a
+  `footer`, leave out page numbers of your own. If the first node has the role `cover` in its `data`, its page has neither. If it has that or `title`, do not draw the title of a combined document yourself.
 - **Options can follow it**, with `design: { font: body_font }` in the manifest. The option then has the design's value, unless the user sets it. It can be `body_font`, `heading_font`,
   `code_font`, `size`, `paper` or `margin`, and must be in `defaults`. Read the option and not that part of `design`, so that what the user sets wins.
 

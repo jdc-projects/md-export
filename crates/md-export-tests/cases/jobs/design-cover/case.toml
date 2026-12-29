@@ -1,0 +1,33 @@
+args = ["run", "all"]
+
+[files]
+"a.md" = '''
+# One
+
+Text
+'''
+"b.md" = '''
+# Two
+
+More
+'''
+"logo.svg" = '''
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><rect width="40" height="40" fill="#e36414"/><rect x="50" y="8" width="70" height="8" fill="#0f4c5c"/><rect x="50" y="24" width="45" height="8" fill="#0f4c5c"/></svg>
+'''
+"md-export.yaml" = '''
+version: 1
+design: { extends: bold, cover: true, logo: logo.svg }
+jobs:
+  all: { files: [a.md, b.md], output: out/all.pdf, mode: combined, title: Everything, format: pdf }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "out/all.pdf"
+pages = 4
+text = ["Everything"]
+

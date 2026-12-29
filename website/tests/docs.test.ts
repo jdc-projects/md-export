@@ -1,6 +1,14 @@
 // Checks the pages against the program that MD_EXPORT_BIN names, or updates what is made from it if MD_EXPORT_APPROVE is set.
 import { afterAll, expect, setDefaultTimeout, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 
@@ -39,6 +47,9 @@ const approve = (path: string, expected: string | Buffer) => {
   ).toBe(true);
 };
 
+/** Which the designs on a page name. */
+const logo = join(repository, "examples/designs/ferries/logo.svg");
+
 const pagesIn = (folder: string) =>
   readdirSync(folder, { recursive: true, encoding: "utf8" })
     .map((page) => page.replaceAll("\\", "/"))
@@ -55,6 +66,7 @@ test.each(pages.filter((page) => files(page).length))(
   "the files on %s work, in the order it gives them",
   async (page) => {
     const folder = mkdtempSync(join(scratch, "page-"));
+    copyFileSync(logo, join(folder, "logo.svg"));
     let config: string[] = [];
     for (const { name, text } of files(page)) {
       mkdirSync(dirname(join(folder, name)), { recursive: true });
@@ -65,6 +77,7 @@ test.each(pages.filter((page) => files(page).length))(
         expect({ code, log }).toEqual({ code: 0, log: "" });
       } else if (basename(name) === "design.yaml") {
         // The config after it names it.
+        copyFileSync(logo, join(folder, dirname(name), "logo.svg"));
       } else if (/\.(ya?ml|toml)$/.test(name)) {
         config = ["--config", name]; // which needs no trust
         const { code, log } = run([...config, "plugins", "check"], folder);

@@ -58,6 +58,28 @@
         }
       ],
       "description": "How the document is to look, unless the config leaves that to each format."
+    },
+    "header": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Band"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What is at the top of each page, or once at the start if there are no pages."
+    },
+    "footer": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Band"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What is at the bottom of each page, or once at the end. If there is one, there are no other page numbers."
     }
   },
   "required": [
@@ -1993,6 +2015,154 @@
         }
       ],
       "description": "Which lines a block of code has."
+    },
+    "Band": {
+      "type": "object",
+      "properties": {
+        "left": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Piece"
+          },
+          "description": "Where lines start, also if that is on the right."
+        },
+        "middle": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Piece"
+          }
+        },
+        "right": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Piece"
+          }
+        },
+        "size": {
+          "type": "number",
+          "format": "double",
+          "description": "As a multiple of the size of text."
+        },
+        "weight": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Weight"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "colour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Colour"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "line": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Line"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Between it and the text of the page."
+        },
+        "bar": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Line"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "At the edge of the paper, all the way."
+        }
+      },
+      "required": [
+        "size"
+      ],
+      "description": "A header or footer. It is not on a first page whose first node has the role `cover`."
+    },
+    "Piece": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "page": {
+              "$ref": "#/$defs/PageNumber"
+            }
+          },
+          "required": [
+            "page"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "image": {
+              "$ref": "#/$defs/BandImage"
+            }
+          },
+          "required": [
+            "image"
+          ]
+        }
+      ]
+    },
+    "PageNumber": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "number",
+          "description": "That of this page."
+        },
+        {
+          "type": "string",
+          "const": "count",
+          "description": "How many there are."
+        }
+      ]
+    },
+    "BandImage": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "That of an asset, as an `image` has it."
+        },
+        "alt": {
+          "type": "string"
+        },
+        "height": {
+          "type": "number",
+          "format": "double",
+          "description": "In points."
+        }
+      },
+      "required": [
+        "url",
+        "alt",
+        "height"
+      ]
     }
   }
 }

@@ -1,5 +1,6 @@
 // Has the program of the PDF renderer check the options and prepare the document, so that both agree on them.
 import type {
+  Band,
   Data,
   Design,
   Inline,
@@ -47,6 +48,9 @@ export type Picture = { width: number; height: number; data: string } & (
   { type: "png" | "jpg" } | { type: "svg"; bitmap: string }
 );
 
+/** `margin` is that of the page, `start` how far it is from the edge of the paper, and `height` of what is in it. */
+export type Room = { margin: number; start: number; height: number };
+
 /** Lengths are in points. */
 export type Options = {
   width: number;
@@ -55,6 +59,9 @@ export type Options = {
   /** How much of that is only for large headings. */
   indent: number;
   margin: number;
+  /** Those of the header and footer. */
+  top: Room;
+  bottom: Room;
   font: string;
   font_size: number;
   page_numbers: boolean;
@@ -69,6 +76,8 @@ export type Prepared = {
   leads: Record<string, string[]>;
   options: Options;
   design: Design | null;
+  header: Band | null;
+  footer: Band | null;
   /** By the address that nodes use. */
   pictures: Record<string, Picture>;
   inline: Record<string, Inline>;

@@ -14,6 +14,10 @@ options:
     spacing,
     table_style,
     numbered_headings,
+    logo,
+    header,
+    footer,
+    cover,
   ]
 primary: "#0f766e"
 text: { light: "#1f2328", dark: "#e6edf3" }
@@ -26,6 +30,8 @@ colours:
   soft: { light: "#f4f6f6", dark: "#1b212a" }
 page: { margin: 15mm }
 body: { size: 8.7pt, line_height: 1.4 }
+header: { left: "{logo}  {title} · {authors}", right: "{date}" }
+footer: { right: "{page} / {pages}" }
 headings:
   1:
     {

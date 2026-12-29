@@ -11,15 +11,16 @@ use serde::{Deserialize, Serialize};
 
 pub use design::{
     BodyLook, BoxesLook, CodeBorder, CodeLook, DESIGN, Design, DesignFile, DesignOption,
-    HeadingAlign, HeadingLook, LeadLook, Length, Levels, Line, Named, OtherColours, PageLook,
-    Palette, QuoteLook, Shade, Spacing, TableHeader, TableLines, TableLook, TableWidth, TextAlign,
-    Weight,
+    HeadingAlign, HeadingLook, LeadLook, Length, Levels, Line, Logo, LogoPicture, Named,
+    OtherColours, PageLook, Palette, QuoteLook, Running, RunningText, Shade, Slots, Spacing,
+    TableHeader, TableLines, TableLook, TableWidth, TextAlign, Weight,
 };
 pub use look::{Colour, Look, Tone};
 pub use manifest::{Download, FromDesign, Manifest, Part, PluginKind, Runtime, platform};
 pub use messages::{
-    CONTRACT, Drawn, File, FontFile, FontStyle, Form, Match, Matched, Message, Metadata, Need,
-    Page, Problem, RenderRequest, RenderResponse, Replacement, Request, Response, Syntax,
+    Band, BandImage, CONTRACT, Drawn, File, FontFile, FontStyle, Form, Match, Matched, Message,
+    Metadata, Need, Page, PageNumber, Piece, Problem, RenderRequest, RenderResponse, Replacement,
+    Request, Response, Syntax,
 };
 pub use schemas::schemas;
 
@@ -142,6 +143,13 @@ pub const COLLAPSIBLE: &str = "collapsible";
 
 /// The `role` of a list of links to headings. A format may have such lists of its own.
 pub const CONTENTS: &str = "contents";
+
+/// The `role` of the first node of a cover. The first after it has `newPage`.
+pub const COVER: &str = "cover";
+
+/// The `role` of the first node of a title with something above it, which may be a box around both. If the first node has this
+/// role or `cover`, the title of a combined document is there already.
+pub const TITLE: &str = "title";
 
 #[expect(clippy::trivially_copy_pass_by_ref, reason = "what serde asks for")]
 fn is_false(value: &bool) -> bool {

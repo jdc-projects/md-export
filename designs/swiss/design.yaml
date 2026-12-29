@@ -12,6 +12,10 @@ options:
     spacing,
     table_style,
     numbered_headings,
+    logo,
+    header,
+    footer,
+    cover,
   ]
 primary: text
 secondary: "#e30613"
@@ -24,6 +28,8 @@ colours:
   line: text
 page: { margin: 16mm }
 body: { size: 10pt, line_height: 1.5, indent: 10 }
+header: { left: "{logo}  {authors}", right: "{date}", weight: bold, colour: text }
+footer: { left: "{title}", right: "{page} / {pages}", weight: bold, colour: text }
 headings:
   1:
     {
