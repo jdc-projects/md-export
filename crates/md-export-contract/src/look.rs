@@ -1,7 +1,7 @@
 //! How a plugin has a node look.
 
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use serde_json::Value;
 
 /// Any may be left out.
@@ -81,6 +81,14 @@ impl TryFrom<String> for Tone {
         Err(format!(
             "{text:?} is not a colour: it must be like \"#0969da\", or one of: {names}"
         ))
+    }
+}
+
+impl<'de> Deserialize<'de> for Tone {
+    fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
+        String::deserialize(from)?
+            .try_into()
+            .map_err(D::Error::custom)
     }
 }
 

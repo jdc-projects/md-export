@@ -1,0 +1,42 @@
+args = ["convert", "page.md"]
+
+[files]
+"md-export.yaml" = '''
+version: 1
+design: { primary: "#ffd400", charts: ["#ffd400"] }
+plugins: { charts: { enabled: true } }
+'''
+"page.md" = '''
+# Lines in a pale colour can be seen
+
+```vega-lite
+{
+  "data": { "values": [{ "a": 1, "b": 2 }, { "a": 2, "b": 4 }] },
+  "mark": "line",
+  "encoding": { "x": { "field": "a", "type": "quantitative" }, "y": { "field": "b", "type": "quantitative" } }
+}
+```
+
+```mermaid
+classDiagram
+  Order --> Item
+  note "Yellow"
+```
+
+```mermaid
+gitGraph
+  commit
+  commit
+```
+
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Lines in a pale colour can be seen"]

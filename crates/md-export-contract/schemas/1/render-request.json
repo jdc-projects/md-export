@@ -1144,12 +1144,16 @@
         "colours": {
           "$ref": "#/$defs/Palette"
         },
-        "charts": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Colour"
-          },
-          "description": "For charts with several series, which can be told apart, the most important first. Empty if the design has no colours of\nits own."
+        "pictures": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PictureColours"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For what plugins draw, if the design has colours of its own."
         },
         "heading_font": {
           "type": [
@@ -1341,6 +1345,84 @@
         }
       },
       "description": "The colours that the others are made from. As they are exact, not all are readable as text."
+    },
+    "PictureColours": {
+      "type": "object",
+      "properties": {
+        "series": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Paint"
+          },
+          "description": "For things that differ, which people can tell apart, the most important first. There is at least one."
+        },
+        "main": {
+          "$ref": "#/$defs/Paint",
+          "description": "For most things, if they do not differ."
+        },
+        "alert": {
+          "$ref": "#/$defs/Paint",
+          "description": "For what is wrong or urgent."
+        },
+        "text": {
+          "$ref": "#/$defs/Tone"
+        },
+        "quiet": {
+          "$ref": "#/$defs/Tone",
+          "description": "For less important text."
+        },
+        "line": {
+          "$ref": "#/$defs/Tone",
+          "description": "For lines that only separate things."
+        },
+        "soft": {
+          "$ref": "#/$defs/Tone",
+          "description": "A background for a part of the picture."
+        }
+      },
+      "required": [
+        "series",
+        "main",
+        "alert",
+        "text",
+        "quiet",
+        "line",
+        "soft"
+      ],
+      "description": "The colours for diagrams, charts and other pictures. They are for a light page, which all pictures have behind them. Each is\na `#rrggbb`."
+    },
+    "Paint": {
+      "type": "object",
+      "properties": {
+        "colour": {
+          "$ref": "#/$defs/Tone",
+          "description": "For shapes."
+        },
+        "clear": {
+          "$ref": "#/$defs/Tone",
+          "description": "The same, or as much darker as a thin line needs to be seen."
+        },
+        "pale": {
+          "$ref": "#/$defs/Tone",
+          "description": "A light background of it, for `text`."
+        },
+        "fill": {
+          "$ref": "#/$defs/Tone",
+          "description": "A stronger one, for `text` too."
+        },
+        "on": {
+          "$ref": "#/$defs/Tone",
+          "description": "Black or white, for text on `colour`."
+        }
+      },
+      "required": [
+        "colour",
+        "clear",
+        "pale",
+        "fill",
+        "on"
+      ],
+      "description": "A colour, and what goes with it, so that nobody needs to work that out."
     },
     "PageLook": {
       "type": "object",

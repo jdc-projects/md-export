@@ -258,9 +258,8 @@ export type FontStyle = "normal" | "italic";
  * the design has it. Lengths are in points. */
 export type Design = {
   colours?: Palette;
-  /** For charts with several series, which can be told apart, the most important first. Empty if the design has no colours of
-   * its own. */
-  charts?: Array<Colour>;
+  /** For what plugins draw, if the design has colours of its own. */
+  pictures?: PictureColours | null;
   heading_font?: string | null;
   body_font?: string | null;
   code_font?: string | null;
@@ -290,6 +289,38 @@ export type Palette = {
   line?: Colour | null;
   /** A background that text is readable on. */
   soft?: Colour | null;
+};
+
+/** The colours for diagrams, charts and other pictures. They are for a light page, which all pictures have behind them. Each is
+ * a `#rrggbb`. */
+export type PictureColours = {
+  /** For things that differ, which people can tell apart, the most important first. There is at least one. */
+  series: Array<Paint>;
+  /** For most things, if they do not differ. */
+  main: Paint;
+  /** For what is wrong or urgent. */
+  alert: Paint;
+  text: Tone;
+  /** For less important text. */
+  quiet: Tone;
+  /** For lines that only separate things. */
+  line: Tone;
+  /** A background for a part of the picture. */
+  soft: Tone;
+};
+
+/** A colour, and what goes with it, so that nobody needs to work that out. */
+export type Paint = {
+  /** For shapes. */
+  colour: Tone;
+  /** The same, or as much darker as a thin line needs to be seen. */
+  clear: Tone;
+  /** A light background of it, for `text`. */
+  pale: Tone;
+  /** A stronger one, for `text` too. */
+  fill: Tone;
+  /** Black or white, for text on `colour`. */
+  on: Tone;
 };
 
 /** For formats with pages. */

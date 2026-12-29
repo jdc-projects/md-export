@@ -321,12 +321,67 @@ If the user chose a [design](../designs.md), each request to a transform or rend
 ```
 
 - **It has the [settings of a `design.yaml`](../designs.md#settings)**, ready to use: each colour is one that text can be read in, or one for a light and one for a dark page, and lengths are in points.
-- **`colours`** also has `link`. For a chart or drawing, use `charts`: up to eight colours that people can tell apart, with the design's own first, or more if the user has listed more. It is empty if the design has no colours of its own.
+- **`colours`** also has `link`. For a diagram, chart or other picture, use [`pictures`](#colours-for-pictures) instead.
 - **Anything can be missing.** Then do as you would without a design.
 - **`header` and `footer`** are beside `design` in the request to a renderer: lists of pieces for `left`, `middle` and `right`, each a `text`, a `page` (`number` or `count`) or an `image`, and how they look. If there is a
   `footer`, leave out page numbers of your own. If the first node has the role `cover` in its `data`, its page has neither. If it has that or `title`, do not draw the title of a combined document yourself.
+- **You are not told which design it is**, so that your plugin works with every one, also those that people make themselves.
 - **Options can follow it**, with `design: { font: body_font }` in the manifest. The option then has the design's value, unless the user sets it. It can be `body_font`, `heading_font`,
   `code_font`, `size`, `paper` or `margin`, and must be in `defaults`. Read the option and not that part of `design`, so that what the user sets wins.
+
+#### Colours for pictures
+
+A picture has a light page behind it, so its colours are ready for that. `pictures` is there if the design has colours of its own. This one has more in `series`, which are left out here:
+
+```json
+{
+  "series": [
+    {
+      "colour": "#ffd400",
+      "clear": "#ad9000",
+      "pale": "#fffbe6",
+      "fill": "#ffec8c",
+      "on": "#000000"
+    }
+  ],
+  "main": {
+    "colour": "#ad9000",
+    "clear": "#ad9000",
+    "pale": "#f7f4e6",
+    "fill": "#dacd8c",
+    "on": "#000000"
+  },
+  "alert": {
+    "colour": "#e5484d",
+    "clear": "#e5484d",
+    "pale": "#fceded",
+    "fill": "#f3adaf",
+    "on": "#000000"
+  },
+  "text": "#1f2328",
+  "quiet": "#59636e",
+  "line": "#d1d9e0",
+  "soft": "#faf8f0"
+}
+```
+
+- **`series`** is for things that differ, such as the bars of a chart: up to eight colours that people who are colour-blind can tell apart too. Those that the user listed come first, as they are, and can be more. **`main`** is for the rest, and
+  **`alert`** for what is wrong or urgent.
+- **Each has what goes with it:** `clear` for thin lines and outlines, `pale` and `fill` as backgrounds for `text`, and `on` for text on `colour` itself. The text can always be read, and `clear` always seen, but `colour` may be as pale as the user likes.
+- **`pale` and `fill` are close to each other**, so give shapes that have them an outline or a name. Do not let `alert` say anything by its colour alone, as some people cannot tell it from green.
+- **`quiet`** is for less important text, also on `soft`, **`line`** for lines between things, and **`soft`** a background for a part of the picture.
+
+In a plugin, that is all there is to it:
+
+```ts
+const { series } = request.design?.pictures ?? USUAL;
+bars.map((bar, at) => {
+  const { colour, clear } = series[at % series.length];
+  return rect(bar, { fill: colour, stroke: clear });
+});
+```
+
+`USUAL` has your own colours, for when there is no design or it has none. To get steps between two colours, such as for a heatmap, mix `main.pale` and `main.colour`.
 
 ### Fonts
 

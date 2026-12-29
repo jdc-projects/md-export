@@ -1,4 +1,4 @@
-//! Makes colours for the series of a chart, which people who are colour-blind can tell apart too.
+//! Makes colours for the things in a picture that differ, which people who are colour-blind can tell apart too.
 
 use crate::colours::Rgb;
 
@@ -6,25 +6,13 @@ use crate::colours::Rgb;
 const MOST: usize = 8;
 /// Closer ones look like one colour, as parts of the way from black to white.
 const APART: f64 = 0.06;
-/// To add to those of a design, on a light page and a dark one. All are clear on the page.
-const OTHERS: [[u32; 2]; 8] = [
-    [0x25_6f_d1, 0x4c_9a_f0],
-    [0xd4_5a_12, 0xf0_84_3c],
-    [0x00_8a_7c, 0x22_b8_a6],
-    [0xa8_78_00, 0xe0_ab_1e],
-    [0xc9_3c_86, 0xee_7f_b4],
-    [0x2f_7d_1f, 0x5f_b8_4a],
-    [0x6a_4c_e2, 0x9d_8c_f2],
-    [0xc6_2f_36, 0xf0_6b_6b],
+/// To add to those of a design. All are clear on a light page.
+const OTHERS: [u32; 8] = [
+    0x25_6f_d1, 0xd4_5a_12, 0x00_8a_7c, 0xa8_78_00, 0xc9_3c_86, 0x2f_7d_1f, 0x6a_4c_e2, 0xc6_2f_36,
 ];
 /// Duller or closer to those, for when there are too few.
-const MORE: [[u32; 2]; 6] = [
-    [0x5b_66_75, 0x9a_a5_b4],
-    [0x0e_3d_7e, 0xa8_cd_fa],
-    [0x5f_90_d0, 0x4d_76_b3],
-    [0x86_8b_1c, 0xd8_e0_7a],
-    [0x7a_3b_12, 0xe8_c0_98],
-    [0x6b_1f_5c, 0xe3_b5_dc],
+const MORE: [u32; 6] = [
+    0x5b_66_75, 0x0e_3d_7e, 0x5f_90_d0, 0x86_8b_1c, 0x7a_3b_12, 0x6b_1f_5c,
 ];
 
 /// How people see who lack one kind of cone, by Machado, Oliveira and Fernandes (2009).
@@ -59,27 +47,31 @@ fn through(matrix: &[[f64; 3]; 3], from: [f64; 3]) -> [f64; 3] {
 
 /// How far apart two colours look to whoever sees the least between them.
 fn distance(one: Rgb, other: Rgb) -> f64 {
-    let seen = |colour: Rgb, sight| {
+    let distances = SIGHTS.iter().map(|sight| distance_by(sight, one, other));
+    distances.fold(f64::INFINITY, f64::min)
+}
+
+fn distance_by(sight: &[[f64; 3]; 3], one: Rgb, other: Rgb) -> f64 {
+    let seen = |colour: Rgb| {
         let light = through(sight, colour.light()).map(|part| part.clamp(0.0, 1.0));
         through(&OKLAB, through(&CONES, light).map(f64::cbrt))
     };
-    let distances = SIGHTS.iter().map(|sight| {
-        let parts = seen(one, sight).into_iter().zip(seen(other, sight));
-        parts.map(|(one, other)| (one - other).powi(2)).sum::<f64>()
-    });
-    distances.fold(f64::INFINITY, f64::min).sqrt()
+    let parts = seen(one).into_iter().zip(seen(other));
+    let squares = parts.map(|(one, other)| (one - other).powi(2));
+    squares.sum::<f64>().sqrt()
 }
 
-/// The same on a light page or a dark one, whichever is less.
-fn apart(one: [Rgb; 2], other: [Rgb; 2]) -> f64 {
-    distance(one[0], other[0]).min(distance(one[1], other[1]))
+/// The first that is unlike `colour` to those who see all colours, or else the last.
+pub(crate) fn first_unlike(colour: Rgb, from: &[Rgb]) -> Rgb {
+    let is_unlike = |other: &&Rgb| distance_by(&SIGHTS[0], colour, **other) >= 2.0 * APART;
+    *from.iter().find(is_unlike).unwrap_or(&from[from.len() - 1])
 }
 
 /// Those that are `chosen`, then what `wanted` and [`OTHERS`] have that differs most from all before it.
-pub(crate) fn fill(chosen: Vec<[Rgb; 2]>, wanted: Vec<[Rgb; 2]>) -> Vec<[Rgb; 2]> {
+pub(crate) fn fill(chosen: Vec<Rgb>, wanted: Vec<Rgb>) -> Vec<Rgb> {
     let mut series = chosen;
-    let nearest = |series: &[[Rgb; 2]], colour: [Rgb; 2]| {
-        let distances = series.iter().map(|other| apart(colour, *other));
+    let nearest = |series: &[Rgb], colour: Rgb| {
+        let distances = series.iter().map(|other| distance(colour, *other));
         distances.fold(f64::INFINITY, f64::min)
     };
     for colour in wanted {
@@ -88,8 +80,8 @@ pub(crate) fn fill(chosen: Vec<[Rgb; 2]>, wanted: Vec<[Rgb; 2]>) -> Vec<[Rgb; 2]
         }
     }
     for others in [&OTHERS[..], &MORE] {
-        let next = |series: &[[Rgb; 2]]| {
-            let others = others.iter().map(|pair| pair.map(Rgb::from_number));
+        let next = |series: &[Rgb]| {
+            let others = others.iter().copied().map(Rgb::from_number);
             let distances = others.map(|colour| (nearest(series, colour), colour));
             let (distance, colour) =
                 distances.max_by(|(one, _), (other, _)| one.total_cmp(other))?;
@@ -111,11 +103,11 @@ mod tests {
         for main in [
             0x4f_46_e5, 0x00_70_3c, 0x1e_3a_5f, 0x0f_76_6e, 0, 0xe3_06_13, 0xd9_53_1e,
         ] {
-            let main = [Rgb::from_number(main); 2];
+            let main = Rgb::from_number(main);
             let series = fill(vec![main], vec![]);
             assert!(series.len() >= 7, "{series:?}");
             for (place, colour) in series.iter().enumerate() {
-                let is_apart = |other: &[Rgb; 2]| apart(*colour, *other) >= APART;
+                let is_apart = |other: &Rgb| distance(*colour, *other) >= APART;
                 assert!(series[..place].iter().all(is_apart), "{colour:?}");
             }
         }
@@ -123,11 +115,9 @@ mod tests {
 
     #[test]
     fn its_own_are_clear_on_the_page() {
-        for [light, dark] in OTHERS.into_iter().chain(MORE) {
-            for (colour, page) in [(light, 0xff_ff_ff), (dark, 0x0d_11_17)] {
-                let contrast = Rgb::from_number(colour).contrast(Rgb::from_number(page));
-                assert!(contrast >= 3.0, "{colour:06x}: {contrast}");
-            }
+        for colour in OTHERS.into_iter().chain(MORE) {
+            let contrast = Rgb::from_number(colour).contrast(Rgb::from_number(0xff_ff_ff));
+            assert!(contrast >= 3.0, "{colour:06x}: {contrast}");
         }
     }
 }

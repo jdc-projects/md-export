@@ -225,9 +225,10 @@ cover: true
 
 ## Diagrams and charts
 
-- **The core makes the list of colours for series**, so that every plugin has the same: those in `charts`, or else the design's main colours, darker if they are too pale to be seen on paper. It adds more, up to eight, each the one
+- **The core makes the colours for pictures**, `pictures`, so that every plugin has the same and none has to make sure that people can see or read them: for things that differ, for the rest, for what is wrong, and for text and lines. Each comes with a darker one for thin lines, two backgrounds that text is readable on, and black or white for text on it.
+- **Those for things that differ** are those in `charts`, or else the design's main colours, darker if they are too pale to be seen on paper. It adds more, up to eight, each the one
   that differs most from those before it for people who see all colours and for those who are red-green colour-blind. A design that sets no `primary`, `secondary`, `accent` or `charts` has none, so diagrams and charts look as they do without it.
-- **Mermaid and charts draw with them** and with the colours of text and lines. They have no code for one design by name. Backgrounds have as much of a colour as leaves text on them readable.
+- **Mermaid and charts draw with them**, and get nothing that plugins of others do not. They mix some for steps in between, as others can. Mermaid has no setting for the colours of a Sankey diagram, which keeps its own.
 - **What is set by hand wins**: options, then the diagram or chart itself. One that names a theme, or whose type has one in the options, gets none of the design's colours, as they would be mixed with that of the theme.
 - **Pictures are made for a light page**, and have one behind them in the dark.
 
@@ -236,6 +237,12 @@ cover: true
 The core reads and checks the design, follows `extends`, works out every colour, and sends the result to every plugin as
 [`design`](plugins.md). Each colour is one for light and one for dark, ready to use. What is left out is up to the plugin, and
 without a design there is no `design`. A plugin may ignore it.
+
+So that any design works with any plugin, whoever made them:
+
+- **Plugins are never told which design it is**, and none of ours has code for one.
+- **A setting is only added if it describes a part that any document can have**, never to suit one design.
+- **What the core can do, plugins need not:** numbers of headings, covers, and colours that can be read.
 
 An option can take its value from the design, unless the user sets it. The manifest says which: `design: { font: body_font }`.
 A plugin then reads the option, and not that part of `design`.

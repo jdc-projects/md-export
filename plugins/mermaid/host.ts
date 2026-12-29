@@ -1,8 +1,8 @@
 // Sets Mermaid up with the options, and draws diagrams with it.
 import "../shared/utc.ts"; // first, as Mermaid must not see the usual dates
 import type { InitializeConfig, Mermaid } from "mermaid";
-import { clear, inkOn, mix, type PictureColours, tint } from "../shared/colours.ts";
-import { isObject, type Problem } from "../shared/messages.ts";
+import { mix } from "../shared/colours.ts";
+import { isObject, type Paint, type PictureColours, type Problem } from "../shared/messages.ts";
 import { width } from "../shared/text.ts";
 
 declare global {
@@ -45,73 +45,71 @@ const OF_DESIGN = "design";
 const USUAL = "default";
 
 /** Mermaid's variables for its usual theme, which has more colours than follow from a few. */
-const variablesOf = ({ series, main, text, quiet, line, soft }: PictureColours) => {
-  const second = series.find((colour) => colour !== main) ?? main;
-  const list = (length: number, make: (colour: string) => string) =>
+const variablesOf = ({ series, main, alert, text, quiet, line, soft }: PictureColours) => {
+  const second = series.find(({ colour }) => colour !== main.colour) ?? main;
+  const list = (length: number, make: (paint: Paint) => string) =>
     Array.from({ length }, (_, at) => make(series[at % series.length] ?? main));
   const lines = mix(quiet, text, 0.5);
-  const pale = (colour: string) => tint(colour, text, 0.1);
-  const fill = (colour: string) => tint(colour, text, 0.45);
+  const paler = (share: number) => mix(main.fill, "#ffffff", 1 - share);
   const numbered = (name: string, colours: string[]) =>
     Object.fromEntries(colours.map((colour, at) => [`${name}${at}`, colour]));
   return {
-    primaryColor: pale(main),
-    secondaryColor: pale(second),
+    primaryColor: main.pale,
+    secondaryColor: second.pale,
     tertiaryColor: soft,
     primaryTextColor: text,
     secondaryTextColor: text,
     tertiaryTextColor: text,
-    primaryBorderColor: main,
-    secondaryBorderColor: second,
+    primaryBorderColor: main.clear,
+    secondaryBorderColor: second.clear,
     tertiaryBorderColor: line,
     lineColor: lines,
-    mainBkg: pale(main),
+    mainBkg: main.pale,
     clusterBkg: soft,
     clusterBorder: mix(line, quiet, 0.5),
-    noteBkgColor: pale(second),
+    noteBkgColor: second.pale,
     noteTextColor: text,
-    noteBorderColor: second,
-    borderColorArray: list(12, (colour) => colour),
-    bkgColorArray: list(12, pale),
-    cScale: list(12, fill),
-    cScaleInv: list(12, (colour) => colour),
+    noteBorderColor: second.clear,
+    borderColorArray: list(12, ({ clear }) => clear),
+    bkgColorArray: list(12, ({ pale }) => pale),
+    cScale: list(12, ({ fill }) => fill),
+    cScaleInv: list(12, ({ clear }) => clear),
     cScaleLabel: list(12, () => text),
-    seriesColorArray: list(12, fill),
-    plotColorArray: list(12, (colour) => colour),
-    git: list(8, (colour) => colour),
-    gitInv: list(8, pale),
-    gitBranchLabel: list(8, inkOn),
+    seriesColorArray: list(12, ({ fill }) => fill),
+    plotColorArray: list(12, ({ clear }) => clear),
+    git: list(8, ({ clear }) => clear),
+    gitInv: list(8, ({ pale }) => pale),
+    gitBranchLabel: list(8, ({ on }) => on),
     // Some types of diagram have more of their own.
-    canvasItemBkg: pale(main),
+    canvasItemBkg: main.pale,
     canvasItemBkg3: soft,
-    compositeTitleBackground: pale(main),
+    compositeTitleBackground: main.pale,
     sectionBkgColor: soft,
     sectionBkgColor2: soft,
-    activeTaskBkgColor: fill(main),
-    activeTaskBorderColor: main,
-    critBkgColor: tint("#e5484d", text, 0.45),
-    critBorderColor: "#c62f36",
-    ...numbered("fillType", list(8, pale)),
-    ...Object.fromEntries(
-      list(12, fill).flatMap((colour, at) => [
-        [`pie${at + 1}`, colour],
-        [`pieStroke${at + 1}`, series[at % series.length]],
-      ]),
+    activeTaskBkgColor: main.fill,
+    activeTaskBorderColor: main.clear,
+    critBkgColor: alert.fill,
+    critBorderColor: alert.clear,
+    ...numbered(
+      "fillType",
+      list(8, ({ pale }) => pale),
     ),
-    c4PersonBgColor: tint(main, text, 0.31),
-    c4SystemBgColor: tint(main, text, 0.21),
-    c4ContainerBgColor: tint(main, text, 0.15),
-    c4ComponentBgColor: tint(main, text, 0.1),
+    ...numbered("pie", ["", ...list(12, ({ fill }) => fill)]),
+    ...numbered("pieStroke", ["", ...list(12, ({ clear }) => clear)]),
+    c4PersonBgColor: paler(0.7),
+    c4SystemBgColor: paler(0.47),
+    c4ContainerBgColor: paler(0.33),
+    c4ComponentBgColor: main.pale,
     // The names of the sets are darker ones of these.
-    ...Object.fromEntries(list(8, clear).map((colour, at) => [`venn${at + 1}`, colour])),
-    sequenceNumberColor: inkOn(lines),
-    quadrant1Fill: pale(main),
-    quadrant2Fill: tint(main, text, 0.06),
-    quadrant3Fill: tint(main, text, 0.04),
-    quadrant4Fill: tint(main, text, 0.02),
+    ...numbered("venn", ["", ...list(8, ({ clear }) => clear)]),
+    sequenceNumberColor: "#ffffff",
+    quadrant1Fill: main.pale,
+    quadrant2Fill: paler(0.13),
+    quadrant3Fill: paler(0.09),
+    quadrant4Fill: paler(0.04),
     ...numbered(
       "actor",
-      list(6, (colour) => colour),
+      list(6, ({ clear }) => clear),
     ),
   };
 };
@@ -181,7 +179,7 @@ let prepare = async (_source: string) => {};
  * Applies the options. Gives what is wrong with them, and `possible` warnings, which are only sure to
  * apply to a flowchart.
  */
-export const setUp = async (options: Options, colours?: PictureColours) => {
+export const setUp = async (options: Options, colours?: PictureColours | null) => {
   const { shadows, config } = options;
   const theme = options.theme === OF_DESIGN ? USUAL : options.theme;
   const errors = await themeErrors("theme", theme);

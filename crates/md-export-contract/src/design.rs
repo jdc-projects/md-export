@@ -683,10 +683,9 @@ pub enum CodeBorder {
 pub struct Design {
     #[serde(default, skip_serializing_if = "is_empty")]
     pub colours: Palette,
-    /// For charts with several series, which can be told apart, the most important first. Empty if the design has no colours of
-    /// its own.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub charts: Vec<Colour>,
+    /// For what plugins draw, if the design has colours of its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pictures: Option<PictureColours>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub heading_font: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -714,6 +713,40 @@ pub struct Design {
     /// height of a line is above 1. It also applies to those that the design leaves to the format.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spacing: Option<f64>,
+}
+
+/// The colours for diagrams, charts and other pictures. They are for a light page, which all pictures have behind them. Each is
+/// a `#rrggbb`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct PictureColours {
+    /// For things that differ, which people can tell apart, the most important first. There is at least one.
+    pub series: Vec<Paint>,
+    /// For most things, if they do not differ.
+    pub main: Paint,
+    /// For what is wrong or urgent.
+    pub alert: Paint,
+    pub text: Tone,
+    /// For less important text.
+    pub quiet: Tone,
+    /// For lines that only separate things.
+    pub line: Tone,
+    /// A background for a part of the picture.
+    pub soft: Tone,
+}
+
+/// A colour, and what goes with it, so that nobody needs to work that out.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct Paint {
+    /// For shapes.
+    pub colour: Tone,
+    /// The same, or as much darker as a thin line needs to be seen.
+    pub clear: Tone,
+    /// A light background of it, for `text`.
+    pub pale: Tone,
+    /// A stronger one, for `text` too.
+    pub fill: Tone,
+    /// Black or white, for text on `colour`.
+    pub on: Tone,
 }
 
 fn is_empty(palette: &Palette) -> bool {
