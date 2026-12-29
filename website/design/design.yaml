@@ -1,4 +1,5 @@
-# The look of the website, for the page that `md-export docs` opens. A test compares the colours with the website's.
+# The look of the website, for the page that `md-export docs` opens. `primary` is that of
+# src/css/custom.css, and the other colours are close to those of Docusaurus.
 version: 1
 extends: plain
 primary: { light: "#0f766e", dark: "#5eead4" }
