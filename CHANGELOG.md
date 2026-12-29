@@ -6,6 +6,10 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Fixed
+
+- Emoji such as ❤️, ☀️ and ⚠️ are in colour in PDF and PNG too, and no longer black.
+
 ## [2.5.0] - 2026-12-29
 
 ### Added

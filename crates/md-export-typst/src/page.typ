@@ -257,6 +257,11 @@
 // Marks where a piece of text starts in the whole that `fit` is given, from 1. No font has such a feature.
 #let starts(at, body) = text(features: (from: at), body)
 
+// Text in pieces of ordinary text and of emoji.
+#let in-pieces(pieces) = for (at, value, is-emoji) in pieces {
+  if is-emoji { text(font: ("Noto Color Emoji", ..others), starts(at, value)) } else { starts(at, value) }
+}
+
 // A column as wide as a word may be less than that by a rounding error.
 #let slack = 0.01pt
 
@@ -297,7 +302,7 @@
   }
   body
 } }
-#let fit-text(width, text) = fit(width, text, starts(1, text.whole))
+#let fit-text(width, text) = fit(width, text, in-pieces(text.pieces))
 
 // Highlighted code is a piece for each colour.
 #let fit-line(width, line, lines) = {
@@ -672,7 +677,7 @@
   if space != none { v(calc.min(space * size, most)) }
   if kind != "paragraph" { anchor(node) }
   if kind == "text" and data-of(node, "filler") == true and not options.is_whole { [ ]; box(width: 1fr, repeat(gap: 0.15em)[.]); [ ] }
-  else if kind == "text" { styled(node, starts(node.at("from", default: 0), node.value)) }
+  else if kind == "text" { styled(node, if "pieces" in node { in-pieces(node.pieces) } else { node.value }) }
   else if kind == "paragraph" {
     if node.children.len() == 1 and node.children.first().type == "image" {
       let picture = { anchor(node); anchor(node.children.first()); picture(node.children.first(), width: width) }

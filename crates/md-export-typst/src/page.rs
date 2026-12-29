@@ -640,7 +640,7 @@ fn placed(whole: &str, shortest: usize) -> Value {
         }
         start = end;
     }
-    json!({ "whole": whole, "words": words })
+    json!({ "whole": whole, "words": words, "pieces": apart(whole, 1) })
 }
 
 /// By the text of the line, as Typst draws it.
@@ -684,6 +684,9 @@ fn place_pieces(view: &mut Value, whole: &mut String) {
             let text = view["value"].as_str().unwrap_or_default();
             let text = text.replace(['\n', '\t'], " ");
             view["from"] = (whole.len() + 1).into();
+            if view["type"] == "text" {
+                view["pieces"] = apart(&text, whole.len() + 1);
+            }
             whole.push_str(&text);
             view["value"] = text.into();
         }
@@ -695,6 +698,27 @@ fn place_pieces(view: &mut Value, whole: &mut String) {
             place_pieces(child, whole);
         }
     }
+}
+
+/// Asks for the character before it as an emoji, where many fonts have a black one too, such as for ❤.
+const AS_EMOJI: char = '\u{fe0f}';
+
+/// The text in pieces, each with its place and whether it is of such emoji, which the font for text must not draw.
+fn apart(text: &str, start: usize) -> Value {
+    if !text.contains(AS_EMOJI) {
+        return json!([[start, text, false]]);
+    }
+    let clusters: Vec<_> = text
+        .grapheme_indices(true)
+        .map(|(at, cluster)| (at, cluster, cluster.contains(AS_EMOJI)))
+        .collect();
+    let pieces = clusters.chunk_by(|(.., one), (.., next)| one == next);
+    let pieces = pieces.map(|piece| {
+        let (at, _, is_emoji) = piece[0];
+        let text: String = piece.iter().map(|(_, cluster, _)| *cluster).collect();
+        json!([start + at, text, is_emoji])
+    });
+    pieces.collect()
 }
 
 /// Moves the footnotes out of the tree, and marks the reference that draws each one with `first`. Also gives, for each

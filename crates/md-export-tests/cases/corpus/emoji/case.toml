@@ -1,4 +1,7 @@
-args = ["convert", "page.md"]
+args = ["convert", "page.md", "--config", "md-export.yaml"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { callouts: { enabled: true, options: { titles: { warning: Care ⚠️ } } } } }"
 
 [expect]
 code = 0
