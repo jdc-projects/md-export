@@ -30,14 +30,14 @@ To try a change, run `mise run dist`, then `target/dist/md-export`. `cargo run` 
 | `mise run test`          | Does the same, then runs every test                                                                                            |
 | `mise run test-linux`    | Runs every test on Linux, in a container                                                                                       |
 | `mise run docs`          | Converts our own docs to `target/docs`, with the md-export in `target/dist`                                                    |
-| `mise run test-install`  | Tests the install scripts and updating what `dist` made, or in the container image that `MD_EXPORT_IMAGE` names if it is set   |
+| `mise run test-install`  | Tests the install scripts and upgrading what `dist` made, or in the container image that `MD_EXPORT_IMAGE` names if it is set  |
 | `mise run approve`       | Accepts new JSON Schemas, the types made from them, and [changed pages](../../crates/md-export-tests/README.md#approved-pages) |
 | `mise run website-start` | Shows the [website](../../website/README.md) as you edit it                                                                    |
 | `mise run fix`           | Formats everything                                                                                                             |
 | `mise tasks`             | Lists the rest                                                                                                                 |
 
 `test-linux` is optional and needs [Podman](https://podman.io) with its machine running. It tests this computer's
-processor type, so on an Apple silicon Mac that is ARM Linux, which CI does not cover. Its build cache and tools
+processor type, so on an Apple silicon Mac that is ARM Linux, which CI covers only in the pull request of a release, or one with the label `all platforms`. Its build cache and tools
 are in two volumes; to free the space, run `podman volume rm md-export-target md-export-cargo`.
 
 On Windows, `test-install` changes your own `PATH` in the registry and puts it back at the end, so it runs only if you

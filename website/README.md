@@ -18,6 +18,6 @@ The documentation at https://md-export.jdc-projects.dev, made with [Docusaurus](
   that does not say enough alone. It is plain words, without `:`, `&` or quotes.
 - **A code block with a title is a file.** The tests write each page's in order, convert those in Markdown and check the
   configs, so they must work.
-- **`mise run approve`** updates `docs/reference/commands.md` and the picture of the example, which are made from the program.
+- **`mise run approve`** updates `docs/reference/commands.md` and the pictures of documents and fonts, which are made from the program.
 - **Keep to plain Markdown**, so that the pages could move to another tool.
 - **`overrides` in `package.json`** replace libraries that have known faults, until Docusaurus itself does.

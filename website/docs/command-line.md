@@ -55,7 +55,7 @@ ERROR c.md: line 3: mermaid: Expected a node id, got the end of the text.
 | Exit code | Meaning                                                                    |
 | --------- | -------------------------------------------------------------------------- |
 | 0         | Done, perhaps with warnings                                                |
-| 1         | The document could not be converted, or md-export not updated              |
+| 1         | The document could not be converted, or md-export not upgraded             |
 | 2         | Wrong arguments or config                                                  |
 | 3         | A plugin is missing or broken, such as in its manifest, or ran out of time |
 

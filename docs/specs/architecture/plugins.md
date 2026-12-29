@@ -60,12 +60,14 @@ version of the contract.
 | `marker`           | Lists, boxes                           | What is [beside it](#parts)                                                                                                                         |
 | `newPage`, `space` | Blocks                                 | [Where it starts](#parts)                                                                                                                           |
 | `group`            | Boxes                                  | It stays [on one page](#parts)                                                                                                                      |
+| `columns`          | Boxes                                  | [Beside each other](#parts), with these shares of the width                                                                                         |
 | `page`             | Links                                  | It shows [the number of the page](#parts) it leads to                                                                                               |
 | `filler`           | `text`                                 | [Dots](#parts) to the end of the line                                                                                                               |
 | `role`             | Any                                    | A [hint](#parts) of what it is for                                                                                                                  |
 | `names`            | Any                                    | The [places](overview.md#html-in-markdown) that start here, as the document wrote them: a list, as there may be several                             |
 | `endNames`         | `code`                                 | Those that start after its last line, such as "bottom" at the end of a document                                                                     |
 | `id`               | Headings                               | The name that [links](#names-of-headings) lead to it by                                                                                             |
+| `number`           | Headings                               | Its [number](designs.md#numbers-of-headings), for a renderer that draws `numbers`                                                                   |
 
 A transform that changes a node should keep its `data`. A new one without a position gets the original's `file`, and text
 also its `style`, as what is around a node in Markdown stays too. For the same reason, what replaces a node that has
@@ -116,7 +118,7 @@ and no renderer has to know a transform.
 - **`page`** on a link to a place in the document shows the number of the page it leads to instead of its text, where there are pages. Elsewhere it is an ordinary link, or nothing if it has no text.
 - **`filler`** on `text` is dots that push what follows to the end of the line, where there are pages. Its own text, usually none, is for where there are not.
 - **`role`** is a hint, and a document must be right without it. One that is not known means nothing. With `contents`, a list of links to headings is a table of contents of Word's own, and a `nav` in HTML. With `collapsible`, HTML lets a reader open and close the box, and `attributes.open`
-  says whether it is open at first.
+  says whether it is open at first. The core gives `cover` to the first node of a cover, and `title` to that of a title with something above it. A renderer then draws no title of its own for a combined document.
 - **A colour** is `#rrggbb`, or `{ "light": "#0969da", "dark": "#6cb6ff" }` for one on a light page and one on a dark one, or a name of the document's own: `text`, `quiet`, `link` or `line`.
   Paper is always light.
 - **The core checks them.** A wrong value is an error that names the plugin, so no renderer has to check any. A look or marker on a node that cannot have it means nothing, as a plugin may
@@ -218,7 +220,7 @@ A plugin has either of these:
 
 | Setting              | Runs                                                                                                                                                                                                                             |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `runtime` and `main` | A script, in a runtime that ships with md-export: `runtime: bun` and `main: plugin.ts`. Another, such as Python, may come later                                                                                                  |
+| `runtime` and `main` | A script, in a runtime that ships with md-export: `runtime: bun` and `main: plugin.ts`.                                                                                                                                          |
 | `command`            | Any program and its arguments. One given with a path separator is relative to the plugin's directory, otherwise it is found on `PATH`. On Windows, anything but an `.exe` needs its extension. A missing one is reported by name |
 
 - **What it started is stopped with it**: when it ends or passes its time limit, and when md-export ends, even by
@@ -264,6 +266,8 @@ default is named in `required: [server]` instead, and leaving it out is a config
   which counts as a config error.
 
 ## Our plugins
+
+A new transform of ours starts disabled, so that an upgrade changes no existing document. Mermaid is on, and so are renderers, as they only run when asked for their format.
 
 ### HTML
 
@@ -441,7 +445,7 @@ list of links to the headings after it, made of [parts](#parts), so any plugin c
 
 ### Maths
 
-MathJax in Bun, disabled by default. It asks for the [syntax](#nodes) `math`, and draws each formula as SVG that is
+MathJax in Bun, disabled by default. It asks for the [syntax](#parts) `math`, and draws each formula as SVG that is
 [sized to its text](#images). `macros` holds the user's own commands.
 
 - **A formula cannot load files:** MathJax may load only the add-ons that the plugin lists, and `\mmlToken`, which can make
@@ -512,7 +516,7 @@ and stops the conversion, whatever `on_error` says. One inside a table is dotted
 and never read the clock.
 
 A render request has `kind: "render"`, `date`, `format`, `options`, `document` (the tree), `metadata` (`title`,
-`authors` and `lang`) and `assets`. For [several documents combined](configuration.md#combined-documents), `parts` says where each starts among the children of the root, and `data.file` which one a node is from. The renderer starts each on a new page. The [contents](#contents) are the first node, if the renderer has `draws`. One without is from before that, and makes them itself. One that ignores `parts` still draws them all. Its
+`authors` and `lang`) and `assets`. It may also have [`fonts`](#fonts), and `header` and `footer`, [ready to draw](designs.md#around-the-document). Requests to transforms and renderers have [`design`](designs.md#what-plugins-get) if the user chose one. For [several documents combined](configuration.md#combined-documents), `parts` says where each starts among the children of the root, and `data.file` which one a node is from. The renderer starts each on a new page. The [contents](#contents) are the first node, if the renderer has `draws`. One without is from before that, and makes them itself. One that ignores `parts` still draws them all. Its
 response has `output` (base64) or `errors` without IDs, and `warnings`.
 
 Instead of `output`, it may have `pages`: a file in base64 for each page. md-export names them after the output, as `report-1.png`,

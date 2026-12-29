@@ -13,5 +13,5 @@ and `shared/` is not a plugin, but holds what several of them use. The add-on fo
 
 The scripts are [TypeScript](../docs/specs/testing/guardrails.md#typescript), which Bun runs as it is.
 
-None runs from here. `mise run dist` puts the built programs, manifests and Mermaid's own bundle together in
+None runs from here. `mise run dist` puts the built programs, manifests, scripts and the libraries they need together in
 `target/dist/plugins/`, which is what `target/dist/md-export` uses.

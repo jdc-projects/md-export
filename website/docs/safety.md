@@ -35,7 +35,7 @@ stops working at once.
 
 The plugins that come with md-export need no trust, and nor do configs that only set options or jobs.
 
-[Fonts](fonts.md#from-google-fonts) need no trust either, as they are not programs, and only come from Google Fonts.
+[Fonts](fonts.md#from-google-fonts) need no trust either, as they are not programs, and only come from Google Fonts. Nor do [designs](designs.md), as they are only settings and a logo.
 
 ## Trust an owner
 

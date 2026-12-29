@@ -61,6 +61,7 @@ becomes this page:
 - **[Word files](plugins/docx.md)** that others can edit, with real headings, lists, tables and footnotes.
 - **[HTML in one file](plugins/html.md):** light or dark, for any screen, with everything it needs inside.
 - **[One image](plugins/png.md)** of a whole document, for a chat or a slide.
+- **[Designs](designs.md)** that change the look of every format at once, also in your own colours and with your logo.
 - **[Many files at once](jobs.md)**, each on its own or combined into one document with a list of contents.
 - **[Plugins](plugins/index.md) in any language**, to change a document or write another format.
 - **[Safe with files from others](safety.md):** a document never runs code.

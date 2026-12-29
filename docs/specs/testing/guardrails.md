@@ -9,7 +9,7 @@ An exception names the single finding it covers and says why.
 | Formatting              | `rustfmt`; Prettier (Markdown, YAML, JSON, TypeScript)                                                                             |
 | Lint, complexity        | Clippy, with `pedantic`, `too_many_lines` and `excessive_nesting` (limits in `clippy.toml`)                                        |
 | Types in TypeScript     | `tsc`, with `strict`; `oxlint` for the ways around it, [below](#typescript)                                                        |
-| Install scripts         | `shellcheck`; `PSScriptAnalyzer`, in CI only                                                                                       |
+| Shell scripts           | `shellcheck`; `PSScriptAnalyzer` for `install.ps1`, in CI only                                                                     |
 | Unsafe code             | Forbidden in every crate but the Mermaid plugin's add-on, whose bindings generate it                                               |
 | Dead code               | Compiler lints, including `unreachable_pub`                                                                                        |
 | Unused dependencies     | `cargo-machete`                                                                                                                    |
@@ -60,5 +60,5 @@ decides.
 
 ## Tool versions
 
-`mise` installs every tool at an exact version, with a checksum, except Prettier, `tsc`, `oxlint`, Mermaid and what the website needs,
+`mise` installs every tool at an exact version, with a checksum, except Prettier, `tsc`, `oxlint`, the libraries of our plugins and what the website needs,
 which come from npm. CI installs from the lockfiles only. The Rust version is in `rust-toolchain.toml`.

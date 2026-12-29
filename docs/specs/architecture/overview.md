@@ -18,20 +18,21 @@ images it refers to. Transforms and renderers are separate programs that follow 
 
 ## Components
 
-A Cargo workspace, and `plugins/`:
+A Cargo workspace, `plugins/` and `designs/`:
 
-| Part                 | Responsibility                                                                                                          |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `md-export-contract` | Document tree, manifest, plugin messages, and their JSON Schemas and TypeScript types; no other logic                   |
-| `md-export-core`     | Pipeline, parsing, config, jobs and running plugins                                                                     |
-| `md-export-install`  | Installing plugins from Git repositories, and fonts from Google Fonts; as only this and updates do, it uses the network |
-| `md-export`          | CLI: arguments, files, finding the config, terminal output and exit codes only                                          |
-| `md-export-text`     | The embedded fonts, and measuring and placing text, for our plugins                                                     |
-| `md-export-render`   | What our renderers share: their messages, where links lead, and the colours of code                                     |
-| `md-export-html`     | The HTML renderer                                                                                                       |
-| `md-export-typst`    | The PDF and PNG renderers, which share the layout, and what the Word renderer needs before it writes                    |
-| `plugins/`           | The default config, each of our manifests, and the plugins in TypeScript                                                |
-| `md-export-tests`    | Black-box tests of the binary; depends on none of the others                                                            |
+| Part                 | Responsibility                                                                                                                               |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `md-export-contract` | Document tree, manifest, plugin messages, and their JSON Schemas and TypeScript types; no other logic                                        |
+| `md-export-core`     | Pipeline, parsing, config, designs, jobs and running plugins                                                                                 |
+| `md-export-install`  | Installing plugins and designs from Git repositories, and fonts from Google Fonts. It has all code that uses the network, also for `upgrade` |
+| `md-export`          | CLI: arguments, files, finding the config, terminal output and exit codes only                                                               |
+| `md-export-text`     | The embedded fonts, and measuring and placing text, for our plugins                                                                          |
+| `md-export-render`   | What our renderers share: their messages, where links lead, and the colours of code                                                          |
+| `md-export-html`     | The HTML renderer                                                                                                                            |
+| `md-export-typst`    | The PDF and PNG renderers, which share the layout, and what the Word renderer needs before it writes                                         |
+| `plugins/`           | The default config, each of our manifests, and the plugins in TypeScript                                                                     |
+| `designs/`           | Our designs, each a `design.yaml`                                                                                                            |
+| `md-export-tests`    | Black-box tests of the binary; depends on none of the others                                                                                 |
 
 The core takes a document, a config, a date and a way to load files, and returns bytes and warnings.
 It never prints, exits or reads arguments. It uses the environment only to pass it on to plugins, and the clock only
@@ -46,24 +47,15 @@ A release is one folder, in which programs end in `.exe` on Windows:
 LICENSE-APACHE
 LICENSE-MIT
 docs.html
+designs/
 licences/
 md-export
 runtimes/bun
 runtimes/bunfig.toml
 
 plugins/defaults.yaml
-plugins/callouts/
-plugins/charts/
-plugins/contents/
-plugins/docx/
-plugins/html/
-plugins/includes/
-plugins/maths/
-plugins/mermaid/
-plugins/pdf/
-plugins/png/
+plugins/<name>/
 plugins/shared/
-plugins/tables/
 ```
 
 On Windows this may be the folder of the [global config](configuration.md#precedence) too, so an upgrade or removal leaves
@@ -87,7 +79,7 @@ ships in the archive, to one that the user must have. The exceptions, and why:
 ### Install scripts
 
 `install.sh` (macOS and Linux) and `install.ps1` (Windows) install a release for the current user, and running one again
-updates it. They need no administrator and ask nothing.
+upgrades it. They need no administrator and ask nothing.
 
 | System          | Root                                                                         | On `PATH`                                        |
 | --------------- | ---------------------------------------------------------------------------- | ------------------------------------------------ |
@@ -120,6 +112,8 @@ this layout. It never holds config, trust or the user's plugins.
 | HTML                | Our own, with the syntaxes that Typst uses (`syntect`, `two-face`)                                             |
 | Word                | `docx` in Bun, on what `md-export-typst` prepares: checked options, coloured code, and pictures as SVG and PNG |
 | Mermaid             | Official Mermaid in Bun, with a Rust add-on (`napi`) for text                                                  |
+| Charts              | Vega-Lite in Bun, with the interpreter of Vega, which runs no code of a chart                                  |
+| Maths               | MathJax in Bun                                                                                                 |
 | CLI                 | `clap`                                                                                                         |
 | Config              | YAML (`serde-saphyr`) or TOML (`toml`)                                                                         |
 | Jobs                | `glob` for patterns, `zip` for archives                                                                        |

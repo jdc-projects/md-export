@@ -216,3 +216,19 @@ test("the command reference is what --help says", () => {
     "---\ndescription: Every command and option of md-export, as its own help describes them.\n---\n\n# Command reference\n\nWhat `--help` says for each command. [How to use them](../command-line.md) has examples.\n";
   approve(join(docs, "reference/commands.md"), [intro, ...parts].join("\n"));
 });
+
+// People forget such lists when they add to what is listed.
+test("the specs name every command, and everything at the top of a release", () => {
+  const specs = join(repository, "docs/specs");
+  const commands = run(["--help"]).output.split("Commands:")[1]?.split("Options:")[0] ?? "";
+  const names = [...commands.matchAll(/^ {2}(\w+) /gm)].map(([, name]) => name);
+  expect(names).toContain("convert");
+  const overview = read(specs, "product/overview.md");
+  const isNamed = (name = "") => new RegExp(`\`md-export ${name}\\b`).test(overview);
+  expect(names.filter((name) => name !== "help" && !isNamed(name))).toEqual([]);
+
+  const system = read(specs, "architecture/overview.md");
+  const release = readdirSync(dirname(program)).map((name) => name.replace(/\.exe$/, ""));
+  expect(release).toContain("plugins");
+  expect(release.filter((name) => !new RegExp(`^${name}(/|$)`, "m").test(system))).toEqual([]);
+});

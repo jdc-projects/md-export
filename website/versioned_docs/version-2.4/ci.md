@@ -53,7 +53,7 @@ needs `bash` and `curl`, and `git` for the date.
 - **The same commit gives the same files**, as the action sets [`SOURCE_DATE_EPOCH`](command-line.md#the-same-file-every-time) to its date, unless you do.
 - **Keep `md-export.lock` in the repository**, if there is one, so that each run gets the same plugins and fonts. The action also keeps those between
   runs.
-- **`strict: true`** in a job fails on warnings, such as a link that leads nowhere.
+- **`strict: true`** in a job fails on warnings, such as a link to a heading that the document does not have.
 
 ## Elsewhere
 

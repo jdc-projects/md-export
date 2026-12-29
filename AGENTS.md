@@ -17,7 +17,8 @@ md-export: Markdown in, other formats out (PDF, Word, HTML and PNG), through one
 
 - Follow [workflow and conventions](docs/specs/development/workflow.md) and the
   [documentation rules](docs/README.md).
-- Specs describe the end state, not the current one. Read the relevant spec before changing behaviour.
+- Specs describe the end state. Where the code differs, there is an open issue; if not, correct the spec. Read the relevant one before changing behaviour.
+- Keep plans out of the docs, and [delete what nobody needs any more](docs/README.md).
 - Check current versions and APIs; do not rely on memory.
 - A change that users see also changes the [website](website/README.md)'s docs: those of `trunk`, and a released
   version's only [by these rules](docs/specs/operations/website.md#released-versions).
