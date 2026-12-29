@@ -85,23 +85,44 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
-# Fonts and diagrams take ten times longer without these.
+# Fonts, diagrams and drawing pages take several times longer without these.
 [profile.dev.package.brotli]
 opt-level = 3
 
 [profile.dev.package.bytemuck]
 opt-level = 3
 
+[profile.dev.package.fearless_simd]
+opt-level = 3
+
+[profile.dev.package.hayro]
+opt-level = 3
+
+[profile.dev.package.hayro-interpret]
+opt-level = 3
+
+[profile.dev.package.hayro-syntax]
+opt-level = 3
+
 [profile.dev.package.krilla-svg]
 opt-level = 3
 
+[profile.dev.package.kurbo]
+opt-level = 3
+
 [profile.dev.package.png]
+opt-level = 3
+
+[profile.dev.package.read-fonts]
 opt-level = 3
 
 [profile.dev.package.resvg]
 opt-level = 3
 
 [profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.skrifa]
 opt-level = 3
 
 [profile.dev.package.strict-num]
@@ -111,6 +132,12 @@ opt-level = 3
 opt-level = 3
 
 [profile.dev.package.tiny-skia-path]
+opt-level = 3
+
+[profile.dev.package.vello_common]
+opt-level = 3
+
+[profile.dev.package.vello_cpu]
 opt-level = 3
 
 [profile.dev.package.zlib-rs]
