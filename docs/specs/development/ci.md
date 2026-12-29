@@ -45,7 +45,7 @@ flowchart LR
 - **Few jobs in ordinary pull requests.** A new platform or kind of system goes into the release's pull request only. A job in every
   pull request needs a reason: that it often finds what nothing else there does.
 - **The [GitHub action](../operations/releases.md#github-action) is tried on each system only if its own files change**, with the md-export released last. Nothing is built for it.
-- **A pull request finishes within 15 minutes.** Going over is a bug, except when it also builds the release archives.
+- **A pull request finishes within 15 minutes** once the caches are warm. Going over is a bug, except when it also builds the release archives.
 - **Failures leave evidence:** the PDFs, page images and visual differences are kept as artefacts.
 
 ## Security
