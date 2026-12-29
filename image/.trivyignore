@@ -1,0 +1,4 @@
+# It runs as root, so that it can write to a folder of yours under Docker on Linux and under Podman.
+DS-0002
+# It is no service.
+DS-0026

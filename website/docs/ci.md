@@ -55,6 +55,28 @@ needs `bash` and `curl`, and `git` for the date.
   runs.
 - **`strict: true`** in a job fails on warnings, such as a link to a heading that the document does not have.
 
+## With the container image
+
+Where Docker or Podman is, the [image](install.md#with-docker-or-podman) needs no installation. As a step in GitHub Actions:
+
+```yaml
+- run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/jdc-projects/md-export-cli:2.5.0
+```
+
+As a job in GitLab CI, on a runner that allows Docker in Docker, as GitLab's own do:
+
+```yaml
+documents:
+  image: docker:29
+  services: [docker:29-dind]
+  script:
+    - docker run --rm -v "$PWD:/work" ghcr.io/jdc-projects/md-export-cli:2.5.0
+  artifacts:
+    paths: [dist]
+```
+
+The image has no shell, so it cannot be the `image` or `container` of a job itself.
+
 ## Elsewhere
 
 On any Linux with `curl` and [new enough libraries](install.md):

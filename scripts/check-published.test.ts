@@ -9,6 +9,7 @@ import { settle, wrong } from "./check-published.ts";
 const RELEASES = "https://github.com/jdc-projects/md-export/releases";
 const WEBSITE = "https://md-export.jdc-projects.dev";
 const RAW = "https://raw.githubusercontent.com/jdc-projects";
+const IMAGE = "https://ghcr.io/v2/jdc-projects/md-export-cli/manifests";
 const LATEST = `${RELEASES}/latest/download`;
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -61,6 +62,13 @@ function release(version: string) {
     ...Object.entries(index).map(([name, data]) => [`${WEBSITE}/linux/rpm/${name}`, data] as const),
     [`${RAW}/homebrew-tap/HEAD/Formula/md-export.rb`, listed(".tar.gz")],
     [`${RAW}/scoop-bucket/HEAD/bucket/md-export.json`, `"version": "${version}" ${listed(".zip")}`],
+    [
+      "https://ghcr.io/token?service=ghcr.io&scope=repository:jdc-projects/md-export-cli:pull",
+      '{"token":"abc"}',
+    ],
+    ...["2.0.0", "2.0", "2", "latest"].map(
+      (tag) => [`${IMAGE}/${tag}`, `"amd64" "arm64" ${version}`] as const,
+    ),
     [`${WEBSITE}/install/`, `releases/download/v${version}/install.sh`],
   ]);
   const archive = new Bun.Archive(
@@ -91,6 +99,8 @@ test.each([
   ["dnf", /repomd\.xml\.asc$/],
   ["Homebrew", /homebrew-tap/],
   ["Scoop", /scoop-bucket/],
+  ["container image", /manifests\/2\.0$/],
+  ["container image", /manifests\/latest$/],
   ["website", /\/install\/$/],
 ])("names what is still old or gone: %s", async (name, urls) => {
   const old = release("1.0.0").pages;

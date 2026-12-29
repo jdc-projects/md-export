@@ -15,5 +15,6 @@ fi
 platforms=$(yq --output-format json .github/release-platforms.yml)
 chosen=$(echo "$platforms" | jq --compact-output --argjson all "$all" '[.[] | select($all or .always)]')
 echo "build=$chosen"
+echo "images=$(echo "$chosen" | jq --compact-output '[.[] | select(.image)]')"
 # Only this name is ever published, so that a release cannot take a few platforms for all.
 if [ "$all" = true ]; then echo release=release; else echo release=release-of-few; fi

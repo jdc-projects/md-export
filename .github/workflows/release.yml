@@ -13,20 +13,24 @@ on:
       - .github/workflows/release.yml
       - Cargo.toml # with the version, so each release is tried before it is merged
       - about.*
+      - image/**
       - licences/**
       - rust-toolchain.toml
       - scripts/assemble.ts
       - scripts/baseline-bun.ts
       - scripts/gather-release.sh
       - scripts/homebrew.ts
+      - scripts/image.sh
       - scripts/install.*
       - scripts/licences.ts
       - scripts/linux-*
       - scripts/new-version.sh
+      - scripts/publish-image.sh
       - scripts/release-notes.ts
       - scripts/release-platforms.sh
       - scripts/released.ts
       - scripts/scoop.ts
+      - scripts/test-image.sh
       - scripts/test-install-in.sh
       - scripts/test-linux-packages.sh
       - scripts/tested-run.sh
@@ -79,6 +83,7 @@ jobs:
       pull-requests: read # find which became the merged commit
     outputs:
       build: ${{ steps.platforms.outputs.build }}
+      images: ${{ steps.platforms.outputs.images }}
       release: ${{ steps.platforms.outputs.release }}
       tested: ${{ steps.tested.outputs.run }}
       version: ${{ steps.version.outputs.version }}
@@ -377,12 +382,85 @@ jobs:
           read -ra images <<< "$IMAGES"
           mise exec -- scripts/test-linux-packages.sh "$MD_EXPORT_RELEASE_FILES" "$VERSION" "${images[@]}"
 
+  image:
+    name: Make the container image (${{ matrix.target }})
+    needs: [prepare, build]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.prepare.outputs.images) }}
+    env:
+      ARCHIVE: target/md-export-${{ needs.prepare.outputs.version }}-${{ matrix.target }}.tar.gz
+      TARGET: ${{ matrix.target }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ env.COMMIT }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archive-${{ matrix.target }}
+          path: target
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.16
+          install_args: trivy
+          cache: false
+      - run: scripts/image.sh "$ARCHIVE" "$VERSION" md-export-cli
+      - run: scripts/test-image.sh md-export-cli "$VERSION" "$ARCHIVE"
+      - run: docker save md-export-cli --output "target/image-${TARGET%%-*}.tar"
+      - name: Look for known holes in the system libraries
+        env:
+          MISE_EXEC_AUTO_INSTALL: "false"
+        run: mise exec -- trivy image --input "target/image-${TARGET%%-*}.tar" --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ matrix.target }}
+          path: target/image-*.tar
+          if-no-files-found: error
+
+  try-image:
+    name: Try publishing the container image
+    needs: [prepare, image]
+    if: needs.prepare.outputs.release == 'release' # which has all of it
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    services:
+      registry:
+        image: docker.io/library/registry:3@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586
+        ports: ["5000:5000"]
+    env:
+      NAME: localhost:5000/md-export-cli
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ env.COMMIT }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-*
+          path: images
+          merge-multiple: true
+      - run: scripts/publish-image.sh images "$VERSION" "$NAME"
+      - name: Run it for this processor, and look for the other one
+        run: |
+          [ "$(docker run --rm "$NAME:$VERSION" --version)" = "md-export $VERSION" ]
+          docker manifest inspect --insecure "$NAME:$VERSION" | jq --exit-status '[.manifests[].platform.architecture] | sort == ["amd64", "arm64"]'
+
   sign:
     name: Sign the index of the Linux packages
-    needs: [prepare, install]
+    needs: [prepare, install, try-image]
     if: >-
       !cancelled() && github.event_name == 'push' && needs.prepare.result == 'success' &&
-      (needs.prepare.outputs.tested != '' || needs.install.result == 'success')
+      (needs.prepare.outputs.tested != '' || (needs.install.result == 'success' && needs.try-image.result == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: linux # only for trunk, with the key that Linux users trust
@@ -573,6 +651,45 @@ jobs:
           git commit --message "Update md-export to ${TAG#v}"
           git push
 
+  publish-image:
+    name: Publish the container image
+    needs: [prepare, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read # download from the run of a pull request
+      attestations: write # keep the provenance
+      contents: read
+      id-token: write # sign it
+      packages: write # publish the image
+    env:
+      NAME: ghcr.io/jdc-projects/md-export-cli
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-*
+          path: images
+          merge-multiple: true
+          run-id: ${{ needs.prepare.outputs.tested || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Publish
+        id: publish
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          digest=$(scripts/publish-image.sh images "$VERSION" "$NAME")
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.NAME }}
+          subject-digest: ${{ steps.publish.outputs.digest }}
+
   website:
     name: Update dnf's index on the website
     needs: [prepare, publish]
@@ -589,7 +706,7 @@ jobs:
 
   published:
     name: Check that every way to install leads to it
-    needs: [prepare, publish, homebrew, scoop, website]
+    needs: [prepare, publish, homebrew, scoop, publish-image, website]
     # Also if one of those failed, to say what users now get.
     if: ${{ !cancelled() && needs.publish.result == 'success' && !contains(needs.prepare.outputs.version, '-') }}
     runs-on: ubuntu-latest

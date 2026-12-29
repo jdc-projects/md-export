@@ -41,6 +41,12 @@ scoop bucket add jdc-projects https://github.com/jdc-projects/scoop-bucket
 scoop install jdc-projects/md-export
 ```
 
+Or [in a container](https://md-export.jdc-projects.dev/install/#with-docker-or-podman), with nothing to install:
+
+```bash
+docker run --rm -v "$PWD:/work" ghcr.io/jdc-projects/md-export-cli convert report.md
+```
+
 [More about installing](https://md-export.jdc-projects.dev/install/) says what it needs and changes, and how to upgrade it,
 remove it or install it by hand.
 

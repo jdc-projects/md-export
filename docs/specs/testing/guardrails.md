@@ -17,6 +17,7 @@ An exception names the single finding it covers and says why.
 | Plugin contract changes | Generated JSON Schemas, and the TypeScript types made from them, compared with the committed ones                                  |
 | Spelling                | `typos`                                                                                                                            |
 | Documentation           | `lychee` for links within the repository; every Mermaid block renders; `rustdoc` warnings; the website builds, with no broken link |
+| Container image         | `hadolint` and `trivy`; the release also has `trivy` look for known holes in the system libraries                                  |
 | Workflows               | `actionlint`, `zizmor`                                                                                                             |
 | Dependencies            | `cargo-deny`: advisories, licences, sources, duplicate versions                                                                    |
 | Code security           | CodeQL, in CI only                                                                                                                 |

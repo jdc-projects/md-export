@@ -6,10 +6,11 @@ import { gunzipSync } from "node:zlib";
 
 const LONGEST = 20 * 60_000; // as the website is published again only after the release
 const PAUSE = 20_000;
+const REGISTRY = "https://ghcr.io";
 const RELEASES = "https://github.com/jdc-projects/md-export/releases";
 const WEBSITE = "https://md-export.jdc-projects.dev";
 
-type Get = (url: string) => Promise<Uint8Array>;
+type Get = (url: string, headers?: Record<string, string>) => Promise<Uint8Array>;
 
 const sha256 = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
 
@@ -97,6 +98,24 @@ export async function wrong(version: string, sums: string, get: Get): Promise<st
       expect(manifest, `"version": "${version}"`, "the manifest");
       expectFiles(manifest, /\.zip$/, "the manifest");
     },
+    "container image": async () => {
+      const name = "jdc-projects/md-export-cli";
+      // Whoever pulls it without an account does this too, and gets nothing if it is private.
+      const answer = await text(`${REGISTRY}/token?service=ghcr.io&scope=repository:${name}:pull`);
+      const token = field(answer, /"token":"([^"]+)"/, "the registry's answer");
+      const list = async (tag: string) => {
+        const headers = {
+          Accept: "application/vnd.oci.image.index.v1+json",
+          Authorization: `Bearer ${token}`,
+        };
+        const found = await get(`${REGISTRY}/v2/${name}/manifests/${tag}`, headers);
+        return new TextDecoder().decode(found);
+      };
+      const own = await list(version);
+      for (const processor of ["amd64", "arm64"]) expect(own, `"${processor}"`, `:${version}`);
+      for (const tag of [version.replace(/\.\d+$/, ""), version.replace(/\..*/, ""), "latest"])
+        if ((await list(tag)) !== own) throw new Error(`:${tag} is another`);
+    },
     website: async () => {
       expect(await text(`${WEBSITE}/install/`), `download/v${version}/`, "its install page");
     },
@@ -126,8 +145,8 @@ export async function settle(look: () => Promise<string[]>, longest: number, pau
   return left;
 }
 
-async function download(url: string) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+async function download(url: string, headers: Record<string, string> = {}) {
+  const response = await fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
   if (!response.ok) throw new Error(`${url} gives ${response.status}`);
   return response.bytes();
 }

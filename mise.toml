@@ -13,11 +13,13 @@ cargo-deny = "0.22.3"
 "github:EmbarkStudios/cargo-about" = { version = "0.9.3", os = ["linux", "macos/arm64", "windows"] } # not built for others
 "aqua:bnjbvr/cargo-machete" = "0.10.1"
 "github:sourcefrog/cargo-mutants" = { version = "27.1.0", os = ["linux/x64"] } # not built for others
+hadolint = "2.17.0"
 gitleaks = "8.30.1"
 jscpd = "5.4.4"
 lefthook = "2.3.3"
 lychee = "0.24.2"
 shellcheck = "0.12.0"
+trivy = "0.77.0"
 nfpm = "2.49.2"
 typos = "1.53.0"
 zizmor = "1.33.1"
@@ -76,6 +78,7 @@ depends = [
   "typos",
   "links",
   "scripts",
+  "image",
   "diagrams",
   "workflows",
   "dependencies",
@@ -207,6 +210,9 @@ run = "node scripts/check-diagrams.ts"
 
 [tasks.scripts]
 run = "shellcheck scripts/*.sh action/*.sh"
+
+[tasks.image]
+run = ["hadolint image/Dockerfile", "trivy config --quiet --skip-check-update --ignorefile image/.trivyignore --exit-code 1 image"]
 
 [tasks.workflows]
 run = ["actionlint", "zizmor --offline --persona pedantic ."]
