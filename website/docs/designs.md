@@ -149,7 +149,41 @@ design:
 
 ## Your own design
 
-A design is a folder with a `design.yaml`. It says what differs from the design that it extends:
+Start from the one that is closest to what you want:
+
+```bash
+md-export designs new acme --from modern
+```
+
+This makes `designs/acme/design.yaml` in your [config directory](config.md), and says where that is. The file has every setting as a comment that explains it, with the value of the design that you
+started from, or an example if that has none. For a logo and two colours, put the logo beside it and add these lines, or change the ones there:
+
+```yaml
+primary: "#0f4c5c"
+secondary: "#e36414"
+logo: { file: logo.svg, alt: Acme }
+```
+
+Then look at it, on a sample document that has some of everything, and use it by its name in any project:
+
+```bash
+md-export designs preview acme
+md-export convert report.md --design acme
+```
+
+The preview is `acme-preview.pdf` in the current directory, and replaces the last one.
+
+To try something out first, add it to the preview, as in `--set primary=#aa0044 --set cover=true`. `md-export designs list` shows all there are, and `designs check` what is wrong with one.
+
+### In a project
+
+A name only works on your computer. For a project that others use too, keep the design in the project, and give its path:
+
+```bash
+md-export designs new ./ferries --from modern
+```
+
+A design is a folder with a `design.yaml`, which says what differs from the design that it extends:
 
 ```yaml title="ferries/design.yaml"
 # A design of one's own. What it leaves out is as in the one that it extends.

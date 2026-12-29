@@ -18,6 +18,7 @@ Commands:
   run      Runs one of the config's jobs, each of which converts several documents
   config   Works with the config file
   plugins  Shows, tries out and installs plugins
+  designs  Shows, makes and tries out designs, which say how documents look
   fonts    Installs the fonts that the config names from Google Fonts
   trust    Says which projects and owners of Git repositories may bring plugins, which are programs
   install  Installs what the config uses, as the lock file beside it says: plugins from Git repositories, and fonts from Google Fonts
@@ -181,6 +182,96 @@ Usage: md-export plugins update [OPTIONS]
 
 Options:
       --yes                      Do not ask first
+      --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
+  -v, --verbose...               Show how long each stage takes; twice for more detail
+      --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
+  -h, --help                     Print help
+```
+
+## md-export designs
+
+```text
+Shows, makes and tries out designs, which say how documents look
+
+Usage: md-export designs [OPTIONS] <COMMAND>
+
+Commands:
+  list     Lists every design with a name, where it is, and what can be changed in it
+  new      Makes a design of your own to change, which starts as another looks
+  preview  Converts a sample document, to see what a design looks like
+  check    Says what is wrong with a design, if anything
+  help     Print this message or the help of the given subcommand(s)
+
+Options:
+      --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
+  -v, --verbose...               Show how long each stage takes; twice for more detail
+      --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
+  -h, --help                     Print help
+```
+
+## md-export designs list
+
+```text
+Lists every design with a name, where it is, and what can be changed in it
+
+Usage: md-export designs list [OPTIONS]
+
+Options:
+      --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
+  -v, --verbose...               Show how long each stage takes; twice for more detail
+      --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
+  -h, --help                     Print help
+```
+
+## md-export designs new
+
+```text
+Makes a design of your own to change, which starts as another looks
+
+Usage: md-export designs new [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  What it is called, for one to use everywhere, or where to put it, such as ./acme
+
+Options:
+      --from <NAME>              The design it starts from [default: plain]
+      --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
+  -v, --verbose...               Show how long each stage takes; twice for more detail
+      --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
+  -h, --help                     Print help
+```
+
+## md-export designs preview
+
+```text
+Converts a sample document, to see what a design looks like
+
+Usage: md-export designs preview [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  Its name, or its directory
+
+Options:
+  -o, --output <OUTPUT>          Where to write; by default NAME-preview.pdf, or so, in the current directory
+      --format <FORMAT>          Output format; by default from the output's extension, or else PDF
+      --set <OPTION=VALUE>       Something to change in it, such as `primary=#0f4c5c`. Can be given more than once
+      --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
+  -v, --verbose...               Show how long each stage takes; twice for more detail
+      --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]
+  -h, --help                     Print help
+```
+
+## md-export designs check
+
+```text
+Says what is wrong with a design, if anything
+
+Usage: md-export designs check [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  Its name, or its directory
+
+Options:
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
       --log-format <LOG_FORMAT>  How to write warnings, errors and logs [default: text] [possible values: text, json]

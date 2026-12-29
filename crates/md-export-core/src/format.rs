@@ -35,7 +35,11 @@ impl SettingsFormat {
     }
 
     /// Reads the settings, of which there are none if the file holds something else.
-    pub(crate) fn read(self, text: &str) -> Result<Map<String, Value>, Error> {
+    /// The settings that `text` has.
+    ///
+    /// # Errors
+    /// If it is not in this format, or not a table.
+    pub fn read(self, text: &str) -> Result<Map<String, Value>, Error> {
         match self {
             Self::Yaml => match read_yaml(text)? {
                 Value::Object(table) => Ok(table),

@@ -2,6 +2,7 @@
 
 mod config;
 mod convert;
+mod designs;
 mod docs;
 mod fonts;
 mod install;
@@ -57,6 +58,9 @@ enum Command {
     /// Shows, tries out and installs plugins
     #[command(subcommand)]
     Plugins(plugins::Command),
+    /// Shows, makes and tries out designs, which say how documents look
+    #[command(subcommand)]
+    Designs(designs::Command),
     /// Installs the fonts that the config names from Google Fonts
     #[command(subcommand)]
     Fonts(fonts::Command),
@@ -135,6 +139,7 @@ fn main() -> ExitCode {
         Some(Command::Run { job, design }) => jobs::run(&job, design.as_deref(), config),
         Some(Command::Config(config::Command::Check)) => config::check(config),
         Some(Command::Plugins(command)) => plugins::run(&command, config),
+        Some(Command::Designs(command)) => designs::run(&command, config),
         Some(Command::Fonts(command)) => fonts::run(&command, config),
         Some(Command::Trust(command)) => trust::run(&command),
         Some(Command::Install { yes }) => install::install_all(config, yes),

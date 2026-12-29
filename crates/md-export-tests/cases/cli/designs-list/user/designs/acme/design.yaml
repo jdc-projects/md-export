@@ -1,0 +1,3 @@
+version: 1
+extends: bold
+options: [primary, cover]

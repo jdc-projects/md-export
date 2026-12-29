@@ -1,0 +1,11 @@
+args = ["designs", "list"]
+
+[expect]
+code = 0
+stdout = [
+  "Designs of md-export\n\n  bold\n",
+  "\nYour own designs\n\n  acme\n    USER/designs/acme\n    You can change: primary, cover\n",
+  "  broken\n    USER/designs/broken\n    Has a mistake: USER/designs/broken",
+  "nope: unknown",
+]
+stderr = []

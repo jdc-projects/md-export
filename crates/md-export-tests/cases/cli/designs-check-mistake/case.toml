@@ -1,0 +1,10 @@
+args = ["designs", "check", "./acme"]
+
+[files]
+"acme/design.yaml" = "{ version: 1, headings: { 1: { size: big } } }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["design.yaml: headings.1.size: "]
+stderr_lines = 1
