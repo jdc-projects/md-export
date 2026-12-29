@@ -1,0 +1,30 @@
+# The look of the website, for the page that `md-export docs` opens. A test compares the colours with the website's.
+version: 1
+extends: plain
+primary: { light: "#0f766e", dark: "#5eead4" }
+text: { light: "#1c1e21", dark: "#e3e3e3" }
+colours:
+  quiet: { light: "#525860", dark: "#ccd0d5" }
+  line: { light: "#dadde1", dark: "#606770" }
+  soft: { light: "#f6f7f8", dark: "#22262e" }
+headings:
+  1: { size: 3, colour: text, above: 2.5, below: 0.8 }
+  2: { size: 2, colour: text }
+  3: { size: 1.5, colour: text }
+  4: { size: 1, colour: text }
+  5: { size: 1, colour: text }
+  6: { size: 1, colour: text }
+tables:
+  lines: all
+  line: { width: 0.75pt, colour: line }
+  stripes: soft
+boxes: { bar: 5pt, tint: true, radius: 6pt }
+code: { fill: soft, radius: 6pt }
+header:
+  {
+    left: "{logo} md-export",
+    size: 1,
+    weight: bold,
+    colour: text,
+    line: { width: 0.75pt, colour: line },
+  }

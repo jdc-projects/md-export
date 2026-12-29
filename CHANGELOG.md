@@ -6,6 +6,10 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Changed
+
+- The docs that `md-export docs` opens look like the website.
+
 ### Fixed
 
 - The colours of code in PDF and PNG are now the darker ones that HTML and Word have, which are easier to read, and code is readable on whatever background a design gives it, in every format.

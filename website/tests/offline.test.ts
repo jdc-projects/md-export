@@ -25,3 +25,25 @@ test("a warning fails it, and it needs no trust", () => {
   expect(jobs.design.strict).toBe(true);
   expect(plugins).toBeUndefined();
 });
+
+test("it has the colours of the website", async () => {
+  const text = (path: string) => Bun.file(join(import.meta.dir, "..", path)).text();
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- our own file
+  const design = Bun.YAML.parse(await text("design/design.yaml")) as {
+    primary: unknown;
+    text: unknown;
+    colours: { quiet: { light: string }; line: { light: string } };
+  };
+  /** The values of a variable in a style sheet, of which the first is for light and the second for dark. */
+  const values = (css: string, name: string) =>
+    [...css.matchAll(new RegExp(`${name}: (#\\w+);`, "g"))].map(([, value = ""]) => value);
+  const [light, dark] = values(await text("src/css/custom.css"), "--ifm-color-primary");
+  expect(design.primary).toEqual({ light, dark });
+  const theme = await text("node_modules/infima/dist/css/default/default.css");
+  expect(design.text).toEqual({
+    light: values(theme, "--ifm-color-gray-900")[0],
+    dark: values(theme, "--ifm-color-content")[0],
+  });
+  expect(design.colours.quiet.light).toBe(values(theme, "--ifm-color-content-secondary")[0] ?? "");
+  expect(design.colours.line.light).toBe(values(theme, "--ifm-color-gray-300")[0] ?? "");
+});
