@@ -3,8 +3,8 @@ import "../shared/clock.ts"; // first, as Vega keeps the clock that it finds
 import type { Loader, LoggerInterface, Scene, View } from "vega";
 import { expressionInterpreter } from "vega-interpreter";
 import type { TopLevelSpec } from "vega-lite";
-import { mix, type PictureColours } from "../shared/colours.ts";
-import { isObject, messageOf } from "../shared/messages.ts";
+import { mix } from "../shared/colours.ts";
+import { isObject, messageOf, type PictureColours } from "../shared/messages.ts";
 import { width } from "../shared/text.ts";
 
 /** Text on a chart, as Vega measures it. */
@@ -95,10 +95,15 @@ const explain = (message: string): { error?: string; warning?: string } => {
 
 /** Vega-Lite's configuration for the colours of a design. */
 const configOf = ({ series, main, text, quiet }: PictureColours) => {
-  const scale = [mix(main, "#ffffff", 0.88), mix(main, "#ffffff", 0.35), mix(main, "#000000", 0.3)];
+  const { colour } = main;
+  const steps = [
+    mix(colour, "#ffffff", 0.88),
+    mix(colour, "#ffffff", 0.35),
+    mix(colour, "#000000", 0.3),
+  ];
   const grid = mix(quiet, "#ffffff", 0.75); // lighter than some designs have lines
   return {
-    mark: { color: series[0] },
+    mark: { color: series[0]?.colour },
     text: { color: text },
     rule: { color: text },
     // Weaker than what a chart sets for its axes, legend or title, or in `style` itself.
@@ -111,11 +116,11 @@ const configOf = ({ series, main, text, quiet }: PictureColours) => {
     axis: { domainColor: quiet, tickColor: quiet, gridColor: grid },
     view: { stroke: grid },
     range: {
-      category: series,
+      category: series.map((one) => one.colour),
       // As a scheme, which has as many steps as there are values. Plain lists start again after the last.
-      ordinal: { scheme: scale },
-      ramp: { scheme: scale },
-      heatmap: { scheme: scale },
+      ordinal: { scheme: steps },
+      ramp: { scheme: steps },
+      heatmap: { scheme: steps },
     },
   };
 };
@@ -125,7 +130,7 @@ export const draw = async (
   chart: Chart,
   config: Record<string, unknown>,
   read: (url: string) => string,
-  colours?: PictureColours,
+  colours?: PictureColours | null,
 ) => {
   check(chart);
   vega.setRandom(vega.randomLCG(1)); // the same for each chart, each time

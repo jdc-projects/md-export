@@ -1,0 +1,38 @@
+# A plugin and a design that are both somebody else's: the plugin draws in the design's colours, with no code to work any out,
+# and does not know which design it is.
+args = ["convert", "page.md", "-o", "page.pdf"]
+trust = ["."]
+
+[files]
+"page.md" = "# Title\n\n```gauge\n70\n```\n"
+"md-export.yaml" = "{ version: 1, design: ./acme, plugins: { gauge: { path: gauge } } }"
+# So pale that its lines could not be seen, nor white text on it.
+"acme/design.yaml" = "{ version: 1, primary: \"#ffd400\" }"
+"gauge/md-export-plugin.yaml" = "{ contract: 1, name: gauge, kind: transform, command: [python, gauge.py], match: [{ type: code, lang: gauge }] }"
+"gauge/gauge.py" = '''
+import base64, json, sys
+
+request = json.load(sys.stdin.buffer)
+colours = request["design"]["pictures"]
+bar = colours["series"][0]
+replacements, assets = [], {}
+for node in request["nodes"]:
+    share = int(node["node"]["value"])
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="100" height="20">
+<rect width="100" height="20" fill="{bar['pale']}" stroke="{bar['clear']}"/><rect width="{share}" height="20" fill="{bar['colour']}"/>
+<text x="5" y="15" fill="{bar['on']}">{share}</text></svg>"""
+    assets[node["id"]] = {"type": "image/svg+xml", "data": base64.b64encode(svg.encode()).decode()}
+    image = {"type": "image", "url": f"asset:{node['id']}", "alt": f"{share} of 100"}
+    replacements.append({"id": node["id"], "nodes": [{"type": "paragraph", "children": [image]}]})
+print(json.dumps({"contract": 1, "replacements": replacements, "assets": assets}))
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["70"]

@@ -583,7 +583,7 @@ fn resolve(file: &DesignFile) -> Drawn<Whole> {
     }
     let design = Design {
         colours: palette(colours),
-        charts: colours.series(),
+        pictures: colours.pictures(),
         heading_font: file.heading_font.clone(),
         body_font: file.body_font.clone(),
         code_font: file.code_font.clone(),

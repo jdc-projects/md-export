@@ -12,8 +12,8 @@ use serde::{Deserialize, Serialize};
 pub use design::{
     BodyLook, BoxesLook, CodeBorder, CodeLook, DESIGN, Design, DesignFile, DesignOption, Extends,
     HeadingAlign, HeadingLook, InGit, LeadLook, Length, Levels, Line, Logo, LogoPicture, Named,
-    OtherColours, PageLook, Palette, QuoteLook, Running, RunningText, Shade, Slots, Spacing,
-    TableHeader, TableLines, TableLook, TableWidth, TextAlign, Weight,
+    OtherColours, PageLook, Paint, Palette, PictureColours, QuoteLook, Running, RunningText, Shade,
+    Slots, Spacing, TableHeader, TableLines, TableLook, TableWidth, TextAlign, Weight,
 };
 pub use look::{Colour, Look, Tone};
 pub use manifest::{Download, FromDesign, Manifest, Part, PluginKind, Runtime, platform};

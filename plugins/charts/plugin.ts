@@ -12,7 +12,6 @@ import {
   readRequest,
   type Replacement,
 } from "../shared/messages.ts";
-import { pictureColours } from "../shared/colours.ts";
 import { jsonMistake, pathFrom } from "../shared/settings.ts";
 import { label } from "../shared/text.ts";
 import { setNow } from "../shared/clock.ts";
@@ -20,7 +19,6 @@ import { type Chart, draw } from "./vega.ts";
 
 const request = await readRequest<"code", { config: Record<string, unknown> }>();
 const { options, date, nodes, design, files = {} } = request;
-const colours = pictureColours(design);
 setNow(Date.parse(date));
 const needs = new Map<string, Need>();
 
@@ -64,7 +62,7 @@ for (const { id, node } of nodes) {
   console.error(`chart on line ${first}`); // shown if md-export has to stop this, or it crashes
   try {
     const chart = parse(node.value, first);
-    const drawn = await draw(chart, options.config, reader(node), colours);
+    const drawn = await draw(chart, options.config, reader(node), design?.pictures);
     const labelled = label(drawn.svg);
     const data = Buffer.from(labelled.svg).toString("base64");
     assets[id] = { type: "image/svg+xml", data };

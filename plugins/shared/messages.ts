@@ -14,6 +14,8 @@ export type {
   Design,
   File,
   Node,
+  Paint,
+  PictureColours,
 } from "../../crates/md-export-contract/types/1/transform-request.ts";
 export type {
   Asset,
