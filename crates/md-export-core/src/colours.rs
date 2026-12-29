@@ -1,5 +1,6 @@
 //! Works out the colours of a design for a light and a dark page.
 
+use crate::series;
 use md_export_contract::{Colour, DesignFile, Named, Shade, Tone};
 
 /// The least contrast that text needs to be read, as WCAG has it.
@@ -30,7 +31,7 @@ const LINE: [Rgb; 2] = [Rgb([209.0, 217.0, 224.0]), Rgb([61.0, 68.0, 77.0])];
 const BOX_TINT: [f64; 2] = [0.07, 0.14];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Rgb([f64; 3]);
+pub(crate) struct Rgb([f64; 3]);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Mode {
@@ -60,8 +61,12 @@ impl Mode {
 impl Rgb {
     fn read(tone: &str) -> Option<Self> {
         let digits = u32::from_str_radix(tone.strip_prefix('#')?, 16).ok()?;
+        Some(Self::from_number(digits))
+    }
+
+    pub(crate) fn from_number(digits: u32) -> Self {
         let part = |shift: u32| f64::from((digits >> shift) & 0xff);
-        Some(Self([part(16), part(8), part(0)]))
+        Self([part(16), part(8), part(0)])
     }
 
     fn tone(self) -> Tone {
@@ -85,19 +90,24 @@ impl Rgb {
         Self(mixed.map(f64::round))
     }
 
-    fn luminance(self) -> f64 {
-        let [red, green, blue] = self.0.map(|part| {
+    /// How much light of each kind it is, from 0 to 1.
+    pub(crate) fn light(self) -> [f64; 3] {
+        self.0.map(|part| {
             let part = part / 255.0;
             if part <= 0.040_45 {
                 part / 12.92
             } else {
                 ((part + 0.055) / 1.055).powf(2.4)
             }
-        });
+        })
+    }
+
+    fn luminance(self) -> f64 {
+        let [red, green, blue] = self.light();
         0.2126 * red + 0.7152 * green + 0.0722 * blue
     }
 
-    fn contrast(self, other: Self) -> f64 {
+    pub(crate) fn contrast(self, other: Self) -> f64 {
         let (one, other) = (self.luminance(), other.luminance());
         (one.max(other) + 0.05) / (one.min(other) + 0.05)
     }
@@ -286,6 +296,36 @@ impl<'a> Colours<'a> {
             let own = self.get(shade, mode)?;
             Some(own.towards(mode.ink(), |it| it.contrast(mode.page()) >= CLEAR_LINE))
         })
+    }
+
+    /// For the series of charts: those of the design as they are, or else made from its main colours, and then others.
+    /// There are none if it has no colours.
+    pub(crate) fn series(&self) -> Vec<Colour> {
+        let both = |shade: &Shade| {
+            let [light, dark] = MODES.map(|mode| self.get(Some(shade), mode));
+            Some([light?, dark?])
+        };
+        let own: Vec<_> = self.file.charts.iter().flatten().filter_map(both).collect();
+        if own.is_empty() && self.own("accent").is_none() {
+            return vec![];
+        }
+        let names = ["primary", "secondary", "accent"];
+        let main = names
+            .into_iter()
+            .filter(|_| own.is_empty())
+            .filter_map(|name| both(&shade(name)))
+            // Lighter ones would be hard to see.
+            .filter(|[light, _]| light.contrast(WHITE) >= CLEAR_LINE)
+            .map(|[light, dark]| {
+                let is_clear = |it: Rgb| it.contrast(DARK_PAGE) >= CLEAR_LINE;
+                [light, dark.towards(WHITE, is_clear)]
+            })
+            .collect();
+        let filled = series::fill(own, main);
+        filled
+            .into_iter()
+            .map(|[light, dark]| pair(light, dark))
+            .collect()
     }
 
     /// A background that the text is readable on.

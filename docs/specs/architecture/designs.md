@@ -37,7 +37,7 @@ Those that users of a design may change, in the config or in a design that exten
 | `secondary`                              | Notes, quotes                                                                  | `primary`, if that is set                    |
 | `accent`                                 | Links                                                                          | `secondary`, if that is set, or `primary`    |
 | `text`                                   | The text                                                                       | The design's own                             |
-| `charts`                                 | A list of colours, for several series                                          | Up to the plugin                             |
+| `charts`                                 | A list of colours, for several series                                          | [Made from the others](#diagrams-and-charts) |
 | `heading_font`, `body_font`, `code_font` | A font of md-export or from the `fonts`                                        | The design's own, or else that of the format |
 | `corners`                                | `square` or `round`, of boxes and code                                         | The design's own                             |
 | `align`                                  | `left` or `justified` text                                                     | The design's own                             |
@@ -172,6 +172,14 @@ cover: true
   the start. There are no page numbers, and nothing is said twice right below itself.
 - **The core makes the cover** and what is above the title of nodes that every renderer draws. Renderers get the header and footer
   as `header` and `footer` of the request, ready to draw, and may ignore them.
+
+## Diagrams and charts
+
+- **The core makes the list of colours for series**, so that every plugin has the same: those in `charts`, or else the design's main colours that are clear on paper. It adds more, up to eight, each the one
+  that differs most from those before it for people who see all colours and for those who are red-green colour-blind. A design without colours of its own has none.
+- **Mermaid and charts draw with them** and with the colours of text and lines. They have no code for one design by name. Backgrounds have as much of a colour as leaves text on them readable.
+- **What is set by hand wins**: options, then the diagram or chart itself. One that names a theme gets none of the design's colours, as they would be mixed with that of the theme.
+- **Pictures are made for a light page**, and have one behind them in the dark.
 
 ## What plugins get
 

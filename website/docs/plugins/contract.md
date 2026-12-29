@@ -321,7 +321,7 @@ If the user chose a [design](../designs.md), each request to a transform or rend
 ```
 
 - **It has the [settings of a `design.yaml`](../designs.md#settings)**, ready to use: each colour is one that text can be read in, or one for a light and one for a dark page, and lengths are in points.
-- **`colours`** also has `link`. For a chart or drawing, use `primary`, `secondary` and `accent`, or the list in `charts`.
+- **`colours`** also has `link`. For a chart or drawing, use `charts`: up to eight colours that people can tell apart, with the design's own first, or more if the user has listed more. It is empty if the design has no colours of its own.
 - **Anything can be missing.** Then do as you would without a design.
 - **`header` and `footer`** are beside `design` in the request to a renderer: lists of pieces for `left`, `middle` and `right`, each a `text`, a `page` (`number` or `count`) or an `image`, and how they look. If there is a
   `footer`, leave out page numbers of your own. If the first node has the role `cover` in its `data`, its page has neither. If it has that or `title`, do not draw the title of a combined document yourself.

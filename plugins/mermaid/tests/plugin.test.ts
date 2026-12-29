@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import { dirname, join } from "node:path";
 import type { Request } from "../../../crates/md-export-contract/types/1/transform-request.ts";
 import type { Response } from "../../../crates/md-export-contract/types/1/transform-response.ts";
+import { inkOn, tint } from "../../shared/colours.ts";
 import type { Options } from "../host.ts";
 
 const { MD_EXPORT_BIN } = process.env;
@@ -180,4 +181,23 @@ test.concurrent("dates without a time zone are in UTC", async () => {
   const expected = [Date.UTC(2026, 2, 29, 2, 30), ...Array(12).fill(july), 0, 0];
   for (const TZ of ["UTC", "America/New_York", "Asia/Tokyo"])
     expect(JSON.parse(await run(["--eval", script], { env: { TZ } }))).toEqual(expected);
+});
+
+test("text is readable on whatever colour a design has", async () => {
+  const colours = Array.from({ length: 216 }, (_, at) => {
+    const part = (by: number) => ((Math.floor(at / by) % 6) * 51).toString(16).padStart(2, "0");
+    return `#${part(36)}${part(6)}${part(1)}`;
+  });
+  const light = (hex: string) =>
+    [1, 3, 5]
+      .map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
+      .map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, part, at) => sum + part * ([0.2126, 0.7152, 0.0722][at] ?? 0), 0.05);
+  const contrast = (one: string, other: string) =>
+    Math.max(light(one), light(other)) / Math.min(light(one), light(other));
+  for (const colour of colours)
+    for (const text of ["#000000", "#1f2328", "#59636e"]) {
+      expect(contrast(tint(colour, text, 0.45), text)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colour, inkOn(colour))).toBeGreaterThanOrEqual(4.5);
+    }
 });

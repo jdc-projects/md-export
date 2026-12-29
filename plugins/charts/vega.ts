@@ -3,6 +3,7 @@ import "../shared/clock.ts"; // first, as Vega keeps the clock that it finds
 import type { Loader, LoggerInterface, Scene, View } from "vega";
 import { expressionInterpreter } from "vega-interpreter";
 import type { TopLevelSpec } from "vega-lite";
+import { mix, type PictureColours } from "../shared/colours.ts";
 import { isObject, messageOf } from "../shared/messages.ts";
 import { width } from "../shared/text.ts";
 
@@ -92,11 +93,30 @@ const explain = (message: string): { error?: string; warning?: string } => {
   return { warning: message };
 };
 
+/** Vega-Lite's configuration for the colours of a design. */
+const configOf = ({ series, main, text, quiet }: PictureColours) => {
+  const scale = [mix(main, "#ffffff", 0.88), mix(main, "#ffffff", 0.35), mix(main, "#000000", 0.3)];
+  const grid = mix(quiet, "#ffffff", 0.75); // lighter than some designs have lines
+  const labels = { labelColor: quiet, titleColor: text };
+  return {
+    mark: { color: series[0] },
+    text: { color: text },
+    rule: { color: text },
+    title: { color: text, subtitleColor: quiet },
+    axis: { ...labels, domainColor: quiet, tickColor: quiet, gridColor: grid },
+    legend: labels,
+    header: labels,
+    view: { stroke: grid },
+    range: { category: series, ordinal: scale, ramp: scale, heatmap: scale },
+  };
+};
+
 /** Gives the SVG and Vega's warnings. `read` gives the text of a data file. */
 export const draw = async (
   chart: Chart,
   config: Record<string, unknown>,
   read: (url: string) => string,
+  colours?: PictureColours,
 ) => {
   check(chart);
   vega.setRandom(vega.randomLCG(1)); // the same for each chart, each time
@@ -131,7 +151,10 @@ export const draw = async (
     },
   };
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Vega-Lite says what is wrong with it
-  const { spec } = vegaLite.compile(chart as unknown as TopLevelSpec, { config, logger });
+  const { spec } = vegaLite.compile(chart as unknown as TopLevelSpec, {
+    config: colours ? vega.mergeConfig(configOf(colours), config) : config,
+    logger,
+  });
   const view = new vega.View(vega.parse(spec, undefined, { ast: true }), {
     expr: expressionInterpreter, // the usual way makes JavaScript of what the document says
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it uses no more of one here

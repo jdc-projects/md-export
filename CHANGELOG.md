@@ -8,7 +8,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Added
 
-- [Designs](https://md-export.jdc-projects.dev/designs/): `design: modern` in your config, or `--design modern`, changes how documents look in PDF, PNG, HTML and Word at once. There are six, you can change their colours, fonts, corners, spacing and tables, number the headings, add a logo, header, footer and cover, and write your own.
+- [Designs](https://md-export.jdc-projects.dev/designs/): `design: modern` in your config, or `--design modern`, changes how documents look in PDF, PNG, HTML and Word at once. There are six, you can change their colours, fonts, corners, spacing and tables, number the headings, add a logo, header, footer and cover, and write your own. Mermaid diagrams and charts have its colours too.
 - For plugin authors: [each request has the design](https://md-export.jdc-projects.dev/plugins/contract/#designs) that the user chose, if any, and options can follow it. Renderers also get the header and footer to draw.
 - [Examples](https://md-export.jdc-projects.dev/examples/): whole documents to look at and copy, with the configs that make them.
 

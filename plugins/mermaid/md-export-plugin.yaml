@@ -8,6 +8,6 @@ match:
   - type: code
     lang: mermaid
 defaults:
-  theme: default
+  theme: design
   shadows: false
   config: {}

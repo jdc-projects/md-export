@@ -32,13 +32,15 @@ plugins:
           lineColor: "#ff0000"
 ```
 
-| Option    | Default   | Meaning                                                                                               |
-| --------- | --------- | ----------------------------------------------------------------------------------------------------- |
-| `theme`   | `default` | One of [Mermaid's themes](https://mermaid.js.org/config/theming.html)                                 |
-| `shadows` | `false`   | The theme's shadows around boxes. In a PDF they turn each box into a picture, which is slower to draw |
-| `config`  | `{}`      | Any other [Mermaid setting](https://mermaid.js.org/config/schema-docs/config.html)                    |
+| Option    | Default  | Meaning                                                                                                                                               |
+| --------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `theme`   | `design` | `design` for the colours of your [design](../designs.md), or one of [Mermaid's themes](https://mermaid.js.org/config/theming.html), such as `default` |
+| `shadows` | `false`  | The theme's shadows around boxes. In a PDF they turn each box into a picture, which is slower to draw                                                 |
+| `config`  | `{}`     | Any other [Mermaid setting](https://mermaid.js.org/config/schema-docs/config.html)                                                                    |
 
 - **A diagram's own settings win** over these.
+- **With a design**, diagrams have its colours, unless the option `theme` or the diagram names a theme. Sankey, event modelling and Cynefin diagrams, and the icons of architecture diagrams, keep Mermaid's. Without
+  a design, so do all others.
 - **A broken diagram stops the conversion**, unless the config has `on_error: warn`.
 - **Fonts are the built-in ones**, whatever a diagram asks for, so that it looks the same everywhere.
 - **Dates** are always in UTC, and "today" is the document's date.

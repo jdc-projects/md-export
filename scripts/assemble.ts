@@ -108,6 +108,7 @@ for (const name of [
   "plugins/mermaid/plugin.ts",
   "plugins/mermaid/host.ts",
   "plugins/shared/clock.ts",
+  "plugins/shared/colours.ts",
   "plugins/shared/messages.ts",
   "plugins/shared/settings.ts",
   "plugins/shared/text.ts",
