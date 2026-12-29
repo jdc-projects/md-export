@@ -35,8 +35,6 @@ const PAPERS: [&str; 4] = ["a4", "a5", "a6", "presentation-16-9"];
 const SCALE: f32 = 3.0;
 /// The least that there is between a letter and what is behind it, as WCAG counts it, but for rounding.
 const CONTRAST: f64 = 4.45;
-/// Some colours of highlighted code have less (#198).
-const CONTRAST_OF_CODE: f64 = 4.05;
 /// How much of a letter may be on another, as some slant.
 const SHARED: f64 = 0.1;
 
@@ -157,7 +155,7 @@ fn convert(document: &str, config: &str) -> Result<Vec<u8>> {
 }
 
 /// What is wrong with the pages, of which `body` must start on the one counted from 0.
-fn mistakes(pdf: &[u8], (body, first): (&str, usize), least: f64) -> Result<Vec<String>> {
+fn mistakes(pdf: &[u8], (body, first): (&str, usize)) -> Result<Vec<String>> {
     let pdf = Pdf::new(pdf.to_vec()).map_err(|error| format!("cannot draw: {error:?}"))?;
     let pages = pdf.pages();
     let letters: Vec<_> = pages.iter().map(Letters::of).collect();
@@ -189,7 +187,7 @@ fn mistakes(pdf: &[u8], (body, first): (&str, usize), least: f64) -> Result<Vec<
             let contrast = light
                 .filter(|_| is_there)
                 .map(|light| contrast(image.data_as_u8_slice(), width.into(), *area, light));
-            if let Some(contrast) = contrast.filter(|contrast| *contrast < least) {
+            if let Some(contrast) = contrast.filter(|contrast| *contrast < CONTRAST) {
                 say(format!("has a contrast of only {contrast:.2}"));
             }
             if let Some(other) = letters.on(index) {
@@ -246,8 +244,8 @@ fn check_all(all: &[&str], check: impl Fn(&str) -> Vec<String> + Sync) {
 }
 
 /// What is wrong with a document, after what it is.
-fn check(what: &str, document: &str, config: &str, body: (&str, usize), least: f64) -> Vec<String> {
-    let found = convert(document, config).and_then(|pdf| mistakes(&pdf, body, least));
+fn check(what: &str, document: &str, config: &str, body: (&str, usize)) -> Vec<String> {
+    let found = convert(document, config).and_then(|pdf| mistakes(&pdf, body));
     let found = found.unwrap_or_else(|error| vec![error.to_string()]);
     let found = found.into_iter().take(5);
     found.map(|mistake| format!("{what}: {mistake}")).collect()
@@ -271,7 +269,7 @@ fn every_design_is_readable_on_every_paper() {
             );
             let cover = if has_cover { " with a cover" } else { "" };
             let start = ("paragraphafterthetitle", usize::from(has_cover));
-            check(&format!("{design} on {paper}{cover}"), &document, &config, start, CONTRAST_OF_CODE)
+            check(&format!("{design} on {paper}{cover}"), &document, &config, start)
         });
         wrong.collect()
     });
@@ -305,12 +303,6 @@ fn pictures_are_readable_in_the_colours_of_every_design() {
         let config = format!(
             "{{ version: 1, design: {design}, plugins: {{ charts: {{ enabled: true }} }} }}"
         );
-        check(
-            design,
-            &document,
-            &config,
-            ("Diagramsandcharts", 0),
-            CONTRAST,
-        )
+        check(design, &document, &config, ("Diagramsandcharts", 0))
     });
 }

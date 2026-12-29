@@ -1,4 +1,4 @@
-//! Highlights code with the syntaxes and the light colours that Typst has, so that it looks as in a PDF.
+//! Highlights code with the syntaxes that Typst has, and has the colours for every format.
 
 use std::{str::FromStr, sync::LazyLock};
 
@@ -24,7 +24,7 @@ const fn rule(scopes: &'static str, light: &'static str, dark: &'static str) -> 
     }
 }
 
-/// The dark ones are GitHub's, as in a PDF. The light ones are Typst's.
+/// The dark ones are GitHub's. The light ones are Typst's, but dark enough to read on the background of any design.
 const RULES: [Rule; 17] = [
     rule("comment", "#6a6a72", "#9198a1"),
     rule("markup.raw", "#6b6b6f", "#9198a1"),
@@ -148,6 +148,33 @@ pub fn colours(is_dark: bool) -> impl ExactSizeIterator<Item = &'static str> {
     RULES
         .iter()
         .map(move |rule| if is_dark { rule.dark } else { rule.light })
+}
+
+/// The same colours and styles as a theme in the only form that Typst takes. Ordinary text has none, and so that around it.
+#[must_use]
+pub fn theme(is_dark: bool) -> String {
+    let rule = |scopes: &str, key: &str, value: &str| {
+        format!(
+            "<dict><key>scope</key><string>{scopes}</string><key>settings</key>\
+             <dict><key>{key}</key><string>{value}</string></dict></dict>"
+        )
+    };
+    let colours = RULES.iter().zip(colours(is_dark));
+    let colours = colours.map(|(it, colour)| rule(it.scopes, "foreground", colour));
+    let styles = STYLES.iter().map(|(scopes, style)| {
+        let name = match *style {
+            FontStyle::BOLD => "bold",
+            FontStyle::ITALIC => "italic",
+            _ => "underline",
+        };
+        rule(scopes, "fontStyle", name)
+    });
+    let rules: String = colours.chain(styles).collect();
+    // The first is not a rule but what holds for all, which is nothing.
+    let general = "<dict><key>settings</key><dict></dict></dict>";
+    format!(
+        "<plist version=\"1.0\"><dict><key>settings</key><array>{general}{rules}</array></dict></plist>"
+    )
 }
 
 /// The pieces of each line, which are plain unless the language is known.

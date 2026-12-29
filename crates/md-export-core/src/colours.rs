@@ -7,8 +7,8 @@ use md_export_contract::{Colour, DesignFile, Named, Paint, PictureColours, Shade
 const READABLE: f64 = 4.5;
 /// What a colour that is too dark for a dark page gets, as less looks dull there.
 const BRIGHT: f64 = 6.5;
-/// As code is in many colours, its background must be close to the page.
-const CLEAR: f64 = 11.0;
+/// The palest colour of highlighted code, which `md-export-render` has.
+const PALEST_CODE: [Rgb; 2] = [Rgb([107.0, 107.0, 111.0]), Rgb([145.0, 152.0, 161.0])];
 /// Of a line on a dark page.
 const VISIBLE: f64 = 1.8;
 /// Of the line around a box, as WCAG has it for what is not text.
@@ -363,7 +363,7 @@ impl<'a> Colours<'a> {
 
     /// A background that the text is readable on.
     pub(crate) fn background(&self, shade: Option<&Shade>) -> Option<Colour> {
-        self.background_for(shade, READABLE)
+        self.background_for(shade, |_| None)
     }
 
     /// One that links are readable on too.
@@ -382,18 +382,20 @@ impl<'a> Colours<'a> {
         })
     }
 
-    /// One for code.
+    /// One that every colour of code is readable on too.
     pub(crate) fn code_background(&self, shade: Option<&Shade>) -> Option<Colour> {
-        self.background_for(shade, CLEAR)
+        self.background_for(shade, |mode| Some(PALEST_CODE[mode as usize]))
     }
 
-    fn background_for(&self, shade: Option<&Shade>, contrast: f64) -> Option<Colour> {
+    fn background_for(
+        &self,
+        shade: Option<&Shade>,
+        other: impl Fn(Mode) -> Option<Rgb>,
+    ) -> Option<Colour> {
         Self::both(|mode| {
-            let text = self.body(mode);
-            Some(
-                self.get(shade, mode)?
-                    .towards(mode.page(), |it| it.contrast(text) >= contrast),
-            )
+            let inks = [Some(self.body(mode)), other(mode)];
+            let is_clear = |back| inks.iter().flatten().all(|ink| is_readable(*ink, back));
+            Some(self.get(shade, mode)?.towards(mode.page(), is_clear))
         })
     }
 }
@@ -544,6 +546,25 @@ mod tests {
             // Nobody sees a background that is nearly white, unless its colour is.
             let fill = read(&pictures.main.fill).contrast(WHITE);
             assert!(fill >= 1.3, "{colour}, {text:?}: {fill}");
+        }
+    }
+
+    #[test]
+    fn every_colour_of_code_is_readable_on_any_background() {
+        for soft in [
+            "#c0c0c0", "#ffff00", "#1d4ed8", "#ffffff", "#000000", "#f2dede",
+        ] {
+            let design = json!({ "version": 1, "colours": { "soft": soft } });
+            let design = serde_json::from_value(design).unwrap();
+            let colours = Colours::new(&design).unwrap();
+            let back = colours.code_background(Some(&shade("soft"))).unwrap();
+            let back = serde_json::to_value(back).unwrap();
+            for (mode, is_dark) in [("light", false), ("dark", true)] {
+                let back = Rgb::read(back[mode].as_str().unwrap()).unwrap();
+                let mut inks = md_export_render::code::colours(is_dark);
+                let is_clear = |ink| is_readable(Rgb::read(ink).unwrap(), back);
+                assert!(inks.all(is_clear), "{soft} when {mode} becomes {back:?}");
+            }
         }
     }
 

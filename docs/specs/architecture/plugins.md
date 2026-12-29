@@ -290,7 +290,7 @@ A Rust program that writes one file, which holds its styles and images. It adds 
   the OFL or Apache's goes in whole. Text in diagrams names fonts as wide as the one it was measured in.
 - **In dark, pictures keep a white background**, as most are drawn for one, and formulas are inverted.
 - **Footnotes are at the end**, each with a link back.
-- **Code has the colours of the PDF**, from the same syntaxes. Some light ones are a little darker, for enough contrast.
+- **Code has the colours of the PDF**, from the same syntaxes.
 
 ### PDF
 

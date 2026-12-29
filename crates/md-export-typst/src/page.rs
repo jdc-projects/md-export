@@ -13,7 +13,7 @@ use md_export_contract::{
     RenderRequest,
 };
 use md_export_render::{
-    Places, collect_text, contents_depth, inline_images, is_dark, problem, wrong,
+    Places, code, collect_text, contents_depth, inline_images, is_dark, problem, wrong,
 };
 use md_export_text::{
     fonts::{self, Choice, Fonts, Named, NoChoice},
@@ -112,6 +112,7 @@ impl Options {
             let room = band.as_ref().map(|band| Room::of(band, size, line));
             room.unwrap_or_default().within(margin.to_pt())
         });
+        let is_dark = is_dark("code_theme", &self.code_theme)?;
         Ok(json!({
             "paper": self.paper.to_lowercase(),
             "width": paper.width().to_pt(),
@@ -127,7 +128,8 @@ impl Options {
             "page_numbers": has_numbers,
             // For Word, as the core makes the list.
             "contents_depth": contents_depth(&self.contents_depth)?,
-            "dark_code": is_dark("code_theme", &self.code_theme)?,
+            "dark_code": is_dark,
+            "code_colours": code::theme(is_dark),
         }))
     }
 }
