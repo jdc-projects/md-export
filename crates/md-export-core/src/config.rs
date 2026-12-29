@@ -18,6 +18,7 @@ use crate::{
     designs::{self, Designs, NamedDesign},
     fonts,
     format::{Shown, check_filled, join},
+    git::{GitSource, LocateDesign},
     jobs::{self, Job},
     program::Program,
 };
@@ -36,6 +37,8 @@ pub struct Installed {
     folder: PathBuf,
     settings: Table,
     designs: Designs,
+    /// In place of what a config says.
+    design: Option<Value>,
 }
 
 impl Installed {
@@ -60,7 +63,9 @@ impl Installed {
             designs: Designs {
                 installed: root.join("designs"),
                 own: None,
+                git: LocateDesign::default(),
             },
+            design: None,
         })
     }
 
@@ -68,6 +73,21 @@ impl Installed {
     #[must_use]
     pub fn with_designs(mut self, folder: Option<PathBuf>) -> Self {
         self.designs.own = folder;
+        self
+    }
+
+    /// With a way to find the designs that a config, or another design, takes from Git repositories.
+    #[must_use]
+    pub fn with_git_designs(mut self, locate: LocateDesign) -> Self {
+        self.designs.git = locate;
+        self
+    }
+
+    /// Has every document look so, whatever a config and its jobs say. It is a name or path, or a table as in a config. A
+    /// relative path starts in the current directory.
+    #[must_use]
+    pub fn looking_as(mut self, design: Value) -> Self {
+        self.design = Some(design);
         self
     }
 
@@ -90,7 +110,7 @@ impl Installed {
     /// # Errors
     /// If there is no such design, or it has a mistake.
     pub fn check_design(&self, name: &str) -> Result<Vec<&'static str>, String> {
-        self.designs.options(name, Path::new(""))
+        self.designs.options(name)
     }
 
     /// The text of a `design.yaml` to start from, which extends the design called `base` and explains what else it can have.
@@ -116,40 +136,16 @@ pub enum Allowed {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GitPlugin {
     pub name: String,
-    /// The address of the repository.
-    pub git: String,
-    /// The tag, branch or commit.
-    pub reference: String,
-    /// The plugin's directory in the repository, if not its root.
-    pub path: Option<String>,
+    pub source: GitSource,
 }
 
 impl GitPlugin {
     fn read(name: &str, plugin: &Value) -> Result<Option<Self>, Error> {
-        let at = join("plugins", name);
-        let text = |setting: &str| match plugin.get(setting) {
-            None => Ok(None),
-            Some(Value::String(text)) => Ok(Some(text.clone())),
-            Some(other) => {
-                let message = format!("expected a string, not {}", kind(other));
-                Err(wrong(&join(&at, setting), message))
-            }
-        };
-        let (git, reference) = (text("git")?, text("ref")?);
-        match (git, reference) {
-            (None, None) => Ok(None),
-            (None, Some(_)) => Err(wrong(&join(&at, "ref"), "only for a plugin with `git`")),
-            (Some(_), None) => {
-                let message = "needs a `ref` too: a commit, tag or branch";
-                Err(wrong(&join(&at, "git"), message))
-            }
-            (Some(git), Some(reference)) => Ok(Some(Self {
-                name: name.into(),
-                git,
-                reference,
-                path: text("path")?,
-            })),
-        }
+        let source = GitSource::read(&join("plugins", name), plugin)?;
+        Ok(source.map(|source| Self {
+            name: name.into(),
+            source,
+        }))
     }
 }
 
@@ -163,6 +159,48 @@ pub fn git_plugins(text: &str, format: SettingsFormat) -> Result<Vec<GitPlugin>,
     found.filter_map(Result::transpose).collect()
 }
 
+/// What a config needs to look right, with the designs that it and its jobs name.
+#[derive(Debug, Default)]
+pub struct DesignNeeds {
+    /// The config's own come first.
+    pub fonts: Vec<String>,
+    /// Those of the designs that cannot be read, such as those not installed yet.
+    pub errors: Vec<Error>,
+}
+
+/// Reads the designs that the text of a config file names, whose relative paths start in `folder`.
+///
+/// # Errors
+/// If it is not in `format`, or one of its fonts cannot be the name of one.
+pub fn design_needs(
+    text: &str,
+    format: SettingsFormat,
+    folder: &Path,
+    installed: &Installed,
+) -> Result<DesignNeeds, Error> {
+    let given = read(text, format)?;
+    let jobs = given.get("jobs").and_then(Value::as_object);
+    let of_jobs = jobs.into_iter().flatten().filter_map(|(name, job)| {
+        let key = join(&join("jobs", name), "design");
+        Some((key, job.get("design")?))
+    });
+    let own = given.get("design").map(|design| ("design".into(), design));
+    let mut needs = DesignNeeds {
+        fonts: given.get("fonts").map_or(Ok(vec![]), fonts::names)?,
+        errors: vec![],
+    };
+    for (key, design) in own.into_iter().chain(of_jobs) {
+        match installed.designs.read(design, &key, folder) {
+            Ok(design) => {
+                let fonts = design.map_or(vec![], |design| design.fonts);
+                fonts::add(&mut needs.fonts, &fonts);
+            }
+            Err(error) => needs.errors.push(error),
+        }
+    }
+    Ok(needs)
+}
+
 /// The default config, without the plugins that `given` replaces.
 fn base_for(given: &Table, installed: &Installed) -> Table {
     let mut base = installed.settings.clone();
@@ -174,6 +212,21 @@ fn base_for(given: &Table, installed: &Installed) -> Table {
         }
     }
     base
+}
+
+/// Has a config and its jobs all look as they are asked to, if they are. Gives where the path of the design starts.
+fn replace_design<'a>(given: &mut Table, installed: &Installed, folder: &'a Path) -> &'a Path {
+    let Some(design) = &installed.design else {
+        return folder;
+    };
+    given.insert("design".into(), design.clone());
+    let jobs = given.get_mut("jobs").and_then(Value::as_object_mut);
+    for job in jobs.into_iter().flat_map(Map::values_mut) {
+        if let Some(job) = job.as_object_mut() {
+            job.shift_remove("design");
+        }
+    }
+    Path::new("")
 }
 
 fn merge_all(
@@ -231,6 +284,8 @@ pub struct Config {
     design_folder: Option<PathBuf>,
     /// The names of those from Google Fonts.
     pub(crate) fonts: Vec<String>,
+    /// With those of its designs.
+    pub(crate) needed_fonts: Vec<String>,
     pub(crate) steps: Steps,
     jobs: Vec<Job>,
 }
@@ -370,12 +425,13 @@ impl Config {
     }
 
     fn build(
-        given: Table,
+        mut given: Table,
         format: SettingsFormat,
         folder: &Path,
         installed: &Installed,
         locate: Locate,
     ) -> Result<Self, Error> {
+        let design_folder = replace_design(&mut given, installed, folder);
         let base = base_for(&given, installed);
         let programs = find_programs(
             &[(&base, &installed.folder), (&given, folder)],
@@ -383,8 +439,9 @@ impl Config {
             locate,
         )?;
         let mut settings = merge_all(&programs, base, given.clone())?;
-        let designs = installed.designs.clone();
-        let design = designs.read(&settings["design"], "design", folder)?;
+        let design = installed
+            .designs
+            .read(&settings["design"], "design", design_folder)?;
 
         let on_error = read_on_error(&settings["on_error"], "on_error")?;
         let fonts = fonts::names(&settings["fonts"])?;
@@ -400,8 +457,6 @@ impl Config {
             let mut step = prepare(&name, program, plugin)?;
             if let Some(step) = &mut step {
                 step.set = set_options(&given, &name);
-                let own = fonts.iter().filter(|_| kind == PluginKind::Renderer);
-                step.fonts = fonts::unlocated(&own.cloned().collect::<Vec<_>>());
             }
             listed.push(Plugin {
                 name,
@@ -412,20 +467,16 @@ impl Config {
             });
             steps.extend(step);
         }
-        listed.sort_by_key(|plugin| {
-            (
-                plugin.kind == PluginKind::Renderer,
-                Reverse(plugin.priority),
-            )
-        });
+        listed.sort_by_key(Plugin::place);
         let mut config = Self {
             format,
-            design_folder: designs.place(&settings["design"], folder),
+            design_folder: installed.designs.place(&settings["design"], design_folder),
             settings,
             given,
             plugins: listed,
-            designs,
+            designs: installed.designs.clone(),
             fonts,
+            needed_fonts: vec![],
             steps: Steps {
                 design: design.map(Arc::new),
                 ..Steps::new(on_error, steps)?
@@ -436,6 +487,7 @@ impl Config {
             .into_iter()
             .map(|(name, job)| Job::new(name, &job, &config, folder));
         config.jobs = jobs.collect::<Result<_, _>>()?;
+        config.gather_fonts();
         Ok(config)
     }
 
@@ -447,19 +499,6 @@ impl Config {
         folder: &Path,
     ) -> Result<Option<Arc<designs::Whole>>, Error> {
         Ok(self.designs.read(given, key, folder)?.map(Arc::new))
-    }
-
-    /// Has every document look so, whatever the config and its jobs say. It is a name or path, or a table as in a config. A
-    /// relative path starts in the current directory.
-    ///
-    /// # Errors
-    /// If there is no such design, or it has a mistake.
-    pub fn use_design(&mut self, given: &Value) -> Result<(), Error> {
-        let design = self.read_design(given, "design", Path::new(""))?;
-        self.settings["design"] = given.clone();
-        self.steps.design = design;
-        self.jobs.iter_mut().for_each(Job::forget_design);
-        Ok(())
     }
 
     /// Where the design is that the config names, if it does.
@@ -535,6 +574,13 @@ impl Config {
     #[must_use]
     pub fn formats(&self) -> Vec<&str> {
         self.steps.formats()
+    }
+}
+
+impl Plugin {
+    /// Transforms come first, each kind in the order it runs.
+    fn place(&self) -> (bool, Reverse<i64>) {
+        (self.kind == PluginKind::Renderer, Reverse(self.priority))
     }
 }
 

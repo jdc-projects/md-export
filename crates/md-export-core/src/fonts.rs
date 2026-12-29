@@ -6,7 +6,7 @@ use md_export_contract::{FontFile, FontStyle};
 use serde_json::Value;
 
 use crate::{
-    Config, Error, SettingsFormat,
+    Config, Error, Job, SettingsFormat,
     config::{Step, kind, read, wrong},
 };
 
@@ -47,6 +47,15 @@ pub(crate) fn names(value: &Value) -> Result<Vec<String>, Error> {
     Ok(names)
 }
 
+/// Adds those that are not there yet.
+pub(crate) fn add(fonts: &mut Vec<String>, more: &[String]) {
+    for font in more {
+        if !fonts.iter().any(|known| known.eq_ignore_ascii_case(font)) {
+            fonts.push(font.clone());
+        }
+    }
+}
+
 /// All of Google's have only these characters. The name goes in a web address, so nothing else may.
 fn is_name(name: &str) -> bool {
     let is_word = |word: &str| !word.is_empty() && word.chars().all(|c| c.is_ascii_alphanumeric());
@@ -78,13 +87,32 @@ fn not_there(name: &str, message: &str) -> Error {
 }
 
 impl Config {
-    /// Finds the files of every font that the config names, which converting needs.
+    /// Those from Google Fonts that the config names, and those that its designs do.
+    #[must_use]
+    pub fn needed_fonts(&self) -> &[String] {
+        &self.needed_fonts
+    }
+
+    /// Has every renderer know of the fonts that the config and its designs name now.
+    pub(crate) fn gather_fonts(&mut self) {
+        let mut needed = self.fonts.clone();
+        let of_jobs = self.jobs().iter().filter_map(Job::design);
+        for design in self.steps.design.iter().chain(of_jobs) {
+            add(&mut needed, &design.fonts);
+        }
+        for step in &mut self.steps.renderers {
+            step.fonts = unlocated(&needed);
+        }
+        self.needed_fonts = needed;
+    }
+
+    /// Finds the files of every one of [`Self::needed_fonts`], which converting needs.
     ///
     /// # Errors
     /// Those of `locate`.
     pub fn find_fonts(&mut self, locate: LocateFont) -> Result<(), Error> {
         let mut files = vec![];
-        for name in &self.fonts {
+        for name in &self.needed_fonts {
             let found = locate(name).map_err(|message| not_there(name, &message))?;
             files.extend(found.unwrap_or_else(|| unlocated(slice::from_ref(name))));
         }

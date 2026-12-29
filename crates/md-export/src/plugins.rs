@@ -33,10 +33,13 @@ pub(crate) enum Command {
 }
 
 pub(crate) fn run(command: &Command, config: Option<&Path>) -> Result<(), Failure> {
-    let source = Source::find(config)?;
+    let mut source = Source::find(config)?;
     match command {
         Command::List => print(&list(source.read()?.plugins())),
-        Command::Check => report(&source, &check_plugins(&source.read_with_fonts()?)),
+        Command::Check => {
+            let config = source.read_to_convert(None)?;
+            report(&source, &check_plugins(&config))
+        }
         Command::Install { yes } | Command::Update { yes } => {
             let how = How {
                 is_agreed: *yes,

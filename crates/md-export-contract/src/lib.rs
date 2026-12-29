@@ -10,8 +10,8 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 pub use design::{
-    BodyLook, BoxesLook, CodeBorder, CodeLook, DESIGN, Design, DesignFile, DesignOption,
-    HeadingAlign, HeadingLook, LeadLook, Length, Levels, Line, Logo, LogoPicture, Named,
+    BodyLook, BoxesLook, CodeBorder, CodeLook, DESIGN, Design, DesignFile, DesignOption, Extends,
+    HeadingAlign, HeadingLook, InGit, LeadLook, Length, Levels, Line, Logo, LogoPicture, Named,
     OtherColours, PageLook, Palette, QuoteLook, Running, RunningText, Shade, Slots, Spacing,
     TableHeader, TableLines, TableLook, TableWidth, TextAlign, Weight,
 };

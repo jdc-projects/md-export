@@ -108,7 +108,7 @@ plugins:
     path: plugin # optional: its directory there
 ```
 
-- **`install` and `update`** do this for all that a config uses, [fonts](#fonts-from-google-fonts) included, and ask once. `plugins install` and `plugins update` are for
+- **`install` and `update`** do this for all that a config uses, [designs](designs.md#from-git) and [fonts](#fonts-from-google-fonts) included, and ask once. `plugins install` and `plugins update` are for
   plugins alone. `update` first says that md-export itself has `upgrade`, as `update` meant that before 2.0.
 - **`plugins install` downloads what is missing**, for the config that applies. It lists each plugin with its commit and asks
   once; `--yes` does not ask. No other command does, a conversion included: it stops, and names `md-export install`.
@@ -210,6 +210,8 @@ Trust the config, never the document.
 - **A document never runs code.** Neither its text nor its front matter can add, configure or change a plugin, or name a font to install.
 - **Fonts need no trust**, whichever config names them, as they are data, from one known place, and installed only when asked. A broken
   or hostile one is an error, in the program that reads it.
+- **Designs need no trust**, from Git or elsewhere, as they are data: colours, sizes, names of fonts and a picture, all checked. One from Git can read
+  only files of its repository, and one in a folder only its own logo, though it can extend another anywhere. `install` asks the server of a design's address for the commit before it asks the user.
 - **Nor can a document or config start or change an [upgrade](../operations/releases.md#upgrades)**, which runs a downloaded program.
 
 `version` works as the plugin contract's does: a breaking change raises it.

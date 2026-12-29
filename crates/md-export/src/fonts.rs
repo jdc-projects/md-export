@@ -8,13 +8,13 @@ use crate::{
 
 #[derive(clap::Subcommand)]
 pub(crate) enum Command {
-    /// Downloads the fonts that the config names from Google Fonts, as they are in the lock file beside it
+    /// Downloads the fonts that the config and its designs name from Google Fonts, as they are in the lock file beside it
     Install {
         /// Do not ask first
         #[arg(long)]
         yes: bool,
     },
-    /// Downloads the newest version of each font that the config names, and changes the lock file
+    /// Downloads the newest version of each font that the config and its designs name, and changes the lock file
     Update {
         /// Do not ask first
         #[arg(long)]

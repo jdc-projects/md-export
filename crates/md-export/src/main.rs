@@ -67,8 +67,8 @@ enum Command {
     /// Says which projects and owners of Git repositories may bring plugins, which are programs
     #[command(subcommand)]
     Trust(trust::Command),
-    /// Installs what the config uses, as the lock file beside it says: plugins from Git repositories, and fonts from
-    /// Google Fonts
+    /// Installs what the config uses, as the lock file beside it says: plugins and designs from Git repositories, and
+    /// fonts from Google Fonts
     Install {
         /// Do not ask first
         #[arg(long)]

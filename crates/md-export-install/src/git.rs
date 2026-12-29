@@ -27,10 +27,9 @@ use gix::{
 };
 
 use crate::{
-    Wanted,
     address::Address,
     archive::leave_out,
-    folder::Folder,
+    folder::{Folder, inside},
     network::{USER, causes, certificates, set_up, token, token_variable},
 };
 
@@ -60,8 +59,12 @@ pub(crate) fn resolve(address: &Address, reference: &str) -> Result<String, Stri
 }
 
 /// Writes the files of a commit into `to`, using `folder` to work in.
-pub(crate) fn export(folder: &Path, wanted: &Wanted, to: &Folder) -> Result<(), String> {
-    let (address, commit) = (&wanted.address, &wanted.commit);
+pub(crate) fn export(
+    folder: &Path,
+    address: &Address,
+    commit: &str,
+    to: &Folder,
+) -> Result<(), String> {
     let id = ObjectId::from_hex(commit.as_bytes()).map_err(|error| error.to_string())?;
     let connection = Connection::new(folder, address)?;
     let current = connection.look_up(&["refs/heads/*", "refs/tags/*"].map(String::from))?;
@@ -95,6 +98,11 @@ fn write_tree(repository: &Repository, commit: gix::Object, to: &Folder) -> Resu
                 continue;
             }
         };
+        // Such as one with a colon, which not every computer can have.
+        if inside(path).is_err() {
+            leave_out(path);
+            continue;
+        }
         let blob = repository.find_object(file.oid).map_err(failed)?;
         to.write(path, blob.data.as_slice(), is_program, &mut used)?;
     }

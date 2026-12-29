@@ -18,7 +18,7 @@ const EXAMPLE: &str = "For example:";
 const LONGEST: usize = 100;
 
 /// Each setting with what it is for, and a value for when the design it starts from has none.
-const SETTINGS: [(&str, &str, &str); 26] = [
+const SETTINGS: [(&str, &str, &str); 27] = [
     (
         "primary",
         "Titles, headings and the headers of tables, and what has no colour of its own below. A colour is \"#rrggbb\", the name of another, or { light: …, dark: … }",
@@ -43,6 +43,11 @@ const SETTINGS: [(&str, &str, &str); 26] = [
         "charts",
         "For diagrams and charts, for things that differ. More are added if there are too few",
         "[primary]",
+    ),
+    (
+        "fonts",
+        "Fonts from Google Fonts, for the next three. `md-export install` gets them",
+        "[Inter]",
     ),
     ("heading_font", "The font of headings", "Arimo"),
     ("body_font", "The font of text", "Arimo"),

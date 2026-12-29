@@ -1,12 +1,15 @@
 use std::{
+    collections::BTreeSet,
     env,
     fs::{self, File},
     io::{self, Read, Write},
     path::{Component, Path, PathBuf},
+    sync::{Arc, Mutex, PoisonError},
 };
 
 use md_export_core::{
-    Allowed, Config, Error, FontFile, GitPlugin, Installed, SettingsFormat, fonts, git_plugins,
+    Allowed, Config, Error, FontFile, GitFolder, GitPlugin, GitSource, Installed, LocateDesign,
+    SettingsFormat, design_needs, fonts, git_plugins,
 };
 use md_export_install::{Installs, Lock};
 use serde_json::Value;
@@ -42,8 +45,8 @@ pub(crate) struct Source {
     text: Option<(String, SettingsFormat, Place)>,
     path: PathBuf,
     folder: PathBuf,
-    /// Whether `--design` says how documents look, whatever the config does.
-    has_other_design: bool,
+    /// What `--design` says, which wins over the config.
+    other_design: Option<Value>,
 }
 
 impl Source {
@@ -74,7 +77,7 @@ impl Source {
                 text: None,
                 path: PathBuf::new(),
                 folder: PathBuf::new(),
-                has_other_design: false,
+                other_design: None,
             });
         };
         let name = shown(&path);
@@ -87,7 +90,7 @@ impl Source {
             text: Some((text, format, place)),
             folder: path.parent().map_or_else(PathBuf::new, PathBuf::from),
             path,
-            has_other_design: false,
+            other_design: None,
         })
     }
 
@@ -105,6 +108,46 @@ impl Source {
             return Ok(vec![]);
         };
         fonts(text, *format).map_err(|error| self.failure(&error))
+    }
+
+    /// What the designs of the config and its jobs need, with those `installs` has.
+    pub(crate) fn needs(&self, installs: &Installs) -> Result<Needs, Failure> {
+        let Some((text, format, _)) = &self.text else {
+            return Ok(Needs::default());
+        };
+        let designs = Arc::new(Mutex::new(vec![]));
+        let (seen, installs) = (Arc::clone(&designs), installs.clone());
+        let locate = move |source: &GitSource| {
+            let mut seen = seen.lock().unwrap_or_else(PoisonError::into_inner);
+            if !seen.contains(source) {
+                seen.push(source.clone());
+            }
+            drop(seen);
+            find_design(&installs, source)
+        };
+        let installed = installed()?.with_git_designs(LocateDesign::new(locate));
+        let needs = design_needs(text, *format, &self.folder, &installed);
+        let needs = needs.map_err(|error| self.failure(&error))?;
+        let designs = designs.lock().unwrap_or_else(PoisonError::into_inner);
+        Ok(Needs {
+            designs: designs.clone(),
+            fonts: needs.fonts,
+            failure: needs.errors.first().map(|error| self.failure(error)),
+        })
+    }
+
+    /// What came with md-export, with the designs from Git that the lock file has.
+    pub(crate) fn installed(&self) -> Result<Installed, Failure> {
+        let lock = self.lock_file();
+        let locate = move |source: &GitSource| {
+            // Only now, as most configs have no such design.
+            let installs = installs(&lock, BTreeSet::new());
+            find_design(
+                &installs.map_err(|failure| failure.message().to_owned())?,
+                source,
+            )
+        };
+        Ok(installed()?.with_git_designs(LocateDesign::new(locate)))
     }
 
     /// Beside the config, and shared with it.
@@ -145,31 +188,14 @@ impl Source {
 
     /// Where those are, or would be.
     pub(crate) fn installs(&self) -> Result<Installs, Failure> {
-        let path = self.lock_file();
-        let wrong = |error: String| Failure::Usage(format!("{}: {error}", shown(&path)));
-        let lock = match read(&path, Place::Local) {
-            Err(error) if is_missing(&error) => Lock::default(),
-            text => {
-                let text = text.map_err(|error| wrong(error.to_string()))?;
-                Lock::parse(&text).map_err(wrong)?
-            }
-        };
-        let folder = |name| {
-            data_folder(name).ok_or_else(|| {
-                let message = format!("there is no user data directory to keep {name} in");
-                Failure::Usage(message)
-            })
-        };
-        Ok(Installs {
-            plugins: folder("plugins")?,
-            fonts: folder("fonts")?,
-            lock,
-            trusted: trust::sources()?,
-        })
+        installs(&self.lock_file(), trust::sources()?)
     }
 
     pub(crate) fn read(&self) -> Result<Config, Failure> {
-        let installed = installed()?;
+        let mut installed = self.installed()?;
+        if let Some(design) = &self.other_design {
+            installed = installed.looking_as(design.clone());
+        }
         let Some((text, format, place)) = &self.text else {
             return Config::without_file(&installed).map_err(|error| self.failure(&error));
         };
@@ -197,26 +223,33 @@ impl Source {
         .map_err(|error| self.failure(&error))
     }
 
-    /// With the files of its fonts, all of which converting needs.
-    pub(crate) fn read_with_fonts(&self) -> Result<Config, Failure> {
-        self.find_fonts(|| Err("not installed; run `md-export install`".into()))
+    /// With the files of its fonts, all of which converting needs. It looks as `design` says, if that is there.
+    pub(crate) fn read_to_convert(&mut self, design: Option<&Value>) -> Result<Config, Failure> {
+        self.other_design = design.cloned();
+        let mut config = self.read()?;
+        let own = self.fonts()?;
+        self.find_fonts(&mut config, |family| {
+            let is_of_design = self.other_design.is_some() && !own.iter().any(|own| own == family);
+            Err(missing(is_of_design))
+        })?;
+        Ok(config)
     }
 
     /// `missing` says what to do for one that is not installed.
     fn find_fonts(
         &self,
-        missing: impl Fn() -> Result<Option<Vec<FontFile>>, String>,
-    ) -> Result<Config, Failure> {
-        let mut config = self.read()?;
-        if !self.fonts()?.is_empty() {
-            let installs = self.installs()?;
-            let found = config.find_fonts(&|family| match installs.locate_font(family)? {
-                None => missing(),
-                found => Ok(found),
-            });
-            found.map_err(|error| self.failure(&error))?;
+        config: &mut Config,
+        missing: impl Fn(&str) -> Result<Option<Vec<FontFile>>, String>,
+    ) -> Result<(), Failure> {
+        if config.needed_fonts().is_empty() {
+            return Ok(());
         }
-        Ok(config)
+        let installs = self.installs()?;
+        let found = config.find_fonts(&|family| match installs.locate_font(family)? {
+            None => missing(family),
+            found => Ok(found),
+        });
+        found.map_err(|error| self.failure(&error))
     }
 
     /// Where the paths in jobs start. A config for every project means the current directory.
@@ -241,22 +274,12 @@ impl Source {
         }
     }
 
-    /// Has it look as `--design` says.
-    pub(crate) fn use_design(
-        &mut self,
-        config: &mut Config,
-        design: &Value,
-    ) -> Result<(), Failure> {
-        self.has_other_design = true;
-        config
-            .use_design(design)
-            .map_err(|error| self.failure(&error))
-    }
-
     pub(crate) fn failure(&self, error: &Error) -> Failure {
         let name = &self.name;
         let message = match error {
-            Error::Config { key, .. } if self.has_other_design && key.starts_with("design") => {
+            Error::Config { key, .. }
+                if self.other_design.is_some() && key.starts_with("design") =>
+            {
                 format!("--{error}")
             }
             Error::Untrusted { .. } => format!(
@@ -272,8 +295,57 @@ impl Source {
     }
 }
 
+/// What designs need that is not in the config itself.
+#[derive(Default)]
+pub(crate) struct Needs {
+    /// Those from Git repositories, as far as can be known without those that are not installed.
+    pub(crate) designs: Vec<GitSource>,
+    pub(crate) fonts: Vec<String>,
+    /// Why there may be more, if so.
+    pub(crate) failure: Option<Failure>,
+}
+
+fn find_design(installs: &Installs, source: &GitSource) -> Result<GitFolder, String> {
+    installs.locate_design(source)?.ok_or_else(|| missing(true))
+}
+
+/// `is_of_design` is for what no config may ask for yet.
+fn missing(is_of_design: bool) -> String {
+    let more = if is_of_design {
+        " with a config that has this design"
+    } else {
+        ""
+    };
+    format!("not installed; run `md-export install`{more}")
+}
+
+/// Those that a lock file has, and where they are or would be.
+fn installs(path: &Path, trusted: BTreeSet<String>) -> Result<Installs, Failure> {
+    let wrong = |error: String| Failure::Usage(format!("{}: {error}", shown(path)));
+    let lock = match read(path, Place::Local) {
+        Err(error) if is_missing(&error) => Lock::default(),
+        text => {
+            let text = text.map_err(|error| wrong(error.to_string()))?;
+            Lock::parse(&text).map_err(wrong)?
+        }
+    };
+    let folder = |name| {
+        data_folder(name).ok_or_else(|| {
+            let message = format!("there is no user data directory to keep {name} in");
+            Failure::Usage(message)
+        })
+    };
+    Ok(Installs {
+        plugins: folder("plugins")?,
+        designs: folder("designs")?,
+        fonts: folder("fonts")?,
+        lock,
+        trusted,
+    })
+}
+
 /// What is beside the real program, never what a link to it, the current folder or `PATH` has.
-pub(crate) fn installed() -> Result<Installed, Failure> {
+fn installed() -> Result<Installed, Failure> {
     let folder = program_folder();
     let folder = folder.map_err(|error| Failure::Usage(format!("installation: {error}")))?;
     let installed = Installed::read(&folder);
@@ -402,7 +474,8 @@ pub(crate) fn read(path: &Path, place: Place) -> io::Result<String> {
 pub(crate) fn check(named: Option<&Path>) -> Result<(), Failure> {
     let source = Source::find(named)?;
     // What is not installed yet is no mistake in the config.
-    let config = source.find_fonts(|| Ok(None))?;
+    let mut config = source.read()?;
+    source.find_fonts(&mut config, |_| Ok(None))?;
     let warnings = md_export_core::check(&config).map_err(|error| source.failure(&error))?;
     for warning in warnings {
         warn!("{}: {warning}", source.name);

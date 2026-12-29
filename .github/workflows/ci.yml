@@ -51,7 +51,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.changed != 'website' && needs.changes.outputs.changed != 'documentation'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25 # for when nothing is in the cache
     permissions:
       contents: read
     strategy:

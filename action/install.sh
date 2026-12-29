@@ -76,6 +76,7 @@ if [ -f "$lock" ]; then
     echo "key=md-export-$RUNNER_OS-$RUNNER_ARCH-$(sum "$lock")"
     echo "kept<<END"
     echo "${data}plugins"
+    echo "${data}designs"
     echo "${data}fonts"
     echo "END"
   } >> "$GITHUB_OUTPUT"

@@ -9,8 +9,19 @@
       "const": 1
     },
     "extends": {
-      "type": "string",
-      "description": "The design it starts from: the name of one of md-export's, or a folder relative to this one. By default `plain`."
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Extends"
+        }
+      ],
+      "description": "The design it starts from: the name of one of md-export's, a folder relative to this one, or one in a Git repository. By\ndefault `plain`."
+    },
+    "fonts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The fonts from Google Fonts that it needs, besides those of the design it extends."
     },
     "options": {
       "type": "array",
@@ -201,6 +212,38 @@
   "title": "DesignFile",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "Extends": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/InGit"
+        }
+      ]
+    },
+    "InGit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "git": {
+          "type": "string",
+          "description": "The address of the repository, which starts with `https://`."
+        },
+        "ref": {
+          "type": "string",
+          "description": "A tag, branch or commit."
+        },
+        "path": {
+          "type": "string",
+          "description": "The folder of the design in the repository, if not its root."
+        }
+      },
+      "required": [
+        "git",
+        "ref"
+      ]
+    },
     "DesignOption": {
       "type": "string",
       "enum": [

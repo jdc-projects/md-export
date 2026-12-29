@@ -1,7 +1,7 @@
 use std::{fs, path::Path};
 
 use md_export_core::{
-    Allowed, Config, Error, GitPlugin, Installed, SettingsFormat, check, git_plugins,
+    Allowed, Config, Error, GitPlugin, GitSource, Installed, SettingsFormat, check, git_plugins,
 };
 use tempfile::TempDir;
 
@@ -713,9 +713,11 @@ fn a_plugin_from_git_is_where_the_caller_says() {
     let text = "version = 1\nplugins.shapes = { git = 'x', ref = 'main', path = 'inside' }";
     let expected = GitPlugin {
         name: "shapes".into(),
-        git: "x".into(),
-        reference: "main".into(),
-        path: Some("inside".into()),
+        source: GitSource {
+            git: "x".into(),
+            reference: "main".into(),
+            path: Some("inside".into()),
+        },
     };
     let format = SettingsFormat::Toml;
     assert_eq!(
@@ -744,7 +746,7 @@ fn a_plugin_from_git_is_where_the_caller_says() {
 fn a_plugin_from_git_needs_an_address_and_a_ref() {
     for (plugin, expected) in [
         ("{ git = 'x' }", "git: needs a `ref` too"),
-        ("{ ref = 'x' }", "ref: only for a plugin with `git`"),
+        ("{ ref = 'x' }", "ref: only with `git`"),
         (
             "{ git = 1, ref = 'x' }",
             "git: expected a string, not a number",

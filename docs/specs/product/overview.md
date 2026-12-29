@@ -25,7 +25,7 @@ What each release holds is in the [roadmap](roadmap.md).
 | `md-export plugins check`                 | Starts each enabled plugin and converts its sample, if it has one                                                                             |
 | `md-export config check`                  | Validates the config and prints the effective values                                                                                          |
 | `md-export trust add <directory>`         | Lets the config there add plugins; also `trust list` and `trust remove`                                                                       |
-| `md-export install`                       | Installs [what the config uses](../architecture/configuration.md#plugins-from-git), as its lock file says: plugins and fonts                  |
+| `md-export install`                       | Installs [what the config uses](../architecture/configuration.md#plugins-from-git), as its lock file says: plugins, designs and fonts         |
 | `md-export update`                        | Moves that to newer versions, and changes the lock file                                                                                       |
 | `md-export upgrade`                       | [Upgrades](../operations/releases.md#upgrades) a copy that the install script installed; `--check` only says whether there is a newer version |
 

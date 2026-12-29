@@ -3,8 +3,11 @@
 /** What is in a `design.yaml`. A setting that is left out is that of the design it extends, or up to each format. */
 export type DesignFile = {
   version: 1;
-  /** The design it starts from: the name of one of md-export's, or a folder relative to this one. By default `plain`. */
-  extends?: string;
+  /** The design it starts from: the name of one of md-export's, a folder relative to this one, or one in a Git repository. By
+   * default `plain`. */
+  extends?: Extends;
+  /** The fonts from Google Fonts that it needs, besides those of the design it extends. */
+  fonts?: Array<string>;
   /** Those that its users may change. By default those of the design it extends. */
   options?: Array<DesignOption>;
   /** For the title, headings and headers of tables. */
@@ -46,6 +49,17 @@ export type DesignFile = {
   boxes?: BoxesLook;
   quotes?: QuoteLook;
   code?: CodeLook;
+};
+
+export type Extends = string | InGit;
+
+export type InGit = {
+  /** The address of the repository, which starts with `https://`. */
+  git: string;
+  /** A tag, branch or commit. */
+  ref: string;
+  /** The folder of the design in the repository, if not its root. */
+  path?: string;
 };
 
 export type DesignOption = "primary" | "secondary" | "accent" | "text" | "charts" | "heading_font" | "body_font" | "code_font" | "corners" | "align" | "spacing" | "table_style" | "numbered_headings" | "logo" | "header" | "footer" | "cover";

@@ -1,5 +1,6 @@
 //! Reads designs, which say how documents look in every format.
 
+mod base;
 mod start;
 
 use std::{
@@ -21,10 +22,15 @@ use serde_json::{Value, json};
 use crate::{
     Error, SettingsFormat,
     colours::{Colours, shade},
-    config::{Table, kind, put_over, wrong},
+    config::{Table, put_over, wrong},
+    fonts,
     format::{check_filled, join},
     frame::Frame,
+    git::LocateDesign,
+    parts::is_relative,
 };
+
+use base::{Base, Place};
 
 /// What a design that names no other starts from, and what applies without one.
 const PLAIN: &str = "plain";
@@ -46,6 +52,8 @@ pub(crate) struct Whole {
     /// What plugins get.
     pub(crate) design: Design,
     pub(crate) frame: Frame,
+    /// Those from Google Fonts that it needs.
+    pub(crate) fonts: Vec<String>,
 }
 
 impl Whole {
@@ -62,6 +70,8 @@ pub(crate) struct Designs {
     pub(crate) installed: PathBuf,
     /// Of the user's own, each in a folder with its name too, if there is a place for them.
     pub(crate) own: Option<PathBuf>,
+    /// Of those from Git repositories.
+    pub(crate) git: LocateDesign,
 }
 
 /// A design that a config can name.
@@ -76,9 +86,12 @@ pub struct NamedDesign {
 }
 
 /// The settings of a design and of all that it extends.
+#[derive(Default)]
 struct Layers {
     settings: Table,
     offered: Vec<DesignOption>,
+    /// From Google Fonts.
+    fonts: Vec<String>,
 }
 
 impl Designs {
@@ -90,44 +103,44 @@ impl Designs {
         folder: &Path,
     ) -> Result<Option<Whole>, Error> {
         let fail = |message: String| wrong(key, message);
-        let (name, changes) = match given {
-            Value::String(name) => (name.clone(), Table::new()),
-            Value::Object(changes) => {
+        let (base, changes) = match given {
+            Value::Object(changes) if !changes.contains_key("git") => {
                 let mut changes = changes.clone();
-                match changes.shift_remove("extends") {
-                    None => (PLAIN.into(), changes),
-                    Some(Value::String(name)) => (name, changes),
-                    Some(other) => {
-                        let message = format!("expected a string, not {}", kind(&other));
-                        return Err(wrong(&join(key, "extends"), message));
-                    }
-                }
+                let base = match changes.shift_remove("extends") {
+                    Some(base) => Base::read(&base, &join(key, "extends"))?,
+                    None => Base::plain(),
+                };
+                (base, changes)
             }
-            other => {
-                return Err(fail(format!(
-                    "expected a name or a table, not {}",
-                    kind(other)
-                )));
-            }
+            given => (Base::read(given, key)?, Table::new()),
         };
-        let Layers { settings, offered } = self.layers(&name, folder, &mut vec![]).map_err(fail)?;
-        check_offered(&changes, &offered, &name, key)?;
+        let around = Place::new(folder);
+        let place = self.locate(&base, &around).map_err(fail)?;
+        let Layers {
+            settings,
+            offered,
+            fonts,
+        } = self.layers(&place, &mut vec![]).map_err(fail)?;
+        check_offered(&changes, &offered, &base.to_string(), key)?;
         check(&changes).map_err(|(at, message)| wrong(&join_all(key, &at), message))?;
         let mut changes = changes;
         place_logo(&mut changes, folder).map_err(|message| wrong(&join(key, "logo"), message))?;
         let settings = lay(settings, changes);
         let file: DesignFile =
             serde_json::from_value(settings.into()).map_err(|error| fail(error.to_string()))?;
-        let whole = resolve(&file).map_err(fail)?;
+        let whole = Whole {
+            fonts,
+            ..resolve(&file).map_err(fail)?
+        };
         Ok((whole != Whole::default()).then_some(whole))
     }
 
-    /// `seen` has the folders of those that led here.
-    fn layers(&self, name: &str, folder: &Path, seen: &mut Vec<PathBuf>) -> Result<Layers, String> {
-        let place = self.locate(name, folder)?;
-        let path = place.join(FILE);
+    /// Reads the design in a folder. `seen` has the folders of those that led here.
+    fn layers(&self, place: &Place, seen: &mut Vec<PathBuf>) -> Result<Layers, String> {
+        let folder = &place.folder;
+        let path = folder.join(FILE);
         let fail = |message: &dyn Display| format!("{}: {message}", path.display());
-        let real = place.canonicalize().map_err(|error| fail(&error))?;
+        let real = folder.canonicalize().map_err(|error| fail(&error))?;
         if seen.contains(&real) {
             return Err(fail(&"extends itself"));
         }
@@ -138,27 +151,27 @@ impl Designs {
         }
         seen.push(real);
         let mut own = read_file(&path).map_err(|message| fail(&message))?;
-        place_logo(&mut own, &place).map_err(|message| fail(&format!("logo: {message}")))?;
+        place_logo(&mut own, folder).map_err(|message| fail(&format!("logo: {message}")))?;
+        let base = own.get("extends");
+        let base = base.map(|base| Base::read(base, "extends")).transpose();
+        let base = base.map_err(|error| fail(&error))?;
         let file: DesignFile =
             serde_json::from_value(own.clone().into()).map_err(|error| fail(&error))?;
-        let base = match own.shift_remove("extends") {
-            Some(Value::String(base)) => self
-                .layers(&base, &place, seen)
-                // One that has no place of its own to name.
-                .map_err(|message| {
-                    if message.starts_with("no design") {
-                        fail(&format!("extends: {message}"))
-                    } else {
-                        message
-                    }
-                })?,
-            // The one that all others start from.
-            _ if place == self.installed.join(PLAIN) => Layers {
-                settings: Table::new(),
-                offered: vec![],
-            },
-            _ => self.layers(PLAIN, &place, seen)?,
+        own.shift_remove("extends");
+        let own_fonts = own.shift_remove("fonts");
+        let own_fonts = own_fonts.map_or(Ok(vec![]), |fonts| fonts::names(&fonts));
+        let own_fonts = own_fonts.map_err(|error| fail(&error))?;
+        // The one that all others start from.
+        let is_first = base.is_none() && *folder == self.installed.join(PLAIN);
+        let mut base = if is_first {
+            Layers::default()
+        } else {
+            let base = base.unwrap_or_else(Base::plain);
+            let place = self.locate(&base, place);
+            let place = place.map_err(|message| fail(&format!("extends: {message}")))?;
+            self.layers(&place, seen)?
         };
+        fonts::add(&mut base.fonts, &own_fonts);
         let merged = lay(base.settings, own);
         // Also here, as a mistake may only show with what it extends, and this file is then the one to change.
         let whole: DesignFile =
@@ -167,43 +180,8 @@ impl Designs {
         Ok(Layers {
             settings: merged,
             offered: file.options.unwrap_or(base.offered),
+            fonts: base.fonts,
         })
-    }
-
-    fn locate(&self, name: &str, folder: &Path) -> Result<PathBuf, String> {
-        if is_path(name) {
-            let place = folder.join(name);
-            return if place.is_dir() {
-                Ok(place)
-            } else {
-                Err(format!("{}: no such directory", place.display()))
-            };
-        }
-        let in_own = |own: &PathBuf| own.join(name);
-        let is_in = |own: &[String]| own.iter().any(|own| own == name);
-        // Some computers do not tell `Modern` from `modern`.
-        if let Some(ours) = self.ours_like(name) {
-            return match self.own.as_ref().map(in_own) {
-                Some(place) if self.own_names().is_ok_and(|own| is_in(&own)) => {
-                    Err(taken(&ours, &place))
-                }
-                _ if ours == name => Ok(self.installed.join(name)),
-                _ => Err(format!("no design is called {name:?}, but one is {ours:?}")),
-            };
-        }
-        let own = self.own_names()?;
-        if let Some(place) = self.own.as_ref().filter(|_| is_in(&own)) {
-            return Ok(in_own(place));
-        }
-        let own = if own.is_empty() {
-            String::new()
-        } else {
-            format!(", and your own: {}", own.join(", "))
-        };
-        let ours = names(&self.installed).unwrap_or_default().join(", ");
-        Err(format!(
-            "no design is called {name:?}, only: {ours}{own}; for a folder, write ./{name}, which is best in a project that others use too"
-        ))
     }
 
     fn own_names(&self) -> Result<Vec<String>, String> {
@@ -230,7 +208,7 @@ impl Designs {
         let entry = |name: String, place: &Path, is_ours| NamedDesign {
             folder: place.join(&name),
             is_ours,
-            options: self.options(&name, Path::new("")),
+            options: self.options(&name),
             name,
         };
         let ours = names(&self.installed).unwrap_or_default();
@@ -244,24 +222,32 @@ impl Designs {
     }
 
     /// What can be changed in a design. Fails if anything in it is wrong.
-    pub(crate) fn options(&self, name: &str, folder: &Path) -> Result<Vec<&'static str>, String> {
-        let Layers { offered, .. } = self.layers(name, folder, &mut vec![])?;
+    pub(crate) fn options(&self, name: &str) -> Result<Vec<&'static str>, String> {
+        let Layers { offered, .. } = self.named(name)?;
         Ok(offered.into_iter().map(DesignOption::name).collect())
     }
 
     /// The text of a new design that extends the one called `base`, which it names as `extends`.
     pub(crate) fn start(&self, base: &str, extends: &str) -> Result<String, String> {
-        let Layers { settings, .. } = self.layers(base, Path::new(""), &mut vec![])?;
+        let Layers { settings, .. } = self.named(base)?;
         Ok(start::text(base, extends, &settings))
+    }
+
+    /// The one with a name or path, which starts in the current directory.
+    fn named(&self, name: &str) -> Result<Layers, String> {
+        let place = self.locate(&Base::Named(name.into()), &Place::new(""))?;
+        self.layers(&place, &mut vec![])
     }
 
     /// The folder of the design that `given` names or changes.
     pub(crate) fn place(&self, given: &Value, folder: &Path) -> Option<PathBuf> {
-        let name = match given {
-            Value::Object(changes) => changes.get("extends").map_or(Some(PLAIN), Value::as_str),
-            given => given.as_str(),
+        let base = match given.get("extends") {
+            Some(base) => Base::read(base, ""),
+            None if given.is_object() && given.get("git").is_none() => Ok(Base::plain()),
+            None => Base::read(given, ""),
         };
-        self.locate(name?, folder).ok()
+        let place = self.locate(&base.ok()?, &Place::new(folder)).ok()?;
+        Some(place.folder)
     }
 }
 
@@ -366,6 +352,10 @@ fn place_logo(settings: &mut Table, folder: &Path) -> Drawn<()> {
     } else {
         folder
     };
+    // First, as even looking for one on another computer could tell that who is asking.
+    if !is_relative(file) {
+        return Err(format!("{file}: outside the folder"));
+    }
     let missing = |_| format!("{file}: not found");
     let path = here.join(&*file).canonicalize().map_err(missing)?;
     let here = here.canonicalize().map_err(missing)?;
@@ -486,7 +476,8 @@ type Mistake = (Vec<String>, String);
 
 /// Checks each setting by itself, to say which is wrong.
 fn check(settings: &Table) -> Result<(), Mistake> {
-    for (name, value) in settings {
+    // What reads that says better what is wrong with it.
+    for (name, value) in settings.iter().filter(|(name, _)| *name != "extends") {
         if let Value::Object(inside) = value {
             check_section(&[name], inside)?;
         }
@@ -614,7 +605,11 @@ fn resolve(file: &DesignFile) -> Drawn<Whole> {
         spacing: stretch(file),
     };
     let frame = Frame::read(file, colours)?;
-    Ok(Whole { design, frame })
+    Ok(Whole {
+        design,
+        frame,
+        fonts: vec![],
+    })
 }
 
 fn palette(colours: &Colours) -> Palette {
@@ -797,6 +792,7 @@ mod tests {
         Designs {
             installed: Path::new(env!("CARGO_MANIFEST_DIR")).join("../../designs"),
             own: None,
+            git: LocateDesign::default(),
         }
     }
 
