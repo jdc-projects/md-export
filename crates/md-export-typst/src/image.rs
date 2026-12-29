@@ -8,6 +8,8 @@ use typst::utils::Scalar;
 use typst_layout::{Page, PagedDocument};
 use typst_render::RenderOptions;
 
+use crate::pixels::Pictures;
+
 /// Many programs open nothing larger, in pixels.
 const LARGEST: f64 = 32_767.0;
 /// Each takes 4 bytes of memory.
@@ -40,18 +42,22 @@ pub(crate) fn draw(
     is_separate: bool,
 ) -> Result<Drawn, Problem> {
     let pages = document.pages();
+    let mut pictures = Pictures::default();
     if is_separate {
-        let images: Result<_, _> = pages.iter().map(|page| png(page, scale, "")).collect();
+        let images: Result<_, _> = pages
+            .iter()
+            .map(|page| png(page, scale, &mut pictures, ""))
+            .collect();
         return images.map(Drawn::Pages);
     }
     let [page] = pages else {
         return Err(problem("the document does not fit in one image"));
     };
-    png(page, scale, " set `pages` to `separate`,").map(Drawn::File)
+    png(page, scale, &mut pictures, " set `pages` to `separate`,").map(Drawn::File)
 }
 
 /// `advice` is another way to a smaller image.
-fn png(page: &Page, scale: f64, advice: &str) -> Result<Vec<u8>, Problem> {
+fn png(page: &Page, scale: f64, pictures: &mut Pictures, advice: &str) -> Result<Vec<u8>, Problem> {
     let size = page.frame.size();
     let (width, height) = (size.x.to_pt() * scale, size.y.to_pt() * scale);
     if width.max(height) > LARGEST || width * height > MOST {
@@ -64,7 +70,11 @@ fn png(page: &Page, scale: f64, advice: &str) -> Result<Vec<u8>, Problem> {
         pixel_per_pt: Scalar::new(scale),
         ..RenderOptions::default()
     };
-    let image = typst_render::render(page, &options);
+    let page = Page {
+        frame: pictures.draw(&page.frame, scale),
+        ..page.clone()
+    };
+    let image = typst_render::render(&page, &options);
 
     let mut file = vec![];
     let mut encoder = Encoder::new(&mut file, image.width(), image.height());
