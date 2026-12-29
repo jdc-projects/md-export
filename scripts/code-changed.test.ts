@@ -85,6 +85,8 @@ onUnix.each([
   ],
   ["the website's tests", () => write("website/tests/a.js"), "website"],
   ["the website's menu", () => write("website/sidebars.ts"), "website"],
+  ["the design of the bundled docs", () => write("website/design/design.yaml"), "website"],
+  ["the logo, which they have", () => write("website/static/img/logo.svg"), "website"],
   ["an example", () => write("examples/a/a.md"), "website"],
   ["the main README", () => write("README.md"), "documentation"],
   ["an unknown file", () => write("docs/a.svg"), "code"],

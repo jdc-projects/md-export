@@ -25,3 +25,14 @@ test("a warning fails it, and it needs no trust", () => {
   expect(jobs.design.strict).toBe(true);
   expect(plugins).toBeUndefined();
 });
+
+test("its design has the main colour of the website, light and dark", async () => {
+  const text = (path: string) => Bun.file(join(import.meta.dir, "..", path)).text();
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- our own file
+  const { primary } = Bun.YAML.parse(await text("design/design.yaml")) as { primary: unknown };
+  const css = await text("src/css/custom.css");
+  const [light, dark] = [...css.matchAll(/--ifm-color-primary: (#\w+);/g)].map(
+    ([, value]) => value,
+  );
+  expect(primary).toEqual({ light, dark });
+});
