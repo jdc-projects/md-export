@@ -1,5 +1,7 @@
 //! Reads designs, which say how documents look in every format.
 
+mod start;
+
 use std::{
     fmt::Display,
     fs,
@@ -58,6 +60,19 @@ impl Whole {
 pub(crate) struct Designs {
     /// Of those that came with md-export, each in a folder with its name.
     pub(crate) installed: PathBuf,
+    /// Of the user's own, each in a folder with its name too, if there is a place for them.
+    pub(crate) own: Option<PathBuf>,
+}
+
+/// A design that a config can name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NamedDesign {
+    pub name: String,
+    pub folder: PathBuf,
+    /// Whether it came with md-export.
+    pub is_ours: bool,
+    /// What can be changed in it, or what is wrong with it.
+    pub options: Result<Vec<&'static str>, String>,
 }
 
 /// The settings of a design and of all that it extends.
@@ -155,30 +170,80 @@ impl Designs {
                 Err(format!("{}: no such directory", place.display()))
             };
         }
-        let names = self.names();
-        if names.iter().any(|known| known == name) {
-            return Ok(self.installed.join(name));
+        let is_there = |names: &[String]| names.iter().any(|known| known == name);
+        let (ours, own) = (names(Some(&self.installed)), names(self.own.as_deref()));
+        match (is_there(&ours), &self.own) {
+            (true, Some(place)) if is_there(&own) => Err(taken(name, &place.join(name))),
+            (true, _) => Ok(self.installed.join(name)),
+            (false, Some(place)) if is_there(&own) => Ok(place.join(name)),
+            (false, _) => {
+                let own = match own.join(", ") {
+                    own if own.is_empty() => own,
+                    own => format!(", and your own: {own}"),
+                };
+                let ours = ours.join(", ");
+                Err(format!(
+                    "no design is called {name:?}, only: {ours}{own}; for a folder, write ./{name}, which is best in a project that others use too"
+                ))
+            }
         }
-        let names = names.join(", ");
-        Err(format!(
-            "no design is called {name:?}, only: {names}; for a folder, write ./{name}"
-        ))
     }
 
-    fn names(&self) -> Vec<String> {
-        let entries = fs::read_dir(&self.installed)
-            .into_iter()
-            .flatten()
-            .flatten();
-        let mut names: Vec<_> = entries
-            .filter_map(|entry| entry.file_name().into_string().ok())
-            .collect();
-        names.sort_unstable();
-        names
+    /// Ours, and then the user's own.
+    pub(crate) fn list(&self) -> Vec<NamedDesign> {
+        let places = [(Some(&self.installed), true), (self.own.as_ref(), false)];
+        let designs = places.into_iter().flat_map(|(place, is_ours)| {
+            let named = move |name: String| NamedDesign {
+                folder: place.map_or_default(|place| place.join(&name)),
+                is_ours,
+                options: self.options(&name, Path::new("")),
+                name,
+            };
+            names(place.map(PathBuf::as_path)).into_iter().map(named)
+        });
+        designs.collect()
+    }
+
+    /// What can be changed in a design. Fails if anything in it is wrong.
+    pub(crate) fn options(&self, name: &str, folder: &Path) -> Result<Vec<&'static str>, String> {
+        let Layers { offered, .. } = self.layers(name, folder, &mut vec![])?;
+        Ok(offered.into_iter().map(DesignOption::name).collect())
+    }
+
+    /// The text of a new design in `folder` that extends the one called `base`.
+    pub(crate) fn start(&self, base: &str) -> Result<String, String> {
+        let Layers { settings, .. } = self.layers(base, Path::new(""), &mut vec![])?;
+        Ok(start::text(base, &settings))
+    }
+
+    /// The folder of the design that `given` names or changes.
+    pub(crate) fn place(&self, given: &Value, folder: &Path) -> Option<PathBuf> {
+        let name = given.as_str().or_else(|| given.get("extends")?.as_str())?;
+        self.locate(name, folder).ok()
     }
 }
 
-fn is_path(name: &str) -> bool {
+/// The designs in a folder.
+fn names(folder: Option<&Path>) -> Vec<String> {
+    let entries = folder.and_then(|folder| fs::read_dir(folder).ok());
+    let entries = entries.into_iter().flatten().flatten();
+    let mut names: Vec<_> = entries
+        .filter(|entry| entry.path().is_dir())
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .filter(|name| !is_path(name))
+        .collect();
+    names.sort_unstable();
+    names
+}
+
+fn taken(name: &str, own: &Path) -> String {
+    let own = own.display();
+    format!("{own} has the name of a design of md-export, {name:?}; give it another")
+}
+
+/// Whether it says where a design is, instead of naming one.
+#[must_use]
+pub fn is_path(name: &str) -> bool {
     name.starts_with('.') || name.contains(['/', '\\'])
 }
 
@@ -690,6 +755,7 @@ mod tests {
     fn ours() -> Designs {
         Designs {
             installed: Path::new(env!("CARGO_MANIFEST_DIR")).join("../../designs"),
+            own: None,
         }
     }
 
@@ -741,7 +807,7 @@ mod tests {
     #[test]
     fn text_is_readable_in_every_design_and_colour() {
         let designs = ours();
-        let names = designs.names();
+        let names = names(Some(&designs.installed));
         assert_eq!(names.len(), 7);
         let hard = ["#ffff00", "#ffffff", "#000000", "#808080", "#0000ff"];
         let read = |given: &Value| designs.read(given, "design", Path::new("")).unwrap();

@@ -1,0 +1,7 @@
+args = ["designs", "new", "modern"]
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR modern is a design of md-export; choose another name"]
+stderr_lines = 1

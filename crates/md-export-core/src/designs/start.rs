@@ -1,0 +1,190 @@
+//! Writes the `design.yaml` that somebody starts their own design from.
+
+use std::fmt::Write;
+
+use md_export_contract::DESIGN;
+use serde_json::Value;
+
+use crate::config::Table;
+
+/// Where editors find what a `design.yaml` can have.
+const SCHEMA: &str = concat!(
+    "https://raw.githubusercontent.com/jdc-projects/md-export/v",
+    env!("CARGO_PKG_VERSION"),
+    "/crates/md-export-contract/schemas/1/design.json"
+);
+/// More characters than this go on lines of their own.
+const LONGEST: usize = 100;
+
+/// Each setting with what it is for, and a value for when the design it starts from has none.
+const SETTINGS: [(&str, &str, &str); 26] = [
+    (
+        "primary",
+        "Titles, headings and the headers of tables. A colour is \"#rrggbb\", the name of another, or { light: …, dark: … }",
+        "\"#4f46e5\"",
+    ),
+    (
+        "secondary",
+        "Notes and quotes. Without it, primary",
+        "primary",
+    ),
+    (
+        "accent",
+        "Links. Without it, secondary or else primary",
+        "primary",
+    ),
+    (
+        "text",
+        "The text",
+        "{ light: \"#1f2328\", dark: \"#e6edf3\" }",
+    ),
+    (
+        "charts",
+        "For diagrams and charts, for things that differ. More are added if there are too few",
+        "[primary]",
+    ),
+    ("heading_font", "The font of headings", "Arimo"),
+    ("body_font", "The font of text", "Arimo"),
+    ("code_font", "The font of code", "DejaVu Sans Mono"),
+    ("corners", "Of boxes and code: square or round", "square"),
+    ("align", "Lines of text: left or justified", "left"),
+    (
+        "spacing",
+        "Between lines, paragraphs and headings: tight, normal or roomy",
+        "normal",
+    ),
+    ("table_style", "minimal, lines, striped or grid", "lines"),
+    ("numbered_headings", "Numbers such as 1.2", "false"),
+    (
+        "logo",
+        "A picture in this folder, such as logo.svg, or { file: logo.svg, alt: Acme, height: 9mm }",
+        "false",
+    ),
+    (
+        "header",
+        "The top of each page. Has {title}, {authors}, {date}, {page}, {pages} and {logo}",
+        "{ left: \"{logo}\" }",
+    ),
+    (
+        "footer",
+        "The bottom of each page",
+        "{ right: \"{page} / {pages}\" }",
+    ),
+    (
+        "cover",
+        "A first page with the title, authors, date and logo",
+        "false",
+    ),
+    (
+        "above_title",
+        "A line above the title, on the same block of colour if it has one",
+        "{ right: \"{authors}\" }",
+    ),
+    (
+        "colours",
+        "The other colours: quiet for small text, line for lines, soft for backgrounds",
+        "{ quiet: \"#59636e\" }",
+    ),
+    ("page", "The paper and its margins", "{ margin: 20mm }"),
+    ("body", "The text", "{ size: 11pt, line_height: 1.35 }"),
+    (
+        "headings",
+        "By level. Sizes are multiples of that of text",
+        "{ 1: { colour: primary } }",
+    ),
+    (
+        "tables",
+        "Lines are none, rows or all",
+        "{ lines: rows, line: { width: 0.75pt, colour: line } }",
+    ),
+    (
+        "boxes",
+        "Notes, tips and other callouts",
+        "{ colour: secondary, tint: true }",
+    ),
+    ("quotes", "Quotes", "{ colour: secondary-dark }"),
+    ("code", "Blocks of code", "{ fill: soft }"),
+];
+
+/// The text of a design that extends `base`, whose own `settings` are there as comments.
+pub(super) fn text(base: &str, settings: &Table) -> String {
+    let mut text = format!(
+        "# yaml-language-server: $schema={SCHEMA}\n\
+         # A design of your own. Take away the \"#\" before a setting to change it. What it says until then is how it is in {base}.\n\
+         version: {DESIGN}\nextends: {}\n",
+        written(&Value::from(base)),
+    );
+    for (name, purpose, other) in SETTINGS {
+        let _ = writeln!(text, "\n# {purpose}");
+        // A logo is in the folder of that design, and not of this one.
+        let own = settings.get(name).filter(|_| name != "logo");
+        let lines = own.map_or_else(|| format!("{name}: {other}"), |own| setting(name, own));
+        for line in lines.lines() {
+            let _ = writeln!(text, "#{line}");
+        }
+    }
+    text += "\n# What a config that uses this design may change, if not all that it could in the one above\n";
+    text += "#options: [primary, secondary, logo]\n";
+    text
+}
+
+/// On one line, or on one for each part if that would be long.
+fn setting(name: &str, value: &Value) -> String {
+    let line = format!("{name}: {}", written(value));
+    match value {
+        Value::Object(parts) if line.len() > LONGEST => {
+            let parts = parts.iter().map(|part| format!("\n  {}", entry(part)));
+            format!("{name}:{}", parts.collect::<String>())
+        }
+        _ => line,
+    }
+}
+
+fn entry((name, value): (&String, &Value)) -> String {
+    format!("{name}: {}", written(value))
+}
+
+/// As people write it.
+fn written(value: &Value) -> String {
+    let list = |parts: Vec<String>| parts.join(", ");
+    match value {
+        Value::Object(parts) => format!("{{ {} }}", list(parts.iter().map(entry).collect())),
+        Value::Array(parts) => format!("[{}]", list(parts.iter().map(written).collect())),
+        Value::String(text) if is_plain(text) => text.clone(),
+        other => other.to_string(),
+    }
+}
+
+/// Whether YAML reads it as text without quotes.
+fn is_plain(text: &str) -> bool {
+    let is_word = |word: &str| {
+        let mut characters = word.chars();
+        let is_first = characters.next().is_some_and(|it| it.is_ascii_alphabetic());
+        is_first && characters.all(|it| it.is_ascii_alphanumeric() || "-_.".contains(it))
+    };
+    let is_length = |text: &str| {
+        let digits = text.trim_end_matches(|it: char| it.is_ascii_alphabetic());
+        digits.len() < text.len() && digits.parse::<f64>().is_ok() && !text.contains(['e', 'x'])
+    };
+    let has_meaning = ["true", "false", "null", "yes", "no", "on", "off", "y", "n"];
+    is_length(text)
+        || text.split(' ').all(is_word) && !has_meaning.contains(&text.to_lowercase().as_str())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::*;
+
+    #[test]
+    fn explains_every_setting() {
+        let schema = include_str!("../../../md-export-contract/schemas/1/design.json");
+        let schema: Value = serde_json::from_str(schema).unwrap();
+        let known = schema["properties"].as_object().unwrap().keys();
+        let known: BTreeSet<_> = known.map(String::as_str).collect();
+        let ours = SETTINGS.iter().map(|(name, ..)| *name);
+        let ours: BTreeSet<_> = ours.chain(["version", "extends", "options"]).collect();
+        assert_eq!(ours, known);
+    }
+}

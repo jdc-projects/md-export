@@ -1,0 +1,11 @@
+# A config means the same for everybody, so nobody's own design can take the place of ours.
+args = ["convert", "page.md", "--design", "bold"]
+
+[files]
+"page.md" = "Text"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["has the name of a design of md-export, \"bold\"; give it another"]
+stderr_lines = 1

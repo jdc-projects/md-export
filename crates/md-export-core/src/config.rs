@@ -15,7 +15,7 @@ use serde_json::{Map, Value};
 
 use crate::{
     Error, OnError, SettingsFormat,
-    designs::{self, Designs},
+    designs::{self, Designs, NamedDesign},
     fonts,
     format::{Shown, check_filled, join},
     jobs::{self, Job},
@@ -59,8 +59,44 @@ impl Installed {
             settings,
             designs: Designs {
                 installed: root.join("designs"),
+                own: None,
             },
         })
+    }
+
+    /// With the user's own designs, each in a folder there that has its name.
+    #[must_use]
+    pub fn with_designs(mut self, folder: Option<PathBuf>) -> Self {
+        self.designs.own = folder;
+        self
+    }
+
+    /// Every design with a name.
+    #[must_use]
+    pub fn designs(&self) -> Vec<NamedDesign> {
+        self.designs.list()
+    }
+
+    /// Whether a design came with md-export.
+    #[must_use]
+    pub fn has_design(&self, name: &str) -> bool {
+        self.designs.installed.join(name).is_dir()
+    }
+
+    /// What can be changed in a design, given by its name or a path.
+    ///
+    /// # Errors
+    /// If there is no such design, or it has a mistake.
+    pub fn check_design(&self, name: &str) -> Result<Vec<&'static str>, String> {
+        self.designs.options(name, Path::new(""))
+    }
+
+    /// The text of a `design.yaml` to start from, which extends the design called `base` and explains what else it can have.
+    ///
+    /// # Errors
+    /// If there is no such design, or it has a mistake.
+    pub fn start_design(&self, base: &str) -> Result<String, String> {
+        self.designs.start(base)
     }
 }
 
@@ -188,6 +224,8 @@ pub struct Config {
     given: Table,
     plugins: Vec<Plugin>,
     designs: Designs,
+    /// Of the one that the config names.
+    design_folder: Option<PathBuf>,
     /// The names of those from Google Fonts.
     pub(crate) fonts: Vec<String>,
     pub(crate) steps: Steps,
@@ -379,6 +417,7 @@ impl Config {
         });
         let mut config = Self {
             format,
+            design_folder: designs.place(&settings["design"], folder),
             settings,
             given,
             plugins: listed,
@@ -407,16 +446,23 @@ impl Config {
         Ok(self.designs.read(given, key, folder)?.map(Arc::new))
     }
 
-    /// Has every document look so, whatever the config and its jobs say. A relative path starts in the current directory.
+    /// Has every document look so, whatever the config and its jobs say. It is a name or path, or a table as in a config. A
+    /// relative path starts in the current directory.
     ///
     /// # Errors
     /// If there is no such design, or it has a mistake.
-    pub fn use_design(&mut self, name: &str) -> Result<(), Error> {
-        let design = self.read_design(&name.into(), "design", Path::new(""))?;
-        self.settings["design"] = name.into();
+    pub fn use_design(&mut self, given: &Value) -> Result<(), Error> {
+        let design = self.read_design(given, "design", Path::new(""))?;
+        self.settings["design"] = given.clone();
         self.steps.design = design;
         self.jobs.iter_mut().for_each(Job::forget_design);
         Ok(())
+    }
+
+    /// Where the design is that the config names, if it does.
+    #[must_use]
+    pub fn design_folder(&self) -> Option<&Path> {
+        self.design_folder.as_deref()
     }
 
     /// In the order they were written.

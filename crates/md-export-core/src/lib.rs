@@ -43,6 +43,7 @@ use config::Steps;
 pub use check::{Checked, Sample, check, check_plugins};
 pub use combine::Part;
 pub use config::{Allowed, Config, GitPlugin, Installed, Locate, Plugin, git_plugins};
+pub use designs::{NamedDesign, is_path as is_design_path};
 pub use files::{Directory, FileError, Files};
 pub use fonts::{LocateFont, fonts};
 pub use format::SettingsFormat;

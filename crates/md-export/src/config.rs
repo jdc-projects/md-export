@@ -9,6 +9,7 @@ use md_export_core::{
     Allowed, Config, Error, FontFile, GitPlugin, Installed, SettingsFormat, fonts, git_plugins,
 };
 use md_export_install::{Installs, Lock};
+use serde_json::Value;
 use tracing::warn;
 
 use crate::{
@@ -231,11 +232,24 @@ impl Source {
         folder
     }
 
+    /// One with `text` in place of the config, but for the fonts that this names.
+    pub(crate) fn with_text(self, text: String) -> Self {
+        Self {
+            name: "preview".into(),
+            text: Some((text, SettingsFormat::Yaml, Place::Named)),
+            ..self
+        }
+    }
+
     /// Has it look as `--design` says.
-    pub(crate) fn use_design(&mut self, config: &mut Config, name: &str) -> Result<(), Failure> {
+    pub(crate) fn use_design(
+        &mut self,
+        config: &mut Config,
+        design: &Value,
+    ) -> Result<(), Failure> {
         self.has_other_design = true;
         config
-            .use_design(name)
+            .use_design(design)
             .map_err(|error| self.failure(&error))
     }
 
@@ -259,10 +273,12 @@ impl Source {
 }
 
 /// What is beside the real program, never what a link to it, the current folder or `PATH` has.
-fn installed() -> Result<Installed, Failure> {
+pub(crate) fn installed() -> Result<Installed, Failure> {
     let folder = program_folder();
     let folder = folder.map_err(|error| Failure::Usage(format!("installation: {error}")))?;
-    Installed::read(&folder).map_err(|error| Failure::Usage(error.to_string()))
+    let installed = Installed::read(&folder);
+    let installed = installed.map_err(|error| Failure::Usage(error.to_string()))?;
+    Ok(installed.with_designs(designs_folder()))
 }
 
 /// The one that holds the real program, following any link to it.
@@ -305,6 +321,11 @@ pub(crate) fn user_folder() -> Option<PathBuf> {
         folder_in("XDG_CONFIG_HOME").or_else(|| Some(home_folder()?.join(".config")))
     };
     Some(settings?.join("md-export"))
+}
+
+/// Where the user's own designs are.
+pub(crate) fn designs_folder() -> Option<PathBuf> {
+    Some(user_folder()?.join("designs"))
 }
 
 pub(crate) fn global_folder() -> Option<PathBuf> {
@@ -387,7 +408,15 @@ pub(crate) fn check(named: Option<&Path>) -> Result<(), Failure> {
         warn!("{}: {warning}", source.name);
     }
     let file = source.text.as_ref().map_or("none", |_| &source.name);
-    let text = format!("# Config file: {file}\n{}", config.describe(&source.name));
+    let design = config.design_folder().map(|folder| {
+        let folder = shown(&without_prefix(
+            folder.canonicalize().unwrap_or(folder.into()),
+        ));
+        format!("# Design: in {folder}\n")
+    });
+    let design = design.unwrap_or_default();
+    let settings = config.describe(&source.name);
+    let text = format!("# Config file: {file}\n{design}{settings}");
     let written = io::stdout().lock().write_all(text.as_bytes());
     written.map_err(|error| Failure::Document(format!("stdout: {error}")))
 }

@@ -58,7 +58,7 @@ pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
     let mut config = Source::find(config)?;
     let mut settings = config.read_with_fonts()?;
     if let Some(design) = &args.design {
-        config.use_design(&mut settings, design)?;
+        config.use_design(&mut settings, &design.as_str().into())?;
     }
     let format = format(args, &settings)?;
     let output = match &args.output {
