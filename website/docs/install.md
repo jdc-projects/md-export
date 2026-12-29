@@ -34,7 +34,7 @@ This installs the latest version for you alone, and needs no administrator:
 Use md-export only through these, as an update deletes the folder of the old version. The script stops if md-export is
 already installed another way.
 
-**For a certain version**, put it in the address: `releases/download/v2.5.1/install.sh` instead of
+**For a certain version**, put it in the address: `releases/download/v2.6.0/install.sh` instead of
 `releases/latest/download/install.sh`.
 
 ### Read the script first
@@ -134,7 +134,7 @@ docker run --rm -v "$PWD:/work" ghcr.io/jdc-projects/md-export-cli convert repor
 With no more than the name of the image, it runs the [jobs](jobs.md) of the config there. In PowerShell, write `${PWD}` for `$PWD`. For Podman, write `podman` for `docker`.
 
 - **With Docker on Linux**, add `--user "$(id -u):$(id -g)"`, or what it writes belongs to `root`.
-- **For a certain version**, add it: `md-export-cli:2.5.1`. `:2.5` and `:2` are the newest of those, and get a newer one with `docker pull`.
+- **For a certain version**, add it: `md-export-cli:2.6.0`. `:2.6` and `:2` are the newest of those, and get a newer one with `docker pull`.
 - **Plugins from Git, their trust and fonts from Google Fonts** are in `/home`. Keep that in a volume between runs, always with the same `--user`:
 
   ```bash
@@ -216,5 +216,5 @@ GitHub records that it built each archive from this repository. To check yours w
 
 ```bash
 gh attestation verify <archive> --repo jdc-projects/md-export
-gh attestation verify oci://ghcr.io/jdc-projects/md-export-cli:2.5.1 --repo jdc-projects/md-export
+gh attestation verify oci://ghcr.io/jdc-projects/md-export-cli:2.6.0 --repo jdc-projects/md-export
 ```
