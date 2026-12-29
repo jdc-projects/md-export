@@ -1,7 +1,9 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
+
+setDefaultTimeout(60_000); // they start many programs, which is slow on Windows
 
 const archives = ["a.tar.gz", "b.zip", "schemas.tar.gz"].map((end) => `md-export-1.2.3-${end}`);
 let folder: string;
