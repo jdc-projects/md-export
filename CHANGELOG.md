@@ -8,7 +8,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Fixed
 
-- Diagrams, charts, formulas and images in a PNG no longer lack a row or column of their pixels, which could cut letters.
+- Diagrams, charts, formulas, emoji and images in a PNG no longer lack a row or column of their pixels, which could cut letters.
 
 ## [2.5.0] - 2026-12-29
 

@@ -6,6 +6,7 @@ use std::{
 };
 
 use base64::{Engine, prelude::BASE64_STANDARD};
+use image::{GrayImage, Luma};
 use serde_json::{Value, json};
 
 fn run(request: &Value) -> Output {
@@ -148,53 +149,117 @@ fn a_crash_is_one_line_and_a_failure() {
     assert_eq!(log.lines().count(), 1, "{log}");
 }
 
-/// Every second row of the pictures is black, so one that is left out, repeated or between two shows.
+/// As a PNG in one piece, whose text and pictures start on a whole pixel.
+fn image_of(children: &Value, assets: Value, scale: f64) -> GrayImage {
+    let mut request = request(children);
+    request["format"] = "png".into();
+    request["options"]["margin"] = "15pt".into();
+    request["options"]["scale"] = scale.into();
+    request["options"]["pages"] = "together".into();
+    request["assets"] = assets;
+    let answer = answer(&request);
+    assert_eq!(answer["errors"], json!([]));
+    let file = BASE64_STANDARD.decode(answer["output"].as_str().unwrap());
+    image::load_from_memory(&file.unwrap())
+        .unwrap()
+        .into_luma8()
+}
+
+/// How dark each row is in total, in pixels.
+fn darkness(image: &GrayImage) -> Vec<f64> {
+    let row = |pixels: image::buffer::Pixels<'_, Luma<u8>>| {
+        pixels
+            .map(|pixel| 1.0 - f64::from(pixel.0[0]) / 255.0)
+            .sum()
+    };
+    image.rows().map(row).collect()
+}
+
+/// Its black lines are a pixel apart, so one that is left out, repeated or between two shows.
 #[test]
-fn pictures_in_an_image_have_all_of_their_pixels() {
+fn a_picture_in_an_image_has_all_of_its_pixels() {
     for (width, height, scale) in [
         (100.4, 50.4, 1.0),
-        (100.6, 80.2, 1.0),
         (333.3, 47.1, 2.0),
         (61.7, 300.9, 1.5),
+        (10.6, 300.0, 1.0),
         (240.0, 120.0, 1.0),
     ] {
-        let rows = f64::ceil(f64::round(width * scale) * height / width);
-        let row = height / rows;
-        let black: Vec<_> = (0..)
+        let lines: String = (0..)
             .step_by(2)
-            .map(f64::from)
-            .take_while(|at| *at < rows)
-            .map(|at| format!("<rect y='{}' width='{width}' height='{row}'/>", at * row))
+            .map(|line| f64::from(line) / scale)
+            .take_while(|top| *top < height)
+            .flat_map(|top| {
+                [
+                    "M0 ".into(),
+                    top.to_string(),
+                    format!("h{width}v{}H0Z", 1.0 / scale),
+                ]
+            })
             .collect();
-        let black = black.concat();
         let picture = format!(
-            "<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{height}'>{black}</svg>"
+            "<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{height}'><path d='{lines}'/></svg>"
         );
-        let mut request = request(&json!([
-            { "type": "paragraph", "children": [{ "type": "image", "url": "asset:rows", "alt": "Rows" }] },
-        ]));
-        request["format"] = "png".into();
-        request["options"]["scale"] = scale.into();
-        request["options"]["pages"] = "together".into();
-        request["assets"]["rows"] = svg(&picture);
-        let answer = answer(&request);
-        assert_eq!(answer["errors"], json!([]));
-        let file = BASE64_STANDARD
-            .decode(answer["output"].as_str().unwrap())
-            .unwrap();
-        let page = image::load_from_memory(&file).unwrap().into_luma8();
-        let (left, ..) = page
+        let image = image_of(
+            &json!([{ "type": "paragraph", "children": [{ "type": "image", "url": "asset:lines", "alt": "" }] }]),
+            json!({ "lines": svg(&picture) }),
+            scale,
+        );
+        let left = image
             .enumerate_pixels()
-            .find(|(.., pixel)| pixel.0[0] < 255)
-            .unwrap();
-        let column = (0..page.height()).map(|y| page.get_pixel(left + 10, y).0[0]);
-        let mut drawn: Vec<_> = column.skip_while(|light| *light == 255).collect();
-        while drawn.pop_if(|light| *light == 255).is_some() {}
-        let expected: Vec<_> = (0..drawn.len())
-            .map(|at| if at % 2 == 0 { 0 } else { 255 })
-            .collect();
-        assert_eq!(drawn, expected, "{width} by {height} at {scale}");
-        let missing = rows - f64::from(u32::try_from(drawn.len()).unwrap());
-        assert!((0.0..=1.0).contains(&missing), "{missing} rows are missing");
+            .find(|(.., pixel)| pixel.0[0] < 255);
+        let middle = left.unwrap().0 + 5;
+        let column = (0..image.height()).map(|y| image.get_pixel(middle, y).0[0]);
+        let drawn: Vec<_> = column.skip_while(|light| *light == 255).collect();
+        // The last may be a part of one.
+        for (row, light) in (1..).map(f64::from).zip(&drawn) {
+            let expected = if row % 2.0 > 0.5 && row <= height * scale {
+                0
+            } else {
+                255
+            };
+            let is_part = row.ceil() > height * scale && row < height * scale + 1.0;
+            assert!(
+                is_part || *light == expected,
+                "{light} in row {row} of {width} by {height}"
+            );
+        }
+    }
+}
+
+#[test]
+fn formulas_in_an_image_are_where_the_text_is() {
+    let heights = [0.61, 0.8, 1.03, 1.37, 1.55];
+    let inline = |height: &f64| {
+        let mut asset = svg(
+            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'><path d='M0 0h9v9H0Z'/></svg>",
+        );
+        asset["inline"] = json!({ "height": height, "depth": 0 });
+        asset
+    };
+    for scale in [0.5, 1.0, 1.5, 2.0] {
+        let bottoms = heights.map(|height| {
+            let image = image_of(
+                &json!([
+                    { "type": "paragraph", "children": [
+                        { "type": "image", "url": "asset:tall", "alt": "" },
+                        { "type": "image", "url": "asset:black", "alt": "" },
+                    ] },
+                ]),
+                json!({ "black": inline(&height), "tall": inline(&1.7) }),
+                scale,
+            );
+            // The width of the tall one is the same each time.
+            let rows = darkness(&image);
+            let last = rows.iter().rposition(|dark| *dark > 0.0).unwrap();
+            (last, rows[last] / rows[last - 1])
+        });
+        for bottom in bottoms {
+            assert_eq!(bottom.0, bottoms[0].0, "at {scale}: {bottoms:?}");
+            assert!(
+                (bottom.1 - bottoms[0].1).abs() < 0.05,
+                "at {scale}: {bottoms:?}"
+            );
+        }
     }
 }

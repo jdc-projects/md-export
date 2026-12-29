@@ -67,7 +67,7 @@ fn png(page: &Page, scale: f64, advice: &str) -> Result<Vec<u8>, Problem> {
         ..RenderOptions::default()
     };
     let page = Page {
-        frame: pixels::with_whole_pictures(&page.frame, scale),
+        frame: pixels::with_pictures(&page.frame, scale),
         ..page.clone()
     };
     let image = typst_render::render(&page, &options);
