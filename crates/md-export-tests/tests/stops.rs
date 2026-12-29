@@ -1,4 +1,4 @@
-//! Nothing that a plugin starts goes on after it has ended, or after md-export has.
+//! Nothing that a plugin starts goes on after it has ended, or after md-export has, also if several run at the same time.
 
 use std::{
     env,
@@ -50,7 +50,7 @@ struct Busy {
 }
 
 impl Busy {
-    /// Returns once the plugin and the program it started are both running.
+    /// Returns once the plugin and the program it started are both running, for each of two documents.
     fn start(timeout: &str) -> std::result::Result<Self, Box<dyn Error>> {
         let binary =
             env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set: use `mise run test`")?;
@@ -58,10 +58,12 @@ impl Busy {
         let folder = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR"))?;
         #[cfg(unix)]
         let binary = own_copy(binary.as_ref(), folder.path())?;
-        let config =
-            format!("{{ version: 1, plugins: {{ busy: {{ path: ., timeout: {timeout} }} }} }}");
+        let config = format!(
+            "{{ version: 1, plugins: {{ busy: {{ path: ., timeout: {timeout} }} }}, jobs: {{ all: {{ files: ['*.md'], output: a.zip }} }} }}"
+        );
         for (name, text) in [
-            ("page.md", "```x\na\n```\n"),
+            ("a.md", "```x\na\n```\n"),
+            ("b.md", "```x\nb\n```\n"),
             ("config.yaml", &config),
             ("md-export-plugin.yaml", MANIFEST),
             ("plugin.cjs", PLUGIN),
@@ -71,7 +73,7 @@ impl Busy {
         let listener = TcpListener::bind("127.0.0.1:0")?;
         listener.set_nonblocking(true)?;
         let md_export = Command::new(binary)
-            .args(["convert", "page.md", "--config", "config.yaml"])
+            .args(["run", "all", "--config", "config.yaml"])
             .current_dir(folder.path())
             .env("TEST_PORT", listener.local_addr()?.port().to_string())
             .stdin(Stdio::null())
@@ -83,7 +85,8 @@ impl Busy {
             folder,
         };
         let start = Instant::now();
-        while busy.connections.len() < 2 {
+        let at_once = thread::available_parallelism()?.get().min(2);
+        while busy.connections.len() < 2 * at_once {
             match listener.accept() {
                 Ok((connection, _)) => {
                     // Now, as macOS refuses it once the other end was cut off.

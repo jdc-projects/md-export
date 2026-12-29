@@ -1,0 +1,20 @@
+# The folder that a job's images come from may be there only once an earlier job has written to it.
+args = []
+
+[files]
+"picture.md" = "Drawn first\n"
+"report.md" = "![a](made/picture.png)\n"
+"md-export.yaml" = '''
+version: 1
+jobs:
+  picture: { files: [picture.md], output: made, mode: files, format: png }
+  report: { files: [report.md], output: out, mode: files, format: html, image_root: made }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[expect.made]
+"out" = [["report.html", "data:image/png"]]

@@ -7,6 +7,8 @@ mod docs;
 mod fonts;
 mod install;
 mod jobs;
+mod outputs;
+mod parallel;
 mod plugins;
 mod trust;
 mod upgrade;

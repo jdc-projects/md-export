@@ -25,7 +25,7 @@ jobs:
         paper: a5
 ```
 
-`md-export run handbook` runs one of them, and `md-export` alone runs them all, in order. Jobs that add no plugins need no
+`md-export run handbook` runs one of them, and `md-export` alone runs them all. Jobs that add no plugins need no
 [trust](safety.md).
 
 A real one is [md-export's own](https://github.com/jdc-projects/md-export/blob/trunk/md-export.yaml), which makes one HTML page
@@ -57,6 +57,7 @@ that its jobs work for any project.
 
 ## Results
 
+- md-export converts several files at the same time, of all jobs, as many as suit your computer. It writes the results, and any messages, in the order of the config, so a job can use what an earlier one made.
 - The results keep the folders that their documents are in.
 - A link from one document to another in the job leads to its result.
 - If any document fails, the others are still tried, to show every mistake, but the job writes nothing.

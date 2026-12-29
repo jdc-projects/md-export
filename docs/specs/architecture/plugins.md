@@ -228,6 +228,7 @@ A plugin has either of these:
   process group, led by another copy of md-export, so a program started as "detached" gets away and the plugin must stop it.
 - It cannot ask anything in the terminal. On macOS and Linux, trying to makes it wait until its time limit.
 - It runs in the plugin's directory, without a shell, and with `TZ` set to UTC.
+- Several copies of it may run at the same time, for the files of a job, so what it writes needs a name of its own.
 - Bun would otherwise load settings and scripts from the directory it starts in, and install missing packages. It is given an
   empty settings file, told to do neither, and does not see `BUN_` variables. A document's directory therefore cannot
   affect a plugin that is elsewhere.

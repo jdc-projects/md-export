@@ -4,7 +4,7 @@ use std::{
     os::unix::process::CommandExt,
     process::{Child, Command, ExitStatus, Stdio, exit},
     sync::{
-        Arc,
+        Arc, Mutex, PoisonError,
         atomic::{AtomicBool, Ordering},
     },
     thread,
@@ -20,6 +20,9 @@ const LEAD: &str = "--lead-plugins";
 const END: &str = "--end-plugins";
 /// Whether this program calls [`lead_if_asked`].
 static CAN_LEAD: AtomicBool = AtomicBool::new(false);
+/// Held while programs start, as on macOS one could otherwise inherit the pipes of another that starts at the same moment, and
+/// so keep them open.
+static STARTING: Mutex<()> = Mutex::new(());
 /// How often to kill the group: once is enough on Linux, where it also never fails before the leader is waited for.
 const TRIES: usize = if cfg!(target_os = "linux") { 1 } else { 1000 };
 
@@ -30,6 +33,7 @@ pub(crate) struct Running {
 
 impl Running {
     pub(crate) fn start(mut command: Command) -> Result<Self> {
+        let _alone = STARTING.lock().unwrap_or_else(PoisonError::into_inner);
         let group = Group::start()
             .map_err(|error| Error::new(error.kind(), format!("its group: {error}")))?;
         let plugin = command.process_group(group.id()?).spawn()?;

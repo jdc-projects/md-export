@@ -1,0 +1,37 @@
+# As are documents: one that it replaces, and one that no pattern would find before.
+args = []
+trust = ["."]
+
+[files]
+"a.md" = "New\n"
+"made/a.md" = "Old\n"
+"md-export.yaml" = '''
+version: 1
+plugins: { copy: { path: ./copy } }
+jobs:
+  first: { files: [a.md], output: made, mode: files, format: md }
+  again: { files: ["made/*.md"], output: out, mode: files, format: html }
+  found: { files: [a.md], output: later, mode: files, format: md }
+  last: { files: ["later/*.md"], output: last, mode: files, format: html }
+'''
+"copy/md-export-plugin.yaml" = '''
+contract: 1
+name: copy
+kind: renderer
+command: [node, copy.js]
+format: md
+'''
+"copy/copy.js" = '''
+const { document } = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const text = (node) => node.value ?? (node.children ?? []).map(text).join("");
+console.log(JSON.stringify({ contract: 1, output: Buffer.from(text(document) + " copy").toString("base64") }));
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[expect.made]
+"out" = [["made/a.html", "New copy"]]
+"last" = [["later/a.html", "New copy"]]

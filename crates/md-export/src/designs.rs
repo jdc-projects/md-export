@@ -13,7 +13,7 @@ use crate::{
     Failure,
     config::{Source, designs_folder, shown, without_prefix},
     convert::{creation_date, failed, is_dash, warn_of, write},
-    jobs::write_all,
+    outputs::write_all,
     plugins::{plain, print},
 };
 
