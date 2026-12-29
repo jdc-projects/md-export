@@ -43,7 +43,11 @@ test
   const script = join(import.meta.dirname, "release-platforms.sh");
   const ran = Bun.spawnSync(["sh", script], { cwd: folder, env: { ...process.env, ...env } });
   const lines = ran.stdout.toString().trim().split("\n");
-  const { build = "", release } = Object.fromEntries(
+  const {
+    build = "",
+    images = "",
+    release,
+  } = Object.fromEntries(
     lines.map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]),
   );
   const builds: Platform[] = JSON.parse(build);
@@ -52,6 +56,8 @@ test
     all ? expect.arrayContaining([linux]) : [linux],
   );
   expect(builds).toHaveLength(all ? 5 : 1);
+  // Containers are only for Linux.
+  expect(JSON.parse(images)).toEqual(builds.filter(({ target }) => target.includes("linux")));
   expect(release).toBe(all ? "release" : "release-of-few");
 });
 

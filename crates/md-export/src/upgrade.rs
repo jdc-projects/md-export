@@ -51,6 +51,11 @@ pub(crate) fn finish() -> Result<(), Failure> {
     Ok(())
 }
 
+/// Whether this is the copy in our container image.
+pub(crate) fn is_image() -> bool {
+    program_folder().is_ok_and(|folder| matches!(Install::of(&folder), Install::Image))
+}
+
 fn say(text: &str) -> Result<(), String> {
     print(text).map_err(|failure| failure.message().into())
 }
@@ -142,6 +147,8 @@ enum Install {
     /// By our package for `apt` or `dnf`.
     Apt,
     Dnf,
+    /// In our container image.
+    Image,
     Other,
 }
 
@@ -159,6 +166,7 @@ impl Install {
         {
             Ok("apt") => return Self::Apt,
             Ok("dnf") => return Self::Dnf,
+            Ok("image") => return Self::Image,
             _ => {}
         }
         let parts: Vec<_> = program.iter().map(|part| part.to_string_lossy()).collect();
@@ -184,6 +192,7 @@ impl Install {
             Self::Scoop(app) => format!("run `scoop update`, then `scoop update {app}`"),
             Self::Apt => "run `sudo apt update`, then `sudo apt install md-export`".into(),
             Self::Dnf => "run `sudo dnf upgrade --refresh md-export`".into(),
+            Self::Image => "pull a newer ghcr.io/jdc-projects/md-export-cli".into(),
             Self::Other => format!("see {RELEASES}/latest"),
         }
     }

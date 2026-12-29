@@ -15,11 +15,14 @@ use crate::{
     Failure,
     config::{self, global_folder, is_missing, read, shown, user_folder, without_prefix},
     convert::write,
+    upgrade::is_image,
 };
 
 const VERSION: u32 = 2;
 /// Had only directories.
 const OLD_VERSION: u32 = 1;
+/// Where the image has whatever its user mounts.
+const OF_IMAGE: &str = "/work";
 const OURS: &str = "github.com/jdc-projects";
 
 #[derive(clap::Subcommand)]
@@ -101,6 +104,11 @@ impl Trusted {
     }
 }
 
+/// Whether any project can be at this path, as it is where our image has the user's.
+fn is_for_any(path: &str) -> bool {
+    Path::new(path).starts_with(OF_IMAGE) && is_image()
+}
+
 /// Whether the user trusts the current directory, as they do that of their own config or the computer's.
 pub(crate) fn covers_here() -> Result<bool, Failure> {
     let here = env::current_dir().and_then(|here| real_path(&here));
@@ -108,6 +116,9 @@ pub(crate) fn covers_here() -> Result<bool, Failure> {
     let mut own = [user_folder(), global_folder()].into_iter().flatten();
     if own.any(|folder| real_path(&folder).is_ok_and(|folder| folder == here)) {
         return Ok(true);
+    }
+    if is_for_any(&here) {
+        return Ok(false);
     }
     let Some(list) = list_file() else {
         return Ok(false);
@@ -173,6 +184,10 @@ pub(crate) fn run(command: &Command) -> Result<(), Failure> {
                     let path = real_path(directory).map_err(|error| wrong(directory, &error))?;
                     if !Path::new(&path).is_dir() {
                         return Err(wrong(directory, &"not a directory"));
+                    }
+                    if is_for_any(&path) {
+                        let why = "any project can be there in a container, so mount this one at a path of its own outside /work, and keep the list in a volume, such as with -v \"$PWD:/projects/mine\" -w /projects/mine -v md-export:/home";
+                        return Err(wrong(path.as_ref(), &why));
                     }
                     let added =
                         Trusted::update(&list, |trusted| trusted.directories.insert(path.clone()));

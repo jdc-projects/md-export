@@ -21,7 +21,7 @@ pub(crate) fn run(is_path: bool) -> Result<(), Failure> {
     let page = folder.join("docs.html");
     if !page.is_file() {
         return Err(Failure::Document(format!(
-            "{}: not found; it comes with every release",
+            "{}: not found; the docs of the latest version are at https://md-export.jdc-projects.dev",
             page.display()
         )));
     }

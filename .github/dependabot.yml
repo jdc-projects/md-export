@@ -25,6 +25,12 @@ updates:
     groups:
       npm:
         update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /image
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
   - package-ecosystem: github-actions
     directories: [/, /.github/actions/setup]
     schedule:

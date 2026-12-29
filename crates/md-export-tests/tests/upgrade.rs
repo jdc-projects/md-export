@@ -421,6 +421,10 @@ fn other_installs_are_left_alone() -> Result {
             "run `sudo apt update`, then `sudo apt install md-export`",
         ),
         ("packages/dnf", "run `sudo dnf upgrade --refresh md-export`"),
+        (
+            "packages/image",
+            "pull a newer ghcr.io/jdc-projects/md-export-cli",
+        ),
         // Not Scoop's, as its own file is not there.
         (
             "apps/md-export/1.0.0",

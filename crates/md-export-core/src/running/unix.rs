@@ -75,6 +75,18 @@ pub(crate) fn lead_if_asked() {
         }
         exit(0);
     }
+    if std::process::id() == 1 {
+        stop_when_told();
+    }
+}
+
+/// As the first program of a container, which gets no signal that it does not ask for. All others in there end with it.
+fn stop_when_told() {
+    use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
+    for signal in [SIGHUP, SIGINT, SIGTERM] {
+        let always = Arc::new(AtomicBool::new(true));
+        let _ = signal_hook::flag::register_conditional_shutdown(signal, 128 + signal, always);
+    }
 }
 
 /// Kills the group once the program that started it is gone, and has so closed the pipe.

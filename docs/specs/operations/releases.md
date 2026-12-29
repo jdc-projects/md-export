@@ -28,8 +28,14 @@
   - `apt` reads that index from the latest release itself.
   - `dnf` needs folders, which a release cannot have. So the release holds its index as an archive, and the website serves
     what is in it. Until the website has been published again, `dnf` goes on installing the version before.
+- **The container image**, `ghcr.io/jdc-projects/md-export-cli`, holds the files of the same Linux archives, the system libraries that they load, and certificates,
+  with the licences of those and Debian's record of their versions, for scanners. There is no distribution under it, no shell, and no offline docs.
+  - It has the tags `2.5.0`, `2.5`, `2` and `latest`. A pre-release only has its own version.
+  - It starts as root, as another user could not write to a folder of the user's under Docker on Linux, or under Podman. It works as any other user too, with a read-only file system and without a network.
+  - What it installs and trusts is in `/home`, for a volume. It refuses to trust `/work`, where any project can be.
+  - Before a release, it must make every example exactly as the archive does, on both processors, hold nothing unexpected and have no serious hole that Debian has fixed.
 - **Afterwards** the run checks that every way to install leads to the new version: the install scripts and `md-export upgrade`, `apt`,
-  `dnf`, Homebrew, Scoop and the website. It compares what they serve with the release's checksums, and installs nothing, as the same files were
+  `dnf`, Homebrew, Scoop, the container image and the website. It compares what they serve with the release's checksums, and installs nothing, as the same files were
   installed before. It waits up to 20 minutes for them, and then fails and names what is wrong. That does not undo the release. Pre-releases change none of these.
 - macOS archives need macOS 13 or later, as Bun does. 1.0.0 was the last version for Intel Macs, which the install script tells their users. Windows archives need nothing installed.
 - Linux archives need glibc 2.28 or later, as in Debian 10, Ubuntu 20.04 and Red Hat Enterprise Linux 8. x86-64 archives hold the Bun that needs no recent processor.
@@ -46,7 +52,7 @@ would, but starts no program except md-export. Only this and
 
 - **The version** comes from that release's `SHA256SUMS`. A copy that is as new or newer, such as a pre-release, is up to date.
 - **Only the install script's own copies change**, which it knows by their mark. For Homebrew and Scoop, known by the
-  real path of the program, and for `apt` and `dnf`, known by a file in their packages, the message gives their command, and otherwise the address of the releases.
+  real path of the program, and for `apt` and `dnf`, known by a file in their packages, as our container image is, the message says how, and otherwise the address of the releases.
 - **`--check`** only says whether there is a newer version, for any copy. The exit code is 0 either way.
 - **The old copy** downloads the new version's archive over HTTPS only, checks it, unpacks it inside the root and moves it to
   its place. **The new one** then switches to itself and deletes the others, as `md-export update --finish`, its name since before 2.0. So each version

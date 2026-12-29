@@ -123,6 +123,33 @@ sudo rm /etc/yum.repos.d/md-export.repo
 Use one of these or the script, not both. The packages are also files of each
 [release](https://github.com/jdc-projects/md-export/releases), but are not signed one by one: `apt` and `dnf` check them against our signed list.
 
+## With Docker or Podman
+
+The image `ghcr.io/jdc-projects/md-export-cli` has md-export and what it needs, for x86-64 and ARM. This converts a file in the current folder:
+
+```bash
+docker run --rm -v "$PWD:/work" ghcr.io/jdc-projects/md-export-cli convert report.md
+```
+
+With no more than the name of the image, it runs the [jobs](jobs.md) of the config there. In PowerShell, write `${PWD}` for `$PWD`. For Podman, write `podman` for `docker`.
+
+- **With Docker on Linux**, add `--user "$(id -u):$(id -g)"`, or what it writes belongs to `root`.
+- **For a certain version**, add it: `md-export-cli:2.5.0`. `:2.5` and `:2` are the newest of those, and get a newer one with `docker pull`.
+- **Plugins from Git, their trust and fonts from Google Fonts** are in `/home`. Keep that in a volume between runs, always with the same `--user`:
+
+  ```bash
+  docker run --rm -it -v "$PWD:/work" -v md-export:/home ghcr.io/jdc-projects/md-export-cli install
+  ```
+
+- **To trust the plugins in a project**, mount it at a path of its own instead of `/work`, or you would trust every project that you use there. Use the same path each time:
+
+  ```bash
+  docker run --rm -v "$PWD:/projects/report" -w /projects/report -v md-export:/home ghcr.io/jdc-projects/md-export-cli trust add .
+  ```
+
+- **It is small**, about 130 MB to download and up to 275 MB on disk, as there is nothing else in it: no shell, no package manager, no fonts but [those of md-export](fonts.md) and
+  no offline docs. A plugin that needs Python or another program cannot run there. To add one, copy `/usr/lib/md-export` from it into an image of your own that has glibc.
+
 ## Upgrade
 
 ```bash
@@ -189,4 +216,5 @@ GitHub records that it built each archive from this repository. To check yours w
 
 ```bash
 gh attestation verify <archive> --repo jdc-projects/md-export
+gh attestation verify oci://ghcr.io/jdc-projects/md-export-cli:2.5.0 --repo jdc-projects/md-export
 ```

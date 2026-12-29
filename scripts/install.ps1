@@ -82,11 +82,11 @@
         finally { $stream.Dispose() }
     }
 
-    function Move-Folder($From, $To) {
-        # A virus scanner may hold the new programs open for a moment.
+    function Move-Folder($From, $To, $Most = 20) {
+        # A virus scanner may hold the programs open for a moment.
         for ($attempt = 1; ; $attempt++) {
             try { [IO.Directory]::Move($From, $To); return }
-            catch { if ($attempt -eq 20) { throw } }
+            catch { if ($attempt -ge $Most) { throw } }
             Start-Sleep -Milliseconds 500
         }
     }
@@ -198,7 +198,7 @@
             $name = Split-Path $old -Leaf
             $ours = $name -like '.new-*' -or ($name -match '^\d+\.\d+\.\d+' -and [IO.File]::Exists("$old\md-export.exe"))
             if ($ours -and $old -ne $folder -and $old -ne $temporary -and -not (Test-Running $old)) {
-                try { [IO.Directory]::Move($old, "$temporary\old-$name") } catch { Write-Verbose "$_" }
+                try { Move-Folder $old "$temporary\old-$name" -Most 6 } catch { Write-Verbose "$_" }
             }
         }
     }
