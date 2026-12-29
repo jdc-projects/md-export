@@ -4,9 +4,10 @@ use std::{
     collections::HashSet,
     fs, mem,
     path::{Path, PathBuf},
+    rc::Rc,
     slice,
     sync::{
-        Mutex, MutexGuard, PoisonError,
+        Mutex,
         atomic::{AtomicBool, Ordering},
         mpsc::{self, Receiver, Sender},
     },
@@ -24,7 +25,7 @@ use crate::{
     config::{Source, shown},
     convert::{creation_date, failed, warn_of, warn_of_others},
     outputs::{check_outputs, each_file, write_all},
-    parallel,
+    parallel::{Processors, lock},
     progress::{At, Progress},
     report::{Made, Outputs, Report},
 };
@@ -85,6 +86,9 @@ struct Run<'a> {
     report: Report,
     /// How many documents the jobs have.
     files: usize,
+    /// Whether an earlier job wrote files and then took them back, which others may have read meanwhile.
+    is_unsure: bool,
+    processors: Rc<Processors>,
 }
 
 impl<'a> Run<'a> {
@@ -100,6 +104,8 @@ impl<'a> Run<'a> {
             written: HashSet::new(),
             report,
             files: 0,
+            is_unsure: false,
+            processors: Rc::new(Processors::new()),
         })
     }
 
@@ -156,8 +162,9 @@ impl<'a> Run<'a> {
             });
             (running, done)
         };
-        parallel::each(&sizes, work, |(running, done)| {
-            let shows = is_alone || self.written.is_empty();
+        let processors = Rc::clone(&self.processors);
+        processors.each(&sizes, work, |(running, done)| {
+            let shows = is_alone || (self.written.is_empty() && !self.is_unsure);
             let whole = match done {
                 Done::Document(done) => return so_far.add(running, done, shows),
                 Done::Job(whole) => whole,
@@ -180,7 +187,7 @@ impl<'a> Run<'a> {
         whole: Whole,
         is_alone: bool,
     ) -> Result<(), Failure> {
-        if !is_alone && running.is_outdated(&so_far.read, &self.written) {
+        if !is_alone && (self.is_unsure || running.is_outdated(&so_far.read, &self.written)) {
             return self.job(running.job);
         }
         so_far.messages.iter().for_each(Message::show);
@@ -285,7 +292,7 @@ impl<'a> Run<'a> {
     }
 
     fn write_files(&mut self, outputs: &[PathBuf], files: &[Vec<u8>]) -> Result<(), Failure> {
-        write_all(outputs, files)?;
+        write_all(outputs, files).inspect_err(|_| self.is_unsure = true)?;
         let written = outputs.iter().filter_map(|path| path.canonicalize().ok());
         self.written.extend(written);
         Ok(())
@@ -395,7 +402,8 @@ impl<'a> Running<'a> {
             config,
             date,
         } = self.setting;
-        let from = Input::open(job, document, source)?;
+        let _span = info_span!("file", name = shown(&document.path)).entered();
+        let from = Input::open(job, document, source, read)?;
         let _at = At::file(&from.name);
         let (name, markdown, files) = (from.name, &from.markdown, &from.files);
         let (drawn, warnings) = if job.mode == Mode::Combined {
@@ -446,15 +454,15 @@ impl<'a> Running<'a> {
         };
         let documents = paths(&self.documents);
         let mut read = read.iter().chain(&documents);
-        read.any(|path| {
-            path.canonicalize()
-                .is_ok_and(|path| written.contains(&path))
-        }) || paths(&self.job.find(&self.setting.source.base())) != documents
+        // A folder is among them if it was not there.
+        let is_new = |path: &Path| {
+            let is_folder = path.is_dir();
+            written.contains(path)
+                || (is_folder && written.iter().any(|file| file.starts_with(path)))
+        };
+        read.any(|path| path.canonicalize().is_ok_and(|path| is_new(&path)))
+            || paths(&self.job.find(&self.setting.source.base())) != documents
     }
-}
-
-fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
-    value.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// What the documents of a job have come to until now.
@@ -534,8 +542,12 @@ struct Recorded {
 
 impl Files for Recorded {
     fn read(&self, path: &str) -> Result<Vec<u8>, FileError> {
-        lock(&self.read).push(self.beside.join(path));
-        self.files.read(path)
+        let file = self.files.read(path);
+        // On Windows, even looking for some of those outside would send the user's credentials to a server.
+        if !matches!(file, Err(FileError::Outside)) {
+            lock(&self.read).push(self.beside.join(path));
+        }
+        file
     }
 }
 
@@ -547,7 +559,13 @@ struct Input {
 }
 
 impl Input {
-    fn open(job: &Job, document: &JobDocument, source: &Source) -> Result<Self, Failure> {
+    /// Adds to `read` what it looked for and is not there.
+    fn open(
+        job: &Job,
+        document: &JobDocument,
+        source: &Source,
+        read: &mut Vec<PathBuf>,
+    ) -> Result<Self, Failure> {
         let path = &document.path;
         let here = std::env::current_dir().unwrap_or_default();
         let name = shown(path.strip_prefix(here).unwrap_or(path));
@@ -557,8 +575,10 @@ impl Input {
         let root = job.image_root.as_ref();
         let root = root.map(|root| source.base().join(root));
         let root = root.as_deref().unwrap_or(beside);
-        let files = Directory::new(root, beside)
-            .map_err(|error| Failure::Usage(format!("image root {}: {error}", shown(root))))?;
+        let files = Directory::new(root, beside).map_err(|error| {
+            read.push(root.into());
+            Failure::Usage(format!("image root {}: {error}", shown(root)))
+        })?;
         Ok(Self {
             name,
             markdown,
