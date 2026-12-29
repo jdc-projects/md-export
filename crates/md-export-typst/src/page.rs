@@ -200,6 +200,20 @@ impl Room {
     }
 }
 
+/// A header or footer whose text is in pieces.
+fn band(band: &Band) -> Value {
+    let mut view = json!(band);
+    for side in ["left", "middle", "right"] {
+        let pieces = view.get_mut(side).and_then(Value::as_array_mut);
+        for piece in pieces.into_iter().flatten() {
+            if let Some(text) = piece["text"].as_str() {
+                piece["pieces"] = apart(text, 0);
+            }
+        }
+    }
+    view
+}
+
 fn texts_of(band: &Band) -> impl Iterator<Item = &str> {
     let pieces = [&band.left, &band.middle, &band.right]
         .into_iter()
@@ -284,8 +298,8 @@ pub(crate) fn render(
         "lang": request.metadata.lang,
         "options": view,
         "design": request.design.clone().unwrap_or_default(),
-        "header": request.header,
-        "footer": request.footer,
+        "header": request.header.as_ref().map(band),
+        "footer": request.footer.as_ref().map(band),
         "inline": inline,
         "sides": sides(&request.assets),
     });

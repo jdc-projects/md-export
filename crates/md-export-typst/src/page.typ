@@ -54,7 +54,9 @@
   set text(size: band.size * size * scale, weight: band.at("weight", default: "regular"), fill: colour(band, "colour", default: colour("colours", "quiet", default: rgb("#59636e"))))
   set par(leading: 0.5em, justify: false)
   let draw-piece(piece) = {
-    if "text" in piece { piece.text }
+    if "pieces" in piece {
+      for (_, value, is-emoji) in piece.pieces { if is-emoji { text(font: "Noto Color Emoji", value) } else { value } }
+    }
     else if "page" in piece { if options.is_whole { } else { context str((if piece.page == "number" { counter(page).get() } else { counter(page).final() }).first()) } }
     else {
       let logo = image.with(piece.image.url.trim("asset:", at: start), alt: piece.image.alt)
@@ -73,7 +75,7 @@
     let is-logo(piece) = "image" in piece
     if slot.len() > 1 and is-logo(slot.first()) and not slot.slice(1).any(is-logo) {
       let (next, ..others) = slot.slice(1)
-      let next = if "text" in next { (text: next.text.trim(at: start)) } else { next }
+      if "pieces" in next { next.pieces.first().at(1) = next.pieces.first().at(1).trim(at: start) }
       let text = (next, ..others).map(draw-piece).join()
       std.grid(columns: (auto, auto), column-gutter: 0.6em, align: horizon, draw-piece(slot.first()), text)
     } else { slot.map(draw-piece).join() }
