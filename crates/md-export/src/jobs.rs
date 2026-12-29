@@ -220,7 +220,7 @@ impl<'a> Run<'a> {
             check_strict(name, job, &whole.warnings)?;
             drawn.push(whole.data);
         }
-        let outputs = self.write(job, name, documents, drawn)?;
+        let (outputs, more) = self.write(job, name, documents, drawn)?;
         self.report.add(Made {
             name: name.clone(),
             first: documents
@@ -228,18 +228,19 @@ impl<'a> Run<'a> {
                 .map_or(PathBuf::new(), |document| document.path.clone()),
             files: documents.len(),
             outputs,
-            warnings,
+            warnings: warnings + more,
         });
         Ok(())
     }
 
+    /// Where they are now, and how many warnings there were.
     fn write(
         &mut self,
         job: &Job,
         name: &str,
         documents: &[JobDocument],
         drawn: Vec<Drawn>,
-    ) -> Result<Outputs, Failure> {
+    ) -> Result<(Outputs, usize), Failure> {
         let output = self.setting.source.base().join(&job.output);
         let folder = match job.mode {
             Mode::Files => output.clone(),
@@ -268,7 +269,7 @@ impl<'a> Run<'a> {
             let output = shown(&outputs[0]);
             let zip = zip.map_err(|error| Failure::Document(format!("{output}: {error}")))?;
             self.write_files(&outputs, &[zip])?;
-            return Ok(Outputs::of(&outputs, &folder));
+            return Ok((Outputs::of(&outputs, &folder), 0));
         }
         let paged: Vec<_> = drawn
             .iter()
@@ -281,14 +282,13 @@ impl<'a> Run<'a> {
         let (outputs, files) = each_file(outputs.into_iter(), drawn).map_err(usage)?;
         check_outputs(&inputs, &self.written, &outputs).map_err(usage)?;
         self.write_files(&outputs, &files)?;
-        for (output, count) in paged {
-            warn_of_others(&output, count, |other| {
-                other
-                    .canonicalize()
-                    .is_ok_and(|other| self.written.contains(&other))
-            });
-        }
-        Ok(Outputs::of(&outputs, &folder))
+        let is_ours = |other: &Path| {
+            let other = other.canonicalize();
+            other.is_ok_and(|other| self.written.contains(&other))
+        };
+        let warnings = paged.iter();
+        let warnings = warnings.filter(|(output, count)| warn_of_others(output, *count, is_ours));
+        Ok((Outputs::of(&outputs, &folder), warnings.count()))
     }
 
     fn write_files(&mut self, outputs: &[PathBuf], files: &[Vec<u8>]) -> Result<(), Failure> {
@@ -297,6 +297,12 @@ impl<'a> Run<'a> {
         self.written.extend(written);
         Ok(())
     }
+}
+
+fn name_of(document: &JobDocument) -> String {
+    let here = std::env::current_dir().unwrap_or_default();
+    let path = &document.path;
+    shown(path.strip_prefix(here).unwrap_or(path))
 }
 
 /// The bytes of its Markdown.
@@ -374,6 +380,8 @@ impl<'a> Running<'a> {
     fn document(&self, index: usize) -> Converted {
         // Gone at the end, whatever happens, as the thread that combines them waits for that.
         let sender = lock(&self.senders[index]).take();
+        let document = self.documents.iter().flatten().nth(index);
+        let _at = document.map(|document| At::file(&name_of(document)));
         let (Ok(documents), false) = (&self.documents, self.is_over.load(Ordering::Relaxed)) else {
             return Converted::default();
         };
@@ -404,7 +412,6 @@ impl<'a> Running<'a> {
         } = self.setting;
         let _span = info_span!("file", name = shown(&document.path)).entered();
         let from = Input::open(job, document, source, read)?;
-        let _at = At::file(&from.name);
         let (name, markdown, files) = (from.name, &from.markdown, &from.files);
         let (drawn, warnings) = if job.mode == Mode::Combined {
             let done = job.prepare(config, document, markdown, files, date);
@@ -567,8 +574,7 @@ impl Input {
         read: &mut Vec<PathBuf>,
     ) -> Result<Self, Failure> {
         let path = &document.path;
-        let here = std::env::current_dir().unwrap_or_default();
-        let name = shown(path.strip_prefix(here).unwrap_or(path));
+        let name = name_of(document);
         let markdown = fs::read_to_string(path)
             .map_err(|error| Failure::Document(format!("{name}: {error}")))?;
         let beside = path.parent().unwrap_or(Path::new(""));

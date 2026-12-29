@@ -1,0 +1,11 @@
+# Also if one is before the command and the other after it.
+args = ["--quiet", "convert", "page.md", "-v"]
+
+[files]
+"page.md" = "Hello\n"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["--quiet cannot be used with --verbose"]
+absent = ["page.pdf"]

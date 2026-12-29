@@ -118,7 +118,7 @@ impl Report {
             Style::Json => info!(
                 target: TARGET,
                 files = self.files(),
-                jobs,
+                jobs = self.made.len(),
                 seconds,
                 warnings = self.warnings(),
                 "{text}"
@@ -135,12 +135,14 @@ impl Report {
     }
 
     fn text(&self, files: usize, jobs: usize, seconds: f64) -> String {
-        let of = |some: usize, all: usize| {
-            if some == all {
-                all.to_string()
+        let of = |some: usize, all: usize, what: &str| {
+            let of = if some == all {
+                String::new()
             } else {
-                format!("{some} of {all}")
-            }
+                format!(" of {all}")
+            };
+            let s = if all == 1 { "" } else { "s" };
+            format!("{some}{of} {what}{s}")
         };
         let time = format!("in {:.1} s", seconds.max(0.1));
         let warnings = match self.warnings() {
@@ -167,9 +169,9 @@ impl Report {
             };
         }
         let all = format!(
-            "Converted {} files in {} jobs {time}",
-            of(self.files(), files),
-            of(self.made.len(), jobs)
+            "Converted {} in {} {time}",
+            of(self.files(), files, "file"),
+            of(self.made.len(), jobs, "job")
         );
         let mut folders = self.made.iter().map(|made| made.outputs.folder());
         let first = folders.next().unwrap_or(Path::new(""));
@@ -236,6 +238,11 @@ mod tests {
                 ],
                 (5, 2),
                 "Converted 5 files in 2 jobs in 3.9 s, in out/",
+            ),
+            (
+                vec![made("a", 1, file("a.pdf"), 0)],
+                (1, 2),
+                "Converted 1 file in 1 of 2 jobs in 3.9 s, in this folder",
             ),
             (
                 vec![

@@ -22,7 +22,7 @@ use std::{
     process::ExitCode,
 };
 
-use clap::{ArgAction, CommandFactory, Parser, Subcommand, ValueEnum};
+use clap::{ArgAction, CommandFactory, Parser, Subcommand, ValueEnum, error::ErrorKind};
 use tracing::error;
 use tracing_subscriber::{EnvFilter, fmt::format::FmtSpan};
 
@@ -46,7 +46,7 @@ struct Cli {
     verbose: u8,
 
     /// Show only warnings and errors: neither progress nor what was converted
-    #[arg(short, long, global = true, conflicts_with = "verbose")]
+    #[arg(short, long, global = true)]
     quiet: bool,
 
     /// How to write warnings, errors and logs
@@ -145,6 +145,13 @@ impl Failure {
 fn main() -> ExitCode {
     md_export_core::lead_if_asked();
     let cli = Cli::parse();
+    // Not `conflicts_with`, which misses one before the command and one after it.
+    if cli.quiet && cli.verbose > 0 {
+        let message = "--quiet cannot be used with --verbose";
+        Cli::command()
+            .error(ErrorKind::ArgumentConflict, message)
+            .exit();
+    }
     start_logs(cli.verbose, cli.log_format);
     if !cli.quiet {
         allow_messages(cli.verbose, cli.log_format);

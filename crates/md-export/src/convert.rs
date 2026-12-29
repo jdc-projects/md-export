@@ -100,35 +100,41 @@ pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
         };
     }
     let input = args.input.canonicalize().ok().filter(|_| !from_stdin);
+    let (outputs, more) = write_drawn(&output, &converted.data, input)?;
     report.add(Made {
         name: String::new(),
         first: name.into(),
         files: 1,
-        outputs: write_drawn(&output, &converted.data, input)?,
-        warnings: converted.warnings.len(),
+        outputs,
+        warnings: converted.warnings.len() + more,
     });
     report.say(1, 1);
     Ok(())
 }
 
-fn write_drawn(output: &Path, drawn: &Drawn, input: Option<PathBuf>) -> Result<Outputs, Failure> {
-    let files = match drawn {
+/// Where it is now, and how many warnings there were.
+fn write_drawn(
+    output: &Path,
+    drawn: &Drawn,
+    input: Option<PathBuf>,
+) -> Result<(Outputs, usize), Failure> {
+    let (files, warnings) = match drawn {
         Drawn::File(file) => {
             write(output, file)
                 .map_err(|error| Failure::Document(format!("{}: {error}", output.display())))?;
-            vec![output.into()]
+            (vec![output.into()], 0)
         }
         Drawn::Pages(pages) => write_pages(output, pages, &input.into_iter().collect())?,
     };
     let folder = output.parent().unwrap_or(Path::new(""));
-    Ok(Outputs::of(&files, folder))
+    Ok((Outputs::of(&files, folder), warnings))
 }
 
 fn write_pages(
     output: &Path,
     pages: &[Vec<u8>],
     inputs: &HashSet<PathBuf>,
-) -> Result<Vec<PathBuf>, Failure> {
+) -> Result<(Vec<PathBuf>, usize), Failure> {
     let folder = output.parent().filter(|folder| *folder != Path::new(""));
     let problem = if output.is_dir() {
         Some((output, io::ErrorKind::IsADirectory))
@@ -143,23 +149,23 @@ fn write_pages(
     let outputs = page_names(output, pages.len());
     check_outputs(inputs, &HashSet::new(), &outputs).map_err(Failure::Usage)?;
     write_all(&outputs, pages)?;
-    warn_of_others(output, pages.len(), |other| {
-        outputs.iter().any(|name| name == other)
-    });
-    Ok(outputs)
+    let is_ours = |other: &Path| outputs.iter().any(|name| name == other);
+    let warnings = usize::from(warn_of_others(output, pages.len(), is_ours));
+    Ok((outputs, warnings))
 }
 
 /// Says if there is a page that an earlier, longer version may have left, as it could be anything else too.
-pub(crate) fn warn_of_others(output: &Path, count: usize, is_ours: impl Fn(&Path) -> bool) {
+pub(crate) fn warn_of_others(output: &Path, count: usize, is_ours: impl Fn(&Path) -> bool) -> bool {
     let other = (1..=MOST_DIGITS)
         .flat_map(|digits| [1, count + 1].map(|page| page_name(output, page, digits)))
         .find(|name| name.exists() && !is_ours(name));
-    if let Some(other) = other {
+    if let Some(other) = &other {
         warn!(
             "{} was already there, and is not a page of this document: delete it if an earlier version left it",
             other.display()
         );
     }
+    other.is_some()
 }
 
 /// Why the document `name` could not be converted.

@@ -67,7 +67,7 @@ ERROR c.md: line 3: mermaid: Expected a node id, got the end of the text.
 
 - **`--strict`** makes any warning a failure, which is useful [in CI](ci.md).
 - **`-v`** shows how long each stage takes, and `-vv` more, including what plugins write to their logs.
-- **`--log-format json`** writes one JSON object for each message, for other programs to read. The last says what was converted.
+- **`--log-format json`** writes one JSON object for each message, for other programs to read. One with level `INFO` says what was converted, if anything was.
 
 | Exit code | Meaning                                                                    |
 | --------- | -------------------------------------------------------------------------- |

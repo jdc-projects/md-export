@@ -53,10 +53,14 @@ pub(crate) fn allow() {
 pub(crate) struct Progress(());
 
 impl Progress {
-    /// `all` is how many files there are, if there can be several. Nothing if there is one already, or it is not allowed.
+    /// `all` is how many files there are, if there can be several. If there is one already, it gets more to do.
     pub(crate) fn start(all: Option<usize>) -> Option<Self> {
         let mut line = line();
-        if !line.is_allowed || line.work.is_some() {
+        if let Some(work) = &mut line.work {
+            work.all = work.all.map(|before| before + all.unwrap_or(0));
+            return None;
+        }
+        if !line.is_allowed {
             return None;
         }
         line.work = Some(Work {
@@ -148,16 +152,16 @@ impl Line {
         if text == self.shown {
             return;
         }
-        let rest = " ".repeat(width(&self.shown).saturating_sub(width(text)));
+        // All of it, as nobody knows how wide exactly either of them is.
+        let blank = " ".repeat(width(&self.shown));
         self.shown = text.into();
         let mut stderr = stderr().lock();
-        let _ = write!(stderr, "\r{text}{rest}").and_then(|()| stderr.flush());
+        let _ = write!(stderr, "\r{blank}\r{text}").and_then(|()| stderr.flush());
     }
 
     fn erase(&mut self) {
         if !self.shown.is_empty() {
             self.show("");
-            let _ = write!(stderr(), "\r");
         }
     }
 }
@@ -229,15 +233,15 @@ fn columns() -> usize {
     USUAL
 }
 
-/// Leaves the terminal as it was, also after Ctrl-C.
+/// Leaves the terminal as it was, also after Ctrl-C. Not SIGHUP, after which there is no terminal.
 #[cfg(unix)]
 fn erase_when_stopped() {
     use signal_hook::{
-        consts::{SIGHUP, SIGINT, SIGTERM},
+        consts::{SIGINT, SIGTERM},
         iterator::Signals,
         low_level::emulate_default_handler,
     };
-    let Ok(mut signals) = Signals::new([SIGHUP, SIGINT, SIGTERM]) else {
+    let Ok(mut signals) = Signals::new([SIGINT, SIGTERM]) else {
         return;
     };
     thread::spawn(move || {
