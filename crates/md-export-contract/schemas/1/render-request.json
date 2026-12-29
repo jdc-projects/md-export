@@ -1149,7 +1149,7 @@
           "items": {
             "$ref": "#/$defs/Colour"
           },
-          "description": "For charts with several series. May be empty."
+          "description": "For charts with several series, which can be told apart, the most important first. Empty if the design has no colours of\nits own."
         },
         "heading_font": {
           "type": [

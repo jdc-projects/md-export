@@ -82,24 +82,24 @@ design:
   secondary: "#c8102e"
 ```
 
-| Option              | Changes                                                          | If you leave it out                                |
-| ------------------- | ---------------------------------------------------------------- | -------------------------------------------------- |
-| `primary`           | The title, headings and headers of tables                        | The design's own                                   |
-| `secondary`         | Notes and quotes                                                 | Your `primary`, or the design's own                |
-| `accent`            | Links                                                            | Your `secondary` or `primary`, or the design's own |
-| `text`              | The text                                                         | The design's own                                   |
-| `charts`            | A list of colours, for plugins that draw several series          | Up to the plugin                                   |
-| `heading_font`      | The font of headings                                             | The design's own                                   |
-| `body_font`         | The font of text                                                 | The design's own                                   |
-| `code_font`         | The font of code                                                 | The design's own                                   |
-| `corners`           | `square` or `round`, for boxes and code                          | The design's own                                   |
-| `align`             | `left` or `justified` text                                       | The design's own                                   |
-| `spacing`           | `tight`, `normal` or `roomy`                                     | `normal`                                           |
-| `table_style`       | `minimal`, `lines`, `striped` or `grid`                          | The design's own                                   |
-| `numbered_headings` | `true` for numbers such as `1.2`                                 | `false`, but `true` in `formal`                    |
-| `logo`              | [Your logo](#logo-header-footer-and-cover)                       | None                                               |
-| `header`, `footer`  | [The top and bottom of each page](#logo-header-footer-and-cover) | The design's own                                   |
-| `cover`             | `true` for [a cover](#logo-header-footer-and-cover)              | `false`                                            |
+| Option              | Changes                                                           | If you leave it out                                |
+| ------------------- | ----------------------------------------------------------------- | -------------------------------------------------- |
+| `primary`           | The title, headings and headers of tables                         | The design's own                                   |
+| `secondary`         | Notes and quotes                                                  | Your `primary`, or the design's own                |
+| `accent`            | Links                                                             | Your `secondary` or `primary`, or the design's own |
+| `text`              | The text                                                          | The design's own                                   |
+| `charts`            | A list of colours for diagrams and charts, for things that differ | Made from the others                               |
+| `heading_font`      | The font of headings                                              | The design's own                                   |
+| `body_font`         | The font of text                                                  | The design's own                                   |
+| `code_font`         | The font of code                                                  | The design's own                                   |
+| `corners`           | `square` or `round`, for boxes and code                           | The design's own                                   |
+| `align`             | `left` or `justified` text                                        | The design's own                                   |
+| `spacing`           | `tight`, `normal` or `roomy`                                      | `normal`                                           |
+| `table_style`       | `minimal`, `lines`, `striped` or `grid`                           | The design's own                                   |
+| `numbered_headings` | `true` for numbers such as `1.2`                                  | `false`, but `true` in `formal`                    |
+| `logo`              | [Your logo](#logo-header-footer-and-cover)                        | None                                               |
+| `header`, `footer`  | [The top and bottom of each page](#logo-header-footer-and-cover)  | The design's own                                   |
+| `cover`             | `true` for [a cover](#logo-header-footer-and-cover)               | `false`                                            |
 
 - **A colour** is `"#rrggbb"` in quotes, or `{ light: "#12355b", dark: "#9ec5fe" }` for a page that is light or [dark](plugins/html.md).
 - **Text stays readable.** Where text would be too faint in your colour, such as yellow on white, it gets a darker shade of it. Lines and
@@ -221,5 +221,6 @@ A design is only settings and a logo, not a program, so it needs no [trust](safe
 
 - **Word** has no round corners, so boxes are square there. It names fonts that readers have: Arial for Arimo, Cambria for Libertinus Serif, and Consolas for DejaVu Sans Mono.
 - **HTML** names the fonts of our designs, and similar ones for readers without them. It has a dark version of each.
-- **Diagrams and charts** keep their own colours. So do warnings and other boxes that say what they are by their colour.
+- **Diagrams and charts** have the colours of the design, unless they [set](plugins/mermaid.md) [their own](plugins/charts.md). If there are more things to tell apart than colours in `charts`, md-export adds others that people who are colour-blind can tell apart too, up to eight in all. Set at least one of `primary`, `secondary`, `accent` and `charts` for this.
+- **Warnings** and other boxes that say what they are by their colour keep it.
 - **A document cannot choose its design**, in its front matter or otherwise.

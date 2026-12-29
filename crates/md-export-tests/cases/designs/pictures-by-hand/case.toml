@@ -1,0 +1,82 @@
+# The design's own series come first, and what the options, a diagram or a chart set wins over the design.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+# By hand
+
+```mermaid
+flowchart LR
+  A[Lines of the options] --> B
+```
+
+```mermaid
+---
+config:
+  theme: forest
+---
+flowchart LR
+  A[All of forest] --> B
+```
+
+```mermaid
+%%{init: { "themeVariables": { "mainBkg": "#ffee00" } }}%%
+flowchart LR
+  A[Yellow] --> B
+```
+
+```mermaid
+pie
+  "A" : 3
+  "B" : 2
+  "C" : 1
+```
+
+```vega-lite
+{
+  "data": { "values": [{ "a": "x", "b": 1 }, { "a": "y", "b": 2 }, { "a": "z", "b": 3 }] },
+  "mark": "bar",
+  "encoding": { "x": { "field": "b", "type": "quantitative" }, "y": { "field": "a" }, "color": { "field": "a" } }
+}
+```
+
+```vega-lite
+{
+  "config": { "mark": { "color": "#ff00ff" } },
+  "data": { "values": [{ "a": "x", "b": 1 }, { "a": "y", "b": 2 }] },
+  "mark": "bar",
+  "encoding": { "x": { "field": "b", "type": "quantitative" }, "y": { "field": "a" } }
+}
+```
+
+```vega-lite
+{
+  "config": { "background": "#333", "style": { "guide-label": { "fill": "#fff" }, "guide-title": { "fill": "#ff0" } } },
+  "data": { "values": [{ "a": "x", "b": 1 }, { "a": "y", "b": 2 }] },
+  "mark": "bar",
+  "encoding": { "x": { "field": "a" }, "y": { "field": "b", "type": "quantitative" } }
+}
+```
+
+```mermaid
+sequenceDiagram
+  Forest->>As the options say: for this type
+```
+'''
+"md-export.yaml" = '''
+version: 1
+design: { primary: "#7a1f5c", charts: ["#00aa88", "#ff6600"] }
+plugins:
+  mermaid: { options: { config: { themeVariables: { lineColor: "#0000ff" }, sequence: { theme: forest } } } }
+  charts: { enabled: true, options: { config: { axis: { labelColor: "#ff0000" } } } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 2
+text = ["By hand"]

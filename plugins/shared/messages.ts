@@ -9,7 +9,12 @@ import type {
   Response,
 } from "../../crates/md-export-contract/types/1/transform-response.ts";
 
-export type { File, Node } from "../../crates/md-export-contract/types/1/transform-request.ts";
+export type {
+  Colour,
+  Design,
+  File,
+  Node,
+} from "../../crates/md-export-contract/types/1/transform-request.ts";
 export type {
   Asset,
   Need,

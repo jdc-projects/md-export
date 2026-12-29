@@ -7,6 +7,7 @@ import {
   readRequest,
   type Replacement,
 } from "../shared/messages.ts";
+import { pictureColours } from "../shared/colours.ts";
 import { label } from "../shared/text.ts";
 import { draw, type Found, type Options, setUp } from "./host.ts";
 
@@ -19,8 +20,8 @@ const shorten = (message: string) => {
     : characters.slice(0, LONGEST_MESSAGE).join("") + "…";
 };
 
-const { options, date, nodes } = await readRequest<"code", Options>();
-const { errors, possible, ...given } = await setUp(options);
+const { options, date, nodes, design } = await readRequest<"code", Options>();
+const { errors, possible, ...given } = await setUp(options, pictureColours(design));
 const ofConfig = (message: string): Problem => ({ option: "config", message });
 const warnings = given.warnings.map(ofConfig);
 const replacements: Replacement[] = [];

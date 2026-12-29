@@ -1,6 +1,7 @@
 // Sets Mermaid up with the options, and draws diagrams with it.
 import "../shared/utc.ts"; // first, as Mermaid must not see the usual dates
 import type { InitializeConfig, Mermaid } from "mermaid";
+import { clear, inkOn, mix, type PictureColours, tint } from "../shared/colours.ts";
 import { isObject, type Problem } from "../shared/messages.ts";
 import { width } from "../shared/text.ts";
 
@@ -38,6 +39,82 @@ const FIXED = {
     }),
   },
 } satisfies InitializeConfig;
+
+/** The option for the colours of the design, or Mermaid's own theme without one. */
+const OF_DESIGN = "design";
+const USUAL = "default";
+
+/** Mermaid's variables for its usual theme, which has more colours than follow from a few. */
+const variablesOf = ({ series, main, text, quiet, line, soft }: PictureColours) => {
+  const second = series.find((colour) => colour !== main) ?? main;
+  const list = (length: number, make: (colour: string) => string) =>
+    Array.from({ length }, (_, at) => make(series[at % series.length] ?? main));
+  const lines = mix(quiet, text, 0.5);
+  const pale = (colour: string) => tint(colour, text, 0.1);
+  const fill = (colour: string) => tint(colour, text, 0.45);
+  const numbered = (name: string, colours: string[]) =>
+    Object.fromEntries(colours.map((colour, at) => [`${name}${at}`, colour]));
+  return {
+    primaryColor: pale(main),
+    secondaryColor: pale(second),
+    tertiaryColor: soft,
+    primaryTextColor: text,
+    secondaryTextColor: text,
+    tertiaryTextColor: text,
+    primaryBorderColor: main,
+    secondaryBorderColor: second,
+    tertiaryBorderColor: line,
+    lineColor: lines,
+    mainBkg: pale(main),
+    clusterBkg: soft,
+    clusterBorder: mix(line, quiet, 0.5),
+    noteBkgColor: pale(second),
+    noteTextColor: text,
+    noteBorderColor: second,
+    borderColorArray: list(12, (colour) => colour),
+    bkgColorArray: list(12, pale),
+    cScale: list(12, fill),
+    cScaleInv: list(12, (colour) => colour),
+    cScaleLabel: list(12, () => text),
+    seriesColorArray: list(12, fill),
+    plotColorArray: list(12, (colour) => colour),
+    git: list(8, (colour) => colour),
+    gitInv: list(8, pale),
+    gitBranchLabel: list(8, inkOn),
+    // Some types of diagram have more of their own.
+    canvasItemBkg: pale(main),
+    canvasItemBkg3: soft,
+    compositeTitleBackground: pale(main),
+    sectionBkgColor: soft,
+    sectionBkgColor2: soft,
+    activeTaskBkgColor: fill(main),
+    activeTaskBorderColor: main,
+    critBkgColor: tint("#e5484d", text, 0.45),
+    critBorderColor: "#c62f36",
+    ...numbered("fillType", list(8, pale)),
+    ...Object.fromEntries(
+      list(12, fill).flatMap((colour, at) => [
+        [`pie${at + 1}`, colour],
+        [`pieStroke${at + 1}`, series[at % series.length]],
+      ]),
+    ),
+    c4PersonBgColor: tint(main, text, 0.31),
+    c4SystemBgColor: tint(main, text, 0.21),
+    c4ContainerBgColor: tint(main, text, 0.15),
+    c4ComponentBgColor: tint(main, text, 0.1),
+    // The names of the sets are darker ones of these.
+    ...Object.fromEntries(list(8, clear).map((colour, at) => [`venn${at + 1}`, colour])),
+    sequenceNumberColor: inkOn(lines),
+    quadrant1Fill: pale(main),
+    quadrant2Fill: tint(main, text, 0.06),
+    quadrant3Fill: tint(main, text, 0.04),
+    quadrant4Fill: tint(main, text, 0.02),
+    ...numbered(
+      "actor",
+      list(6, (colour) => colour),
+    ),
+  };
+};
 
 const initialize = (theme: string, config: Config = {}) => {
   const settings: Config = { ...config, ...FIXED, theme };
@@ -81,21 +158,51 @@ const configErrors = async (config: Config) => {
   return errors;
 };
 
+/** Whether a diagram, or a config for its type, names a theme. The design's colours would be mixed with that one's. */
+const hasTheme = async (source: string, options: Config) => {
+  const { config = {}, diagramType } = await mermaid.parse(source);
+  // Such as `flowchart` for `flowchart-v2`, and `class` for `classDiagram`.
+  const isOfType = ([name]: [string, unknown]) =>
+    diagramType.toLowerCase().startsWith(name.toLowerCase());
+  const ofType = [config, options].flatMap((all) =>
+    Object.entries<unknown>(all)
+      .filter(isOfType)
+      .map(([, section]) => section),
+  );
+  return [config, ...ofType].some(
+    (section) => isObject(section) && typeof section.theme === "string",
+  );
+};
+
+/** Gets Mermaid ready for a diagram. */
+let prepare = async (_source: string) => {};
+
 /**
  * Applies the options. Gives what is wrong with them, and `possible` warnings, which are only sure to
  * apply to a flowchart.
  */
-export const setUp = async ({ theme, shadows, config }: Options) => {
+export const setUp = async (options: Options, colours?: PictureColours) => {
+  const { shadows, config } = options;
+  const theme = options.theme === OF_DESIGN ? USUAL : options.theme;
   const errors = await themeErrors("theme", theme);
   const warnings: string[] = [];
   const possible: string[] = [];
   try {
     errors.push(...(await configErrors(config)));
     const { themeVariables } = config;
-    initialize(theme, {
-      ...config,
-      themeVariables: shadows ? themeVariables : { dropShadow: "none", ...themeVariables },
-    });
+    const start = (ofDesign: object) =>
+      initialize(theme, {
+        ...config,
+        themeVariables: {
+          ...(shadows ? {} : { dropShadow: "none" }),
+          ...ofDesign,
+          ...themeVariables,
+        },
+      });
+    const ofDesign = options.theme === OF_DESIGN && colours && variablesOf(colours);
+    start(ofDesign || {});
+    if (ofDesign)
+      prepare = async (source) => start((await hasTheme(source, config)) ? {} : ofDesign);
     if (!errors.length)
       for (const { source, message } of await trySettings({}))
         (source === "initialize" ? warnings : possible).push(message);
@@ -116,6 +223,7 @@ type Drawing = { svg: string; warnings: Found[]; error?: undefined } | { error: 
 /** Gives the SVG and Mermaid's warnings, or an error. */
 export const draw = async (source: string, now: number): Promise<Drawing> => {
   try {
+    await prepare(source);
     const { svg, warnings } = await mermaid.render("m", source, { now });
     const line = (range?: { start: number }) =>
       range && source.slice(0, range.start).split("\n").length;

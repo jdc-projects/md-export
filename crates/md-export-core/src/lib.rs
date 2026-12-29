@@ -24,6 +24,7 @@ mod parts;
 mod program;
 mod raster;
 mod running;
+mod series;
 mod svg;
 mod transform;
 

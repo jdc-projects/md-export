@@ -53,6 +53,8 @@ Vega-Lite has [many examples](https://vega.github.io/vega-lite/examples/) to sta
 - **Data** can be in the chart (`values`), or in a file (`url`), relative to the document or included file that names it. Files
   must be inside the [image root](../safety.md), as images must. Nothing is fetched from the web, so download what an example
   uses first.
+- **With a [design](../designs.md)**, charts have its colours. What the chart or the option `config` sets wins, such as `"config": { "mark": { "color": "teal" } }` in a chart. Your own list of colours for several series
+  goes in the design's `charts`.
 - **`description`** is what screen readers read. Without it, they read the title or the labels.
 - **Charts do not react**, as a PDF cannot, so tooltips, selections and links do nothing.
 - **Images** in charts are not supported.

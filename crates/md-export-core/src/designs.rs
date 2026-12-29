@@ -471,7 +471,6 @@ fn stretch(file: &DesignFile) -> Option<f64> {
 /// Works out all that plugins get.
 fn resolve(file: &DesignFile) -> Drawn<Whole> {
     let colours = &Colours::new(file)?;
-    let charts = file.charts.iter().flatten();
     for (key, font) in [
         ("heading_font", &file.heading_font),
         ("body_font", &file.body_font),
@@ -487,9 +486,7 @@ fn resolve(file: &DesignFile) -> Drawn<Whole> {
     }
     let design = Design {
         colours: palette(colours),
-        charts: charts
-            .filter_map(|colour| colours.block(Some(colour)))
-            .collect(),
+        charts: colours.series(),
         heading_font: file.heading_font.clone(),
         body_font: file.body_font.clone(),
         code_font: file.code_font.clone(),

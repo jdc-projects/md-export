@@ -661,7 +661,8 @@ pub enum CodeBorder {
 pub struct Design {
     #[serde(default, skip_serializing_if = "is_empty")]
     pub colours: Palette,
-    /// For charts with several series. May be empty.
+    /// For charts with several series, which can be told apart, the most important first. Empty if the design has no colours of
+    /// its own.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub charts: Vec<Colour>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

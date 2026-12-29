@@ -1,0 +1,15 @@
+args = ["convert", "pictures.md", "--design", "swiss"]
+shared = ["pictures.md"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { charts: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "pictures.pdf"
+pages = 12
+text = ["Diagrams and charts"]

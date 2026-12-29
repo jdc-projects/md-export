@@ -258,7 +258,8 @@ export type FontStyle = "normal" | "italic";
  * the design has it. Lengths are in points. */
 export type Design = {
   colours?: Palette;
-  /** For charts with several series. May be empty. */
+  /** For charts with several series, which can be told apart, the most important first. Empty if the design has no colours of
+   * its own. */
   charts?: Array<Colour>;
   heading_font?: string | null;
   body_font?: string | null;
