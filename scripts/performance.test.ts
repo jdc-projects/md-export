@@ -16,10 +16,10 @@ function pretend(version: string, script: string): string {
 }
 
 test.skipIf(process.platform === "win32")("a failure is a result, and the rest goes on", () => {
-  const works = pretend("2.0.0", "head -c 2097152 /dev/zero > out/page");
+  const works = pretend("2.0.0", "sleep 0.05; head -c 2097152 /dev/zero > out/page");
   const fails = pretend(
     "1.0.0",
-    'case $4 in *.pdf) echo "no such thing" >&2; exit 1 ;; esac; echo > out/page',
+    'case $4 in *.pdf) echo "no such thing" >&2; exit 1 ;; esac; sleep 0.05; echo > out/page',
   );
   const to = join(folder, "results");
   const args = [works, "--before", fails, "--to", to, "small-pdf", "small-html"];
@@ -45,9 +45,12 @@ test.skipIf(process.platform === "win32")("a failure is a result, and the rest g
       { name: "small-html", ...measured, output: 2, before: measured },
     ],
   });
+  // Below 30 MB, so not that of the one who measures.
   const [, , , , pdf, html] = readFileSync(join(to, "performance.md"), "utf8").split("\n");
-  expect(pdf).toMatch(/^\| One page to PDF \| 0\.\d\d s \|  \| .* MB \|  \| 2\.0 MB \|$/);
+  expect(pdf).toMatch(
+    /^\| One page to PDF \| 0\.\d\d s \|  \| (?:\d\.\d+|[12]\d) MB \|  \| 2\.0 MB \|$/,
+  );
   expect(html).toMatch(
-    /^\| One page to HTML \| 0\.\d\d s \| [+-]?\d+% \| .* MB \| [+-]?\d+% \| 2\.0 MB \|$/,
+    /^\| One page to HTML \| 0\.\d\d s \| [+-]?\d+% \| (?:\d\.\d+|[12]\d) MB \| [+-]?\d+% \| 2\.0 MB \|$/,
   );
 });
