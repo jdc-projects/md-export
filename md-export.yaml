@@ -41,6 +41,9 @@ jobs:
     mode: combined
     strict: true
     title: md-export documentation
+    design:
+      extends: ./website/design
+      logo: website/static/img/logo.svg
     options:
       html:
         contents_depth: 2
