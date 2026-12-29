@@ -67,6 +67,7 @@ async function memoryOf(root: number): Promise<number> {
     size = family.size;
     for (const [pid = 0, parent = 0] of processes) if (family.has(parent)) family.add(pid);
   }
+  family.delete(root); // which only watches
   const sizes = processes.map(([pid = 0, , size = 0]) => (family.has(pid) ? size : 0));
   return sizes.reduce((sum, size) => sum + size, 0) / 1024;
 }
@@ -82,13 +83,15 @@ async function run(
   rmSync(join(folder, "out"), { recursive: true, force: true });
   mkdirSync(join(folder, "out"));
   const start = performance.now();
-  const child = Bun.spawn([md, ...args], {
+  const watched = [process.execPath, join(import.meta.dirname, "performance-peak.ts"), `${limit}`];
+  const child = Bun.spawn([...(watch ? watched : []), md, ...args], {
     cwd: folder,
     env,
-    stdout: "ignore",
+    stdout: "pipe",
     stderr: "pipe",
-    timeout: limit * 1000,
+    ...(!watch && { timeout: limit * 1000 }), // the other one stops it itself
   });
+  const said = new Response(child.stdout).text();
   const log = new Response(child.stderr).text();
   let memory = 0;
   while (watch && child.exitCode === null && child.signalCode === null) {
@@ -97,7 +100,7 @@ async function run(
   }
   const code = await child.exited;
   // That of the largest process alone, as a short run is over before anybody has looked at it often enough.
-  memory = Math.max(memory, (child.resourceUsage()?.maxRSS ?? 0) / MB);
+  if (watch) memory = Math.max(memory, Number(await said) / MB);
   const seconds = (performance.now() - start) / 1000;
   if (code === 0) return { seconds, memory };
   const why = child.signalCode
