@@ -8,7 +8,8 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Fixed
 
-- The colours of code in PDF and PNG are now the darker ones that HTML and Word have, which are easier to read, and a design can no longer have a background for code that is too dark for them.
+- The colours of code in PDF and PNG are now the darker ones that HTML and Word have, which are easier to read, and code is readable on whatever background a design gives it, in every format.
+- A design with a paler colour for text keeps its background for code, which became white.
 
 ## [2.5.0] - 2026-12-29
 
