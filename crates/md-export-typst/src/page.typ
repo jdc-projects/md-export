@@ -21,11 +21,15 @@
 }
 #let line-colour(usual) = colour("colours", "line", default: usual)
 #let look-of(level) = of("headings", str(level), default: (:))
-// Of the text of a heading.
-#let scale-of(level) = of(look-of(level), "size", default: (1.4, 1.2).at(level - 1, default: 1))
 // All but the largest headings start this much further in, in what is otherwise the margin.
 #let indent = options.indent * 1pt
 #let line-width = options.line * 1pt - indent
+// Of the text of a heading.
+#let scale-of(level) = {
+  let scale = of(look-of(level), "size", default: (1.4, 1.2).at(level - 1, default: 1))
+  // A title made for large paper would fill a small page.
+  if level == 1 and design.len() > 0 { calc.min(scale, line-width / 9 / size) } else { scale }
+}
 
 // Links in it are of the colour of the text there, as their own may be that of the block.
 #let on-block(look, body) = {
@@ -409,7 +413,7 @@
 }
 #let aligned(node, body) = {
   let side = side-of(node)
-  if side == none { body } else { align(side, body) }
+  if side == none { body } else { align(side, { set par(justify: false); body }) }
 }
 
 // A highlight, unlike a box, can go on in the next line. One that may have to break has no line around it, as each of its
@@ -539,6 +543,16 @@
 #let grouped(node, style, body) = {
   let drawn = block(width: 100%, ..style, body)
   if data-of(node, "group") == none or options.is_whole { return drawn }
+  // Typst fails to write the PDF if a title goes on to the next page, and that has a footnote.
+  if data-of(node, "role") == "title" {
+    // Large letters on small paper could fill the page, so these are smaller then.
+    let at(scale) = { show heading: set text(size: scale * scale-of(1) * size); whole(drawn) }
+    let is-low(it) = measure(width: line-width + indent, it).height < 0.5 * options.height * 1pt
+    return context {
+      let scale = (1, 0.8, 0.65, 0.5, 0.35).find(scale => is-low(at(scale)))
+      if scale != none { at(scale) } else { drawn }
+    }
+  }
   context if not block.breakable { drawn } else {
     layout(area => {
       // Typst would leave the footnotes of a block on the page before, but not those of a cell.
@@ -654,7 +668,7 @@
   if data-of(node, "newPage") == true and not options.is_whole { pagebreak(weak: true) }
   let space = data-of(node, "space")
   // On low paper, a cover starts higher up, to be one page.
-  let most = if data-of(node, "role") == "cover" { 0.2 * options.height * 1pt } else { 100000pt }
+  let most = if data-of(node, "role") == "cover" { calc.max(0pt, 0.3 * (options.height * 1pt - 200pt)) } else { 100000pt }
   if space != none { v(calc.min(space * size, most)) }
   if kind != "paragraph" { anchor(node) }
   if kind == "text" and data-of(node, "filler") == true and not options.is_whole { [ ]; box(width: 1fr, repeat(gap: 0.15em)[.]); [ ] }
