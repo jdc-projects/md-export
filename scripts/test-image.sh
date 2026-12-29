@@ -54,10 +54,16 @@ for args in "install --yes" "convert page.md -o font.pdf"; do
   in_image --user 1234:1234 --volume "$volume:/home" --volume "$work/mine:/work" "$image" $args
 done
 
-echo "It trusts a project only by a folder of its own"
+echo "It trusts a project only at a path of its own"
 if in_image --volume "$work/mine:/work" "$image" trust add . 2> "$work/said"; then fail "it trusts any project"; fi
-grep -q 'a folder of its own' "$work/said" || fail "$(cat "$work/said")"
+grep -q 'a path of its own' "$work/said" || fail "$(cat "$work/said")"
 in_image --volume "$work/mine:/projects/mine" --workdir /projects/mine "$image" trust add .
+mkdir -p "$work/home/.config/md-export"
+echo '{ "version": 2, "directories": ["/work"], "sources": [] }' > "$work/home/.config/md-export/trust.json"
+if in_image --volume "$work/home:/home" --volume "$repository/examples/cards:/work:ro" "$image" convert cards.md -o - > /dev/null 2> "$work/said"; then
+  fail "a list from elsewhere makes it trust any project"
+fi
+grep -q 'not trusted' "$work/said" || fail "$(cat "$work/said")"
 
 echo "It stops when told to"
 container=$($engine run --detach --interactive "$image" convert - -o -)

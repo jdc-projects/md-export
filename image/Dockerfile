@@ -11,6 +11,7 @@ RUN set -eu; \
   cp /etc/ssl/certs/ca-certificates.crt etc/ssl/certs; \
   cp /etc/os-release /etc/debian_version etc; \
   find usr/lib/md-export -type f \( -perm -u+x -o -name '*.node' \) -exec ldd {} + > /tmp/loaded; \
+  if grep 'not found' /tmp/loaded; then exit 1; fi; \
   sed -nE 's/^\t(.* => )?(\/[^ ]+) \(0x.*/\2/p' /tmp/loaded > /tmp/files; \
   sort --unique --output /tmp/files /tmp/files; \
   for package in libc6 libgcc-s1 ca-certificates; do \

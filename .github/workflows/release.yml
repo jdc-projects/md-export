@@ -418,9 +418,10 @@ jobs:
         env:
           MISE_EXEC_AUTO_INSTALL: "false"
         run: |
-          mise exec -- trivy image --input "target/image-${TARGET%%-*}.tar" --ignore-unfixed --severity HIGH,CRITICAL --format json --output found.json
+          mise exec -- trivy image --input "target/image-${TARGET%%-*}.tar" --ignore-unfixed --severity HIGH,CRITICAL --scanners vuln --pkg-types os --format json --output found.json
           jq '.Results[].Vulnerabilities[]?' found.json
-          # Without a system that it knows, it would look at no library.
+          # Or it would pass without having looked at them.
+          jq --exit-status '[.Results[].Packages[]?.Name] | sort == ["ca-certificates", "libc6", "libgcc-s1"]' found.json
           jq --exit-status '.Metadata.OS.Family == "debian" and ([.Results[].Vulnerabilities[]?] == [])' found.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

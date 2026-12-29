@@ -141,10 +141,10 @@ With no more than the name of the image, it runs the [jobs](jobs.md) of the conf
   docker run --rm -it -v "$PWD:/work" -v md-export:/home ghcr.io/jdc-projects/md-export-cli install
   ```
 
-- **To trust the plugins in a project**, mount it as a folder of its own instead of `/work`, or you would trust every project that you use there:
+- **To trust the plugins in a project**, mount it at a path of its own instead of `/work`, or you would trust every project that you use there. Use the same path each time:
 
   ```bash
-  docker run --rm -v "$PWD:$PWD" -w "$PWD" -v md-export:/home ghcr.io/jdc-projects/md-export-cli trust add .
+  docker run --rm -v "$PWD:/projects/report" -w /projects/report -v md-export:/home ghcr.io/jdc-projects/md-export-cli trust add .
   ```
 
 - **It is small**, about 130 MB to download and up to 275 MB on disk, as there is nothing else in it: no shell, no package manager, no fonts but [those of md-export](fonts.md) and
