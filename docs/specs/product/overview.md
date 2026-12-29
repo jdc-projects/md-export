@@ -12,7 +12,7 @@ the default, with Word, HTML and PNG beside it; the design allows more outputs, 
 - **Repeatable:** with the embedded fonts and a fixed date, the same input and config give the same
   bytes on one platform and the same appearance on all of them.
 
-What each release holds is in the [roadmap](roadmap.md).
+**Not part of it:** a server, an API and a desktop app, though the core allows for them, and input other than Markdown.
 
 ## Commands
 
@@ -21,6 +21,7 @@ What each release holds is in the [roadmap](roadmap.md).
 | `md-export convert <input> [-o <output>]` | Converts one document; the output extension picks the format                                                                                  |
 | `md-export run <job>`                     | Converts or combines the files of one of the config's [jobs](../architecture/configuration.md#jobs)                                           |
 | `md-export`                               | Runs every job, or shows the help if there are none                                                                                           |
+| `md-export designs`                       | [Lists, makes, previews and checks designs](../architecture/designs.md#names)                                                                 |
 | `md-export plugins list`                  | Lists the plugins, and which are enabled                                                                                                      |
 | `md-export plugins check`                 | Starts each enabled plugin and converts its sample, if it has one                                                                             |
 | `md-export config check`                  | Validates the config and prints the effective values                                                                                          |
@@ -28,6 +29,9 @@ What each release holds is in the [roadmap](roadmap.md).
 | `md-export install`                       | Installs [what the config uses](../architecture/configuration.md#plugins-from-git), as its lock file says: plugins, designs and fonts         |
 | `md-export update`                        | Moves that to newer versions, and changes the lock file                                                                                       |
 | `md-export upgrade`                       | [Upgrades](../operations/releases.md#upgrades) a copy that the install script installed; `--check` only says whether there is a newer version |
+| `md-export docs`                          | Opens the documentation of this version, without a network                                                                                    |
+
+`md-export plugins` and `md-export fonts` have an `install` and `update` of their own, for those alone.
 
 **Upgrade is for md-export itself, update for what the config uses.**
 

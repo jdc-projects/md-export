@@ -141,7 +141,7 @@ design:
 - **`logo`** is an SVG, PNG, JPEG, GIF or WebP in the folder of your config, or below it. Each design has a place for it at the top of the page.
   With `{ file: logo.svg, alt: Acme, height: 12mm }`, you also say what it is to those who cannot see it, and how tall it is.
 - **`header` and `footer`** have a `left`, `middle` and `right`. What you leave out stays as in the design, `""` leaves a side empty, and `false` takes away the whole. Without a footer, a PDF has the page numbers of its own that it has without a design, unless `page_numbers` is `false`.
-- **In braces** you can use `{title}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}`. The first three come from the [front matter](jobs.md) or job. If a document
+- **In braces** you can use `{title}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}`. The first three come from the [front matter](markdown.md#front-matter) or job. If a document
   does not have one, the text next to it goes too, so no lone dot or dash stays behind.
 - **They can also have** a `size`, `weight` and `colour`, a `line` like `{ width: 1pt, colour: primary }`, and a `bar` at the edge of the paper.
 - **`cover`** puts the logo, title, authors and date on a page of their own, before all others.

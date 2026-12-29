@@ -3,8 +3,7 @@
 ## Tickets
 
 GitHub issues. Each is a full vertical slice of functionality across every part it touches (contract,
-core, CLI, plugins, tests, observability, documentation and any infrastructure). Only the initial
-scaffolding is exempt.
+core, CLI, plugins, tests, observability, documentation and any infrastructure).
 
 Sections, in order:
 
@@ -27,8 +26,8 @@ Sections, in order:
 - A change that users or plugin authors would notice adds a line to "Unreleased" in the
   [changelog](../operations/releases.md#changelog).
 - One that readers of a document would see is also shown in one of the [examples](../operations/website.md#examples), where it suits one.
-- Documentation is checked and updated in the same change. A spec change the code does not meet gets
-  a ticket.
+- Documentation is searched and corrected in the same change, also where only a list or a word is no longer true.
+- What a spec says and the code does not do has an open issue. Without one, the spec is wrong: correct it, or delete that part.
 
 ## Conventions
 

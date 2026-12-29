@@ -41,7 +41,7 @@ scoop bucket add jdc-projects https://github.com/jdc-projects/scoop-bucket
 scoop install jdc-projects/md-export
 ```
 
-[More about installing](https://md-export.jdc-projects.dev/install/) says what it needs and changes, and how to update it,
+[More about installing](https://md-export.jdc-projects.dev/install/) says what it needs and changes, and how to upgrade it,
 remove it or install it by hand.
 
 ## Projects from others

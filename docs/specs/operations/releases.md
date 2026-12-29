@@ -53,7 +53,7 @@ would, but starts no program except md-export. Only this and
   decides its own layout, and every later one must keep that hidden option.
 - **If anything fails**, the old version stays in use, and the new one is removed. It shares the scripts' lock, so only one runs. Ctrl-C waits while files are put in place.
 - **1.1.0** instead runs the newest release's install script, which must therefore go on updating.
-- **What cannot change or start an update** is in the [safety rules](../architecture/configuration.md#safety).
+- **What cannot change or start an upgrade** is in the [safety rules](../architecture/configuration.md#safety).
 
 ## GitHub action
 

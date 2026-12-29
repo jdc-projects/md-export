@@ -128,7 +128,7 @@ run = "bun test website/tests"
 env = { MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export{% if os() == 'windows' %}.exe{% endif %}" }
 
 [tasks.test-install]
-description = "Test the install and release scripts, and updating; the install script in a container if $MD_EXPORT_IMAGE names an image that has curl"
+description = "Test the install and release scripts, and upgrading; the install script in a container if $MD_EXPORT_IMAGE names an image that has curl"
 wait_for = ["test"] # which makes the target/dist that this updates
 run = "bun test scripts"
 
