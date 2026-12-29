@@ -6,6 +6,8 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-29
+
 ### Added
 
 - [Designs](https://md-export.jdc-projects.dev/designs/): `design: modern` in your config, or `--design modern`, changes how documents look in PDF, PNG, HTML and Word at once. There are six, you can change their colours, fonts, corners, spacing and tables, number the headings, add a logo, header, footer and cover, and write your own. Mermaid diagrams and charts have its colours too. `md-export designs` makes one to start from, shows what it looks like, and lists those that you can use by name in every project. A design can also come from a Git repository, for several projects to share, and bring its fonts.
@@ -13,6 +15,14 @@ What changed for those who use md-export or write plugins for it, in the format 
 - [A container image](https://md-export.jdc-projects.dev/install/#with-docker-or-podman), `ghcr.io/jdc-projects/md-export-cli`, for x86-64 and ARM, with nothing in it but md-export and what it needs.
 - [Examples](https://md-export.jdc-projects.dev/examples/): whole documents to look at and copy, with the configs that make them.
 - [Guides](https://md-export.jdc-projects.dev/guides/pdf-with-mermaid/) for a PDF with Mermaid diagrams, Word, a folder as one PDF, and GitHub Actions, each with files to copy.
+
+### Changed
+
+- The [GitHub action](https://md-export.jdc-projects.dev/ci/) is only tested on Linux runners now. It should still work on those with macOS and Windows.
+
+### Fixed
+
+- On Windows, the install script tries for longer to remove the old version, which a virus scanner may hold open.
 
 ## [2.4.0] - 2026-12-28
 
@@ -170,7 +180,8 @@ The first release. md-export turns a Markdown document into a PDF, with nothing 
 - **Jobs**, which convert a set of files, or combine them into one document with its own contents.
 - **Plugins in any language**, to change a document or write another format. A downloaded project can add them only once you trust it.
 
-[Unreleased]: https://github.com/jdc-projects/md-export/compare/v2.4.0...trunk
+[Unreleased]: https://github.com/jdc-projects/md-export/compare/v2.5.0...trunk
+[2.5.0]: https://github.com/jdc-projects/md-export/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/jdc-projects/md-export/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/jdc-projects/md-export/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/jdc-projects/md-export/compare/v2.2.0...v2.2.1
