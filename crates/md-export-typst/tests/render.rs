@@ -147,3 +147,54 @@ fn a_crash_is_one_line_and_a_failure() {
     assert!(log.starts_with("crashed: "), "{log}");
     assert_eq!(log.lines().count(), 1, "{log}");
 }
+
+/// Every second row of the pictures is black, so one that is left out, repeated or between two shows.
+#[test]
+fn pictures_in_an_image_have_all_of_their_pixels() {
+    for (width, height, scale) in [
+        (100.4, 50.4, 1.0),
+        (100.6, 80.2, 1.0),
+        (333.3, 47.1, 2.0),
+        (61.7, 300.9, 1.5),
+        (240.0, 120.0, 1.0),
+    ] {
+        let rows = f64::ceil(f64::round(width * scale) * height / width);
+        let row = height / rows;
+        let black: Vec<_> = (0..)
+            .step_by(2)
+            .map(f64::from)
+            .take_while(|at| *at < rows)
+            .map(|at| format!("<rect y='{}' width='{width}' height='{row}'/>", at * row))
+            .collect();
+        let black = black.concat();
+        let picture = format!(
+            "<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{height}'>{black}</svg>"
+        );
+        let mut request = request(&json!([
+            { "type": "paragraph", "children": [{ "type": "image", "url": "asset:rows", "alt": "Rows" }] },
+        ]));
+        request["format"] = "png".into();
+        request["options"]["scale"] = scale.into();
+        request["options"]["pages"] = "together".into();
+        request["assets"]["rows"] = svg(&picture);
+        let answer = answer(&request);
+        assert_eq!(answer["errors"], json!([]));
+        let file = BASE64_STANDARD
+            .decode(answer["output"].as_str().unwrap())
+            .unwrap();
+        let page = image::load_from_memory(&file).unwrap().into_luma8();
+        let (left, ..) = page
+            .enumerate_pixels()
+            .find(|(.., pixel)| pixel.0[0] < 255)
+            .unwrap();
+        let column = (0..page.height()).map(|y| page.get_pixel(left + 10, y).0[0]);
+        let mut drawn: Vec<_> = column.skip_while(|light| *light == 255).collect();
+        while drawn.pop_if(|light| *light == 255).is_some() {}
+        let expected: Vec<_> = (0..drawn.len())
+            .map(|at| if at % 2 == 0 { 0 } else { 255 })
+            .collect();
+        assert_eq!(drawn, expected, "{width} by {height} at {scale}");
+        let missing = rows - f64::from(u32::try_from(drawn.len()).unwrap());
+        assert!((0.0..=1.0).contains(&missing), "{missing} rows are missing");
+    }
+}

@@ -8,6 +8,8 @@ use typst::utils::Scalar;
 use typst_layout::{Page, PagedDocument};
 use typst_render::RenderOptions;
 
+use crate::pixels;
+
 /// Many programs open nothing larger, in pixels.
 const LARGEST: f64 = 32_767.0;
 /// Each takes 4 bytes of memory.
@@ -64,7 +66,11 @@ fn png(page: &Page, scale: f64, advice: &str) -> Result<Vec<u8>, Problem> {
         pixel_per_pt: Scalar::new(scale),
         ..RenderOptions::default()
     };
-    let image = typst_render::render(page, &options);
+    let page = Page {
+        frame: pixels::with_whole_pictures(&page.frame, scale),
+        ..page.clone()
+    };
+    let image = typst_render::render(&page, &options);
 
     let mut file = vec![];
     let mut encoder = Encoder::new(&mut file, image.width(), image.height());
