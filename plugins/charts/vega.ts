@@ -93,8 +93,21 @@ const explain = (message: string): { error?: string; warning?: string } => {
   return { warning: message };
 };
 
+/** Whether something in a chart is so thin that a pale colour would be hard to see. */
+const hasThin = (chart: unknown): boolean => {
+  if (Array.isArray(chart)) return chart.some(hasThin);
+  if (!isObject(chart)) return false;
+  const { mark, layer, concat, hconcat, vconcat, spec } = chart;
+  const type = isObject(mark) ? mark.type : mark;
+  return (
+    ["line", "trail", "point", "circle", "square", "rule", "tick"].includes(String(type)) ||
+    [layer, concat, hconcat, vconcat, spec].some(hasThin)
+  );
+};
+
 /** Vega-Lite's configuration for the colours of a design. */
-const configOf = ({ series, main, text, quiet }: PictureColours) => {
+const configOf = ({ series, main, text, quiet }: PictureColours, isThin: boolean) => {
+  const colours = series.map((one) => (isThin ? one.clear : one.colour));
   const { colour } = main;
   const steps = [
     mix(colour, "#ffffff", 0.88),
@@ -103,7 +116,7 @@ const configOf = ({ series, main, text, quiet }: PictureColours) => {
   ];
   const grid = mix(quiet, "#ffffff", 0.75); // lighter than some designs have lines
   return {
-    mark: { color: series[0]?.colour },
+    mark: { color: colours[0] },
     text: { color: text },
     rule: { color: text },
     // Weaker than what a chart sets for its axes, legend or title, or in `style` itself.
@@ -116,7 +129,7 @@ const configOf = ({ series, main, text, quiet }: PictureColours) => {
     axis: { domainColor: quiet, tickColor: quiet, gridColor: grid },
     view: { stroke: grid },
     range: {
-      category: series.map((one) => one.colour),
+      category: colours,
       // As a scheme, which has as many steps as there are values. Plain lists start again after the last.
       ordinal: { scheme: steps },
       ramp: { scheme: steps },
@@ -166,7 +179,7 @@ export const draw = async (
   };
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Vega-Lite says what is wrong with it
   const { spec } = vegaLite.compile(chart as unknown as TopLevelSpec, {
-    config: colours ? vega.mergeConfig(configOf(colours), config) : config,
+    config: colours ? vega.mergeConfig(configOf(colours, hasThin(chart)), config) : config,
     logger,
   });
   const view = new vega.View(vega.parse(spec, undefined, { ast: true }), {

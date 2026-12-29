@@ -331,7 +331,7 @@ If the user chose a [design](../designs.md), each request to a transform or rend
 
 #### Colours for pictures
 
-A picture has a light page behind it, so its colours are ready for that. `pictures` is there if the design has colours of its own:
+A picture has a light page behind it, so its colours are ready for that. `pictures` is there if the design has colours of its own. This one has more in `series`, which are left out here:
 
 ```json
 {
@@ -365,17 +365,23 @@ A picture has a light page behind it, so its colours are ready for that. `pictur
 }
 ```
 
-- **`series`** is for things that differ, such as the bars of a chart: up to eight colours that people who are colour-blind can tell apart too, or more if the user listed more. **`main`** is for the rest, and
+- **`series`** is for things that differ, such as the bars of a chart: up to eight colours that people who are colour-blind can tell apart too. Those that the user listed come first, as they are, and can be more. **`main`** is for the rest, and
   **`alert`** for what is wrong or urgent.
-- **Each has what goes with it:** `clear` for thin lines, `pale` and `fill` as backgrounds for `text`, and `on` for text on `colour` itself. All can be read, however pale the design's own colours are.
-- **`quiet`** is for less important text, **`line`** for lines between things, and **`soft`** a background for a part of the picture.
+- **Each has what goes with it:** `clear` for thin lines and outlines, `pale` and `fill` as backgrounds for `text`, and `on` for text on `colour` itself. The text can always be read, and `clear` always seen, but `colour` may be as pale as the user likes.
+- **`pale` and `fill` are close to each other**, so give shapes that have them an outline or a name. Do not let `alert` say anything by its colour alone, as some people cannot tell it from green.
+- **`quiet`** is for less important text, also on `soft`, **`line`** for lines between things, and **`soft`** a background for a part of the picture.
 
 In a plugin, that is all there is to it:
 
 ```ts
 const { series } = request.design?.pictures ?? USUAL;
-bars.map((bar, at) => rect(bar, series[at % series.length].colour));
+bars.map((bar, at) => {
+  const { colour, clear } = series[at % series.length];
+  return rect(bar, { fill: colour, stroke: clear });
+});
 ```
+
+`USUAL` has your own colours, for when there is no design or it has none. To get steps between two colours, such as for a heatmap, mix `main.pale` and `main.colour`.
 
 ### Fonts
 

@@ -27,8 +27,14 @@ const TEXT: [Rgb; 2] = [Rgb([31.0, 35.0, 40.0]), Rgb([230.0, 237.0, 243.0])];
 const QUIET: [Rgb; 2] = [Rgb([89.0, 99.0, 110.0]), Rgb([145.0, 152.0, 161.0])];
 const LINK: [Rgb; 2] = [Rgb([5.0, 80.0, 174.0]), Rgb([108.0, 182.0, 255.0])];
 const LINE: [Rgb; 2] = [Rgb([209.0, 217.0, 224.0]), Rgb([61.0, 68.0, 77.0])];
-/// Of what is wrong in a picture.
-const ALERT: Rgb = Rgb([229.0, 72.0, 77.0]);
+/// Of the text of a picture, so that there is room for a background in colour.
+const CLEAR_TEXT: f64 = 7.0;
+/// Of what is wrong in a picture: red, or orange or a dark red if most things are red.
+const ALERTS: [Rgb; 3] = [
+    Rgb([229.0, 72.0, 77.0]),
+    Rgb([194.0, 104.0, 0.0]),
+    Rgb([122.0, 20.0, 24.0]),
+];
 /// How much of its colour the background of a box has, as formats draw it.
 const BOX_TINT: [f64; 2] = [0.07, 0.14];
 
@@ -312,6 +318,7 @@ impl<'a> Colours<'a> {
         let light = Mode::Light;
         let named = |name: &str| self.get(Some(&shade(name)), light);
         let text = self.body(light);
+        let text = text.towards(BLACK, |it| it.contrast(WHITE) >= CLEAR_TEXT);
         let paint = |colour: Rgb| Paint {
             colour: colour.tone(),
             clear: colour.towards(BLACK, is_seen).tone(),
@@ -321,16 +328,18 @@ impl<'a> Colours<'a> {
         };
         let main = named("primary").unwrap_or(*series.first()?);
         let main = main.towards(BLACK, is_seen);
-        let quiet = named("quiet").map_or(QUIET[0], |quiet| readable(quiet, WHITE));
-        let soft = named("soft").map(|soft| soft.towards(WHITE, |it| is_readable(text, it)));
+        let soft = named("soft").unwrap_or(main.mix(WHITE, 0.94));
+        let soft = soft.towards(WHITE, |it| is_readable(text, it));
+        let quiet = named("quiet").unwrap_or(QUIET[0]);
+        let quiet = quiet.towards(text, |it| is_readable(it, WHITE) && is_readable(it, soft));
         Some(PictureColours {
             series: series.into_iter().map(paint).collect(),
             main: paint(main),
-            alert: paint(ALERT),
+            alert: paint(series::first_unlike(main, &ALERTS)),
             text: text.tone(),
             quiet: quiet.tone(),
             line: named("line").unwrap_or(LINE[0]).tone(),
-            soft: soft.unwrap_or(main.mix(WHITE, 0.94)).tone(),
+            soft: soft.tone(),
         })
     }
 
@@ -338,17 +347,17 @@ impl<'a> Colours<'a> {
     fn series(&self) -> Vec<Rgb> {
         let get = |shade: &Shade| self.get(Some(shade), Mode::Light);
         let own: Vec<_> = self.file.charts.iter().flatten().filter_map(get).collect();
-        if own.is_empty() && self.own("accent").is_none() {
-            return vec![];
-        }
         let names = ["primary", "secondary", "accent"];
-        let main = names
+        let main: Vec<_> = names
             .into_iter()
             .filter(|_| own.is_empty())
             .filter_map(|name| get(&shade(name)))
             // Pale ones would be hard to see.
             .map(|own| own.towards(BLACK, is_seen))
             .collect();
+        if own.is_empty() && main.is_empty() {
+            return vec![];
+        }
         series::fill(own, main)
     }
 
@@ -522,16 +531,31 @@ mod tests {
             {
                 check(paint, text);
             }
-            for back in [read(&pictures.soft), WHITE] {
-                assert!(text.contrast(back) >= READABLE, "{pictures:?}");
+            for ink in [text, read(&pictures.quiet)] {
+                let least = ink.contrast(read(&pictures.soft)).min(ink.contrast(WHITE));
+                assert!(least >= READABLE, "{pictures:?}");
             }
+            let [main, alert] = [&pictures.main, &pictures.alert].map(|it| read(&it.colour));
+            assert_eq!(
+                series::first_unlike(main, &[alert, WHITE]),
+                alert,
+                "{colour}"
+            );
+            // Nobody sees a background that is nearly white, unless its colour is.
+            let fill = read(&pictures.main.fill).contrast(WHITE);
+            assert!(fill >= 1.3, "{colour}, {text:?}: {fill}");
         }
     }
 
     #[test]
     fn a_design_without_colours_has_none_for_pictures() {
-        let file = json!({ "version": 1, "body_font": "Arimo", "text": "#123456" });
-        let file: DesignFile = serde_json::from_value(file).unwrap();
-        assert_eq!(Colours::new(&file).unwrap().pictures(), None);
+        for file in [
+            json!({ "version": 1, "body_font": "Arimo", "text": "#123456" }),
+            // Named, but not there.
+            json!({ "version": 1, "primary": "text", "accent": "quiet" }),
+        ] {
+            let file: DesignFile = serde_json::from_value(file).unwrap();
+            assert_eq!(Colours::new(&file).unwrap().pictures(), None);
+        }
     }
 }

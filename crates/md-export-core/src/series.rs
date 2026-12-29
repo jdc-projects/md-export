@@ -47,15 +47,24 @@ fn through(matrix: &[[f64; 3]; 3], from: [f64; 3]) -> [f64; 3] {
 
 /// How far apart two colours look to whoever sees the least between them.
 fn distance(one: Rgb, other: Rgb) -> f64 {
-    let seen = |colour: Rgb, sight| {
+    let distances = SIGHTS.iter().map(|sight| distance_by(sight, one, other));
+    distances.fold(f64::INFINITY, f64::min)
+}
+
+fn distance_by(sight: &[[f64; 3]; 3], one: Rgb, other: Rgb) -> f64 {
+    let seen = |colour: Rgb| {
         let light = through(sight, colour.light()).map(|part| part.clamp(0.0, 1.0));
         through(&OKLAB, through(&CONES, light).map(f64::cbrt))
     };
-    let distances = SIGHTS.iter().map(|sight| {
-        let parts = seen(one, sight).into_iter().zip(seen(other, sight));
-        parts.map(|(one, other)| (one - other).powi(2)).sum::<f64>()
-    });
-    distances.fold(f64::INFINITY, f64::min).sqrt()
+    let parts = seen(one).into_iter().zip(seen(other));
+    let squares = parts.map(|(one, other)| (one - other).powi(2));
+    squares.sum::<f64>().sqrt()
+}
+
+/// The first that is unlike `colour` to those who see all colours, or else the last.
+pub(crate) fn first_unlike(colour: Rgb, from: &[Rgb]) -> Rgb {
+    let is_unlike = |other: &&Rgb| distance_by(&SIGHTS[0], colour, **other) >= 2.0 * APART;
+    *from.iter().find(is_unlike).unwrap_or(&from[from.len() - 1])
 }
 
 /// Those that are `chosen`, then what `wanted` and [`OTHERS`] have that differs most from all before it.
