@@ -15,11 +15,14 @@ use crate::{
     Failure,
     config::{self, global_folder, is_missing, read, shown, user_folder, without_prefix},
     convert::write,
+    upgrade::is_image,
 };
 
 const VERSION: u32 = 2;
 /// Had only directories.
 const OLD_VERSION: u32 = 1;
+/// Where the image has whatever its user mounts.
+const OF_IMAGE: &str = "/work";
 const OURS: &str = "github.com/jdc-projects";
 
 #[derive(clap::Subcommand)]
@@ -173,6 +176,10 @@ pub(crate) fn run(command: &Command) -> Result<(), Failure> {
                     let path = real_path(directory).map_err(|error| wrong(directory, &error))?;
                     if !Path::new(&path).is_dir() {
                         return Err(wrong(directory, &"not a directory"));
+                    }
+                    if Path::new(&path).starts_with(OF_IMAGE) && is_image() {
+                        let why = "any project can be there in a container, so mount this one as a folder of its own, with -v \"$PWD:$PWD\" -w \"$PWD\"";
+                        return Err(wrong(path.as_ref(), &why));
                     }
                     let added =
                         Trusted::update(&list, |trusted| trusted.directories.insert(path.clone()));

@@ -135,14 +135,19 @@ With no more than the name of the image, it runs the [jobs](jobs.md) of the conf
 
 - **With Docker on Linux**, add `--user "$(id -u):$(id -g)"`, or what it writes belongs to `root`.
 - **For a certain version**, add it: `md-export-cli:2.5.0`. `:2.5` and `:2` are the newest of those, and get a newer one with `docker pull`.
-- **Plugins from Git, their trust and fonts from Google Fonts** are in `/home`. Keep that in a volume between runs, with `-v md-export:/home`, also when you run
-  [`install`](plugins/index.md#from-git):
+- **Plugins from Git, their trust and fonts from Google Fonts** are in `/home`. Keep that in a volume between runs, always with the same `--user`:
 
   ```bash
   docker run --rm -it -v "$PWD:/work" -v md-export:/home ghcr.io/jdc-projects/md-export-cli install
   ```
 
-- **It is small**, about 130 MB to download and 250 MB on disk, as there is nothing else in it: no shell, no package manager, no fonts but [those of md-export](fonts.md) and
+- **To trust the plugins in a project**, mount it as a folder of its own instead of `/work`, or you would trust every project that you use there:
+
+  ```bash
+  docker run --rm -v "$PWD:$PWD" -w "$PWD" -v md-export:/home ghcr.io/jdc-projects/md-export-cli trust add .
+  ```
+
+- **It is small**, about 130 MB to download and up to 275 MB on disk, as there is nothing else in it: no shell, no package manager, no fonts but [those of md-export](fonts.md) and
   no offline docs. A plugin that needs Python or another program cannot run there. To add one, copy `/usr/lib/md-export` from it into an image of your own that has glibc.
 
 ## Upgrade

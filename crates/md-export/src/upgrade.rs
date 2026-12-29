@@ -51,6 +51,11 @@ pub(crate) fn finish() -> Result<(), Failure> {
     Ok(())
 }
 
+/// Whether this is the copy in our container image.
+pub(crate) fn is_image() -> bool {
+    program_folder().is_ok_and(|folder| matches!(Install::of(&folder), Install::Image))
+}
+
 fn say(text: &str) -> Result<(), String> {
     print(text).map_err(|failure| failure.message().into())
 }

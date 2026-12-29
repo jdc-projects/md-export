@@ -32,7 +32,7 @@
   with the licences of those and Debian's record of their versions, for scanners. There is no distribution under it, no shell, and no offline docs.
   - It has the tags `2.5.0`, `2.5`, `2` and `latest`. A pre-release only has its own version.
   - It starts as root, as another user could not write to a folder of the user's under Docker on Linux, or under Podman. It works as any other user too, with a read-only file system and without a network.
-  - What it installs and trusts is in `/home`, for a volume.
+  - What it installs and trusts is in `/home`, for a volume. It refuses to trust `/work`, where any project can be.
   - Before a release, it must make every example exactly as the archive does, on both processors, hold nothing unexpected and have no serious hole that Debian has fixed.
 - **Afterwards** the run checks that every way to install leads to the new version: the install scripts and `md-export upgrade`, `apt`,
   `dnf`, Homebrew, Scoop, the container image and the website. It compares what they serve with the release's checksums, and installs nothing, as the same files were

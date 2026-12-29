@@ -7,7 +7,8 @@ scripts=$(cd "$(dirname "$0")" && pwd)
 engine=${ENGINE:-docker}
 work=$(mktemp -d)
 trap 'rm -r "$work"' EXIT
-tar -xzf "$archive" -C "$work"
+mkdir "$work/files"
+tar -xzf "$archive" -C "$work/files" --strip-components 1
 address=https://github.com/jdc-projects/md-export
 label=org.opencontainers.image
 $engine build --file "$scripts/../image/Dockerfile" --tag "$name" \
@@ -18,4 +19,4 @@ $engine build --file "$scripts/../image/Dockerfile" --tag "$name" \
   --label "$label.licenses=MIT OR Apache-2.0" \
   --label "$label.version=$version" \
   --label "$label.revision=$(git -C "$scripts" rev-parse HEAD)" \
-  "$work"/md-export-*
+  "$work"

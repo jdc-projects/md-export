@@ -417,7 +417,11 @@ jobs:
       - name: Look for known holes in the system libraries
         env:
           MISE_EXEC_AUTO_INSTALL: "false"
-        run: mise exec -- trivy image --input "target/image-${TARGET%%-*}.tar" --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1
+        run: |
+          mise exec -- trivy image --input "target/image-${TARGET%%-*}.tar" --ignore-unfixed --severity HIGH,CRITICAL --format json --output found.json
+          jq '.Results[].Vulnerabilities[]?' found.json
+          # Without a system that it knows, it would look at no library.
+          jq --exit-status '.Metadata.OS.Family == "debian" and ([.Results[].Vulnerabilities[]?] == [])' found.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: image-${{ matrix.target }}
@@ -677,6 +681,13 @@ jobs:
           merge-multiple: true
           run-id: ${{ needs.prepare.outputs.tested || github.run_id }}
           github-token: ${{ github.token }}
+      - name: Stop if a newer version is out, as this would undo it
+        if: ${{ !contains(needs.prepare.outputs.version, '-') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh release view --json tagName --jq .tagName)
+          [ "$latest" = "v$VERSION" ] || { echo "::error::The latest release is $latest"; exit 1; }
       - name: Publish
         id: publish
         env:
