@@ -10,12 +10,19 @@ mod jobs;
 mod outputs;
 mod parallel;
 mod plugins;
+mod progress;
+mod report;
 mod trust;
 mod upgrade;
 
-use std::{io::stderr, path::PathBuf, process::ExitCode};
+use std::{
+    env,
+    io::{IsTerminal, stderr},
+    path::PathBuf,
+    process::ExitCode,
+};
 
-use clap::{ArgAction, CommandFactory, Parser, Subcommand, ValueEnum};
+use clap::{ArgAction, CommandFactory, Parser, Subcommand, ValueEnum, error::ErrorKind};
 use tracing::error;
 use tracing_subscriber::{EnvFilter, fmt::format::FmtSpan};
 
@@ -37,6 +44,10 @@ struct Cli {
     /// Show how long each stage takes; twice for more detail
     #[arg(short, long, global = true, action = ArgAction::Count)]
     verbose: u8,
+
+    /// Show only warnings and errors: neither progress nor what was converted
+    #[arg(short, long, global = true)]
+    quiet: bool,
 
     /// How to write warnings, errors and logs
     #[arg(long, global = true, value_enum, default_value = "text")]
@@ -102,7 +113,7 @@ enum Command {
     },
 }
 
-#[derive(Clone, Copy, ValueEnum)]
+#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
 enum LogFormat {
     Text,
     Json,
@@ -134,7 +145,17 @@ impl Failure {
 fn main() -> ExitCode {
     md_export_core::lead_if_asked();
     let cli = Cli::parse();
+    // Not `conflicts_with`, which misses one before the command and one after it.
+    if cli.quiet && cli.verbose > 0 {
+        let message = "--quiet cannot be used with --verbose";
+        Cli::command()
+            .error(ErrorKind::ArgumentConflict, message)
+            .exit();
+    }
     start_logs(cli.verbose, cli.log_format);
+    if !cli.quiet {
+        allow_messages(cli.verbose, cli.log_format);
+    }
     let config = cli.config.as_deref();
     let result = match cli.command {
         Some(Command::Convert(args)) => convert::run(&args, config),
@@ -171,14 +192,28 @@ fn main() -> ExitCode {
     ExitCode::from(code)
 }
 
+/// Scripts expect to hear only of what is wrong, unless they ask for JSON, which they can tell apart.
+fn allow_messages(verbose: u8, format: LogFormat) {
+    if format == LogFormat::Json {
+        report::allow(report::Style::Json);
+    } else if stderr().is_terminal() {
+        report::allow(report::Style::Text);
+        let is_dumb = env::var_os("TERM").is_some_and(|name| name == "dumb");
+        if verbose == 0 && !is_dumb {
+            progress::allow();
+        }
+    }
+}
+
 fn start_logs(verbose: u8, format: LogFormat) {
     let level = ["warn", "info", "debug"][usize::from(verbose.min(2))];
     let logs = tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::new(format!(
-            "off,md_export={level},md_export_core={level},md_export_install={level}"
+            "off,md_export={level},md_export_core={level},md_export_install={level},{}=info",
+            report::TARGET
         )))
         .with_span_events(FmtSpan::CLOSE)
-        .with_writer(stderr);
+        .with_writer(|| progress::Above);
     match format {
         LogFormat::Text => logs
             .with_timer(())

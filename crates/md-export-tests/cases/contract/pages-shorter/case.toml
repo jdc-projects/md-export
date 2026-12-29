@@ -1,4 +1,4 @@
-args = ["convert", "in/a.md", "-o", "out/a.txt"]
+args = ["convert", "in/a.md", "-o", "out/a.txt", "--log-format", "json"]
 trust = ["."]
 
 [files]
@@ -17,8 +17,8 @@ console.log(JSON.stringify({ contract: 1, pages: pages.length ? pages : [btoa("n
 [expect]
 code = 0
 stdout = []
-stderr = ["WARN out/a-2.txt was already there, and is not a page of this document"]
-stderr_lines = 1
+stderr = ["out/a-2.txt was already there, and is not a page of this document", "\"warnings\":1"]
+stderr_lines = 2
 
 [expect.made]
 out = [["a-1.txt", "p1"], ["a-2.txt", "old"]]

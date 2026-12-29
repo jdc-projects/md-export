@@ -6,9 +6,14 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Added
+
+- In a terminal, md-export [says what it converted](https://md-export.jdc-projects.dev/command-line/#what-it-says), where it is and how long it took, and shows progress if that takes longer than half a second. `--quiet` turns both off. Scripts get neither.
+
 ### Changed
 
-- Jobs and their files are converted at the same time, as many as suit the computer, which is several times faster for many files. Results, messages and their order stay the same, and a job can still use what an earlier one made. If you write plugins, note that several copies of one may now run at once.
+- With `--log-format json`, a message with level `INFO` says what was converted.
+- Jobs and their files are converted at the same time, as many as suit the computer, which is several times faster for many files. Results, messages and their order stay the same, and a job can still use what an earlier one made. If you write plugins, note that several copies of one may now run at once, and that a transform is usually asked only once in a run for what stays the same, such as for the PDF and the HTML of a document.
 
 ## [2.5.1] - 2026-12-29
 

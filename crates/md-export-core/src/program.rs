@@ -1,11 +1,15 @@
 //! Runs plugins, which are separate programs.
 
 use std::{
+    collections::HashMap,
     fs,
     io::{Read, Write},
     path::{Path, PathBuf},
     process::{ChildStdin, Command, ExitStatus, Stdio},
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    sync::{
+        Arc, Mutex, MutexGuard, PoisonError,
+        atomic::{AtomicUsize, Ordering},
+    },
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
@@ -22,6 +26,8 @@ use crate::{SettingsFormat, Transform, format::check_filled, running::Running};
 const LARGEST_ANSWER: usize = 1 << 30;
 /// As much of the end of a plugin's log as is kept.
 const LARGEST_LOG: usize = 1 << 20;
+/// How many bytes of a transform's requests and answers to keep, which only helps if somebody asks the same again.
+const MOST_KEPT: usize = 1 << 26;
 /// Between looks at whether a plugin has ended.
 const PAUSE: Duration = Duration::from_millis(2);
 /// How long what a plugin wrote may take to arrive once it has ended.
@@ -89,6 +95,73 @@ pub(crate) struct Program {
     pub(crate) folder: PathBuf,
     runtimes: PathBuf,
     pub(crate) timeout: Duration,
+    answers: Arc<Answers>,
+}
+
+/// What a transform has answered in this run, by the request. Documents that become several formats ask the same each time.
+#[derive(Debug, Default)]
+struct Answers {
+    by_request: Mutex<HashMap<Vec<u8>, Arc<Mutex<Kept>>>>,
+    /// The bytes of all that is kept.
+    size: AtomicUsize,
+}
+
+#[derive(Debug, Default)]
+enum Kept {
+    /// Nobody has asked yet.
+    #[default]
+    New,
+    Answer(Response),
+    /// It failed or is too large, so everyone asks for themselves.
+    Nothing,
+}
+
+impl Answers {
+    /// The answer to this request, from `ask` if there is none yet, which also gives its size. Whoever wants the same meanwhile
+    /// waits for it.
+    fn get(
+        &self,
+        request: Vec<u8>,
+        ask: impl Fn() -> Result<(Response, usize), String>,
+    ) -> Result<Response, String> {
+        let ask_alone = || ask().map(|(answer, _)| answer);
+        let Some(kept) = self.find(request) else {
+            return ask_alone();
+        };
+        let mut kept = lock(&kept);
+        match &*kept {
+            Kept::New => {}
+            Kept::Answer(answer) => return Ok(answer.clone()),
+            Kept::Nothing => {
+                drop(kept);
+                return ask_alone();
+            }
+        }
+        let result = ask();
+        *kept = match &result {
+            Ok((answer, size)) if self.has_room(*size) => Kept::Answer(answer.clone()),
+            _ => Kept::Nothing,
+        };
+        result.map(|(answer, _)| answer)
+    }
+
+    /// Where the answer is or will be, unless the request is new and there is no room for it.
+    fn find(&self, request: Vec<u8>) -> Option<Arc<Mutex<Kept>>> {
+        let mut by_request = lock(&self.by_request);
+        if let Some(kept) = by_request.get(&request) {
+            return Some(Arc::clone(kept));
+        }
+        self.has_room(request.len())
+            .then(|| Arc::clone(by_request.entry(request).or_default()))
+    }
+
+    /// Takes the room, if there is enough.
+    fn has_room(&self, size: usize) -> bool {
+        let add = |all: usize| all.checked_add(size).filter(|all| *all <= MOST_KEPT);
+        let all = &self.size;
+        all.try_update(Ordering::Relaxed, Ordering::Relaxed, add)
+            .is_ok()
+    }
 }
 
 /// The part of an answer that says how to read the rest.
@@ -116,6 +189,7 @@ impl Program {
             folder,
             runtimes: absolute(runtimes)?,
             timeout: Duration::ZERO,
+            answers: Arc::default(),
         })
     }
 
@@ -167,12 +241,13 @@ impl Program {
     }
 
     /// `used` is how much of its time limit is already gone.
+    /// The answer, and how many bytes it was.
     fn ask<T: Serialize, R: DeserializeOwned>(
         &self,
         kind: &str,
         request: &T,
         used: Duration,
-    ) -> Result<R, String> {
+    ) -> Result<(R, usize), String> {
         let message = Message {
             contract: CONTRACT,
             kind,
@@ -202,7 +277,8 @@ impl Program {
         }
         let answer = status.and_then(|status| {
             if status.success() {
-                read_answer(&output.take())
+                let output = output.take();
+                read_answer(&output).map(|answer| (answer, output.len()))
             } else {
                 Err(format!("failed ({status})"))
             }
@@ -224,11 +300,12 @@ impl Program {
     }
 
     pub(crate) fn render(&self, request: &RenderRequest) -> Result<RenderResponse, String> {
-        self.ask("render", request, Duration::ZERO)
+        let answer = self.ask("render", request, Duration::ZERO);
+        answer.map(|(answer, _)| answer)
     }
 }
 
-fn lock(data: &Mutex<Vec<u8>>) -> MutexGuard<'_, Vec<u8>> {
+fn lock<T>(data: &Mutex<T>) -> MutexGuard<'_, T> {
     data.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -241,7 +318,7 @@ struct Pipe {
 impl Pipe {
     /// Keeps the last `most` bytes, or slightly more.
     fn read(from: Option<impl Read + Send + 'static>, most: usize) -> Self {
-        let data = Arc::default();
+        let data: Arc<Mutex<Vec<u8>>> = Arc::default();
         let kept = Arc::clone(&data);
         let thread = thread::spawn(move || {
             let Some(mut from) = from else { return };
@@ -318,6 +395,8 @@ impl Transform for Program {
     }
 
     fn run(&self, request: &Request, used: Duration) -> Result<Response, String> {
-        self.ask("transform", request, used)
+        let key = serde_json::to_vec(request).map_err(|error| error.to_string())?;
+        let ask = || self.ask("transform", request, used);
+        self.answers.get(key, ask)
     }
 }

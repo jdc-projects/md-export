@@ -1,0 +1,31 @@
+# A transform that failed once may work the next time, so only answers are kept.
+args = []
+trust = ["."]
+
+[files]
+"a.md" = "```x\na\n```\n"
+"md-export.yaml" = '''
+version: 1
+plugins: { once: { path: ./once } }
+jobs:
+  html: { files: [a.md], output: html, mode: files, format: html }
+  docx: { files: [a.md], output: docx, mode: files, format: docx }
+'''
+"once/md-export-plugin.yaml" = '''
+contract: 1
+name: once
+kind: transform
+command: [node, once.cjs]
+match: [{ type: code, lang: x }]
+'''
+"once/once.cjs" = '''
+const fs = require("fs");
+const { nodes } = JSON.parse(fs.readFileSync(0, "utf8"));
+fs.writeFileSync("failed", "", { flag: "wx" }); // fails if it is there
+process.exit(1);
+'''
+
+[expect]
+code = 3
+stdout = []
+stderr = ["2 of 2 jobs failed", "EEXIST"]

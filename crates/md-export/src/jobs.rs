@@ -26,6 +26,8 @@ use crate::{
     convert::{creation_date, failed, warn_of, warn_of_others},
     outputs::{check_outputs, each_file, write_all},
     parallel::{Processors, lock},
+    progress::{At, Progress},
+    report::{Made, Outputs, Report},
 };
 
 pub(crate) fn run(name: &str, design: Option<&str>, config: Option<&Path>) -> Result<(), Failure> {
@@ -45,7 +47,7 @@ pub(crate) fn run(name: &str, design: Option<&str>, config: Option<&Path>) -> Re
             format!("no job {name:?}, only: {}", names.join(", "))
         })
     })?;
-    Run::new(&source, &config)?.job(job)
+    Run::new(&source, &config)?.alone(job)
 }
 
 /// Runs each job, going on after one that fails. Gives whether there are any.
@@ -55,13 +57,14 @@ pub(crate) fn run_all(config: Option<&Path>) -> Result<bool, Failure> {
     let jobs = config.jobs();
     let mut run = Run::new(&source, &config)?;
     if let [job] = jobs {
-        return run.job(job).map(|()| true);
+        return run.alone(job).map(|()| true);
     }
     let mut failures = vec![];
     run.jobs(jobs, false, |failure| {
         error!("{}", failure.message());
         failures.push(failure);
     });
+    run.say(jobs.len());
     match failures.first() {
         Some(first) => Err(first.with(format!("{} of {} jobs failed", failures.len(), jobs.len()))),
         None => Ok(!jobs.is_empty()),
@@ -80,6 +83,9 @@ struct Run<'a> {
     setting: Setting<'a>,
     /// The files that earlier jobs wrote.
     written: HashSet<PathBuf>,
+    report: Report,
+    /// How many documents the jobs have.
+    files: usize,
     /// Whether an earlier job wrote files and then took them back, which others may have read meanwhile.
     is_unsure: bool,
     processors: Rc<Processors>,
@@ -87,6 +93,7 @@ struct Run<'a> {
 
 impl<'a> Run<'a> {
     fn new(source: &'a Source, config: &'a Config) -> Result<Self, Failure> {
+        let report = Report::new();
         let date = creation_date()?;
         Ok(Self {
             setting: Setting {
@@ -95,9 +102,22 @@ impl<'a> Run<'a> {
                 date,
             },
             written: HashSet::new(),
+            report,
+            files: 0,
             is_unsure: false,
             processors: Rc::new(Processors::new()),
         })
+    }
+
+    /// Runs the only job.
+    fn alone(&mut self, job: &Job) -> Result<(), Failure> {
+        let result = self.job(job);
+        self.say(1);
+        result
+    }
+
+    fn say(&self, jobs: usize) {
+        self.report.say(self.files, jobs);
     }
 
     fn job(&mut self, job: &Job) -> Result<(), Failure> {
@@ -114,6 +134,9 @@ impl<'a> Run<'a> {
     fn jobs(&mut self, jobs: &[Job], is_alone: bool, mut failed: impl FnMut(Failure)) {
         let setting = self.setting;
         let running: Vec<_> = jobs.iter().map(|job| Running::new(job, setting)).collect();
+        let files = running.iter().flat_map(|running| &running.documents);
+        let files = files.map(Vec::len).sum();
+        let progress = Progress::start(Some(files));
         let tasks = running.iter().flat_map(|running| {
             let documents = running.documents.iter().flatten().enumerate();
             let documents = documents.map(|(index, document)| (Some(index), size(document)));
@@ -154,6 +177,7 @@ impl<'a> Run<'a> {
                 failed(failure);
             }
         });
+        drop(progress);
     }
 
     fn end(
@@ -177,6 +201,8 @@ impl<'a> Run<'a> {
             Ok(documents) => documents,
             Err(error) => return Err(self.setting.source.failure(error)),
         };
+        self.files += documents.len();
+        let mut warnings = so_far.warnings;
         if let Some(failure) = so_far.usage {
             return Err(failure);
         }
@@ -190,20 +216,36 @@ impl<'a> Run<'a> {
         if let Some(whole) = whole {
             let whole = whole.map_err(|error| failed(name, &error, self.setting.source))?;
             warn_of(name, &whole.warnings);
+            warnings += whole.warnings.len();
             check_strict(name, job, &whole.warnings)?;
             drawn.push(whole.data);
         }
-        self.write(job, name, documents, drawn)
+        let (outputs, more) = self.write(job, name, documents, drawn)?;
+        self.report.add(Made {
+            name: name.clone(),
+            first: documents
+                .first()
+                .map_or(PathBuf::new(), |document| document.path.clone()),
+            files: documents.len(),
+            outputs,
+            warnings: warnings + more,
+        });
+        Ok(())
     }
 
+    /// Where they are now, and how many warnings there were.
     fn write(
         &mut self,
         job: &Job,
         name: &str,
         documents: &[JobDocument],
         drawn: Vec<Drawn>,
-    ) -> Result<(), Failure> {
+    ) -> Result<(Outputs, usize), Failure> {
         let output = self.setting.source.base().join(&job.output);
+        let folder = match job.mode {
+            Mode::Files => output.clone(),
+            Mode::Zip | Mode::Combined => output.parent().unwrap_or(Path::new("")).into(),
+        };
         let outputs: Vec<PathBuf> = match job.mode {
             Mode::Zip | Mode::Combined => vec![output],
             Mode::Files => documents
@@ -226,7 +268,8 @@ impl<'a> Run<'a> {
             let zip = archive(names.zip(files.iter().map(Vec::as_slice)));
             let output = shown(&outputs[0]);
             let zip = zip.map_err(|error| Failure::Document(format!("{output}: {error}")))?;
-            return self.write_files(&outputs, &[zip]);
+            self.write_files(&outputs, &[zip])?;
+            return Ok((Outputs::of(&outputs, &folder), 0));
         }
         let paged: Vec<_> = drawn
             .iter()
@@ -239,14 +282,13 @@ impl<'a> Run<'a> {
         let (outputs, files) = each_file(outputs.into_iter(), drawn).map_err(usage)?;
         check_outputs(&inputs, &self.written, &outputs).map_err(usage)?;
         self.write_files(&outputs, &files)?;
-        for (output, count) in paged {
-            warn_of_others(&output, count, |other| {
-                other
-                    .canonicalize()
-                    .is_ok_and(|other| self.written.contains(&other))
-            });
-        }
-        Ok(())
+        let is_ours = |other: &Path| {
+            let other = other.canonicalize();
+            other.is_ok_and(|other| self.written.contains(&other))
+        };
+        let warnings = paged.iter();
+        let warnings = warnings.filter(|(output, count)| warn_of_others(output, *count, is_ours));
+        Ok((Outputs::of(&outputs, &folder), warnings.count()))
     }
 
     fn write_files(&mut self, outputs: &[PathBuf], files: &[Vec<u8>]) -> Result<(), Failure> {
@@ -255,6 +297,12 @@ impl<'a> Run<'a> {
         self.written.extend(written);
         Ok(())
     }
+}
+
+fn name_of(document: &JobDocument) -> String {
+    let here = std::env::current_dir().unwrap_or_default();
+    let path = &document.path;
+    shown(path.strip_prefix(here).unwrap_or(path))
 }
 
 /// The bytes of its Markdown.
@@ -332,6 +380,8 @@ impl<'a> Running<'a> {
     fn document(&self, index: usize) -> Converted {
         // Gone at the end, whatever happens, as the thread that combines them waits for that.
         let sender = lock(&self.senders[index]).take();
+        let document = self.documents.iter().flatten().nth(index);
+        let _at = document.map(|document| At::file(&name_of(document)));
         let (Ok(documents), false) = (&self.documents, self.is_over.load(Ordering::Relaxed)) else {
             return Converted::default();
         };
@@ -395,6 +445,7 @@ impl<'a> Running<'a> {
         if parts.len() < documents.len() {
             return None;
         }
+        let _at = At::other(format!("making {}", shown(self.job.output.as_ref())));
         parts.sort_by_key(|(index, _)| *index);
         let parts = parts.into_iter().map(|(_, part)| part).collect();
         let Setting { config, date, .. } = self.setting;
@@ -428,6 +479,7 @@ struct SoFar {
     failures: Vec<Failure>,
     /// The first that would be the same for every document.
     usage: Option<Failure>,
+    warnings: usize,
     /// Those still to be shown.
     messages: Vec<Message>,
     read: Vec<PathBuf>,
@@ -448,6 +500,7 @@ impl SoFar {
         };
         let result = result.and_then(|document| {
             let Document { name, warnings, .. } = &document;
+            self.warnings += warnings.len();
             for warning in warnings {
                 say(Message::Warning(format!("{name}: {warning}")));
             }
@@ -521,8 +574,7 @@ impl Input {
         read: &mut Vec<PathBuf>,
     ) -> Result<Self, Failure> {
         let path = &document.path;
-        let here = std::env::current_dir().unwrap_or_default();
-        let name = shown(path.strip_prefix(here).unwrap_or(path));
+        let name = name_of(document);
         let markdown = fs::read_to_string(path)
             .map_err(|error| Failure::Document(format!("{name}: {error}")))?;
         let beside = path.parent().unwrap_or(Path::new(""));

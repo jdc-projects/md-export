@@ -1,0 +1,44 @@
+# The same document as two formats asks a transform once. Other options, or another document, ask again.
+args = []
+trust = ["."]
+
+[files]
+"a.md" = "```x\na\n```\n"
+"b.md" = "```x\nb\n```\n"
+"md-export.yaml" = '''
+version: 1
+plugins: { count: { path: ./count } }
+jobs:
+  one: { files: [a.md, b.md], output: one, mode: files, format: html }
+  same: { files: [a.md, b.md], output: same, mode: files, format: docx }
+  other: { files: [a.md], output: other, mode: files, format: html, options: { count: { sign: "-loud" } } }
+'''
+"count/md-export-plugin.yaml" = '''
+contract: 1
+name: count
+kind: transform
+command: [node, count.cjs]
+match: [{ type: code, lang: x }]
+defaults: { sign: "" }
+'''
+"count/count.cjs" = '''
+const fs = require("fs");
+const { nodes, options } = JSON.parse(fs.readFileSync(0, "utf8"));
+fs.mkdirSync("../asked", { recursive: true });
+for (let time = 1; ; time++) {
+  try {
+    fs.writeFileSync(`../asked/${nodes[0].node.value}${options.sign}-${time}`, "", { flag: "wx" });
+    break;
+  } catch {}
+}
+const replacements = nodes.map(({ id }) => ({ id, nodes: [] }));
+console.log(JSON.stringify({ contract: 1, replacements }));
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[expect.made]
+"asked" = [["a-1", ""], ["a-loud-1", ""], ["b-1", ""]]

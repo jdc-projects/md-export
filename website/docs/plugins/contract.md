@@ -270,6 +270,8 @@ The same request comes again with `files` added:
 `{ "parts/intro.md": { "mdast": { "type": "root", "children": [] } } }`, or an `error` for one that could not be read. `as` is
 `text` or `mdast`. Paths start from the main document. A plugin may ask up to 10 times.
 
+If a document becomes several formats, a transform is usually asked only once for them all, so answer the same request in the same way each time.
+
 ## Renderers
 
 A request has `kind: "render"` and these, besides `contract`, `date` and `options`:
