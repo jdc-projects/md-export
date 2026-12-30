@@ -7,11 +7,12 @@ use md_export_tests::{DESIGNS, Image, described, run};
 
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
-const TEXTS: [&str; 4] = [
+const TEXTS: [&str; 5] = [
     "https://md-export.jdc-projects.dev/plugins/qr/?a=b&c=d#e",
     "WIFI:S:Café am Fluß;T:WPA;P:päss;;",
     "東京 🎉 مرحبا",
     "0123456789",
+    "https://example.com/é?a=東京",
 ];
 
 fn convert(folder: &Path, page: &str, to: &str, design: &str) -> Result<Vec<u8>> {
@@ -93,6 +94,7 @@ fn every_format_shows_codes_that_can_be_read() -> Result {
     let folder = start(&page(&TEXTS, "60mm"))?;
     let folder = folder.path();
     let mut expected = TEXTS.map(String::from);
+    expected[4] = "https://example.com/%C3%A9?a=%E6%9D%B1%E4%BA%AC".into(); // as some readers guess letters wrong
     expected.sort();
     for design in DESIGNS {
         let png = Image::read(&convert(folder, "page.md", "page.png", design)?)?;

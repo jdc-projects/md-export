@@ -1,6 +1,6 @@
 // Lays out what Cargo built as a release:
 // bun scripts/assemble.ts <Cargo's output> <folder to replace> [folder of licences] [Bun, by default the one running this]
-import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const [built, to, licences, bun = process.execPath] = process.argv.slice(2);
@@ -140,7 +140,22 @@ for (const [name, from] of Object.entries(files)) {
   });
 }
 writeFileSync(join(to, "runtimes/bunfig.toml"), "");
-if (licences) cpSync(licences, join(to, "licences"), { recursive: true });
+if (licences) {
+  cpSync(licences, join(to, "licences"), { recursive: true });
+  const texts = readdirSync(licences, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => readFileSync(join(entry.parentPath, entry.name), "utf8"));
+  const packages = Object.keys(files).flatMap(
+    (name) => /node_modules\/([^/]+)/.exec(name)?.[1] ?? [],
+  );
+  for (const name of new Set(packages)) {
+    const folder = join(root, "node_modules", name);
+    const licence = readdirSync(folder).find((file) => /^licen[cs]e/i.test(file));
+    const text = licence && readFileSync(join(folder, licence), "utf8");
+    if (!text || !texts.some((other) => other.includes(text)))
+      throw new Error(`scripts/licences.ts does not gather the licence of ${name}`);
+  }
+}
 
 // Its own docs, by the md-export that it now holds. The job stops at any warning.
 // Their date is the commit's, so that every platform makes the same file. If Git cannot say, as in a container, it is now.

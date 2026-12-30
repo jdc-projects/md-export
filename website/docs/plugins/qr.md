@@ -32,7 +32,9 @@ size: 40mm
 | `correction` | `medium` | How much of it may be dirty or covered: `low` (7%), `medium` (15%), `high` (25%) or `highest` (30%). More makes a finer code |
 
 - **Phones know some texts**, such as `tel:+441632960000`, `mailto:ada@example.com`, and `WIFI:S:Name;T:WPA;P:password;;` for a network.
+- **Text with ` #` or `: `** in it goes in quotes: `text: "WIFI:S:Cafe #1;T:WPA;P:password;;"`.
+- **[Variables](../variables.md)** work with the word `variables` after `qr`.
 - **An address is a link too**, where you can click.
 - **It is black on white**, also on a dark page, so that every phone reads it. With a [design](../designs.md) whose main colour is dark enough, it has that.
-- **A long text** makes a fine code, which needs more space. md-export warns if its squares are too small to read, and says how large it should be.
+- **A long text** makes a fine code, which needs more space. A code is never wider than the page. md-export warns if its squares are too small to read, and says how large it should be.
 - **It is made on your computer.** Nothing is sent anywhere, and the code leads straight to your address.

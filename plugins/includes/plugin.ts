@@ -36,7 +36,13 @@ const languages = new Map([
 ]);
 const errors: Problem[] = [];
 for (const [ending, language] of Object.entries(options.languages)) {
-  if (isLanguage(language)) languages.set(ending.toLowerCase().replace(/^\./, ""), language);
+  const name = ending.toLowerCase().replace(/^\./, "");
+  if (!/^[^\s*./\\][^*/\\]*$/.test(name))
+    errors.push({
+      option: `languages.${ending}`,
+      message: "must be the end of a file's name, such as puml",
+    });
+  else if (isLanguage(language)) languages.set(name, language);
   else
     errors.push({
       option: `languages.${ending}`,

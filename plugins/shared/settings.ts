@@ -1,6 +1,6 @@
 // Reads the settings that a document gives a plugin in a block of code, by the same rules as the config.
 import { posix } from "node:path";
-import { isAlias, isMap, LineCounter, parseDocument, visit } from "yaml";
+import { isAlias, isMap, isNode, LineCounter, parseDocument, visit } from "yaml";
 import { isObject, messageOf, type Node } from "./messages.ts";
 
 type Code = Extract<Node, { type: "code" }>;
@@ -20,16 +20,25 @@ const KINDS = {
 export const readSettings = <Known extends Record<string, keyof Kinds>>(
   node: Code,
   known: Known,
-  { canBeEmpty = false } = {},
+  { canBeEmpty = false, canHaveComments = true } = {},
 ): Settings<Known> => {
   if (node.meta) throw new Error(`settings go on the lines below, not after \`${node.lang}\``);
   // With this schema, each plain value is text, so 007 stays as it is.
   const document = parseDocument(node.value, { schema: "failsafe", prettyErrors: false });
   const [problem] = [...document.errors, ...document.warnings];
-  if (problem) throw new Error(`is not YAML: ${problem.message}`);
+  if (problem) {
+    const hint = problem.message.startsWith("Nested mappings")
+      ? "; put text with `: ` in quotes"
+      : "";
+    throw new Error(`is not YAML: ${problem.message}${hint}`);
+  }
   visit(document, (_, part) => {
     if (isAlias(part)) throw new Error("aliases are not allowed");
+    if (!canHaveComments && isNode(part) && part.comment)
+      throw new Error("what is after ` #` would be left out; put the text in quotes");
   });
+  if (!canHaveComments && document.comment)
+    throw new Error("what is after ` #` would be left out; put the text in quotes");
   const settings: unknown = document.toJS();
   const [first = ""] = Object.keys(known);
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- none is needed

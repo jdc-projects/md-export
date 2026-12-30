@@ -31,7 +31,7 @@ const isKey = <T extends object>(table: T, key: string): key is Extract<keyof T,
   Object.hasOwn(table, key);
 
 const readSize = (size: string) => {
-  const [, number, unit = ""] = /^(\d+(?:\.\d+)?)\s*([a-z]+)$/i.exec(size.trim()) ?? [];
+  const [, number, unit = ""] = /^(\d*\.?\d+)\s*([a-z]+)$/.exec(size.trim().toLowerCase()) ?? [];
   const wide = isKey(UNITS, unit) ? Number(number) * UNITS[unit] : Number.NaN;
   if (!(wide >= LEAST_SIZE && wide <= MOST_SIZE))
     throw new Error(`size must be such as 30mm, 3cm or 1.2in, from ${LEAST_SIZE}mm to 1m`);
@@ -59,9 +59,14 @@ const dark = () => {
 };
 
 const makeCode = (text: string, correction: keyof typeof LEVELS) => {
+  if (!text.trim()) throw new Error("text is empty");
+  if (!text.isWellFormed()) throw new Error("text has half a character, which no code can hold");
   try {
     return encode(text, { ecc: LEVELS[correction], boostEcc: true, border: BORDER });
   } catch {
+    // Digits and capital letters take less, so that what fits is more than the numbers below.
+    if (/^[\dA-Z $%*+./:-]+$/.test(text))
+      throw new Error(`text is too long: no code holds ${text.length} characters of it`);
     const bytes = Buffer.byteLength(text);
     const level = correction === "low" ? "" : ", or more with a lower one";
     throw new Error(
@@ -87,11 +92,14 @@ const assets: Record<string, Asset> = {};
 const warnings: Problem[] = [];
 
 const draw = (id: string, node: Extract<Node, { type: "code" }>): NewNode => {
-  const settings = readSettings(node, SETTINGS);
+  const settings = readSettings(node, SETTINGS, { canHaveComments: false });
   const { text, size = "30mm", correction = "medium" } = settings;
   if (text === undefined) throw new Error("needs `text`, such as `text: https://example.com`");
   const wide = readSize(size);
-  const { data, size: count } = makeCode(text, readLevel(correction));
+  const isLink = /^https?:\/\/\S+$/i.test(text) && URL.canParse(text);
+  // Some readers take other letters for those of another alphabet, and in an address they need not be there.
+  const encoded = isLink && !/^[\x20-\x7e]*$/.test(text) ? new URL(text).href : text;
+  const { data, size: count } = makeCode(encoded, readLevel(correction));
   const square = wide / count;
   if (square < SMALLEST_SQUARE) {
     const least = Math.ceil(count * SMALLEST_SQUARE);
@@ -103,7 +111,6 @@ const draw = (id: string, node: Extract<Node, { type: "code" }>): NewNode => {
   const name = `qr-${id}`;
   assets[name] = { type: "image/svg+xml", data: Buffer.from(svg).toString("base64") };
   const image: NewNode = { type: "image", url: `asset:${name}`, alt: `QR code: ${text}` };
-  const isLink = /^https?:\/\/\S+$/i.test(text) && URL.canParse(text);
   return {
     type: "paragraph",
     children: [isLink ? { type: "link", url: text, children: [image] } : image],

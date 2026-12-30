@@ -9,7 +9,18 @@ const root = join(import.meta.dirname, "..");
 const copy = (from: string, name: string) => cpSync(join(root, from), join(to, name));
 
 rmSync(to, { recursive: true, force: true });
-for (const folder of ["bun", "docx", "fonts", "mathjax", "mermaid", "rust", "vega", "yaml"])
+for (const folder of [
+  "bun",
+  "docx",
+  "emoji",
+  "fonts",
+  "mathjax",
+  "mermaid",
+  "qr",
+  "rust",
+  "vega",
+  "yaml",
+])
   mkdirSync(join(to, folder), { recursive: true });
 
 const run = (command: string, ...args: string[]) => {
@@ -117,6 +128,8 @@ for (const name of ["LICENSE", "THIRD_PARTY_NOTICES"])
   copy(`node_modules/mermaid/${name}`, `mermaid/${name}`);
 copy("node_modules/mathjax/LICENSE", "mathjax/LICENSE"); // of its fonts too
 copy("node_modules/yaml/LICENSE", "yaml/LICENSE");
+copy("node_modules/gemoji/license", "emoji/LICENSE");
+copy("node_modules/uqr/LICENSE", "qr/LICENSE");
 // The bundle of docx holds the others, two of which are not packages here.
 for (const name of ["docx", "fflate", "nanoid"])
   copy(`node_modules/${name}/LICENSE`, `docx/${name}.txt`);
