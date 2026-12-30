@@ -69,6 +69,7 @@ const YAML: &str = r#"version: 1  # my file
 on_error: "fail"  # default
 design: "plain"  # default
 fonts: []  # default
+variables: {}  # default
 plugins:
   print:
     enabled: true  # default
@@ -95,6 +96,7 @@ jobs:
     output: "z.zip"  # my file
     mode: "zip"  # default
     strict: false  # default
+    variables: {}  # default
     options:
       print:
         paper: "a6"  # my file
@@ -104,6 +106,7 @@ const TOML: &str = r#"version = 1  # my file
 on_error = "fail"  # default
 design = "plain"  # default
 fonts = []  # default
+variables = {}  # default
 plugins.print.enabled = true  # default
 plugins.print.options.paper = "a5"  # my file
 plugins.print.options.page_numbers = true  # default
@@ -121,6 +124,7 @@ jobs.z.exclude = []  # default
 jobs.z.output = "z.zip"  # my file
 jobs.z.mode = "zip"  # default
 jobs.z.strict = false  # default
+jobs.z.variables = {}  # default
 jobs.z.options.print.paper = "a6"  # my file
 "#;
 

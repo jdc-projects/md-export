@@ -1,0 +1,37 @@
+# A file that is part of a document has the document's values. Where one is missing, `warn` says so and leaves it.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+---
+variables: { name: Ann, folder: parts }
+---
+
+{{other}}, and
+{{name}}
+
+```include variables
+file: {{folder}}/a.md
+```
+'''
+"parts/a.md" = "---\nvariables: { name: Bo }\n---\n\nTo {{name}},\n{{another}} \\{{name}}\n"
+"md-export.toml" = '''
+version = 1
+on_error = "warn"
+design = { extends = "plain", footer = { left = "{{footer}}" } }
+plugins.includes.enabled = true
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 5: no value for {{other}}, only for: folder, name\n",
+  "WARN page.md: parts/a.md line 6: no value for {{another}}, only for: folder, name\n",
+  "WARN page.md: design: no value for {{footer}}, only for: folder, name\n",
+]
+stderr_lines = 3
+
+[html]
+file = "page.html"
+has = ["{{other}}, and\nAnn", "To Ann,\n{{another}} {{name}}", "<span>{{footer}}</span>"]

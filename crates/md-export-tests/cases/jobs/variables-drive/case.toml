@@ -1,0 +1,12 @@
+# On Windows, this would be a drive.
+args = ["run", "a"]
+
+[files]
+"a.md" = "Text\n"
+"md-export.yaml" = "version: 1\nvariables: { to: \"C:x\" }\njobs:\n  a: { files: [a.md], mode: combined, output: \"{{to}}.pdf\" }\n"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["{{to}} is \"C:x\", which cannot be part of the name of a file\n"]
+absent = ["C"]

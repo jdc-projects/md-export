@@ -6,8 +6,13 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Added
+
+- [Variables](https://md-export.jdc-projects.dev/variables/): `{{name}}` in a document, a job's `output` and `title`, or a header has the value that `variables` in the config, the job or the front matter gives it, or `--set name=value`.
+
 ### Changed
 
+- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - A footnote that is left out, as nothing in the text refers to it or an earlier one has its name, gives a warning. With `--strict`, that is an error.
 
 ### Fixed

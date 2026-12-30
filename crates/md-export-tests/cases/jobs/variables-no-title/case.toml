@@ -1,0 +1,17 @@
+# So does a title.
+args = ["run", "a"]
+
+[files]
+"a.md" = "Text\n"
+"md-export.yaml" = '''
+version: 1
+jobs:
+  a: { files: [a.md], mode: combined, output: out/a.pdf, title: "For {{to}}" }
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = ["jobs.a.title: no value for {{to}}\n"]
+stderr_lines = 1
+absent = ["out", "b.pdf"]

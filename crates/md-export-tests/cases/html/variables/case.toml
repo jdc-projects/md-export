@@ -1,0 +1,56 @@
+# A value is only ever text, wherever it is, and an address stays one.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+---
+title: About {{product}}
+variables: { product: "A&B *x* <b>é\"", base: "https://example.com/a?b=c d", md: "`x` | [a](b) {{product}}", lines: "one\ntwo", none: "" }
+---
+
+# Of {{ product }}
+
+{{md}} and {{lines}}, **{{product}}**{{none}}
+
+[link]({{base}}) [in it](https://example.com/{{product}}/x?q={{product}} "Of {{product}}") https://example.com/{{product}}/y
+
+![Of {{product}}](dot.svg "{{product}}") <img src="dot.svg" alt="{{product}}">
+
+| {{md}} | <b>{{product}}</b> |
+| - | - |
+| <a href="?q={{product}}">{{product}}</a> | <code>{{product}}</code> |
+
+Not \{{product}}, {\{product}}, `{{product}}`, {{ a.b }}, ${{ product }}, {{}} or {{1}}. \{ stays.
+
+```bash variables
+echo {{product}} ${{ a }}
+```
+
+```bash
+echo {{product}}
+```
+'''
+"dot.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><rect width='9' height='9'/></svg>"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  '''<title>About A&amp;B *x* &lt;b&gt;é&quot;</title>''',
+  '''<h1 id="of-ab-x-bé">Of A&amp;B *x* &lt;b&gt;é&quot;</h1>''',
+  '''<p>`x` | [a](b) {{product}} and one
+two, <strong>A&amp;B *x* &lt;b&gt;é&quot;</strong></p>''',
+  '''<a href="https://example.com/a?b=c%20d">link</a> <a href="https://example.com/A&amp;B%20*x*%20%3Cb%3E%C3%A9%22/x?q=A%26B%20%2Ax%2A%20%3Cb%3E%C3%A9%22" title="Of A&amp;B *x* &lt;b&gt;é&quot;">in it</a>''',
+  '''%3Cb%3E%C3%A9%22/y">https://example.com/A&amp;B *x* &lt;b&gt;é&quot;/y</a>''',
+  '''alt="Of A&amp;B *x* &lt;b&gt;é&quot;" title="A&amp;B *x* &lt;b&gt;é&quot;"/>''',
+  '''alt="A&amp;B *x* &lt;b&gt;é&quot;"/></p>''',
+  '''<th>`x` | [a](b) {{product}}</th><th><strong>A&amp;B *x* &lt;b&gt;é&quot;</strong></th>''',
+  '''<td><a href="?q=A%26B%20%2Ax%2A%20%3Cb%3E%C3%A9%22">A&amp;B *x* &lt;b&gt;é&quot;</a></td><td><code>{{product}}</code></td>''',
+  '''<p>Not {{product}}, {{product}}, <code>{{product}}</code>, {{ a.b }}, ${{ product }}, {{}} or {{1}}. { stays.</p>''',
+  '''<span class="c10">&quot; ${{ a }}</span></code></pre>''',
+  '''<span class="c11">echo</span> {{product}}</code></pre>''',
+]

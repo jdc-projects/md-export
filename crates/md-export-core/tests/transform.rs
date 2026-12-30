@@ -43,12 +43,15 @@ fn no_files() -> Directory {
     Directory::new(&here, &here).unwrap()
 }
 
+static NO_VARIABLES: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
+
 fn context(files: &Directory, on_error: OnError) -> Context<'_> {
     Context {
         date: Timestamp::UNIX_EPOCH,
         on_error,
         files,
         syntax: &[Syntax::Math],
+        variables: &NO_VARIABLES,
         design: None,
     }
 }

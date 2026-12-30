@@ -1,0 +1,12 @@
+# The fields of a design have other braces, which is easily mixed up. `$` before them stays with them.
+args = ["run", "a"]
+
+[files]
+"a.md" = "Text\n"
+"md-export.yaml" = "version: 1\nvariables: { b: c }\njobs:\n  a: { files: [a.md], mode: combined, output: a.pdf, design: { extends: plain, header: { left: \"{{title}}\" } } }\n"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["design: no value for {{title}}, only for: b; the document's own is {title}\n"]
+absent = ["a.pdf"]

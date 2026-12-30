@@ -30,6 +30,18 @@ pub(crate) enum Command {
     Check,
 }
 
+#[derive(clap::Args)]
+pub(crate) struct Variables {
+    /// The value of a variable, which wins over any other; can be given more than once
+    #[arg(long, value_name = "NAME=VALUE", value_parser = variable)]
+    pub(crate) set: Vec<(String, String)>,
+}
+
+fn variable(text: &str) -> Result<(String, String), &'static str> {
+    let (name, value) = text.split_once('=').ok_or("needs a `=` after the name")?;
+    Ok((name.trim().into(), value.into()))
+}
+
 /// Where a config was found.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Place {
@@ -47,6 +59,8 @@ pub(crate) struct Source {
     folder: PathBuf,
     /// What `--design` says, which wins over the config.
     other_design: Option<Value>,
+    /// What `--set` says.
+    variables: Vec<(String, String)>,
 }
 
 impl Source {
@@ -78,6 +92,7 @@ impl Source {
                 path: PathBuf::new(),
                 folder: PathBuf::new(),
                 other_design: None,
+                variables: vec![],
             });
         };
         let name = shown(&path);
@@ -91,7 +106,15 @@ impl Source {
             folder: path.parent().map_or_else(PathBuf::new, PathBuf::from),
             path,
             other_design: None,
+            variables: vec![],
         })
+    }
+
+    pub(crate) fn with_variables(self, variables: &[(String, String)]) -> Self {
+        Self {
+            variables: variables.into(),
+            ..self
+        }
     }
 
     /// Those that the config takes from Git repositories.
@@ -192,7 +215,9 @@ impl Source {
     }
 
     pub(crate) fn read(&self) -> Result<Config, Failure> {
-        let mut installed = self.installed()?;
+        let installed = self.installed()?;
+        let installed = installed.with_variables(self.variables.iter().cloned());
+        let mut installed = installed.map_err(|error| Failure::Usage(format!("--set: {error}")))?;
         if let Some(design) = &self.other_design {
             installed = installed.looking_as(design.clone());
         }
@@ -479,6 +504,11 @@ pub(crate) fn check(named: Option<&Path>) -> Result<(), Failure> {
     let warnings = md_export_core::check(&config).map_err(|error| source.failure(&error))?;
     for warning in warnings {
         warn!("{}: {warning}", source.name);
+    }
+    for job in config.jobs() {
+        if let Err(error) = job.check_variables() {
+            warn!("{}: {error}, unless `--set` gives one", source.name);
+        }
     }
     let file = source.text.as_ref().map_or("none", |_| &source.name);
     let design = config.design_folder().map(|folder| {

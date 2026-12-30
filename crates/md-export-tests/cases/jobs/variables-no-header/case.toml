@@ -1,0 +1,17 @@
+# And a header or footer.
+args = ["run", "a"]
+
+[files]
+"a.md" = "Text\n"
+"md-export.yaml" = '''
+version: 1
+jobs:
+  a: { files: [a.md], mode: combined, output: out/a.pdf, design: { extends: plain, header: { left: "{{to}}" } } }
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = ["design: no value for {{to}}\n"]
+stderr_lines = 1
+absent = ["out", "b.pdf"]
