@@ -25,6 +25,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 - PDF and Word: the title of a box without a colour is easier to read, as in HTML.
 - Word: the header of a table is never alone at the end of a page.
 - Formulas: a colour in quotes, as in `\enclose{circle}[mathcolor="red"]{x}`, works.
+- On Windows, many designs that extend each other no longer end md-export without a message.
 - A mistake in a design says what must be there, such as a number or a table of settings, not "f64" or "struct".
 - Windows: progress fits a window that is narrower than 80 columns.
 
