@@ -505,6 +505,11 @@ pub(crate) fn check(named: Option<&Path>) -> Result<(), Failure> {
     for warning in warnings {
         warn!("{}: {warning}", source.name);
     }
+    for job in config.jobs() {
+        if let Err(error) = job.check_variables() {
+            warn!("{}: {error}, unless `--set` gives one", source.name);
+        }
+    }
     let file = source.text.as_ref().map_or("none", |_| &source.name);
     let design = config.design_folder().map(|folder| {
         let folder = shown(&without_prefix(

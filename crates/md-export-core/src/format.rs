@@ -140,7 +140,8 @@ fn read_yaml(text: &str) -> Result<Value, Error> {
         let location = error.location().unwrap_or(Location::UNKNOWN);
         Error::Syntax {
             line: usize::try_from(location.line()).unwrap_or(1).max(1),
-            message: yaml_message(error.without_snippet(), location),
+            message: yaml_message(error.without_snippet(), location)
+                + braces_hint(text, location.line()),
         }
     })
 }
@@ -208,6 +209,18 @@ impl<'de> Visitor<'de> for YamlVisitor {
 }
 
 /// The library's own messages for these suggest changing its options.
+/// YAML takes a value that starts with a variable for something else.
+pub(crate) fn braces_hint(text: &str, line: u64) -> &'static str {
+    let line = usize::try_from(line).unwrap_or_default();
+    let line = text.lines().nth(line.saturating_sub(1)).unwrap_or_default();
+    let starts = |start: &str| line.contains(&format!("{start}{{{{"));
+    if [": ", "- ", "[", ", "].into_iter().any(starts) {
+        "; put text that starts with `{{` in quotes"
+    } else {
+        ""
+    }
+}
+
 fn yaml_message(error: &serde_saphyr::Error, location: Location) -> String {
     use serde_saphyr::{Error, budget::BudgetBreach};
     match error {

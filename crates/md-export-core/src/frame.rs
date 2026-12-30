@@ -89,6 +89,10 @@ const FIELDS: [(&str, Field); 6] = [
     ("logo", Field::Logo),
 ];
 
+pub(crate) fn has_field(name: &str) -> bool {
+    FIELDS.iter().any(|(known, _)| *known == name)
+}
+
 #[derive(Clone, Debug, PartialEq)]
 enum Item {
     Text(String),
@@ -144,7 +148,7 @@ fn items(text: &str) -> Drawn<Vec<Item>> {
     let mut items = vec![];
     let mut rest = text;
     while let Some((before, after)) = rest.split_once('{') {
-        if let Some((name, after)) = variables::at_start(&rest[before.len()..]) {
+        if let Some((name, after)) = variables::at(rest, before.len()) {
             if !before.is_empty() {
                 items.push(Item::Text(before.into()));
             }

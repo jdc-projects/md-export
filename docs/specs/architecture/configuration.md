@@ -115,13 +115,13 @@ variables:
 
 - **Values come from**, the strongest first: `--set name=value`, the job, `variables` in the document's front matter, and the config.
 - **They work** in the text, addresses, titles, descriptions and place names of a document, its `title` and `author`, and files that become part of it. Also in a job's `output`, `title` and `author`, and what a [design](designs.md#around-the-document) puts around a document. A document's own values do not count for a job's settings, so that it cannot choose where it is written.
-- **In a block of code** only with the word `variables` after the language, which no plugin then sees. Never in code within text.
-- **A value is only ever text**: it is put in after Markdown and HTML are read, and before any plugin runs. In an address it is encoded as its place there needs; one at the start may be an address itself. In a block of code it is as it is.
+- **In a block of code** only with the word `variables` after the language, or in its place, which no plugin then sees. Never in code within text, or in formulas, where braces mean something else.
+- **A value is only ever text**: it is put in after Markdown and HTML are read, and before any plugin runs. In an address it is encoded as its place there needs; one at the start may be an address itself. In a block of code it is as it is. Plugins that go by text, such as callouts, take it for text of the document.
 - **Names** begin with a letter, and have only letters, digits, `_` and `-`. Any other `{{…}}`, and `${{…}}`, stays.
-- **`\{{name}}`** is `{{name}}` itself.
+- **`\{{name}}`** is `{{name}}` itself, in Markdown and HTML. Code, front matter and a config have no such sign, as a path may end with `\`.
 - **A name without a value** is an error. `on_error: warn` leaves it, with a warning, but not in a job's settings.
-- **Without any variables**, `{{…}}` in a document has no meaning. In a job or design it always needs a value.
-- **An `output`** cannot have an empty value, or one with `/`, `\` or `..`.
+- **Without any variables**, `{{…}}` in a document has no meaning. In a job or design it always needs a value, which `config check` warns of for jobs.
+- **An `output`** cannot have a value that is empty or has what no name of a file can have on every system, such as `/` or `:`, and no part of it can become `..`.
 - **Numbers** in YAML stay as they are written. TOML does not keep that, so one with a point is an error there.
 - **None come from the environment**, as a document could then show a secret.
 

@@ -23,7 +23,7 @@ variables: { product: "A&B *x* <b>é\"", base: "https://example.com/a?b=c d", md
 Not \{{product}}, {\{product}}, `{{product}}`, {{ a.b }}, ${{ product }}, {{}} or {{1}}. \{ stays.
 
 ```bash variables
-echo {{product}} \{{product}} ${{ a }}
+echo {{product}} ${{ a }}
 ```
 
 ```bash
@@ -51,6 +51,6 @@ two, <strong>A&amp;B *x* &lt;b&gt;é&quot;</strong></p>''',
   '''<th>`x` | [a](b) {{product}}</th><th><strong>A&amp;B *x* &lt;b&gt;é&quot;</strong></th>''',
   '''<td><a href="?q=A%26B%20%2Ax%2A%20%3Cb%3E%C3%A9%22">A&amp;B *x* &lt;b&gt;é&quot;</a></td><td><code>{{product}}</code></td>''',
   '''<p>Not {{product}}, {{product}}, <code>{{product}}</code>, {{ a.b }}, ${{ product }}, {{}} or {{1}}. { stays.</p>''',
-  '''<span class="c10">&quot; {{product}} ${{ a }}</span></code></pre>''',
+  '''<span class="c10">&quot; ${{ a }}</span></code></pre>''',
   '''<span class="c11">echo</span> {{product}}</code></pre>''',
 ]

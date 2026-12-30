@@ -10,7 +10,7 @@ use crate::{
     images::{self, has_scheme},
     limits::Notes,
     parse::parse_part,
-    variables::{Filler, escape_for},
+    variables::{Filler, mark_escapes},
 };
 
 /// What would mean something else in a URL.
@@ -84,13 +84,16 @@ impl<'a> Parts<'a> {
             on_error,
             ..
         } = *self.context;
-        let escape = (!variables.is_empty()).then(|| escape_for(text));
-        let mut root = parse_part(text, syntax, escape, &mut found).map_err(|e| e.to_string())?;
-        if let Some(escape) = escape {
+        let marked = (!variables.is_empty()).then(|| mark_escapes(text));
+        let (text, mark) = marked
+            .as_ref()
+            .map_or((text, None), |(text, mark)| (&**text, Some(*mark)));
+        let mut root = parse_part(text, syntax, mark, &mut found).map_err(|e| e.to_string())?;
+        if let Some(mark) = mark {
             let mut filler = Filler {
-                values: variables,
+                values: Some(variables),
                 on_error,
-                escape,
+                mark,
                 warnings: &mut found,
             };
             filler.fill(&mut root).map_err(|e| e.to_string())?;

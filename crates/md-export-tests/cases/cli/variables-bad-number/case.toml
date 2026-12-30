@@ -8,6 +8,6 @@ args = ["convert", "page.md"]
 [expect]
 code = 2
 stdout = []
-stderr = ['''ERROR md-export.toml: variables.version: must be in quotes, as in "2.6"
+stderr = ['''ERROR md-export.toml: variables.version: must be in quotes, as 2.60 would become 2.6
 ''']
 absent = ["page.pdf"]
