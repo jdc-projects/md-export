@@ -1,6 +1,6 @@
 ---
 search_title: Emoji shortcodes in Markdown documents
-description: "Turn GitHub's emoji shortcodes, such as :tada:, into emoji in a PDF, Word file, web page or image."
+description: Turn GitHub's emoji shortcodes, such as :tada:, into emoji in a PDF, Word file, web page or image.
 ---
 
 # Emoji

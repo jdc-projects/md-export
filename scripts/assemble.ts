@@ -145,8 +145,9 @@ if (licences) {
   const texts = readdirSync(licences, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => readFileSync(join(entry.parentPath, entry.name), "utf8"));
+  // The fonts of MathJax, whose names start with @, have no licence of their own: its is theirs too.
   const packages = Object.keys(files).flatMap(
-    (name) => /node_modules\/([^/]+)/.exec(name)?.[1] ?? [],
+    (name) => /node_modules\/([^/@]+)/.exec(name)?.[1] ?? [],
   );
   for (const name of new Set(packages)) {
     const folder = join(root, "node_modules", name);
