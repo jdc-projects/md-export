@@ -14,6 +14,7 @@ hayro.workspace = true
 pdf-extract.workspace = true
 percent-encoding.workspace = true
 png.workspace = true
+portable-pty.workspace = true
 proptest.workspace = true
 quick-xml.workspace = true
 rcgen.workspace = true
@@ -25,10 +26,8 @@ flate2.workspace = true
 tempfile.workspace = true
 toml.workspace = true
 url.workspace = true
+vt100.workspace = true
 zip.workspace = true
-
-[target.'cfg(unix)'.dev-dependencies]
-rustix = { workspace = true, features = ["process", "pty", "stdio", "termios"] }
 
 [[test]]
 name = "cases"
