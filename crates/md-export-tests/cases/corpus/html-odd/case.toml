@@ -1,0 +1,29 @@
+# What few people write, but the standard says how to read: parts of a table in any order, blocks in cells and tags in `<pre>`.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = """
+<table><tfoot><tr><td>foot<tbody><tr><td>body<thead><tr><th>head</table>
+
+<table><tr><td>
+
+> quoted
+
+</td><td><!-- a comment -->a<hr>b</td></tr></table>
+
+<pre>first<br>second <img src="x" alt="alt"><!-- c --><code>code</code> <b style="color:red">bold</b> <u>line</u></pre>
+
+<b><p>one</b>two</p>
+"""
+
+[expect]
+code = 0
+stdout = []
+stderr = ["a quote becomes lines of text", "HTML is left out: <u>", "HTML is left out: <b> in <pre>"]
+stderr_lines = 3
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["head body foot", "quoted a b", "first second altcode bold line", "one two"]
+look = false

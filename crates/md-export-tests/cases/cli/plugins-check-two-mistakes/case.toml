@@ -1,0 +1,24 @@
+# A mistake in the config and a plugin that fails: the second is not the user's, so the exit code says that a plugin failed.
+args = ["plugins", "check", "--config", "config.yaml"]
+
+[files]
+"config.yaml" = """
+version: 1
+plugins:
+  pdf: { options: { paper: a99 } }
+  own: { path: own }
+"""
+"own/md-export-plugin.yaml" = """
+contract: 1
+name: own
+kind: transform
+command: [node, own.cjs]
+match: [{ type: code, lang: own }]
+sample: "```own\\n```"
+"""
+"own/own.cjs" = "process.exit(1);\n"
+
+[expect]
+code = 3
+stdout = ["html: ok, and converted sample.md"]
+stderr = ["a99", "own: ", "2 of "]
