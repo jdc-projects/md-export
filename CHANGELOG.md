@@ -14,6 +14,9 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 - A letter that a font of the computer names but does not have, as some do, is taken from another font. It was drawn as a box, and the warning said that it was drawn.
 - Word: a link to a file whose name starts like `2:1.md` now leads there.
+- Word: a document with the character U+0000 is no longer different from the other formats. Each now shows `�` for it, as CommonMark asks for.
+- A footnote whose name is used twice no longer stops the conversion if it refers to another one with a line break in the brackets.
+- Word and PDF: a link to a cell in the first row of a table without a header leads to that cell, not to the start of the table.
 
 ## [2.6.0] - 2026-12-29
 

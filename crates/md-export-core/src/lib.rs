@@ -158,6 +158,7 @@ fn prepare(
         .copied()
         .collect();
     let markdown = markdown.strip_prefix('\u{feff}').unwrap_or(markdown);
+    let markdown = &markdown.replace('\0', "\u{fffd}"); // as CommonMark asks for
     let mut document = info_span!("parse", nodes = Empty).in_scope(|| {
         let document = parse(markdown, &syntax, warnings)?;
         Span::current().record("nodes", count(&document.root));

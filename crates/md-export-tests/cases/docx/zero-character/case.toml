@@ -1,0 +1,13 @@
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[files]
+"page.md" = "a\u0000b"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = [">a�b<"]

@@ -7,6 +7,7 @@ mod word;
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use percent_encoding::percent_decode_str;
 use url::Url;
 
 use crate::{Result, pdf::squeeze};
@@ -59,6 +60,8 @@ struct Link {
 enum Part {
     Heading(usize),
     Cell,
+    /// All rows that repeat on each page.
+    Header,
     Link(String),
     /// A footnote, by its number, which is somewhere else in each format.
     Note(String),
@@ -76,13 +79,48 @@ struct Reader {
 
 /// An address as a browser writes it, such as `https://example.com/` for `https://example.com`.
 fn as_browsers_do(address: &str) -> String {
-    let address = address.replace(is_unseen, "");
+    let address = address
+        .trim()
+        .replace(|c| is_unseen(c) || "\t\n\r".contains(c), "");
     if address.starts_with('#') {
         return address;
     }
     let base = Url::parse("https://this.example/folder/page");
     let whole = base.and_then(|base| base.join(&address));
-    whole.map_or(address, Into::into)
+    let whole = whole.map_or(address, String::from);
+    // Some formats encode more signs than they must, but these mean something else when they are not.
+    let kept = ["%23", "%25", "%26", "%2B", "%2F", "%3D", "%3F"];
+    let whole = kept.iter().fold(whole, |whole, sign| {
+        whole.replace(sign, &sign.replace('%', "%25"))
+    });
+    percent_decode_str(&whole).decode_utf8_lossy().into_owned()
+}
+
+/// The links that a format warns of, by how they start.
+struct Refused(Vec<String>);
+
+impl Refused {
+    fn by(warnings: &str) -> Self {
+        let mut found = vec![];
+        // An address can have a line break.
+        for warning in warnings.split("\n  WARN") {
+            let address = REFUSED.iter().find_map(|(cause, start)| {
+                let (_, rest) = warning.split_once(cause)?;
+                Some(start.to_string() + rest.trim_end())
+            });
+            found.extend(address.map(|address| as_browsers_do(&address)));
+        }
+        Self(found)
+    }
+
+    fn take_from(&self, content: &mut Content) {
+        let is_refused = |link: &Link| self.0.iter().any(|start| link.target.starts_with(start));
+        content.links.retain(|link| !is_refused(link));
+        content
+            .notes
+            .iter_mut()
+            .for_each(|note| self.take_from(note));
+    }
 }
 
 impl Reader {
@@ -129,7 +167,13 @@ impl Reader {
     }
 
     fn place(&mut self, name: &str) {
-        self.found.places.insert(name.into(), self.found.text.len());
+        // One in the header of a table is where that starts for Word and PDF, as they repeat it.
+        let header = self
+            .open
+            .iter()
+            .find(|(part, ..)| matches!(part, Part::Header));
+        let at = header.map_or(self.found.text.len(), |(_, from, _)| *from);
+        self.found.places.insert(name.into(), at);
     }
 
     fn start(&mut self, part: Part) {
@@ -159,7 +203,9 @@ impl Reader {
         let to = found.text.len();
         match part {
             Part::Heading(level) => found.headings.push(format!("{level} {text}")),
-            Part::Cell => found.cells.push(format!("{text} in row {}", found.rows)),
+            Part::Cell => {
+                found.cells.push(format!("{text} in row {}", found.rows));
+            }
             // One with nothing in it cannot be seen, and a PDF does not have it.
             Part::Link(_) if text.is_empty() && found.pictures.len() == pictures => {}
             Part::Link(target) => {
@@ -173,7 +219,7 @@ impl Reader {
                     None => found.links.push(Link { target, to, text }),
                 }
             }
-            Part::Note(_) => {}
+            Part::Header | Part::Note(_) => {}
         }
         Ok(())
     }
@@ -194,6 +240,19 @@ impl Content {
     fn at_place(&self, name: &str) -> Option<String> {
         let own = self.places.get(name).map(|at| self.after(*at));
         own.or_else(|| self.notes.iter().find_map(|note| note.at_place(name)))
+    }
+
+    /// Outside the text, where that is done for each font.
+    fn replace(&mut self, is_unknown: &dyn Fn(char) -> bool) {
+        for (alt, _) in &mut self.pictures {
+            *alt = alt.replace(is_unknown, UNKNOWN);
+        }
+        for link in &mut self.links {
+            link.target = link.target.replace(is_unknown, UNKNOWN);
+        }
+        self.notes
+            .iter_mut()
+            .for_each(|note| note.replace(is_unknown));
     }
 
     fn references_in(&self, whole: &Self) -> Vec<String> {
@@ -287,8 +346,16 @@ const OF_FONTS: [&str; 2] = [
     "drawn as boxes, as no font has them",
 ];
 
-/// The warning about an address that only Word cannot hold.
-const UNREADABLE: &str = "link to an address that cannot be read: ";
+/// Warnings about a link that only one format does without, and what they leave out of its address.
+const REFUSED: [(&str, &str); 4] = [
+    ("link to an address that cannot be read: ", ""),
+    (
+        "link that is neither to the web nor to an email address: ",
+        "",
+    ),
+    ("link that a browser may run or not know: ", ""),
+    ("link to an email address that cannot be read: ", "mailto:"),
+];
 
 /// In the place of a letter that no font has.
 const UNKNOWN: &str = "\u{fffd}";
@@ -319,19 +386,20 @@ pub(crate) fn leave_out_meant(case: &str, found: &mut Vec<String>) {
 /// Each difference between the formats.
 pub(crate) fn differences(files: &Files) -> Result<Vec<String>> {
     let mut found = vec![];
-    compare_word(
-        html::read(files.html.0)?,
-        word::read(files.word.0)?,
-        files.word.1,
-        &mut found,
-    );
+    let refused = Refused::by(files.html.1);
+    let mut word = word::read(files.word.0)?;
+    refused.take_from(&mut word);
+    compare_word(html::read(files.html.0)?, word, files.word.1, &mut found);
     // A PDF may have another letter, or none, for a shape that no font has, which it warns of.
     let warned = files.pdf.1.lines();
     let unknown = warned.filter_map(|line| Some(line.split_once(OF_FONTS[1])?.1));
     let unknown: String = unknown.collect();
     let is_unknown = |character: char| unknown.contains(character) && !": ".contains(character);
     let html = html::read(&files.html.0.replace(is_unknown, UNKNOWN))?;
-    compare_pdf(&html, &pdf::read(files.pdf.0, &is_unknown)?, &mut found);
+    let mut pdf = pdf::read(files.pdf.0, &is_unknown)?;
+    pdf.content.replace(&is_unknown);
+    refused.take_from(&mut pdf.content);
+    compare_pdf(&html, &pdf, &mut found);
 
     let here = warnings_of_content(files.html.1);
     for (name, there) in [
@@ -349,11 +417,10 @@ pub(crate) fn differences(files: &Files) -> Result<Vec<String>> {
 }
 
 fn warnings_of_content(warnings: &str) -> Vec<String> {
+    let causes = REFUSED.map(|(cause, _)| cause);
     let only_here = |line: &str| {
-        OF_FONTS
-            .iter()
-            .chain([&UNREADABLE])
-            .any(|part| line.contains(part))
+        let mut parts = OF_FONTS.iter().chain(&causes);
+        parts.any(|part| line.contains(part))
     };
     let lines = warnings
         .lines()
@@ -362,17 +429,8 @@ fn warnings_of_content(warnings: &str) -> Vec<String> {
 }
 
 fn compare_word(mut html: Content, mut word: Content, warnings: &str, found: &mut Vec<String>) {
-    let unreadable = warnings.split(UNREADABLE).skip(1);
-    // An address can have a line break.
-    let unreadable = unreadable.filter_map(|rest| rest.split("\n  WARN").next());
-    let unreadable: BTreeSet<_> = unreadable
-        .map(|address| as_browsers_do(address.trim_end()))
-        .collect();
-    for links in
-        std::iter::once(&mut html.links).chain(html.notes.iter_mut().map(|note| &mut note.links))
-    {
-        links.retain(|link| !unreadable.contains(&link.target));
-    }
+    let refused = Refused::by(warnings);
+    refused.take_from(&mut html);
     let html = &html;
     word.lift_items(html);
     for (note, of_html) in word.notes.iter_mut().zip(&html.notes) {

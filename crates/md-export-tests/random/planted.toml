@@ -1,0 +1,4 @@
+# A mistake put in on purpose is found, and made short.
+documents = "sensible"
+rounds = 20
+planted = ["<blockquote>", 40]

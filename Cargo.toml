@@ -36,6 +36,7 @@ pdf-extract = "0.12"
 percent-encoding = "2"
 png = "0.18"
 process-wrap = { version = "11", default-features = false }
+proptest = { version = "1.12", default-features = false, features = ["std"] }
 quick-xml = "0.42"
 read-fonts = "0.47" # the version that harfrust uses
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }

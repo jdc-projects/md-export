@@ -1,0 +1,16 @@
+args = ["convert", "page.md"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { contents: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = ["line 12: footnote is left out, as there is one of the same name before it"]
+stderr_lines = 1
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["The note."]
+look = false

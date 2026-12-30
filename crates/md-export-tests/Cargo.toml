@@ -14,6 +14,7 @@ hayro.workspace = true
 pdf-extract.workspace = true
 percent-encoding.workspace = true
 png.workspace = true
+proptest.workspace = true
 quick-xml.workspace = true
 rcgen.workspace = true
 serde.workspace = true

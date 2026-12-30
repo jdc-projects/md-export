@@ -86,6 +86,11 @@ pub(crate) fn check_drawn(png: &[u8]) -> Result<()> {
     Ok(())
 }
 
+/// Fails if it is no image that programs can read.
+pub(crate) fn check_opens(png: &[u8]) -> Result<()> {
+    Image::read(png).map(drop)
+}
+
 struct Image {
     width: u32,
     height: u32,

@@ -4,6 +4,7 @@ mod html;
 mod look;
 mod made;
 mod pdf;
+mod random;
 
 use std::{
     collections::BTreeMap,
@@ -468,5 +469,6 @@ fn check(name: &str, actual: &str, expected: &[String]) -> Result<()> {
 
 datatest_stable::harness! {
     { test = run, root = "cases", pattern = r"case\.toml$" },
+    { test = random::run, root = "random", pattern = r"\.toml$" },
     { test = finds, root = "cases-that-differ", pattern = r"\.toml$" },
 }

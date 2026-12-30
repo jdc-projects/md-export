@@ -76,6 +76,7 @@ depends = [
   "unused",
   "duplicates",
   "typos",
+  "names",
   "links",
   "scripts",
   "image",
@@ -140,6 +141,12 @@ run = [
   "bun scripts/performance.ts target/performance/dist/md-export",
 ]
 env = { CARGO_TARGET_DIR = "{{config_root}}/target" }
+
+[tasks.test-random]
+description = "Convert many random documents with a new seed, which takes about half an hour; `MD_EXPORT_RANDOM` is how many times as many as in `test`"
+depends = ["dist"]
+run = "cargo test --locked -p md-export-tests --test cases -- random::"
+env = { CARGO_TARGET_DIR = "{{config_root}}/target", MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export", MD_EXPORT_RANDOM = "{{ get_env(name='MD_EXPORT_RANDOM', default='40') }}" }
 
 [tasks.test-install]
 description = "Test the install and release scripts, and upgrading; the install script in a container if $MD_EXPORT_IMAGE names an image that has curl"
@@ -211,6 +218,10 @@ run = "jscpd ."
 
 [tasks.typos]
 run = "typos --hidden --exclude .git/"
+
+[tasks.names]
+description = "Refuse names of files that Windows cannot have"
+run = """! git -c core.quotepath=off ls-files | grep -iE '(^|/)(nul|con|prn|aux|com[0-9]|lpt[0-9])(\\.[^/]*)?(/|$)|[<>:"|?*\\\\]|[. ](/|$)'"""
 
 [tasks.links]
 run = 'lychee --hidden --offline --include-fragments --no-progress --exclude-path node_modules --exclude-path md-export-tests/cases "./**/*.md"'

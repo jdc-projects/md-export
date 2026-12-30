@@ -117,6 +117,12 @@ fn find_notes<'a>(node: &'a Node, found: &mut Vec<(&'a str, &'a Node)>) {
         .for_each(|child| find_notes(child, found));
 }
 
+/// With a break in a line as a space, which the parser does only where the footnote is not left out.
+fn name_of_note(name: &str) -> String {
+    let words: Vec<_> = name.split_whitespace().collect();
+    words.join(" ").to_lowercase()
+}
+
 /// Those in the text, not in the footnotes in it.
 fn find_references<'a>(node: &'a Node, found: &mut Vec<&'a str>) {
     match &node.kind {
@@ -316,7 +322,7 @@ fn leaf(node: Source<'_>) -> Option<Kind> {
         }
         NodeValue::ThematicBreak(_) => Kind::ThematicBreak,
         NodeValue::FootnoteReference(footnote) => Kind::FootnoteReference {
-            identifier: footnote.name.to_lowercase(),
+            identifier: name_of_note(&footnote.name),
         },
         NodeValue::Text(text) => Kind::Text {
             value: text.to_string(),
@@ -367,7 +373,7 @@ fn container(value: &NodeValue, children: Vec<Node>) -> Option<Kind> {
             children,
         },
         NodeValue::FootnoteDefinition(footnote) => Kind::FootnoteDefinition {
-            identifier: footnote.name.to_lowercase(),
+            identifier: name_of_note(&footnote.name),
             children,
         },
         NodeValue::Table(table) => Kind::Table {

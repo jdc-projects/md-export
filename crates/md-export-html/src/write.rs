@@ -437,7 +437,7 @@ impl<'a> Writer<'a> {
             String::new()
         };
         if self.is_in_link {
-            let _ = write!(self.html, "<sup{from}>{number}</sup>");
+            let _ = write!(self.html, "<sup{from} class=\"noteref\">{number}</sup>");
             return;
         }
         let _ = write!(
