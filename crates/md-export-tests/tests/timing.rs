@@ -13,6 +13,12 @@ use std::{
     process::{Command, Output},
     time::SystemTime,
 };
+#[cfg(unix)]
+use std::{
+    process::{Child, Stdio},
+    thread,
+    time::{Duration, Instant},
+};
 
 use base64::{Engine, prelude::BASE64_STANDARD};
 use md_export_tests::described;
@@ -25,9 +31,11 @@ const SEEDS: u64 = 4;
 /// More than most computers have processors, so that a small one runs as much at the same time.
 const AT_ONCE: usize = 8;
 
-/// Notes each time that it is asked, and answers later.
+/// Notes each time that it is asked, and answers later. With `TEST_STAYS` it also notes its process, and does not end if md-export did.
 const PLUGIN: &str = r#"
 const fs = require("fs");
+const parent = process.ppid;
+if (process.env.TEST_STAYS) fs.writeFileSync(`../running/${process.pid}`, "");
 const { nodes } = JSON.parse(fs.readFileSync(0, "utf8"));
 const words = nodes.map(({ node }) => node.value).join(" ");
 const hash = [...(process.env.TEST_SEED + words)].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -38,7 +46,11 @@ for (let time = 1; ; time++) {
   } catch {}
 }
 const answer = nodes.map(({ id, node }) => ({ id, nodes: [{ type: "paragraph", children: [{ type: "text", value: `Waited for ${node.value}` }] }] }));
-setTimeout(() => console.log(JSON.stringify({ contract: 1, replacements: answer })), process.env.TEST_SEED ? hash % 120 : 0);
+const isAlone = () => process.ppid === 1 || process.ppid !== parent;
+setTimeout(() => {
+  console.log(JSON.stringify({ contract: 1, replacements: answer }));
+  if (process.env.TEST_STAYS && isAlone()) setTimeout(() => {}, 60000);
+}, process.env.TEST_SEED ? hash % 120 : 0);
 "#;
 
 const MANIFEST: &str = "
@@ -57,7 +69,7 @@ jobs:
   pages: { files: ["text/*.md"], output: pages, mode: files, format: html }
   words: { files: ["text/*.md"], output: words.zip, format: docx }
   book: { files: ["text/*.md"], output: book.pdf, mode: combined }
-  picture: { files: ["text/1.md"], output: made, mode: files, format: png }
+  pictures: { files: ["text/*.md"], output: made, mode: files, format: png }
   uses: { files: [uses.md, "text/2.md"], output: uses, mode: files, format: html }
   wrong: { files: ["text/*.md", wrong.md], output: wrong, mode: files, format: html }
   taken-back: { files: ["text/*.md"], output: taken-back, mode: files, format: png }
@@ -70,10 +82,45 @@ const EARLIER: (&str, &str) = (
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAAggCBd81ytgAAAABJRU5ErkJggg==",
 );
 
-fn folder() -> Result<TempDir> {
-    let folder = tempfile::tempdir()?;
-    let here = folder.path();
-    for name in ["text", "plugin", "asked", "taken-back/text/5.png"] {
+/// The folder of a run.
+struct Folder {
+    itself: TempDir,
+    _obstacle: Obstacle,
+}
+
+impl Folder {
+    fn path(&self) -> &Path {
+        self.itself.path()
+    }
+}
+
+/// What nothing can be written to, which shows only once the outputs before it are replaced, so that those are taken back.
+#[cfg(unix)]
+type Obstacle = std::os::unix::net::UnixListener;
+#[cfg(windows)]
+type Obstacle = fs::File;
+
+#[cfg(unix)]
+fn obstacle(path: &Path) -> std::io::Result<Obstacle> {
+    Obstacle::bind(path)
+}
+
+/// Others may read it, but not replace it.
+#[cfg(windows)]
+fn obstacle(path: &Path) -> std::io::Result<Obstacle> {
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_SHARE_READ: u32 = 1;
+    fs::File::options()
+        .write(true)
+        .create(true)
+        .share_mode(FILE_SHARE_READ)
+        .open(path)
+}
+
+fn folder() -> Result<Folder> {
+    let itself = tempfile::tempdir()?;
+    let here = itself.path();
+    for name in ["text", "plugin", "asked", "running", "taken-back/text"] {
         fs::create_dir_all(here.join(name))?;
     }
     for index in 0..6 {
@@ -87,8 +134,6 @@ fn folder() -> Result<TempDir> {
     for (name, text) in [
         ("uses.md", "![What an earlier job drew](made/text/1.png)\n"),
         ("wrong.md", "```wait\nwrong\n```\n\n![](gone.png)\n"),
-        // In the way of the last page, so that the others are taken back.
-        ("taken-back/text/5.png/in-the-way", ""),
         (
             "after.md",
             "![What was there before](taken-back/text/0.png)\n",
@@ -100,7 +145,11 @@ fn folder() -> Result<TempDir> {
         fs::write(here.join(name), text)?;
     }
     fs::write(here.join(EARLIER.0), BASE64_STANDARD.decode(EARLIER.1)?)?;
-    Ok(folder)
+    let held = obstacle(&here.join("taken-back/text/5.png"))?;
+    Ok(Folder {
+        itself,
+        _obstacle: held,
+    })
 }
 
 fn command(folder: &Path, program: Option<&str>) -> Result<Command> {
@@ -144,7 +193,7 @@ fn files(folder: &Path) -> Result<Files> {
             let path = entry?.path();
             if path.is_dir() {
                 folders.push(path);
-            } else {
+            } else if path.is_file() {
                 files.insert(path.strip_prefix(folder)?.to_owned(), fs::read(&path)?);
             }
         }
@@ -183,6 +232,7 @@ fn expected() -> Result<Left> {
         ("book.pdf", true),
         ("uses/uses.html", true),
         ("wrong/text/0.html", false),
+        ("made/text/0.png", true),
         ("taken-back/text/1.png", false),
         ("after.html", true),
         ("asked/0 in-0-1", true),
@@ -208,7 +258,7 @@ fn seeds() -> Result<Vec<u64>> {
 }
 
 #[test]
-fn every_timing_gives_the_same() -> Result {
+fn a_random_timing_gives_the_same() -> Result {
     let expected = expected()?;
     for seed in seeds()? {
         let folder = folder()?;
@@ -236,45 +286,107 @@ fn few_open_files_are_enough() -> Result {
     left(folder.path(), &output)?.check(&expected)
 }
 
-/// Each file is what was there before, or whole.
-#[cfg(unix)]
+/// Each file is what was there before, or whole, and nothing goes on.
+#[cfg(unix)] // on Windows, md-export ends at Ctrl-C as it does when killed
 #[test]
-fn ctrl_c_leaves_no_half_written_file() -> Result {
-    use std::{process::Stdio, thread, time::Duration};
+fn ctrl_c_at_a_random_moment_leaves_whole_files() -> Result {
+    use std::os::unix::process::ExitStatusExt;
 
-    let expected = expected()?;
-    for seed in seeds()? {
+    let expected = expected()?.files;
+    let trial = folder()?;
+    let start = Instant::now();
+    busy(trial.path(), 1)?.wait_with_output()?;
+    let usual = start.elapsed();
+    let mut had_written = false;
+    let seeds = seeds()?;
+    for seed in &seeds {
         let folder = folder()?;
         let before = files(folder.path())?;
-        let run = command(folder.path(), None)?
-            .env("MD_EXPORT_AT_ONCE", AT_ONCE.to_string())
-            .env("TEST_SEED", seed.to_string())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()?;
-        // Spread over the time that it takes.
-        thread::sleep(Duration::from_millis(seed * 7919 % 1500));
+        let mut run = busy(folder.path(), *seed)?;
+        // Half of them once something is written.
+        let first = folder.path().join("pages");
+        while seed % 2 == 0 && !first.exists() && run.try_wait()?.is_none() {
+            thread::sleep(Duration::from_millis(1));
+        }
+        let share = u32::try_from(seed * 382 % 1000)?;
+        thread::sleep(usual * share / if seed % 2 == 0 { 3000 } else { 1000 });
         let id = run.id().to_string();
         let _ = Command::new("kill").args(["-INT", &id]).status()?;
         let output = run.wait_with_output()?;
-        let left = left(folder.path(), &output)?;
-        for (name, data) in &left.files {
-            let is_new = name
-                .file_name()
-                .is_some_and(|name| name.as_encoded_bytes().starts_with(b".tmp"));
-            let is_whole = [&before, &expected.files]
-                .iter()
-                .any(|known| known.get(name) == Some(data));
-            // The picture that is only there for a moment.
-            let is_taken_back = name.starts_with("taken-back");
-            if !is_new && !is_whole && !is_taken_back {
-                return Err(format!(
-                    "with MD_EXPORT_SEED={seed}: {} is not whole\n{}",
-                    name.display(),
-                    left.said
-                )
-                .into());
-            }
+        let left = files(folder.path())?;
+        had_written |= output.status.signal().is_some() && first.exists();
+        check_whole(&left, &before, &expected).map_err(|error| {
+            format!(
+                "with MD_EXPORT_SEED={seed}: {error}\n{}",
+                described(&output)
+            )
+        })?;
+        check_all_gone(folder.path())
+            .map_err(|error| format!("with MD_EXPORT_SEED={seed}: {error}"))?;
+    }
+    // Else it showed nothing.
+    assert!(
+        had_written || seeds.len() == 1,
+        "it had always ended before"
+    );
+    Ok(())
+}
+
+#[cfg(unix)]
+fn busy(folder: &Path, seed: u64) -> Result<Child> {
+    Ok(command(folder, None)?
+        .env("MD_EXPORT_AT_ONCE", AT_ONCE.to_string())
+        .env("TEST_SEED", seed.to_string())
+        .env("TEST_STAYS", "yes")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?)
+}
+
+/// They are stopped at once, but not by md-export itself, which has ended.
+#[cfg(unix)]
+fn check_all_gone(folder: &Path) -> Result {
+    let start = Instant::now();
+    loop {
+        let ids: Vec<_> = fs::read_dir(folder.join("running"))?
+            .map(|entry| Ok(entry?.file_name().to_string_lossy().into_owned()))
+            .collect::<Result<_>>()?;
+        let shown = Command::new("ps")
+            .args(["-o", "pid=,stat=", "-p", &ids.join(",")])
+            .output()?;
+        let shown = String::from_utf8(shown.stdout)?;
+        // A container may have nobody who asks how they ended.
+        let running: Vec<_> = shown.lines().filter(|line| !line.contains('Z')).collect();
+        if ids.is_empty() || running.is_empty() {
+            return Ok(());
+        }
+        if start.elapsed() > Duration::from_secs(10) {
+            return Err(format!("still running: {running:?}").into());
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[cfg(unix)]
+fn check_whole(left: &Files, before: &Files, expected: &Files) -> Result {
+    if let Some(name) = before.keys().find(|name| !left.contains_key(*name)) {
+        return Err(format!("{} is gone", name.display()).into());
+    }
+    for (name, data) in left.iter().filter(|(name, _)| !name.starts_with("running")) {
+        let is_new = name
+            .file_name()
+            .is_some_and(|name| name.as_encoded_bytes().starts_with(b".tmp"));
+        // One that would be taken back is the same as in the job that draws it too.
+        let drawn = name
+            .strip_prefix("taken-back")
+            .map(|name| Path::new("made").join(name));
+        let known = [
+            before.get(name),
+            expected.get(name),
+            drawn.ok().and_then(|name| expected.get(&name)),
+        ];
+        if !is_new && !known.contains(&Some(data)) {
+            return Err(format!("{} is not whole", name.display()).into());
         }
     }
     Ok(())
