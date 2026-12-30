@@ -7,7 +7,7 @@ use std::{
     fs,
     io::{Read, Write},
     num::NonZero,
-    path::Path,
+    path::{MAIN_SEPARATOR, Path},
     sync::{Arc, Mutex, PoisonError},
     thread::{self, JoinHandle},
     time::{Duration, Instant},
@@ -189,7 +189,7 @@ impl Shown {
     }
 }
 
-/// Without how long it took.
+/// Without how long it took, and with the `/` of other systems on Windows.
 fn timeless(lines: &[String]) -> Vec<String> {
     let words = |line: &String| {
         let words = line.split(' ').map(|word| {
@@ -198,7 +198,11 @@ fn timeless(lines: &[String]) -> Vec<String> {
         });
         words.collect::<Vec<_>>().join(" ")
     };
-    lines.iter().map(words).collect()
+    lines
+        .iter()
+        .map(words)
+        .map(|line| line.replace(MAIN_SEPARATOR, "/"))
+        .collect()
 }
 
 #[test]
