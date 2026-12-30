@@ -430,9 +430,12 @@ const paragraphStyles = (
       },
       run: { size: footerSize(options), color: theme.tones.quiet },
     },
-    ...LEVELS.map((_, index) => ({
-      id: `TOC${index + 1}`,
-      name: `toc ${index + 1}`,
+    ...[
+      ...LEVELS.map((_, index) => ({ id: `TOC${index + 1}`, name: `toc ${index + 1}`, index })),
+      { id: "TableofFigures", name: "table of figures", index: 0 },
+    ].map(({ id, name, index }) => ({
+      id,
+      name,
       uiPriority: 39,
       next: "Normal",
       paragraph: {

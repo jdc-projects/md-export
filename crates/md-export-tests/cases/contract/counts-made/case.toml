@@ -1,0 +1,48 @@
+# Any plugin can ask for numbers, and for what something with a number is called.
+args = ["convert", "page.md", "-o", "page.html"]
+trust = ["."]
+
+[files]
+"page.md" = "# One\n\n```made\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { made: { path: made } } }"
+"made/md-export-plugin.yaml" = "{ contract: 1, name: made, kind: transform, command: [python, made.py], match: [{ type: code, lang: made }] }"
+"made/made.py" = '''
+import json, sys
+
+
+def text(value, **data):
+    return {"type": "text", "value": value, "data": data}
+
+
+def line(*children, **data):
+    return {"type": "paragraph", "children": list(children), "data": data}
+
+
+def link(to, *children):
+    return {"type": "link", "url": to, "children": list(children)}
+
+
+nodes = [
+    line(link("#b", text("see ", label=False), text("old", label=True)), text(" and "), link("#none", text("kept", label=True))),
+    line(text("Theorem 7", count={"of": "theorem"}), text(" a"), names=["a"]),
+    line(text("Theorem ", count={"of": "theorem"}), text(" b"), names=["b"]),
+    line(text("(", count={"of": "equation"}), text(")")),
+]
+request = json.load(sys.stdin.buffer)
+replacements = [{"id": node["id"], "nodes": nodes} for node in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = ["link to a place that does not exist: #none"]
+
+[html]
+file = "page.html"
+has = [
+  "<p><a href=\"#b\">see Theorem 2</a> and kept</p>",
+  "<p id=\"a\">Theorem 1 a</p>",
+  "<p id=\"b\">Theorem 2 b</p>",
+  "<p>(1)</p>",
+]

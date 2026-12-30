@@ -52,7 +52,7 @@ pub(crate) fn remove(root: &mut Node) {
 }
 
 /// In the order of the document. Notes may be drawn nowhere, so they do not count.
-fn find(node: &mut Node, work: &mut impl FnMut(&mut Node, u8)) {
+pub(crate) fn find(node: &mut Node, work: &mut impl FnMut(&mut Node, u8)) {
     if let Kind::Heading { depth, .. } = node.kind {
         work(node, depth);
         return;
@@ -66,7 +66,7 @@ fn find(node: &mut Node, work: &mut impl FnMut(&mut Node, u8)) {
 
 /// The number of each heading. Only one of level 1 is the title, and has none. One that skips a level counts as if it did not,
 /// so that no number has a zero.
-fn numbers(depths: &[u8]) -> Vec<Option<String>> {
+pub(crate) fn numbers(depths: &[u8]) -> Vec<Option<String>> {
     let mut first = depths.iter().filter(|depth| **depth == 1);
     let has_title = first.next().is_some() && first.next().is_none();
     // The depth and the count of each level that is open.

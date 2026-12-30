@@ -1,9 +1,9 @@
 # Plugins
 
-| Kind          | Receives                             | Returns                      | Ours                                                         |
-| ------------- | ------------------------------------ | ---------------------------- | ------------------------------------------------------------ |
-| **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid, callouts, charts, maths, includes, tables, contents |
-| **Renderer**  | The finished document and its images | The output file              | HTML, PDF, PNG, Word                                         |
+| Kind          | Receives                             | Returns                      | Ours                                                                    |
+| ------------- | ------------------------------------ | ---------------------------- | ----------------------------------------------------------------------- |
+| **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid, callouts, charts, maths, includes, tables, contents, numbering |
+| **Renderer**  | The finished document and its images | The output file              | HTML, PDF, PNG, Word                                                    |
 
 Every plugin is a separate program, in any language, that exchanges JSON with the core. Ours have no special route:
 the [default config](configuration.md#default-config) lists them.
@@ -64,6 +64,8 @@ version of the contract.
 | `caption`          | Paragraphs in a box                    | It is [the caption](#parts) of what else is in the box                                                                                              |
 | `page`             | Links                                  | It shows [the number of the page](#parts) it leads to                                                                                               |
 | `filler`           | `text`                                 | [Dots](#parts) to the end of the line                                                                                                               |
+| `count`            | `text`                                 | The core puts [a number](#parts) at its end                                                                                                         |
+| `label`            | `text` in a link                       | It says [what the caption it leads to is called](#parts)                                                                                            |
 | `role`             | Any                                    | A [hint](#parts) of what it is for                                                                                                                  |
 | `names`            | Any                                    | The [places](overview.md#html-in-markdown) that start here, as the document wrote them: a list, as there may be several                             |
 | `endNames`         | `code`                                 | Those that start after its last line, such as "bottom" at the end of a document                                                                     |
@@ -119,9 +121,14 @@ and no renderer has to know a transform.
 - **`caption`** on a paragraph in a box says that it is the caption of what else is there: a picture, code, a table or anything else. Such a box has no title, look, marker or columns, and nothing is drawn around it.
   - The core makes one of each [caption in a document](overview.md#captions), before transforms, which then replace only what the caption is of. A transform can make them too.
   - After the last transform the core leaves one in each box, first if a table is, and else last, gives it and its picture the side they are on, and makes ordinary paragraphs of all others. So a renderer only has to draw what it gets.
+- **`count`** on `text`, such as `{ "of": "figure" }`, puts the next number of that kind at its end, after what it says. `of` is up to 20 lowercase letters. With `byChapter`, numbers start again in each chapter and
+  have its number before them, as in `2.1`. Chapters are the headings that the [design would number](designs.md#numbers-of-headings) with one number. Numbers in footnotes come after all others.
+- **`label`** on `text` in a link makes it say what the text with a `count` does, such as "Figure 2", if the link leads to the caption, to what that is of, or to anything in either. If it leads elsewhere, the text stays.
+  - The core fills in both after each transform, and again at the end, so that numbers go on across the files of a [combined document](configuration.md#combined-documents). A renderer finds text that is right, and need not know either.
+  - Word counts by itself: they are its fields `SEQ` and `REF`.
 - **`page`** on a link to a place in the document shows the number of the page it leads to instead of its text, where there are pages. Elsewhere it is an ordinary link, or nothing if it has no text.
 - **`filler`** on `text` is dots that push what follows to the end of the line, where there are pages. Its own text, usually none, is for where there are not.
-- **`role`** is a hint, and a document must be right without it. One that is not known means nothing. With `contents`, a list of links to headings is a table of contents of Word's own, and a `nav` in HTML. With `collapsible`, HTML lets a reader open and close the box, and `attributes.open`
+- **`role`** is a hint, and a document must be right without it. One that is not known means nothing. With `contents`, a list of links to headings is a table of contents of Word's own, and a `nav` in HTML. With `captions`, a list of links to all captions of one kind is one of Word's own. With `collapsible`, HTML lets a reader open and close the box, and `attributes.open`
   says whether it is open at first. The core gives `cover` to the first node of a cover, and `title` to that of a title with something above it. A renderer then draws no title of its own for a combined document.
 - **A colour** is `#rrggbb`, or `{ "light": "#0969da", "dark": "#6cb6ff" }` for one on a light page and one on a dark one, or a name of the document's own: `text`, `quiet`, `link` or `line`.
   Paper is always light.
@@ -437,6 +444,7 @@ A script in Bun, disabled by default. A code block with the language `table` hol
   wrong column misleads, and so is a single column that looks like several.
 - **JSON** must be a list of records. A record may lack a name, which leaves its cell empty. Columns
   keep the order of the text, and numbers the way they are written.
+- **Its priority** is above that of what looks for tables, such as numbering.
 - **Cells are plain text**, never Markdown. A column of nothing but numbers is aligned to the right.
 - **Errors in the data** name its line, for CSV.
 
@@ -454,6 +462,16 @@ list of links to the headings after it, made of [parts](#parts), so any plugin c
 
 **The core lists the headings of a combined document**, and of any for a renderer whose option `contents` is `true`, from the same parts, so that every renderer has it. How deep is the renderer's option
 `contents_depth`, or else 3, counted from level 1. It does so just before the renderer, so no transform sees the list. A renderer without `draws` does not get it, as it would then have two.
+
+### Numbering
+
+A script in Bun, disabled by default. It numbers [captions](overview.md#captions), refers to them and lists them, with `count`, `label` and links to [pages](#parts), so any plugin can do the same.
+
+- **What has a table is a table**, and all else a figure. Its priority is below that of what makes tables, and above that of contents, so that a reference in a heading is in the list too.
+- **A caption gets a name** from its words, as a heading has, unless something else has it. Any other name in the caption works too.
+- **References** are links without text, or with what a reference would say, such as "Table 1", which GitHub then shows. Others keep their words.
+- **A block of code** with the language `figures` becomes a list of all captions of a kind in its document, `figures` or `tables`, wherever it is. In a combined document it has those of its own file.
+- **One mistake leaves all** as it was with `on_error: warn`, as with contents.
 
 ### Maths
 

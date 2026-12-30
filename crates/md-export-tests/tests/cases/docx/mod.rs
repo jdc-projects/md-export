@@ -19,7 +19,7 @@ pub(crate) const DOCUMENT: &str = "word/document.xml";
 pub(crate) const NOTES: &str = "word/footnotes.xml";
 const SAFE_LINKS: [&str; 3] = ["http:", "https:", "mailto:"];
 /// The only ones: others can run programs or read files.
-const FIELDS: [&str; 4] = ["PAGE", "NUMPAGES", "NOTEREF ", "TOC "];
+const FIELDS: [&str; 6] = ["PAGE", "NUMPAGES", "NOTEREF ", "TOC ", "REF label_", "SEQ "];
 /// Word's own limit.
 const LONGEST_BOOKMARK: usize = 40;
 
@@ -235,7 +235,7 @@ impl Word {
         let mut places = fields.filter_map(|field| {
             let mut words = field.text.split_whitespace();
             match words.next()? {
-                "NOTEREF" | "PAGEREF" => words.next(),
+                "NOTEREF" | "PAGEREF" | "REF" => words.next(),
                 "TOC" => words.skip_while(|word| *word != "\\b").nth(1),
                 _ => None,
             }

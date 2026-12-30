@@ -68,6 +68,7 @@ export default {
             "plugins/contents",
             "plugins/includes",
             "plugins/maths",
+            "plugins/numbering",
             "plugins/tables",
           ],
         },

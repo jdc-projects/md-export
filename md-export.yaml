@@ -32,6 +32,7 @@ jobs:
       - website/docs/plugins/contents.md
       - website/docs/plugins/includes.md
       - website/docs/plugins/maths.md
+      - website/docs/plugins/numbering.md
       - website/docs/plugins/tables.md
       - website/docs/plugins/writing.md
       - website/docs/plugins/examples.md

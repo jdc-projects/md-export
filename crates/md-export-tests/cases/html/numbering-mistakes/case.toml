@@ -1,0 +1,36 @@
+# What cannot be listed, and a caption whose name a heading has too: a link leads to that, so it does not say a number.
+args = ["convert", "page.md", "-o", "page.html", "--config", "config.yaml"]
+
+[files]
+"config.yaml" = "{ version: 1, on_error: warn, plugins: { numbering: { enabled: true } } }"
+"page.md" = '''
+```figures
+of: tables
+```
+
+```figures
+of: pictures
+```
+
+# Code
+
+[](#code), [Figure 5](#code)
+
+```js
+```
+
+: <a id="code"></a>Code
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = ["line 1: numbering: there are no tables with a caption to list", "line 5: numbering: left as it was: of must be figures or tables"]
+stderr_lines = 2
+
+[html]
+file = "page.html"
+has = [
+  "of: pictures",
+  "<p><a href=\"#code\"></a>, <a href=\"#code\">Figure 5</a></p>",
+]

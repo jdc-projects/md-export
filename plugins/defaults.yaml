@@ -16,6 +16,8 @@ plugins:
     path: ./maths
   mermaid:
     path: ./mermaid
+  numbering:
+    path: ./numbering
   pdf:
     path: ./pdf
   png:

@@ -61,6 +61,7 @@ flowchart LR
 
 - **They are above tables and below all else**, and stay on the same page where both fit. A [design](designs.md#your-own-design) can say how they look.
 - **Whatever a plugin makes of a code block** can have one, such as a diagram, chart or included file.
+- **To number them**, as in "Figure 1", turn on [numbering](plugins/numbering.md).
 - **In HTML**, `<figcaption>` and `<caption>` do the same.
 - For a paragraph that should start with `: ` there, write `\: `.
 - GitHub shows a line with `: ` as ordinary text, and the title of a picture when you point at it.

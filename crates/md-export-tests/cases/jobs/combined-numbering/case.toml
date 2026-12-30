@@ -1,0 +1,47 @@
+# Numbers go on from one file to the next, and links between the files say them.
+args = ["run", "whole"]
+
+[files]
+"md-export.yaml" = """
+version: 1
+plugins:
+  numbering: { enabled: true }
+jobs:
+  whole: { files: [a.md, b.md], output: whole.html, mode: combined }
+"""
+"a.md" = '''
+# A
+
+See [](b.md#two).
+
+| A   |
+| --- |
+| 1   |
+
+: One
+'''
+"b.md" = '''
+# B
+
+See [](a.md#one).
+
+| A   |
+| --- |
+| 1   |
+
+: Two
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "whole.html"
+has = [
+  "See <a href=\"#b.md:two\">Table 2</a>.",
+  "See <a href=\"#a.md:one\">Table 1</a>.",
+  "<strong>Table 1.</strong> One",
+  "<strong>Table 2.</strong> Two",
+]

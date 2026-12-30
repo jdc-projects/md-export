@@ -9,6 +9,7 @@ import {
 } from "docx";
 import type { Block } from "./blocks.ts";
 import type { View } from "./prepared.ts";
+import type { Counts } from "./counts.ts";
 import { fieldEnd, fieldStart, xml } from "./xml.ts";
 
 type List = Extract<View, { type: "list" }>;
@@ -62,7 +63,7 @@ const isPageOf = (node: View, target: string) =>
       !node.children.length;
 
 /** Nothing if there is anything that Word's own would leave out, as the role is only a hint. `depths` has what may be listed. */
-const entriesOf = (list: List, depths: Map<string, number>): Entry[] | undefined => {
+const entriesOf = (list: List, depths: Pick<Map<string, number>, "get">): Entry[] | undefined => {
   if (list.ordered) return undefined;
   const entries: Entry[] = [];
   for (const item of list.children) {
@@ -80,6 +81,31 @@ const entriesOf = (list: List, depths: Map<string, number>): Entry[] | undefined
     entries.push(...inside);
   }
   return entries;
+};
+
+/** Lists of captions, by Word's own field if it would list the same. */
+export const captionsList = (
+  list: List,
+  counts: Counts,
+  { runs, bookmark }: Pick<Drawing, "runs" | "bookmark">,
+): Block[] | undefined => {
+  const entries = entriesOf(list, { get: () => 1 });
+  const counted = entries?.map(({ id }) => counts.at(id));
+  const kind = counted?.[0]?.kind;
+  if (!entries || !counted || !kind || list.children.some(hasPlace)) return undefined;
+  const all = counts.all(kind);
+  if (all.length !== counted.length || all.some((one, index) => one !== counted[index]))
+    return undefined;
+  return entries.map(({ id, title }, index) => ({
+    paragraph: {
+      style: "TableofFigures",
+      children: [
+        ...(index === 0 ? fieldStart(`TOC \\h \\z \\c "${kind}"`) : []),
+        new InternalHyperlink({ anchor: bookmark(id), children: runs(title) }),
+        ...(index === entries.length - 1 ? [fieldEnd()] : []),
+      ],
+    },
+  }));
 };
 
 type Drawing = {

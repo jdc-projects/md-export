@@ -9,16 +9,20 @@ What changed for those who use md-export or write plugins for it, in the format 
 ### Added
 
 - [Captions](https://md-export.jdc-projects.dev/markdown/#captions) for pictures, code, tables, diagrams and charts, in every format: a paragraph that starts with `: ` right after one, or `<figcaption>` and `<caption>` in HTML. A design can set how they look with `captions`.
+- The plugin [numbering](https://md-export.jdc-projects.dev/plugins/numbering/) numbers the captions of figures and tables, says their numbers in links to them, and lists them. It is off until you turn it on.
+- For plugins: `count` on text asks for a number, and `label` on text in a link says what the caption that it leads to is called.
 - For plugins: a paragraph with `caption` in its `data` is the caption of what else is in its box. Renderers that draw them have `captions` in `draws`, and others get ordinary paragraphs.
 
 ### Changed
 
 - The title of a picture that stands by itself, as in `![Boat](boat.svg "The harbour")`, is a caption in every format. In HTML it showed only when you pointed at the picture, and a PDF or image left it out. For a picture within text, all but HTML now warn that they leave it out.
 - A paragraph that starts with `: ` right after a picture, code block or table is now its caption, without the `: `.
+- The plugin `tables` has the priority 80, so that others find a table. One of yours with a priority from 0 to 80 that looks for blocks with the language `table` needs a higher one.
 - A footnote that is left out, as nothing in the text refers to it or an earlier one has its name, gives a warning. With `--strict`, that is an error.
 
 ### Fixed
 
+- A link without text in Markdown is no longer lost in a document that has HTML too, before a plugin can give it a text.
 - PDF and Word: a file without a title in its front matter has its first heading as its title, as HTML does. A PDF had none, which a screen reader or a browser's tab then lacks.
 - PDF: a picture that nothing is said of, such as a logo without `alt`, is left out by screen readers, as in HTML.
 - A letter that a font of the computer names but does not have, as some do, is taken from another font. It was drawn as a box, and the warning said that it was drawn.
@@ -50,6 +54,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Fixed
 
+- A link without text in Markdown is no longer lost in a document that has HTML too, before a plugin can give it a text.
 - The colours of code in PDF and PNG are now the darker ones that HTML and Word have, which are easier to read, and code is readable on whatever background a design gives it, in every format.
 - A design with a paler colour for text keeps its background for code, which became white.
 - Diagrams, charts, formulas, emoji and images in a PNG no longer lack a row or column of their pixels, which could cut letters.
@@ -72,6 +77,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Fixed
 
+- A link without text in Markdown is no longer lost in a document that has HTML too, before a plugin can give it a text.
 - On Windows, the install script tries for longer to remove the old version, which a virus scanner may hold open.
 
 ## [2.4.0] - 2026-12-28
@@ -94,6 +100,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Fixed
 
+- A link without text in Markdown is no longer lost in a document that has HTML too, before a plugin can give it a text.
 - On macOS 27.3, the install script and the GitHub action say so when a download fails. That version's `curl` reports success then, so they blamed the release.
 
 ## [2.3.0] - 2026-12-28
@@ -106,6 +113,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Fixed
 
+- A link without text in Markdown is no longer lost in a document that has HTML too, before a plugin can give it a text.
 - SVGs that give only part of their size, such as a width and a `viewBox`, no longer get an empty band around them in PDF, Word and PNG. They are as large in every format, also with a size in `em` or `rem`.
 
 ## [2.2.0] - 2026-12-27
@@ -121,6 +129,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Fixed
 
+- A link without text in Markdown is no longer lost in a document that has HTML too, before a plugin can give it a text.
 - In a PDF or image, SVGs and diagrams are as large as in HTML and Word: a third larger than before. A document with many of them may have more pages.
 - Photos and screenshots that say how many pixels they have to the inch came out at another size than in HTML and Word, most of them too small, such as those of a Mac's Retina display.
 - A plugin that takes every row out of a table no longer makes a PDF fail. The table is left out, in every format.
@@ -152,6 +161,7 @@ Word documents, HTML in Markdown, and fonts from Google Fonts. Plugins for 2.0 g
 
 ### Fixed
 
+- A link without text in Markdown is no longer lost in a document that has HTML too, before a plugin can give it a text.
 - The header of a table in a PDF or image no longer breaks within a word when its column is just wide enough.
 - A renderer plugin's error now shows the `line` and `file` that it gave, as a transform's does.
 
@@ -199,6 +209,7 @@ This release changes what one command means, and nothing else that you have to a
 
 ### Fixed
 
+- A link without text in Markdown is no longer lost in a document that has HTML too, before a plugin can give it a text.
 - Blocks inside a quote are no longer further apart than elsewhere.
 - The heading of a box that a plugin makes is no longer left alone at the end of a page.
 

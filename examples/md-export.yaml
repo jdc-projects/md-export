@@ -12,6 +12,8 @@ plugins:
     enabled: true
   maths:
     enabled: true
+  numbering:
+    enabled: true
   tables:
     enabled: true
 

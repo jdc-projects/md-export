@@ -6,10 +6,10 @@ description: The plugins that come with md-export, how to turn them on and set t
 
 Everything md-export does to a document, or writes, is done by a plugin. There are two kinds:
 
-| Kind          | Does                                                             | Comes with md-export                                                                                                                                                                      |
-| ------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Transform** | Changes parts of a document, such as code blocks in one language | [Mermaid](mermaid.md) and, turned off at first, [callouts](callouts.md), [charts](charts.md), [contents](contents.md), [includes](includes.md), [maths](maths.md) and [tables](tables.md) |
-| **Renderer**  | Writes the finished document in a format                         | [HTML](html.md), [PDF](pdf.md), [PNG](png.md) and [Word](docx.md)                                                                                                                         |
+| Kind          | Does                                                             | Comes with md-export                                                                                                                                                                                                 |
+| ------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Transform** | Changes parts of a document, such as code blocks in one language | [Mermaid](mermaid.md) and, turned off at first, [callouts](callouts.md), [charts](charts.md), [contents](contents.md), [includes](includes.md), [maths](maths.md), [numbering](numbering.md) and [tables](tables.md) |
+| **Renderer**  | Writes the finished document in a format                         | [HTML](html.md), [PDF](pdf.md), [PNG](png.md) and [Word](docx.md)                                                                                                                                                    |
 
 ```bash
 md-export plugins list    # what there is, and what is enabled

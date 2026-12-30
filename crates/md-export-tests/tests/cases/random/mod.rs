@@ -305,7 +305,7 @@ impl Folder {
             home: tempfile::tempdir()?,
         };
         let mut config = String::from(
-            "{ version: 1, plugins: { callouts: { enabled: true }, contents: { enabled: true }, maths: { enabled: true } }, jobs: {",
+            "{ version: 1, plugins: { callouts: { enabled: true }, contents: { enabled: true }, numbering: { enabled: true }, maths: { enabled: true } }, jobs: {",
         );
         for format in FORMATS {
             for to in ["out", "again"] {

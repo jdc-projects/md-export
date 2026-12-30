@@ -1,0 +1,77 @@
+# Figures and tables are counted apart, and links and lists say their numbers, before and after what they refer to.
+args = ["convert", "page.md"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { numbering: { enabled: true }, includes: { enabled: true }, tables: { enabled: true } } }"
+"icon.svg" = '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30"><rect width="60" height="30" fill="#2b6a99"/></svg>'
+"page.md" = '''
+# Report
+
+## Lists
+
+```figures
+```
+
+```figures
+of: tables
+```
+
+## First
+
+As [](#trips) shows, the harbour in [](#the-harbour) is busy. [Table 9](#trips) is put right, and [words](#trips) stay.
+
+![Boats](icon.svg "The harbour")
+
+| Route | Trips |
+| ----- | ----: |
+| North |   412 |
+
+: <a id="trips"></a>Trips by *route*
+
+![No caption](icon.svg)
+
+```include
+file: part.md
+```
+
+## Second, with [](#from-a-file)
+
+- In a list, see [](#code) and **[](#from-a-file)**.
+
+| Cell                |
+| ------------------- |
+| [](#the-harbour)    |
+
+> ```text
+> quoted
+> ```
+>
+> : Code
+
+```table
+file: trips.csv
+```
+
+: From a file
+'''
+"part.md" = "![Boats](icon.svg \"From a part\")\n"
+"trips.csv" = "Route,Trips\nSouth,12\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = [
+  "As Table 1 shows, the harbour in Figure 1 is busy. Table 1 is put right, and words stay.",
+  "Figure 1. The harbour",
+  "Table 1. Trips by route",
+  "Figure 2. From a part",
+  "Second, with Table 2",
+  "In a list, see Figure 3 and Table 2.",
+  "Figure 3. Code",
+  "Table 2. From a file",
+]

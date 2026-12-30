@@ -1,0 +1,15 @@
+contract: 1
+name: numbering
+kind: transform
+enabled: false
+sample: sample.md
+priority: 60 # after what makes tables, and before what lists headings that refer to them
+runtime: bun
+main: plugin.ts
+match:
+  - type: root
+defaults:
+  figure: Figure
+  table: Table
+  separator: .
+  by_chapter: false

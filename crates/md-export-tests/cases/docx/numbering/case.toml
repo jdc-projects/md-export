@@ -1,0 +1,32 @@
+# Word counts captions itself, and its own fields say their numbers and list them, so that they stay right when the file changes.
+args = ["convert", "page.md", "-o", "page.docx", "--config", "config.yaml"]
+
+[files]
+"config.yaml" = "{ version: 1, plugins: { numbering: { enabled: true } } }"
+"page.md" = '''
+```figures
+of: tables
+```
+
+See [](#one).
+
+| A   |
+| --- |
+| 1   |
+
+: One
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = [
+  'TOC \h \z \c &quot;Table&quot;',
+  'REF label_1 \h',
+  'w:name="label_1"',
+  'SEQ Table \* ARABIC </w:instrText>',
+]
