@@ -1,0 +1,28 @@
+# A list of contents or a note before the title does not keep the title from the cover, and it is there once.
+args = ["convert", "page.md", "--config", "config.yaml"]
+
+[files]
+"config.yaml" = "{ version: 1, design: { extends: modern, cover: true }, plugins: { contents: { enabled: true } } }"
+"page.md" = """
+[^note]: A note
+
+```contents
+```
+
+# The title
+
+Text[^note]
+
+## Part
+"""
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 2
+text = ["The title"]
+bookmarks = ["The title", "Part"]

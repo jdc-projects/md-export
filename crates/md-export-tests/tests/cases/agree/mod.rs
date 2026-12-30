@@ -326,7 +326,7 @@ impl Content {
 }
 
 /// Differences that are meant, by case, and what they start with.
-const MEANT: [(&str, &str); 14] = [
+const MEANT: [(&str, &str); 15] = [
     // The option `contents` is only for HTML.
     ("cover-contents", "PDF: text:"),
     ("cover-contents", "PDF: items:"),
@@ -342,6 +342,7 @@ const MEANT: [(&str, &str); 14] = [
     ("captions-none", "PNG: warnings:"),
     ("captions-none", "Word: pictures:"),
     ("captions-none", "Word: warnings:"),
+    ("cover-after-contents", "Word: items:"),
     // The word is in a tag that does not end.
     ("html-broken", "lost"),
     // Word has no list without a mark before its items.

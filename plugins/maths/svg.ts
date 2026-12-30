@@ -6,11 +6,34 @@ export const EM = 1000; // MathJax's units
 export const MOST_EMS = 1000; // md-export's own limit
 const MOST_LEVELS = 1000; // the PDF plugin cannot read an SVG that is much deeper
 
+/** What is only in MathJax's stylesheet, or a style: without it, lines have no width and a frame is a black box. */
+const attributesOf = (node: Part, adaptor: Adaptor): Record<string, string> => {
+  const get = (name: string) => adaptor.getAttribute(node, name) ?? "";
+  const [, width] = /(?:^|;)\s*stroke-width:\s*([\d.]+)/.exec(get("style")) ?? [];
+  if (width) return { "stroke-width": width };
+  if (!get("data-line") && !get("data-frame")) return {};
+  const kind = get("class");
+  return {
+    "stroke-width": "70",
+    fill: "none",
+    ...(kind === "mjx-dashed" && { "stroke-dasharray": "140" }),
+    ...(kind === "mjx-dotted" && { "stroke-dasharray": "0,140", "stroke-linecap": "round" }),
+  };
+};
+
 /** Takes out MathJax's notes to itself, which hold the formula's text many times, and what is meant for browsers. */
 export const clean = (node: Part, adaptor: Adaptor) => {
   if (adaptor.kind(node) === "#text") return;
-  for (const { name } of adaptor.allAttributes(node))
-    if (/^(data-|class$|id$|style$)/.test(name)) adaptor.removeAttribute(node, name);
+  for (const [name, value] of Object.entries(attributesOf(node, adaptor)))
+    adaptor.setAttribute(node, name, value);
+  for (const { name, value } of adaptor.allAttributes(node)) {
+    // An empty colour is that of what is around it, which only browsers know. Quotes are the author's, as in [mathcolor="red"].
+    const isColour = name === "stroke" || name === "fill";
+    const colour = isColour ? value.replaceAll('"', "").trim() : value;
+    if (/^(data-|class$|id$|style$)/.test(name) || (isColour && !colour))
+      adaptor.removeAttribute(node, name);
+    else if (colour !== value) adaptor.setAttribute(node, name, colour);
+  }
   for (const child of adaptor.childNodes(node)) clean(child, adaptor);
 };
 
@@ -58,51 +81,56 @@ const matrixOf = (text = "") => {
   return matrix;
 };
 
-/** A point, by its 0 for across and 1 for down. */
-const each = (side: (i: 0 | 1) => number): Point => [side(0), side(1)];
+/** The ends of an arc, and those of its ellipse's furthest points that it goes through. */
+const arcPoints = (
+  at: Point,
+  [rx, ry]: Point,
+  isLarge: boolean,
+  isClockwise: boolean,
+  end: Point,
+) => {
+  // In a circle of 1: half of the way between the ends, and from the middle of that way to the centre.
+  const way: Point = [(end[0] - at[0]) / 2 / rx, (end[1] - at[1]) / 2 / ry];
+  const length = Math.hypot(...way);
+  const grown = Math.max(1, length); // one that is too small to reach
+  const aside = (isLarge === isClockwise ? 1 : -1) * Math.sqrt((grown / length) ** 2 - 1);
+  const [x, y] = [
+    (at[0] + end[0]) / 2 + aside * way[1] * rx,
+    (at[1] + end[1]) / 2 - aside * way[0] * ry,
+  ];
+  const furthest: Point[] = [
+    [x - rx * grown, y],
+    [x + rx * grown, y],
+    [x, y - ry * grown],
+    [x, y + ry * grown],
+  ];
+  // An arc is all of its ellipse at one side of the line between its ends.
+  const side = ([px, py]: Point) =>
+    (end[0] - at[0]) * (py - at[1]) - (end[1] - at[1]) * (px - at[0]);
+  return [at, end, ...furthest.filter((point) => side(point) < 0 === isClockwise)];
+};
 
-/** The points that a path goes through, and where its curves are furthest out. */
+/** The points that a path goes through, and how far out its curves can be. */
 const pathPoints = (path: string) => {
   const points: Point[] = [];
   let at: Point = [0, 0];
-  let control = at;
-  const go = (point: Point) => {
-    points.push(point);
-    at = point;
-  };
-  const curve = (middle: Point, end: Point) => {
-    // Halfway between a control point and the line is as far out as such a curve gets.
-    points.push(each((i) => (at[i] + 2 * middle[i] + end[i]) / 4));
-    for (const i of [0, 1] as const) {
-      const time = (at[i] - middle[i]) / (at[i] - 2 * middle[i] + end[i]);
-      if (time > 0 && time < 1)
-        points.push(
-          each(
-            (j) => (1 - time) ** 2 * at[j] + 2 * time * (1 - time) * middle[j] + time ** 2 * end[j],
-          ),
-        );
-    }
-    control = middle;
-    go(end);
-  };
-  for (const [, command, list = ""] of path.matchAll(/([A-Za-z])([^A-Za-z]*)/g)) {
+  for (const [, command = "", list = ""] of path.matchAll(/([A-Za-z])([^A-Za-z]*)/g)) {
     const n = (list.match(/-?(\d+\.?\d*|\.\d+)/g) ?? []).map(Number);
     const point = (i: number): Point => [n[i] ?? NaN, n[i + 1] ?? NaN];
-    if (command === "M" || command === "L") for (let i = 0; i < n.length; i += 2) go(point(i));
-    else if (command === "H") n.forEach((x) => go([x, at[1]]));
+    const from = (i: number): Point => [at[0] + (n[i] ?? NaN), at[1] + (n[i + 1] ?? NaN)];
+    const go = (...through: Point[]) => {
+      points.push(...through);
+      at = points.at(-1) ?? at;
+    };
+    if (command === "H") n.forEach((x) => go([x, at[1]]));
     else if (command === "V") n.forEach((y) => go([at[0], y]));
-    else if (command === "Q") for (let i = 0; i < n.length; i += 4) curve(point(i), point(i + 2));
-    else if (command === "T")
-      for (let i = 0; i < n.length; i += 2)
-        curve(
-          each((j) => 2 * at[j] - control[j]),
-          point(i),
-        );
-    else if (command === "C")
-      for (let i = 0; i < n.length; i += 2) go(point(i)); // at most as far as these
-    else if (command !== "Z" && command !== "z")
-      throw new Error(`MathJax uses ${command} in a path`);
-    if (command !== "Q" && command !== "T") control = at;
+    else if (command === "a") {
+      const end = from(5);
+      go(...arcPoints(at, point(0), n[3] === 1, n[4] === 1, end), end);
+    } else if (/^[MLCl]$/.test(command)) {
+      // The points that pull a curve are at least as far out as it goes.
+      for (let i = 0; i < n.length; i += 2) go(command === "l" ? from(i) : point(i));
+    } else if (!/^z$/i.test(command)) throw new Error(`MathJax uses ${command} in a path`);
   }
   return points;
 };
@@ -163,6 +191,9 @@ export const bounds = (svg: Part, adaptor: Adaptor) => {
         number("y") + down - top * scale,
       ]);
     }
+    // A line is as far out as half of its width.
+    const half = number("stroke-width") / 2;
+    if (half) points = points.flatMap(([x, y]) => corners(x - half, y - half, 2 * half, 2 * half));
     for (const [x, y] of points) {
       const [a, b, c, d, e, f] = matrix;
       const [px, py] = [a * x + c * y + e, b * x + d * y + f];

@@ -1,0 +1,30 @@
+# What MathJax draws around and through formulas, rather than writes: arrows, arcs, circles, boxes and the lines of tables. Nothing is cut off.
+args = ["convert", "page.md"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { maths: { enabled: true } } }"
+"page.md" = '''
+$$\cancelto{0}{x + y} \quad \enclose{updiagonalarrow}{x + y} \quad \enclose{leftrightarrow}{x + y} \quad \enclose{updownarrow}{x + y}$$
+
+$$\enclose{longdiv}{1234} \quad \enclose{longdiv}{\dfrac{a}{b}}$$
+
+$$\enclose{circle}{x + y} \quad \enclose{roundedbox}{x + y} \quad \enclose{phasorangle}{x + y} \quad \xcancel{x + y}$$
+
+$$\left[\begin{array}{cc|c}1&2&3\\\hline 4&5&6\end{array}\right] \quad \begin{array}{|c:c|}\hline a&b\\\hdashline c&d\\\hline\end{array} \quad \fcolorbox{red}{yellow}{x}$$
+
+$$\begin{array}{|c:}\hline 1&2\\\hdashline\end{array} \quad \begin{array}{:c|c}\hdashline 1&2\\\hline 3&4\end{array} \quad \enclose{circle}[mathcolor="red"]{x + y}$$
+
+$$\smash{\begin{array}{|c|}\hline 1\\\hline\end{array}}$$
+
+Long division $\enclose{longdiv}{42}$ and a limit $\cancelto{\infty}{n}$ within text.
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Long division", "within text"]
