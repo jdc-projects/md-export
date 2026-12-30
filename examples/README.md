@@ -6,7 +6,7 @@ Documents that show what md-export can do. [The website](https://md-export.jdc-p
 | ----------- | ----------------------------------------------------------------------- |
 | `report/`   | Contents, a chart and a table from CSV files, footnotes                 |
 | `design/`   | Mermaid diagrams, callouts, code, tasks                                 |
-| `handbook/` | Several files as one document, with links between them                  |
+| `handbook/` | Several files as one document, with links between them, and a QR code   |
 | `paper/`    | Formulas, and text and code from other files                            |
 | `designs/`  | One document in each design, and in a design of one's own               |
 | `cards/`    | A plugin of one's own, in a config of its own, as a plugin is a program |

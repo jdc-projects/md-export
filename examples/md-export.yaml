@@ -8,9 +8,13 @@ plugins:
     enabled: true
   contents:
     enabled: true
+  emoji:
+    enabled: true
   includes:
     enabled: true
   maths:
+    enabled: true
+  qr:
     enabled: true
   tables:
     enabled: true

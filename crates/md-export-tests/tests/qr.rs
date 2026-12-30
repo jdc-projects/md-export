@@ -1,21 +1,12 @@
 //! Reads the QR codes that each format shows, as a phone would.
 
-use std::{env, error::Error, fs, io::Read, path::Path, process::Command};
+use std::{error::Error, fs, io::Read, path::Path};
 
 use base64::{Engine, prelude::BASE64_STANDARD};
-use md_export_tests::{Image, described};
+use md_export_tests::{DESIGNS, Image, described, run};
 
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
-const DESIGNS: [&str; 7] = [
-    "plain",
-    "modern",
-    "bold",
-    "formal",
-    "compact",
-    "swiss",
-    "datasheet",
-];
 const TEXTS: [&str; 4] = [
     "https://md-export.jdc-projects.dev/plugins/qr/?a=b&c=d#e",
     "WIFI:S:Café am Fluß;T:WPA;P:päss;;",
@@ -24,15 +15,8 @@ const TEXTS: [&str; 4] = [
 ];
 
 fn convert(folder: &Path, page: &str, to: &str, design: &str) -> Result<Vec<u8>> {
-    let program =
-        env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set: use `mise run test`")?;
-    let output = Command::new(program)
-        .args(["convert", page, "-o", to, "--design", design, "--strict"])
-        .current_dir(folder)
-        .env("XDG_CONFIG_HOME", folder)
-        .env("APPDATA", folder)
-        .env_remove("MD_EXPORT_CONFIG")
-        .output()?;
+    let args = ["convert", page, "-o", to, "--design", design, "--strict"];
+    let output = run(folder, &args)?;
     if !output.status.success() {
         return Err(described(&output).into());
     }
