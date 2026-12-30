@@ -4,7 +4,7 @@ use pdf_extract::{
     Dictionary, Document, Object, ObjectId, content::Content as Operations, decode_text_string,
 };
 
-use super::{Content, Part, Reader, is_right_to_left};
+use super::{Content, Part, Reader, UNKNOWN, is_right_to_left};
 use crate::{
     Result,
     pdf::{places, squeeze},
@@ -20,11 +20,14 @@ pub(super) struct Pdf {
 }
 
 /// Reads it as a screen reader does: by its tags.
-pub(super) fn read(data: &[u8]) -> Result<Pdf> {
+pub(super) fn read(data: &[u8], is_unknown: &dyn Fn(char) -> bool) -> Result<Pdf> {
     let pdf = Document::load_mem(data)?;
     let mut marked = Marked::new();
     for page in pdf.page_iter() {
         read_page(&pdf, page, &mut marked)?;
+    }
+    for text in marked.values_mut() {
+        *text = text.replace(is_unknown, UNKNOWN);
     }
     let mut walk = Walk {
         pdf: &pdf,

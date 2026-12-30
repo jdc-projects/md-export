@@ -245,6 +245,9 @@ const OF_FONTS: [&str; 2] = [
     "drawn as boxes, as no font has them",
 ];
 
+/// In the place of a letter that no font has.
+const UNKNOWN: &str = "\u{fffd}";
+
 /// The same document in each format.
 pub(crate) struct Files<'a> {
     pub(crate) html: (&'a str, &'a str),
@@ -273,13 +276,13 @@ pub(crate) fn differences(files: &Files) -> Result<Vec<String>> {
     let html = html::read(files.html.0)?;
     let mut found = vec![];
     compare_word(&html, word::read(files.word.0)?, &mut found);
-    // A PDF has no letter for a shape that no font has, which it warns of.
+    // A PDF may have another letter, or none, for a shape that no font has, which it warns of.
     let warned = files.pdf.1.lines();
     let unknown = warned.filter_map(|line| Some(line.split_once(OF_FONTS[1])?.1));
     let unknown: String = unknown.collect();
-    let is_unknown = |character| unknown.contains(character) && !": ".contains(character);
-    let html = html::read(&files.html.0.replace(is_unknown, "\u{fffd}"))?;
-    compare_pdf(&html, &pdf::read(files.pdf.0)?, &mut found);
+    let is_unknown = |character: char| unknown.contains(character) && !": ".contains(character);
+    let html = html::read(&files.html.0.replace(is_unknown, UNKNOWN))?;
+    compare_pdf(&html, &pdf::read(files.pdf.0, &is_unknown)?, &mut found);
 
     let here = warnings_of_content(files.html.1);
     for (name, there) in [
