@@ -9,8 +9,8 @@ use typst::{
     foundations::Bytes,
     layout::Abs,
     text::{
-        Font, FontAxis, FontBook, FontInfo, FontStretch, FontStyle, FontVariant, FontVariations,
-        FontWeight,
+        Coverage, Font, FontAxis, FontBook, FontInfo, FontStretch, FontStyle, FontVariant,
+        FontVariations, FontWeight,
     },
     utils::LazyHash,
 };
@@ -255,38 +255,39 @@ pub fn choose_for(
     })
 }
 
-/// Without fonts that Typst would take for some of `characters`, and then not find in them, as a few name more than they
-/// have. It would draw boxes, though another font may have a shape.
+/// Without the letters that a font names but Typst does not find in it, as with a few. It would take that font for them and
+/// draw boxes, though another may have them. Only fonts that it would take for `characters` are asked.
 fn honest(
     mut fonts: &'static Fonts,
     like: Option<&FontInfo>,
     mut characters: BTreeSet<char>,
 ) -> &'static Fonts {
+    let variant = FontVariant::default();
     while let Some(first) = characters.first().copied() {
-        let text = first.to_string();
         let index = fonts
             .book
-            .select_fallback(like, FontVariant::default(), &text);
-        let found = index.and_then(|index| Some((fonts.book.info(index)?, fonts.get(index)?)));
-        let Some((info, font)) = found else {
+            .select_fallback(like, variant, &first.to_string());
+        let found =
+            index.and_then(|index| Some((index, fonts.book.info(index)?, fonts.get(index)?)));
+        let Some((index, info, font)) = found else {
             characters.remove(&first);
             continue;
         };
-        let font = font.instantiate(
-            FontVariant::default(),
-            Abs::pt(10.0),
-            &FontVariations::default(),
-        );
+        let font = font.instantiate(variant, Abs::pt(10.0), &FontVariations::default());
+        let has = |c: char| font.ttf().glyph_index(c).is_some_and(|shape| shape.0 != 0);
         let named = |c: &char| info.coverage.contains((*c).into());
-        let is_honest = characters
-            .iter()
-            .filter(|c| named(c))
-            .all(|c| font.ttf().glyph_index(*c).is_some());
-        if is_honest {
+        if characters.iter().filter(|c| named(c)).all(|c| has(*c)) {
             characters.retain(|c| !named(c));
-        } else {
-            fonts = Fonts::leaked(fonts.only(|other| other.family != info.family));
+            continue;
         }
+        let own = info
+            .coverage
+            .iter()
+            .filter(|code| char::from_u32(*code).is_some_and(has));
+        let own = Coverage::from_vec(own.collect());
+        let mut all: Vec<_> = fonts.only(|_| true).collect();
+        all[index].0.coverage = own;
+        fonts = Fonts::leaked(all.into_iter());
     }
     fonts
 }

@@ -1,9 +1,11 @@
 //! Makes documents that nobody would write, from the pages of the corpus.
 
 use std::{
+    collections::BTreeMap,
+    ffi::OsStr,
     fs,
     hash::{DefaultHasher, Hash, Hasher},
-    path::Path,
+    path::{Path, PathBuf},
 };
 
 use proptest::{
@@ -13,6 +15,9 @@ use proptest::{
 };
 
 use crate::Result;
+
+/// The endings of their files.
+const PICTURES: [&str; 6] = ["svg", "png", "jpg", "jpeg", "gif", "webp"];
 
 /// What parsers trip over.
 const PARTS: [&str; 34] = [
@@ -83,6 +88,40 @@ pub(super) fn pages(cases: &Path) -> Result<Vec<String>> {
     }
     found.sort(); // directories have their own order on each system
     Ok(found)
+}
+
+/// The files that the pages show, by name.
+pub(super) fn pictures(cases: &Path) -> Result<BTreeMap<PathBuf, Vec<u8>>> {
+    let mut found = BTreeMap::new();
+    for suite in ["corpus", "designs"] {
+        let mut cases: Vec<_> = fs::read_dir(cases.join(suite))?.collect::<std::io::Result<_>>()?;
+        cases.sort_by_key(fs::DirEntry::path);
+        for case in cases
+            .iter()
+            .map(fs::DirEntry::path)
+            .filter(|case| case.join("page.md").exists())
+        {
+            add_files(&case, &case, &mut found)?;
+        }
+    }
+    Ok(found)
+}
+
+fn add_files(case: &Path, folder: &Path, found: &mut BTreeMap<PathBuf, Vec<u8>>) -> Result<()> {
+    for entry in fs::read_dir(folder)? {
+        let path = entry?.path();
+        if path.is_dir() {
+            add_files(case, &path, found)?;
+            continue;
+        }
+        let ending = path.extension().and_then(OsStr::to_str).unwrap_or_default();
+        let name = path.strip_prefix(case)?.to_owned();
+        let is_approved = ending == "png" && name.to_string_lossy().starts_with("page-");
+        if PICTURES.contains(&ending) && !is_approved {
+            found.entry(name).or_insert(fs::read(&path)?);
+        }
+    }
+    Ok(())
 }
 
 /// So that a new page changes only a few of the documents that a seed gives.

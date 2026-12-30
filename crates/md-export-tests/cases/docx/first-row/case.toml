@@ -1,0 +1,14 @@
+# Only a header is there again on each page, so only links into that lead to the start of the table.
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[files]
+"page.md" = "[a](#cell)\n\n<table><tr><td>Row</td><td id=\"cell\">Cell</td></tr></table>\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = ['<w:bookmarkStart w:name="heading_1_cell" w:id="1"/><w:bookmarkEnd w:id="1"/><w:r><w:t xml:space="preserve">Cell<']
