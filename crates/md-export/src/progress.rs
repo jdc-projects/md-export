@@ -220,16 +220,9 @@ fn end_of(text: &str, room: usize) -> String {
     format!("…{}", end.into_iter().rev().collect::<String>())
 }
 
-#[cfg(unix)]
 fn columns() -> usize {
-    let size = rustix::termios::tcgetwinsize(stderr());
-    let columns = size.map_or(0, |size| usize::from(size.ws_col));
-    if columns == 0 { USUAL } else { columns }
-}
-
-#[cfg(not(unix))]
-fn columns() -> usize {
-    USUAL
+    let columns = terminal_size::terminal_size_of(stderr()).map_or(0, |(columns, _)| columns.0);
+    if columns == 0 { USUAL } else { columns.into() }
 }
 
 /// Leaves the terminal as it was, also after Ctrl-C, unless whoever started this program had it ignore that.

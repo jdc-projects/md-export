@@ -18,11 +18,12 @@ serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 tempfile.workspace = true
+terminal_size.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 
 [target.'cfg(unix)'.dependencies]
-rustix = { workspace = true, features = ["fs", "process", "termios"] }
+rustix = { workspace = true, features = ["fs", "process"] }
 signal-hook = { workspace = true, features = ["iterator"] }
 
 [target.'cfg(windows)'.dependencies]

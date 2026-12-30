@@ -1,23 +1,19 @@
 //! What people see in a terminal, and scripts do not.
-#![cfg(unix)]
 
 use std::{
     env,
     error::Error,
     ffi::OsString,
     fs,
-    io::Read,
+    io::{Read, Write},
+    num::NonZero,
     path::Path,
-    process::{Child, Command, Stdio},
+    sync::{Arc, Mutex, PoisonError},
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
 
-use rustix::{
-    process::{Pid, Signal, kill_process},
-    pty::{OpenptFlags, grantpt, openpt, ptsname, unlockpt},
-    termios::{Winsize, tcsetwinsize},
-};
+use portable_pty::{Child, CommandBuilder, ExitStatus, MasterPty, PtySize, native_pty_system};
 use tempfile::TempDir;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
@@ -30,7 +26,10 @@ const PLUGIN: &str = r#"
 const { nodes } = JSON.parse(require("fs").readFileSync(0, "utf8"));
 const replacements = nodes.map(({ id }) => ({ id, nodes: [] }));
 const time = nodes[0].node.value === "slower" ? 1500 : 1000;
-setTimeout(() => console.log(JSON.stringify({ contract: 1, replacements })), time);
+setTimeout(() => {
+  require("fs").writeFileSync(`${__dirname}/ended`, "");
+  console.log(JSON.stringify({ contract: 1, replacements }));
+}, time);
 "#;
 const MANIFEST: &str = "
 contract: 1
@@ -63,14 +62,30 @@ fn folder() -> Result<TempDir> {
     Ok(folder)
 }
 
-/// md-export in a terminal of this width, for everything that is not its stdout.
+/// Enough that nothing scrolls away.
+const ROWS: u16 = 100;
+
+/// md-export in a terminal.
 struct Terminal {
-    program: Child,
-    screen: JoinHandle<Vec<u8>>,
+    program: Box<dyn Child + Send + Sync>,
+    shown: Arc<Mutex<Shown>>,
+    reader: JoinHandle<()>,
+    /// Where keys go.
+    keys: Box<dyn Write + Send>,
+    /// Without it, there is no more terminal.
+    itself: Box<dyn MasterPty + Send>,
+}
+
+#[derive(Default)]
+struct Shown {
+    /// What is on the screen, in lines.
+    now: Vec<String>,
+    /// All that its last line has been.
+    last: Vec<String>,
 }
 
 fn start(folder: &Path, columns: u16, args: &[&str]) -> Result<Terminal> {
-    let mut program = Command::new(binary()?);
+    let mut program = CommandBuilder::new(binary()?);
     program.args(args);
     start_as(program, folder, columns)
 }
@@ -79,85 +94,98 @@ fn binary() -> Result<OsString> {
     Ok(env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set: use `mise run test`")?)
 }
 
-fn start_as(mut program: Command, folder: &Path, columns: u16) -> Result<Terminal> {
-    let ours = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY)?;
-    grantpt(&ours)?;
-    unlockpt(&ours)?;
-    let name = ptsname(&ours, vec![])?;
-    let theirs = fs::File::options()
-        .read(true)
-        .write(true)
-        .open(name.to_str()?)?;
-    let size = Winsize {
-        ws_row: 24,
-        ws_col: columns,
-        ws_xpixel: 0,
-        ws_ypixel: 0,
+fn start_as(mut program: CommandBuilder, folder: &Path, columns: u16) -> Result<Terminal> {
+    let size = PtySize {
+        rows: ROWS,
+        cols: columns,
+        ..PtySize::default()
     };
-    tcsetwinsize(&theirs, size)?;
-    let program = program
-        .current_dir(folder)
-        .env("TERM", "xterm")
-        .env("HOME", folder)
-        .env("XDG_CONFIG_HOME", folder)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(theirs)
-        .spawn()?;
-    let screen = thread::spawn(move || {
-        let mut ours = fs::File::from(ours);
-        let mut all = vec![];
+    let pair = native_pty_system().openpty(size)?;
+    let mut keys = pair.master.take_writer()?;
+    if cfg!(windows) {
+        keys.write_all(b"\x1b[1;1R")?; // it asks where the cursor is, and waits for the answer
+    }
+    program.cwd(folder);
+    program.env("TERM", "xterm");
+    program.env("HOME", folder);
+    program.env("XDG_CONFIG_HOME", folder);
+    let mut output = pair.master.try_clone_reader()?;
+    let size = [ROWS, columns].map(NonZero::new);
+    let [Some(rows), Some(wide)] = size else {
+        return Err("no size".into());
+    };
+    let shown = Arc::new(Mutex::new(Shown::default()));
+    let own = Arc::clone(&shown);
+    let reader = thread::spawn(move || {
+        let mut parser = vt100::Parser::new(rows, wide, 0);
         let mut chunk = [0; 4096];
         // Linux ends it with an error.
-        while let Ok(length @ 1..) = ours.read(&mut chunk) {
-            all.extend_from_slice(&chunk[..length]);
+        while let Ok(length @ 1..) = output.read(&mut chunk) {
+            for byte in &chunk[..length] {
+                parser.process(&[*byte]);
+                let mut shown = own.lock().unwrap_or_else(PoisonError::into_inner);
+                shown.take(&parser.screen().contents());
+            }
         }
-        all
     });
-    Ok(Terminal { program, screen })
+    Ok(Terminal {
+        program: pair.slave.spawn_command(program)?,
+        shown,
+        reader,
+        keys,
+        itself: pair.master,
+    })
 }
 
 impl Terminal {
-    /// Does what Ctrl-C does, once progress shows.
-    fn interrupt(self) -> Result<Self> {
-        thread::sleep(Duration::from_millis(800));
-        let id = i32::try_from(self.program.id())?;
-        kill_process(Pid::from_raw(id).ok_or("no process")?, Signal::INT)?;
+    /// Presses Ctrl-C, once progress shows.
+    fn interrupt(mut self) -> Result<Self> {
+        let start = Instant::now();
+        while !self.shown.lock().is_ok_and(|shown| shown.had("Converting")) {
+            if start.elapsed() > PATIENCE {
+                return Err("shows no progress".into());
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        self.keys.write_all(b"\x03")?;
+        self.keys.flush()?;
         Ok(self)
     }
 
-    /// Its exit code, stdout, and all that it wrote to the terminal.
-    fn end(mut self) -> Result<(Option<i32>, String, String)> {
+    fn end(mut self) -> Result<(ExitStatus, Shown)> {
         let start = Instant::now();
-        while self.program.try_wait()?.is_none() {
+        let status = loop {
+            if let Some(status) = self.program.try_wait()? {
+                break status;
+            }
             if start.elapsed() > PATIENCE {
                 self.program.kill()?;
             }
             thread::sleep(Duration::from_millis(10));
-        }
-        let output = self.program.wait_with_output()?;
-        let screen = self.screen.join().map_err(|_| "cannot read the terminal")?;
-        Ok((
-            output.status.code(),
-            String::from_utf8(output.stdout)?,
-            String::from_utf8(screen)?,
-        ))
+        };
+        drop((self.keys, self.itself)); // Windows ends what it shows only then
+        self.reader.join().map_err(|_| "cannot read the terminal")?;
+        let shown = Arc::into_inner(self.shown).ok_or("still in use")?;
+        Ok((status, shown.into_inner().map_err(|_| "cannot read it")?))
     }
 }
 
-/// What is left on the screen, in lines, once all of it was written.
-fn left(written: &str) -> Vec<String> {
-    let line = |line: &str| {
-        let mut shown: Vec<char> = vec![];
-        for part in line.split('\r') {
-            let part: Vec<_> = part.chars().collect();
-            let rest = shown.split_off(part.len().min(shown.len()));
-            shown = [part, rest].concat();
+impl Shown {
+    fn take(&mut self, screen: &str) {
+        self.now = screen
+            .lines()
+            .map(|line| line.trim_end().to_owned())
+            .collect();
+        let last = self.now.last().cloned().unwrap_or_default();
+        if self.last.last() != Some(&last) {
+            self.last.push(last);
         }
-        String::from_iter(shown).trim_end().to_owned()
-    };
-    let lines = written.replace("\r\n", "\n");
-    lines.lines().map(line).collect()
+    }
+
+    /// Whether its last line has started with this.
+    fn had(&self, start: &str) -> bool {
+        self.last.iter().any(|line| line.starts_with(start))
+    }
 }
 
 /// Without how long it took.
@@ -176,24 +204,53 @@ fn timeless(lines: &[String]) -> Vec<String> {
 fn short_work_only_says_what_it_made() -> Result {
     let folder = folder()?;
     let args = ["convert", "b.md", "--config", "config.yaml", "-o", "b.html"];
-    let (code, stdout, screen) = start(folder.path(), 80, &args)?.end()?;
-    assert_eq!((code, stdout.as_str()), (Some(0), ""), "{screen}");
-    let lines = timeless(&left(&screen));
-    assert_eq!(lines.len(), 2, "{screen}");
-    assert!(
-        lines[0].trim_start().starts_with("WARN b.md: line 1"),
-        "{screen}"
-    );
+    let (status, shown) = start(folder.path(), 80, &args)?.end()?;
+    assert!(status.success(), "{:?}", shown.now);
+    let lines = timeless(&shown.now);
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    let warning = lines[0].trim_start();
+    assert!(warning.starts_with("WARN b.md: line 1"), "{warning}");
     assert_eq!(lines[1], "Converted b.md to b.html in T s, with 1 warning");
-    assert!(!screen.contains("Converting"), "{screen}");
+    assert!(!shown.had("Converting"), "{:?}", shown.last);
 
-    for (args, code) in [
-        (&["convert", "a.md", "-o", "-", "--format", "html"][..], 0),
-        (&["convert", "a.md", "-o", "a.html", "--quiet"], 0),
-    ] {
-        let (found, _, screen) = start(folder.path(), 80, args)?.end()?;
-        assert_eq!((found, screen.as_str()), (Some(code), ""), "{args:?}");
+    let quiet = ["convert", "a.md", "-o", "a.html", "--quiet"];
+    let (status, shown) = start(folder.path(), 80, &quiet)?.end()?;
+    assert_eq!(
+        (status.success(), shown.now.concat()),
+        (true, String::new())
+    );
+
+    // Its output goes elsewhere, so it says nothing of it.
+    let shell: &[&str] = if cfg!(windows) {
+        &["cmd", "/c"]
+    } else {
+        &[
+            "sh",
+            "-c",
+            "exec \"$0\" convert a.md -o - --format html > page.html",
+        ]
+    };
+    let mut program = CommandBuilder::new(shell[0]);
+    program.args(&shell[1..]);
+    program.arg(binary()?);
+    if cfg!(windows) {
+        program.args([
+            "convert",
+            "a.md",
+            "-o",
+            "-",
+            "--format",
+            "html",
+            ">",
+            "page.html",
+        ]);
     }
+    let (status, shown) = start_as(program, folder.path(), 80)?.end()?;
+    assert_eq!(
+        (status.success(), shown.now.concat()),
+        (true, String::new())
+    );
+    assert!(fs::read_to_string(folder.path().join("page.html"))?.contains("<p>A</p>"));
     Ok(())
 }
 
@@ -203,30 +260,34 @@ fn long_work_shows_how_far_it_is() -> Result {
     for (columns, expected) in [
         (80, "Converting  ████████████████░░░░  4 of 5  c.md"),
         (30, "Converting 4 of 5  c.md"),
-        (12, "Converting "),
+        (12, "Converting"),
     ] {
-        let (code, stdout, screen) =
-            start(folder.path(), columns, &["--config", "config.yaml"])?.end()?;
-        assert_eq!((code, stdout.as_str()), (Some(0), ""), "{screen}");
-        assert!(screen.contains(&format!("\r{expected}")), "{screen}");
-        let longest = screen
-            .split(['\r', '\n'])
-            .filter(|line| line.contains("Converting"))
-            .map(|line| line.trim_end().chars().count());
-        assert!(longest.max() < Some(columns.into()), "{screen}");
-        let lines = timeless(&left(&screen));
+        let (status, shown) = start(folder.path(), columns, &["--config", "config.yaml"])?.end()?;
+        assert!(status.success(), "{:?}", shown.now);
+        assert!(shown.had(expected), "{columns}: {:?}", shown.last);
+        let progress = shown
+            .last
+            .iter()
+            .filter(|line| line.starts_with("Converting"));
+        let longest = progress.map(|line| line.chars().count()).max();
+        assert!(
+            longest < Some(columns.into()),
+            "{columns}: {:?}",
+            shown.last
+        );
+        let lines = timeless(&shown.now);
+        assert_eq!(lines.len(), 5, "{columns}: {lines:?}"); // and a warning of each job
         let end = [
             "  pages: 3 files in out/",
             "  book: 2 files to book.html",
             "Converted 5 files in 2 jobs in T s, with 2 warnings",
         ];
-        assert_eq!(lines[lines.len() - 3..], end, "{screen}");
-        assert_eq!(lines.len(), 5, "{screen}"); // and a warning of each job
+        assert_eq!(lines[2..], end, "{columns}");
     }
     let args = ["convert", "c.md", "--config", "config.yaml"];
-    let (_, _, screen) = start(folder.path(), 80, &args)?.end()?;
-    assert!(screen.contains("\rConverting for 0 s  c.md"), "{screen}");
-    assert_eq!(timeless(&left(&screen)), ["Converted c.md to c.pdf in T s"]);
+    let (_, shown) = start(folder.path(), 80, &args)?.end()?;
+    assert!(shown.had("Converting for 0 s  c.md"), "{:?}", shown.last);
+    assert_eq!(timeless(&shown.now), ["Converted c.md to c.pdf in T s"]);
     Ok(())
 }
 
@@ -249,10 +310,12 @@ fn nothing_is_left_of_a_longer_name() -> Result {
     ] {
         fs::write(folder.path().join(name), text)?;
     }
-    let (_, _, screen) = start(folder.path(), 80, &["--config", "config.yaml"])?.end()?;
-    assert!(screen.contains("1 of 2  z\u{e9}"), "{screen}");
-    let end = "Converted 2 files in T s, in out/";
-    assert_eq!(timeless(&left(&screen)), [end], "{screen}");
+    let (_, shown) = start(folder.path(), 80, &["--config", "config.yaml"])?.end()?;
+    let is_at_second = |line: &String| {
+        line.ends_with("1 of 2  z\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}.md")
+    };
+    assert!(shown.last.iter().any(is_at_second), "{:?}", shown.last);
+    assert_eq!(timeless(&shown.now), ["Converted 2 files in T s, in out/"]);
     Ok(())
 }
 
@@ -271,56 +334,69 @@ jobs:
     fs::create_dir(folder.path().join("made"))?;
     fs::write(folder.path().join("made/old.html"), "")?;
     fs::write(folder.path().join("d.md"), SLOW.replace('x', "slower"))?;
-    let (_, _, screen) = start(folder.path(), 80, &["--config", "again.yaml"])?.end()?;
+    let (_, shown) = start(folder.path(), 80, &["--config", "again.yaml"])?.end()?;
     // `again` has two files at first, and three when it runs again.
-    assert!(screen.contains("6 of 7  d.md"), "{screen}");
+    let is_last = |line: &String| line.ends_with("6 of 7  d.md");
+    assert!(shown.last.iter().any(is_last), "{:?}", shown.last);
     fs::remove_file(folder.path().join("d.md"))?;
 
     fs::write(folder.path().join("a.md"), b"\xff")?;
     let args = ["run", "pages", "--config", "config.yaml"];
-    let (_, _, screen) = start(folder.path(), 80, &args)?.end()?;
-    assert!(screen.contains("2 of 3  c.md"), "{screen}");
+    let (_, shown) = start(folder.path(), 80, &args)?.end()?;
+    let is_last = |line: &String| line.ends_with("2 of 3  c.md");
+    assert!(shown.last.iter().any(is_last), "{:?}", shown.last);
     Ok(())
 }
 
 #[test]
-fn a_failure_or_ctrl_c_leaves_no_progress() -> Result {
+fn a_failure_leaves_no_progress() -> Result {
     let folder = folder()?;
     fs::write(folder.path().join("a.md"), "![](gone.png)\n")?;
     let args = ["run", "pages", "--config", "config.yaml"];
-    let (code, _, screen) = start(folder.path(), 80, &args)?.end()?;
-    assert_eq!(code, Some(1), "{screen}");
-    let lines = left(&screen);
-    assert!(
-        lines[0].trim_start().starts_with("ERROR a.md: line 1"),
-        "{screen}"
-    );
-    assert!(
-        lines[1].trim_start().starts_with("WARN b.md: line 1"),
-        "{screen}"
-    );
-    let end = "ERROR pages: nothing written, as 1 of 3 documents failed";
-    assert_eq!((lines.len(), lines[2].trim_start()), (3, end), "{screen}");
-
-    let args = ["convert", "c.md", "--config", "config.yaml"];
-    let terminal = start(folder.path(), 80, &args)?;
-    let (code, _, screen) = terminal.interrupt()?.end()?;
-    assert_eq!(code, None, "{screen}"); // ended by the signal, as the shell must know
-    assert_eq!(left(&screen).concat(), "", "{screen}");
+    let (status, shown) = start(folder.path(), 80, &args)?.end()?;
+    assert_eq!(status.exit_code(), 1, "{:?}", shown.now);
+    let starts = [
+        "ERROR a.md: line 1",
+        "WARN b.md: line 1",
+        "ERROR pages: nothing written, as 1 of 3 documents failed",
+    ];
+    assert_eq!(shown.now.len(), starts.len(), "{:?}", shown.now);
+    for (line, start) in shown.now.iter().zip(starts) {
+        assert!(line.trim_start().starts_with(start), "{line}");
+    }
     Ok(())
 }
 
 #[test]
+fn ctrl_c_leaves_no_progress_and_no_plugin() -> Result {
+    let folder = folder()?;
+    let args = ["convert", "c.md", "--config", "config.yaml"];
+    let (status, shown) = start(folder.path(), 80, &args)?.interrupt()?.end()?;
+    // The shell must know that this is why it ended.
+    if cfg!(windows) {
+        assert_eq!(status.exit_code(), 0xC000_013A, "{:?}", shown.now);
+    } else {
+        assert!(status.signal().is_some(), "{status:?}: {:?}", shown.now);
+    }
+    // Terminals show the keys themselves.
+    let left = shown.now.concat().replace("^C", "");
+    assert_eq!(left.trim(), "", "{:?}", shown.last);
+    thread::sleep(Duration::from_millis(1500));
+    assert!(!folder.path().join("ended").exists(), "the plugin went on");
+    assert!(!folder.path().join("c.pdf").exists());
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
 fn a_script_can_have_it_ignore_ctrl_c() -> Result {
     let folder = folder()?;
-    let mut program = Command::new("sh");
+    let mut program = CommandBuilder::new("sh");
     program.args(["-c", "trap '' INT; exec \"$0\" \"$@\""]);
     program.arg(binary()?);
     program.args(["convert", "c.md", "--config", "config.yaml"]);
-    let terminal = start_as(program, folder.path(), 80)?;
-    let (code, _, screen) = terminal.interrupt()?.end()?;
-    assert_eq!(code, Some(0), "{screen}");
-    assert!(screen.contains("Converting"), "{screen}");
-    assert_eq!(timeless(&left(&screen)), ["Converted c.md to c.pdf in T s"]);
+    let (status, shown) = start_as(program, folder.path(), 80)?.interrupt()?.end()?;
+    assert!(status.success(), "{:?}", shown.now);
+    assert_eq!(timeless(&shown.now), ["Converted c.md to c.pdf in T s"]);
     Ok(())
 }
