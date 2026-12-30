@@ -180,6 +180,9 @@ pub fn theme(is_dark: bool) -> String {
 /// The pieces of each line, which are plain unless the language is known.
 #[must_use]
 pub fn highlight(code: &str, language: Option<&str>) -> Vec<Vec<Piece>> {
+    // Only the plugin for it needs to know that it is not just any JSON.
+    let is_chart = |name: &&str| name.eq_ignore_ascii_case("vega-lite");
+    let language = language.map(|name| if is_chart(&name) { "json" } else { name });
     let syntax = language.and_then(|language| SYNTAXES.find_syntax_by_token(language));
     let mut lines = syntax.map(|syntax| HighlightLines::new(syntax, &THEME));
     let coloured = code.split('\n').map(|line| match &mut lines {

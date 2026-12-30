@@ -141,6 +141,7 @@ design:
 - **`logo`** is an SVG, PNG, JPEG, GIF or WebP in the folder of your config, or below it. Each design has a place for it at the top of the page.
   With `{ file: logo.svg, alt: Acme, height: 12mm }`, you also say what it is to those who cannot see it, and how tall it is.
 - **`header` and `footer`** have a `left`, `middle` and `right`. What you leave out stays as in the design, `""` leaves a side empty, and `false` takes away the whole. Without a footer, a PDF has the page numbers of its own that it has without a design, unless `page_numbers` is `false`.
+- **`{{name}}`** is the value of a [variable](variables.md).
 - **In braces** you can use `{title}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}`. The first three come from the [front matter](markdown.md#front-matter) or job. If a document
   does not have one, the text next to it goes too, so no lone dot or dash stays behind.
 - **They can also have** a `size`, `weight` and `colour`, a `line` like `{ width: 1pt, colour: primary }`, and a `bar` at the edge of the paper.
@@ -281,6 +282,7 @@ heading_font: Inter
 | `boxes`       | `colour`, `bar`, the width of the one at the side, `border`, `tint`, `title_fill` and `radius`, for [callouts](plugins/callouts.md) and other boxes                                                               |
 | `quotes`      | `size`, `weight`, `italic`, `colour`, `bar` and `indent`                                                                                                                                                          |
 | `code`        | `fill`, `border` (`all`, `ends` or `none`), `line` and `radius`                                                                                                                                                   |
+| `captions`    | `size`, `weight`, `italic`, `colour` and `align` (`start` or `center`), for [captions](markdown.md#captions) and their pictures. That of a table is where the table is                                            |
 
 - **Lengths** have a unit: `body.size`, `margin`, `radius`, and the `width` of a line, such as `1.5pt` or `2mm`. Other sizes and spaces are multiples of the size of text, so `size: 2` is twice as large.
 - **`line`, `line_above`, `line_below`, `border`** of a box and **`bar`** of a quote have a `width` and a `colour`: `{ width: 1pt, colour: primary }`.

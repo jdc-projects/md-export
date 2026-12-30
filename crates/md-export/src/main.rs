@@ -49,6 +49,9 @@ struct Cli {
     #[arg(short, long, global = true)]
     quiet: bool,
 
+    #[command(flatten)]
+    variables: config::Variables,
+
     /// How to write warnings, errors and logs
     #[arg(long, global = true, value_enum, default_value = "text")]
     log_format: LogFormat,
@@ -64,6 +67,8 @@ enum Command {
         /// How it looks: the name of a design, or the directory of one. Replaces those in the config
         #[arg(long, value_name = "NAME")]
         design: Option<String>,
+        #[command(flatten)]
+        variables: config::Variables,
     },
     /// Works with the config file
     #[command(subcommand)]
@@ -157,9 +162,23 @@ fn main() -> ExitCode {
         allow_messages(cli.verbose, cli.log_format);
     }
     let config = cli.config.as_deref();
+    let mut set = cli.variables.set;
     let result = match cli.command {
-        Some(Command::Convert(args)) => convert::run(&args, config),
-        Some(Command::Run { job, design }) => jobs::run(&job, design.as_deref(), config),
+        Some(Command::Convert(mut args)) => {
+            args.variables.set.splice(0..0, set);
+            convert::run(&args, config)
+        }
+        Some(Command::Run {
+            job,
+            design,
+            variables,
+        }) => {
+            set.extend(variables.set);
+            jobs::run(&job, design.as_deref(), &set, config)
+        }
+        Some(_) if !set.is_empty() => Err(Failure::Usage(
+            "--set is only for converting documents".into(),
+        )),
         Some(Command::Config(config::Command::Check)) => config::check(config),
         Some(Command::Plugins(command)) => plugins::run(&command, config),
         Some(Command::Designs(command)) => designs::run(&command, config),
@@ -174,7 +193,7 @@ fn main() -> ExitCode {
         Some(Command::Update { yes, .. }) => install::update_all(config, yes),
         Some(Command::Upgrade { check }) => upgrade::run(check),
         Some(Command::Docs { path }) => docs::run(path),
-        None => match jobs::run_all(config) {
+        None => match jobs::run_all(&set, config) {
             Ok(false) => {
                 let _ = Cli::command().write_help(&mut stderr());
                 return ExitCode::from(2);

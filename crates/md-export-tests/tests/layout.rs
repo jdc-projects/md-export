@@ -1,21 +1,12 @@
 //! What must be true of every page, whatever its design and paper: nothing is off the page, on top of something else or too
 //! pale to read. The approved pages show how a few look; this looks for mistakes in all the others.
 
-use std::{env, error::Error, fs, process::Command, thread};
+use std::{error::Error, fmt::Write, fs, thread};
 
-use md_export_tests::{Pages, described};
+use md_export_tests::{DESIGNS, Image, Pages, described, run};
 
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
-const DESIGNS: [&str; 7] = [
-    "plain",
-    "modern",
-    "bold",
-    "formal",
-    "compact",
-    "swiss",
-    "datasheet",
-];
 const PAPERS: [&str; 4] = ["a4", "a5", "a6", "presentation-16-9"];
 
 const FRONT: &str = "---
@@ -28,8 +19,6 @@ const LOGO: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" width="120" heigh
 
 /// The PDF of a document with a logo beside it. `config` has the design and the options.
 fn convert(document: &str, config: &str) -> Result<Vec<u8>> {
-    let program =
-        env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set: use `mise run test`")?;
     let folder = tempfile::tempdir()?;
     for (name, text) in [
         ("page.md", document),
@@ -38,12 +27,8 @@ fn convert(document: &str, config: &str) -> Result<Vec<u8>> {
     ] {
         fs::write(folder.path().join(name), text)?;
     }
-    let output = Command::new(program)
-        .args(["convert", "page.md", "--config", "md-export.yaml"])
-        .current_dir(folder.path())
-        .env("XDG_CONFIG_HOME", folder.path())
-        .env("APPDATA", folder.path())
-        .output()?;
+    let args = ["convert", "page.md", "--config", "md-export.yaml"];
+    let output = run(folder.path(), &args)?;
     if !output.status.success() || !output.stderr.is_empty() {
         return Err(described(&output).into());
     }
@@ -138,4 +123,111 @@ fn pictures_are_readable_in_the_colours_of_every_design() {
         );
         check(design, &document, &config, ("Diagramsandcharts", 0))
     });
+}
+
+/// Each has its number, and is near the end of a page in some.
+#[test]
+fn a_caption_is_on_the_page_of_what_it_is_of() {
+    let mut document = String::new();
+    for number in 100..140 {
+        let lines = "A line of text\n\n".repeat(number % 7);
+        let _ = write!(
+            document,
+            "{lines}```\ncode{number}\n```\n\n: below{number}\n\n| table{number} |\n| --- |\n| 1 |\n\n: above{number}\n\n"
+        );
+    }
+    check_all(&DESIGNS, |design| {
+        let config = format!("{{ version: 1, design: {design} }}");
+        let pages = convert(&document, &config).and_then(|pdf| Pages::read(&pdf));
+        let texts = match pages {
+            Ok(pages) => pages.texts,
+            Err(error) => return vec![format!("{design}: {error}")],
+        };
+        let page_of = |text: &str| texts.iter().position(|page| page.contains(text));
+        let pairs = (100..140).flat_map(|number| {
+            [("code", "below"), ("table", "above")]
+                .map(|(thing, caption)| (format!("{thing}{number}"), format!("{caption}{number}")))
+        });
+        let apart = pairs.filter(|(thing, caption)| {
+            page_of(thing).is_none() || page_of(thing) != page_of(caption)
+        });
+        apart
+            .map(|(thing, _)| format!("{design}: {thing} is not with its caption"))
+            .collect()
+    });
+}
+
+#[test]
+fn a_caption_is_closer_to_its_picture_than_to_what_comes_next() {
+    let document = "![A](logo.svg \"Caption\")\n\n![B](logo.svg)\n";
+    check_all(&DESIGNS, |design| {
+        let config = format!("{{ version: 1, design: {design} }}");
+        let page = convert(document, &config).and_then(|pdf| Image::of_pages(&pdf));
+        let page = match page {
+            Ok(page) => page,
+            Err(error) => return vec![format!("{design}: {error}")],
+        };
+        // Of each row, whether it has some of the picture, or else anything.
+        let rows = page.data.chunks_exact(page.width as usize * 4).map(|row| {
+            let has = |is: fn(&[u8; 4]) -> bool| row.as_chunks().0.iter().any(is);
+            if has(|pixel| pixel[0] > 180 && pixel[1] < 40) {
+                'P'
+            } else if has(|pixel| pixel[0] < 200) {
+                'C'
+            } else {
+                ' '
+            }
+        });
+        let rows: String = rows.collect();
+        let between = rows
+            .split_once('P')
+            .and_then(|(_, rest)| rest.trim_start_matches('P').split_once('P'));
+        let Some((between, _)) = between else {
+            return vec![format!("{design}: has no two pictures")];
+        };
+        let above = between.len() - between.trim_start().len();
+        let below = between.len() - between.trim_end().len();
+        if between.trim().is_empty() || above >= below {
+            return vec![format!("{design}: {above} above and {below} below")];
+        }
+        vec![]
+    });
+}
+
+/// What is longer than a page goes on to the next, from the page that it would start on.
+#[test]
+fn what_has_a_caption_can_be_longer_than_a_page() {
+    let lines = |start: &str, end: &str| {
+        let lines = (1000..1150).map(|number| format!("{start}line{number}{end}\n"));
+        lines.collect::<String>()
+    };
+    let kinds = [
+        format!("First\n\n```text\n{}```\n\n: Caption\n", lines("", "")),
+        format!(
+            "First\n\n| Header |\n| --- |\n{}\n: Caption\n",
+            lines("| ", " |")
+        ),
+        format!(
+            "First\n\n<figure>{}<figcaption>Caption</figcaption></figure>\n",
+            lines("<p>", "</p>")
+        ),
+    ];
+    for document in &kinds {
+        check_all(&DESIGNS, |design| {
+            let config = format!("{{ version: 1, design: {design} }}");
+            let pages = convert(document, &config).and_then(|pdf| Pages::read(&pdf));
+            let Pages { texts, mut wrong } = match pages {
+                Ok(pages) => pages,
+                Err(error) => return vec![format!("{design}: {error}")],
+            };
+            let whole = texts.concat();
+            let lost = (1000..1150).filter(|number| !whole.contains(&format!("line{number}")));
+            wrong.extend(lost.map(|number| format!("line {number} is lost")));
+            if !texts[0].contains("line1000") || !whole.contains("Caption") {
+                wrong.push("does not start on the first page, or has no caption".into());
+            }
+            wrong.truncate(5);
+            wrong.iter().map(|it| format!("{design}: {it}")).collect()
+        });
+    }
 }

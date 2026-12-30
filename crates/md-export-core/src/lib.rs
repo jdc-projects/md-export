@@ -2,6 +2,7 @@
 //! plugins, and the clock only for time limits.
 
 mod boxes;
+mod captions;
 mod check;
 mod colours;
 mod combine;
@@ -28,6 +29,7 @@ mod running;
 mod series;
 mod svg;
 mod transform;
+mod variables;
 
 use std::{
     fmt, panic,
@@ -36,10 +38,11 @@ use std::{
 };
 
 use jiff::Timestamp;
-use md_export_contract::{Design, Node, Part::Numbers, Problem, RenderRequest};
+use md_export_contract::{Design, Node, Part::Numbers, Problem, RenderRequest, Syntax};
 use tracing::{Span, field::Empty, info_span};
 
 use config::Steps;
+use variables::{Filler, Values, mark_escapes};
 
 pub use check::{Checked, Sample, check, check_plugins};
 pub use combine::Part;
@@ -69,6 +72,7 @@ struct Prepared {
     date: Timestamp,
     /// The transforms that had something to do.
     transforms: Vec<String>,
+    variables: Values,
 }
 
 #[derive(Debug)]
@@ -120,6 +124,7 @@ fn convert_source(source: &Source, format: &str, steps: &Steps) -> Result<Output
         let renderer = steps.renderer(format)?;
         let mut warnings = vec![];
         let prepared = prepare(source, steps, renderer, &mut warnings)?;
+        check_design_text(steps, &prepared.variables, &mut warnings)?;
         fonts::check_located(renderer)?;
         let data = draw(
             renderer,
@@ -143,6 +148,31 @@ fn with_stack<T: Send>(span: &Span, work: impl FnOnce() -> T + Send) -> T {
     })
 }
 
+/// Whether all variables in the headers and footers have a value.
+fn check_design_text(
+    steps: &Steps,
+    values: &Values,
+    warnings: &mut Vec<Warning>,
+) -> Result<(), Error> {
+    let names = steps.design.iter().flat_map(|it| it.frame.variables());
+    for name in names.filter(|name| !values.contains_key(*name)) {
+        let message = variables::no_value(name, values);
+        let message = if frame::has_field(name) {
+            format!("{message}; the document's own is {{{name}}}")
+        } else {
+            message
+        };
+        if steps.on_error == OnError::Fail {
+            return Err(config::wrong("design", message));
+        }
+        warnings.push(Warning {
+            at: At::default(),
+            message: format!("design: {message}"),
+        });
+    }
+    Ok(())
+}
+
 /// Does all but draw the document, with images as `renderer` takes them.
 fn prepare(
     source: &Source,
@@ -159,10 +189,10 @@ fn prepare(
         .collect();
     let markdown = markdown.strip_prefix('\u{feff}').unwrap_or(markdown);
     let markdown = &markdown.replace('\0', "\u{fffd}"); // as CommonMark asks for
-    let mut document = info_span!("parse", nodes = Empty).in_scope(|| {
-        let document = parse(markdown, &syntax, warnings)?;
-        Span::current().record("nodes", count(&document.root));
-        Ok::<_, Error>(document)
+    let (mut document, variables) = info_span!("parse", nodes = Empty).in_scope(|| {
+        let read = read_filled(markdown, &syntax, steps, warnings)?;
+        Span::current().record("nodes", count(&read.0.root));
+        Ok::<_, Error>(read)
     })?;
     images::check_names(&document.root)?;
     let created = document.metadata.date.unwrap_or(source.date);
@@ -175,14 +205,21 @@ fn prepare(
         on_error: steps.on_error,
         files,
         syntax: &syntax,
+        variables: &variables,
         design: steps.look(),
     };
     let (mut assets, transforms) = transform_all(steps, &context, &mut document.root, warnings)?;
     parse::remove_optional(&mut document.root);
+    // Those of pictures that transforms made.
+    captions::find(&mut document.root, &[], warnings);
+    limits::check(&document.root, limits::TRANSFORMED_DEPTH)
+        .map_err(|(at, message)| Error::Document { at, message })?;
+    captions::settle(&mut document.root, steps.look());
     boxes::follow_names(&mut document.root, steps.look());
     boxes::settle_flow(&mut document.root);
     boxes::separate_columns(&mut document.root);
     let manifest = &renderer.program.manifest;
+    captions::simplify(&mut document.root, manifest);
     boxes::simplify(&mut document.root, manifest);
     if !manifest.is_drawing(md_export_contract::Part::Page) {
         contents::without_pages(&mut document.root);
@@ -198,7 +235,42 @@ fn prepare(
         assets,
         date: created,
         transforms,
+        variables,
     })
+}
+
+/// Gives the document with the values of variables in it, and those.
+fn read_filled(
+    markdown: &str,
+    syntax: &[Syntax],
+    steps: &Steps,
+    warnings: &mut Vec<Warning>,
+) -> Result<(Document, Values), Error> {
+    let may_have_own = markdown.starts_with("---") && markdown.contains("variables");
+    let has_some = may_have_own || !steps.variables.alone().is_empty();
+    let marked = has_some.then(|| mark_escapes(markdown));
+    let (markdown, mark) = marked
+        .as_ref()
+        .map_or((markdown, None), |(text, mark)| (text, Some(*mark)));
+    let mut document = parse::parse_marked(markdown, syntax, mark, warnings)?;
+    let own = std::mem::take(&mut document.metadata.variables);
+    let values = steps.variables.with(own);
+    if let Some(mark) = mark {
+        let known = warnings.len();
+        let mut filler = Filler {
+            values: Some(&values).filter(|values| !values.is_empty()),
+            on_error: steps.on_error,
+            mark,
+            warnings,
+        };
+        let metadata = &mut document.metadata;
+        for text in metadata.title.iter_mut().chain(&mut metadata.authors) {
+            filler.metadata(text)?;
+        }
+        filler.fill(&mut document.root)?;
+        warnings[known..].sort_by_key(|warning| warning.at.line);
+    }
+    Ok((document, values))
 }
 
 /// Gives the pictures, and the names of the transforms that had something to do.
@@ -261,6 +333,7 @@ fn draw(
         parts: &mut parts,
         assets: &mut assets,
         metadata: &metadata,
+        variables: &prepared.variables,
     };
     let manifest = &step.program.manifest;
     let put = |whole: &designs::Whole| whole.frame.put_around(&mut document, manifest, &options);

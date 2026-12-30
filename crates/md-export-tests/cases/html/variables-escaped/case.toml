@@ -1,0 +1,15 @@
+# A `\` before the braces keeps them wherever Markdown or HTML is read. In code there is no such sign, as a path can end with one.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "---\nvariables: { name: Ann }\n---\n\n[x](https://e.com/\\{{name}} \"\\{{name}}\") ![\\{{name}} `{{name}}`](a.svg) \\\\{{name}} \\{{name}} {\\{name}} \\{a}\n\n<p>\\{{name}} \\{a} <img src=\"a.svg\" alt=\"\\{{name}}\"></p>\n\n```bat variables\ncd C:\\Users\\{{name}} \\{a}\n```\n\n``` variables\nHello {{name}}\n```\n"
+"a.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<a href=\"https://e.com/{{name}}\" title=\"{{name}}\">x</a>", "alt=\"{{name}} {{name}}\"/> \\Ann {{name}} {{name}} {a}</p>", "<p>{{name}} \\{a} <img", "alt=\"{{name}}\"/></p>", "C:\\Users\\Ann", "\\{a}", "<code>Hello Ann</code>"]

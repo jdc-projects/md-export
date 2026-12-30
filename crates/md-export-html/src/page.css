@@ -110,8 +110,26 @@ pre,
 blockquote,
 .table,
 .box,
+figure,
 details {
   margin: 0 0 1em;
+}
+figcaption {
+  color: var(--quiet);
+  font-size: 0.9em;
+  line-height: 1.4;
+  unicode-bidi: plaintext;
+}
+figure > :not(:last-child) {
+  margin-bottom: 0.5em;
+}
+/* Further from what comes next than from what it is of. */
+figcaption:last-child {
+  padding-bottom: 0.5em;
+}
+/* Without the room that a line of text has below it. */
+figure img {
+  vertical-align: bottom;
 }
 li > ul,
 li > ol {
@@ -418,6 +436,9 @@ sup:target {
   h6,
   summary,
   .box-title {
+    break-after: avoid;
+  }
+  figure > :nth-last-child(2) {
     break-after: avoid;
   }
   img,

@@ -42,6 +42,7 @@ quick-xml = "0.42"
 read-fonts = "0.47" # the version that harfrust uses
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls", "system-proxy"] }
+rqrr = { version = "0.11", default-features = false }
 resvg = { version = "0.47", default-features = false, features = ["raster-images", "text"] } # the version that Typst uses
 rustix = "1"
 schemars = "1"

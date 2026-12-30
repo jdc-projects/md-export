@@ -1,0 +1,14 @@
+# A document that only says the word has no variables, so its braces are nothing special.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "---\ntitle: T\nvariables: {}\n---\n\nOur variables: {{user}} \\{{user}} \\{a} `\\{{b}}` [l](x\\{y)\n\n<p>\\{c}</p>\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<p>Our variables: {{user}} {{user}} {a} <code>\\{{b}}</code> <a href=\"x{y\">l</a></p>\n<p>\\{c}</p>"]

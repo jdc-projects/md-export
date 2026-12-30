@@ -28,7 +28,7 @@ has = [
   # Coloured as a PDF is, and no text is lost.
   "<pre tabindex=\"0\"><code><span class=\"c8\">let</span> x <span class=\"c7\">=</span> <span class=\"c9\">1</span>;\n\n<span class=\"c1\">// &lt;end&gt;</span></code></pre>",
   "<pre tabindex=\"0\"><code>  &lt;b&gt; as it is</code></pre>",
-  "<img src=\"data:image/svg+xml;base64,…\" alt=\"A &quot;square&quot;\" title=\"Its title\"/>",
+  "<img src=\"data:image/svg+xml;base64,…\" alt=\"A &quot;square&quot;\"/></p>\n<figcaption>Its title</figcaption>\n</figure>",
   "<sup id=\"from:1\"><a href=\"#note:1\" role=\"doc-noteref\">1</a></sup>",
   "<li id=\"note:1\"><p>A note. <a href=\"#from:1\" role=\"doc-backlink\" aria-label=\"Back to 1\">",
 ]

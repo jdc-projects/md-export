@@ -1,6 +1,6 @@
 # Welcome
 
-We are glad that you are here. This handbook says how we work at the Crumb Bakery, and where to find what you need.
+We are glad that you are here :wave: This handbook says how we work at the {{bakery}}, and where to find what you need.
 
 - New here? Start with [your first week](first-week.md).
 - Looking for a recipe? See [baking](baking.md), or go straight to [the white loaf](baking.md#the-white-loaf).

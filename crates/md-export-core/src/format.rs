@@ -7,7 +7,7 @@ use std::{
 
 use serde::{
     Deserialize, Deserializer,
-    de::{Error as _, MapAccess, SeqAccess, Visitor},
+    de::{DeserializeOwned, Error as _, MapAccess, SeqAccess, Visitor},
 };
 use serde_json::{Map, Value};
 use serde_saphyr::Location;
@@ -116,8 +116,13 @@ fn yaml_tables(open: &[&str], tables: &[&str]) -> String {
     text + &"  ".repeat(tables.len())
 }
 
-fn read_yaml(text: &str) -> Result<Value, Error> {
-    let options = serde_saphyr::options! {
+/// Reads the parts of YAML that `T` has, with each scalar as it is written if `T` takes text.
+pub(crate) fn read_as_text<T: DeserializeOwned>(text: &str) -> Option<T> {
+    serde_saphyr::from_str_with_options(text, yaml_options()).ok()
+}
+
+fn yaml_options() -> serde_saphyr::Options {
+    serde_saphyr::options! {
         budget: serde_saphyr::budget! { max_aliases: 0, max_anchors: 0 },
         merge_keys: serde_saphyr::options::MergeKeyPolicy::Error,
         reject_unsupported_tags: true,
@@ -126,13 +131,17 @@ fn read_yaml(text: &str) -> Result<Value, Error> {
         leading_zero_numbers_as_strings: true,
         allow_numeric_underscores: false,
         with_snippet: false,
-    };
-    let read = serde_saphyr::from_str_with_options::<Yaml>(text, options);
+    }
+}
+
+fn read_yaml(text: &str) -> Result<Value, Error> {
+    let read = serde_saphyr::from_str_with_options::<Yaml>(text, yaml_options());
     read.map(|Yaml(value)| value).map_err(|error| {
         let location = error.location().unwrap_or(Location::UNKNOWN);
         Error::Syntax {
             line: usize::try_from(location.line()).unwrap_or(1).max(1),
-            message: yaml_message(error.without_snippet(), location),
+            message: yaml_message(error.without_snippet(), location)
+                + braces_hint(text, location.line()),
         }
     })
 }
@@ -200,6 +209,18 @@ impl<'de> Visitor<'de> for YamlVisitor {
 }
 
 /// The library's own messages for these suggest changing its options.
+/// YAML takes a value that starts with a variable for something else.
+pub(crate) fn braces_hint(text: &str, line: u64) -> &'static str {
+    let line = usize::try_from(line).unwrap_or_default();
+    let line = text.lines().nth(line.saturating_sub(1)).unwrap_or_default();
+    let starts = |start: &str| line.contains(&format!("{start}{{{{"));
+    if [": ", "- ", "[", ", "].into_iter().any(starts) {
+        "; put text that starts with `{{` in quotes"
+    } else {
+        ""
+    }
+}
+
 fn yaml_message(error: &serde_saphyr::Error, location: Location) -> String {
     use serde_saphyr::{Error, budget::BudgetBreach};
     match error {

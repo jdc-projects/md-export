@@ -1,0 +1,12 @@
+# It would do nothing.
+args = ["--set", "a=b", "plugins", "list"]
+
+[files]
+"page.md" = "Text\n"
+
+[expect]
+code = 2
+stdout = []
+stderr = ['''ERROR --set is only for converting documents
+''']
+absent = ["page.pdf"]

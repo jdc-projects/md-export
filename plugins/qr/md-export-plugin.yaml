@@ -1,0 +1,10 @@
+contract: 1
+name: qr
+kind: transform
+enabled: false
+sample: sample.md
+runtime: bun
+main: plugin.ts
+match:
+  - type: code
+    lang: qr

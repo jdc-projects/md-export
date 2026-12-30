@@ -19,6 +19,8 @@ sequenceDiagram
 
 `accTitle` and `accDescr` become the text that a screen reader reads.
 
+A diagram can also be [in a file of its own](includes.md#diagrams-and-charts), such as `flow.mmd`.
+
 ```yaml title="md-export.yaml"
 version: 1
 plugins:

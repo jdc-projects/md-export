@@ -1,0 +1,33 @@
+# As GitHub's own service gives it, but for its pictures that are no characters.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+# Released :tada: now
+
+:tada: a:tada:b :tada::+1: 10:30:45 :nope: :octocat: `:tada:` https://e.com/:tada:x :TADA: (:tada:) :nope:tada: ::tada:: :tada:tada: \:tada: :100:5
+
+![:tada:](dot.svg ":tada:") [:tada:](#released-tada-now ":tada:") <b>:tada:</b> <code>:tada:</code> :constructor:
+
+| :tada: | :a:b: |
+| - | - |
+| :e-mail: | :man_technologist: |
+'''
+"dot.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
+"md-export.yaml" = "{ version: 1, plugins: { emoji: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  '<h1 id="released-tada-now">',
+  'Released 🎉 now</h1>',
+  '<p>🎉 a🎉b 🎉👍 10:30:45 :nope: :octocat: <code>:tada:</code> <a href="https://e.com/:tada:x">https://e.com/:tada:x</a> :TADA: (🎉) :nope🎉 :🎉: 🎉tada: 🎉 💯5</p>',
+  'alt=":tada:" title=":tada:"/> <a href="#released-tada-now" title=":tada:">🎉</a> <strong>🎉</strong> <code>:tada:</code> :constructor:</p>',
+  '<th>🎉</th><th>🅰️b:</th>',
+  '<td>📧</td><td>👨‍💻</td>',
+]

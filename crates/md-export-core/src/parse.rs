@@ -9,7 +9,12 @@ use jiff::{Timestamp, civil, tz::TimeZone};
 use md_export_contract::{Align, Kind, Node, Point, Position, Syntax};
 use serde::{Deserialize, de::DeserializeOwned};
 
-use crate::{At, Error, Warning, html, limits};
+use crate::{
+    At, Error, Warning, captions,
+    format::braces_hint,
+    html, limits,
+    variables::{Values, check_name},
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Document {
@@ -23,6 +28,8 @@ pub struct Metadata {
     pub authors: Vec<String>,
     pub date: Option<Timestamp>,
     pub lang: Option<String>,
+    /// Its own variables.
+    pub variables: BTreeMap<String, String>,
 }
 
 /// Reads Markdown as GitHub does, with optional front matter and any other `syntax` asked for.
@@ -34,7 +41,18 @@ pub fn parse(
     syntax: &[Syntax],
     warnings: &mut Vec<Warning>,
 ) -> Result<Document, Error> {
-    let mut document = read(markdown, syntax, Some(Metadata::default()), warnings)?;
+    parse_marked(markdown, syntax, None, warnings)
+}
+
+/// As [`parse`], of text that has `mark` for some `\`, which stays where the text of the document has it.
+pub(crate) fn parse_marked(
+    markdown: &str,
+    syntax: &[Syntax],
+    mark: Option<char>,
+    warnings: &mut Vec<Warning>,
+) -> Result<Document, Error> {
+    let own = Some(Metadata::default());
+    let mut document = read(markdown, syntax, own, mark, warnings)?;
     html::settle_all(&mut document.root);
     Ok(document)
 }
@@ -43,21 +61,27 @@ pub fn parse(
 pub(crate) fn parse_part(
     markdown: &str,
     syntax: &[Syntax],
+    mark: Option<char>,
     warnings: &mut Vec<Warning>,
 ) -> Result<Node, Error> {
-    read(markdown, syntax, None, warnings).map(|document| document.root)
+    read(markdown, syntax, None, mark, warnings).map(|document| document.root)
 }
 
 fn read(
     markdown: &str,
     syntax: &[Syntax],
     metadata: Option<Metadata>,
+    mark: Option<char>,
     warnings: &mut Vec<Warning>,
 ) -> Result<Document, Error> {
     let arena = Arena::new();
     let root = parse_document(&arena, markdown, &options(syntax));
     check_depth(root)?;
-    let mut parser = Parser { metadata, warnings };
+    let mut parser = Parser {
+        metadata,
+        mark,
+        warnings,
+    };
     let mut root = Node {
         kind: Kind::Root {
             children: parser.children(root)?,
@@ -66,6 +90,8 @@ fn read(
         data: None,
     };
     html::read(&mut root, parser.warnings)?;
+    let lines: Vec<_> = markdown.lines().collect();
+    captions::find(&mut root, &lines, parser.warnings);
     warn_of_notes(&root, parser.warnings);
     limits::check(&root, limits::DEPTH).map_err(|(at, message)| Error::Document { at, message })?;
     Ok(Document {
@@ -205,6 +231,8 @@ fn position(node: Source<'_>) -> Position {
 struct Parser<'w> {
     /// `None` if front matter is to be left out.
     metadata: Option<Metadata>,
+    /// Instead of some `\`.
+    mark: Option<char>,
     warnings: &'w mut Vec<Warning>,
 }
 
@@ -242,14 +270,16 @@ impl Parser<'_> {
         match &node.data().value {
             NodeValue::FrontMatter(text) => {
                 match &mut self.metadata {
-                    Some(metadata) => *metadata = front_matter(text)?,
+                    Some(metadata) => *metadata = front_matter(&unmarked(text, self.mark))?,
                     // Text between two rules looks the same, and must not disappear.
                     None => _ = read_front_matter::<AnySettings>(text)?,
                 }
                 return Ok(None);
             }
-            NodeValue::HtmlBlock(html) => return Ok(html_kind(&html.literal)),
-            NodeValue::HtmlInline(html) => return Ok(html_kind(html)),
+            NodeValue::HtmlBlock(html) => {
+                return Ok(html_kind(&unmarked_html(&html.literal, self.mark)));
+            }
+            NodeValue::HtmlInline(html) => return Ok(html_kind(&unmarked_html(html, self.mark))),
             NodeValue::MathBlock(math) if !math.closed => {
                 self.warn(line, "`$$` without another to end it".into());
             }
@@ -260,7 +290,7 @@ impl Parser<'_> {
             }
             _ => {}
         }
-        if let Some(kind) = leaf(node) {
+        if let Some(kind) = leaf(node, self.mark) {
             return Ok(Some(kind));
         }
         let children = self.children(node)?;
@@ -278,6 +308,23 @@ impl Parser<'_> {
             message,
         });
     }
+}
+
+fn unmarked(text: &str, mark: Option<char>) -> String {
+    mark.map_or_else(|| text.into(), |mark| text.replace(mark, "\\"))
+}
+
+/// HTML has no such `\` but before a variable, where it is ours.
+fn unmarked_html(html: &str, mark: Option<char>) -> String {
+    let Some(mark) = mark else {
+        return html.into();
+    };
+    let before_two = format!("{mark}{{{{");
+    let parts: Vec<_> = html
+        .split(&before_two)
+        .map(|part| unmarked(part, Some(mark)))
+        .collect();
+    parts.join(&before_two)
 }
 
 /// Nothing for only a comment. What is not a line break either is read with the rest of the document.
@@ -308,7 +355,7 @@ fn only_math(paragraph: Source<'_>) -> Option<Kind> {
     }
 }
 
-fn leaf(node: Source<'_>) -> Option<Kind> {
+fn leaf(node: Source<'_>, mark: Option<char>) -> Option<Kind> {
     Some(match &node.data().value {
         NodeValue::CodeBlock(code) => {
             let info = code.info.trim();
@@ -341,7 +388,7 @@ fn leaf(node: Source<'_>) -> Option<Kind> {
         NodeValue::Image(image) => Kind::Image {
             url: image.url.clone(),
             title: some(&image.title),
-            alt: some(&plain_text(node)),
+            alt: some(&plain_text(node, mark)),
         },
         _ => return None,
     })
@@ -407,11 +454,17 @@ fn align(align: TableAlignment) -> Option<Align> {
     }
 }
 
-fn plain_text(node: Source<'_>) -> String {
+fn plain_text(node: Source<'_>, mark: Option<char>) -> String {
     node.descendants()
         .filter_map(|node| match &node.data().value {
             NodeValue::Text(text) => Some(text.to_string()),
-            NodeValue::Code(code) => Some(code.literal.clone()),
+            NodeValue::Code(code) => Some(match mark {
+                // As it is not to change, unlike the rest.
+                Some(mark) => {
+                    unmarked(&code.literal, Some(mark)).replace("{{", &format!("{{{mark}{{"))
+                }
+                None => code.literal.clone(),
+            }),
             NodeValue::Math(math) => Some(math.literal.clone()),
             NodeValue::SoftBreak | NodeValue::LineBreak => Some(" ".into()),
             _ => None,
@@ -436,6 +489,7 @@ struct FrontMatter {
     author: Authors,
     date: Option<String>,
     lang: Option<String>,
+    variables: BTreeMap<String, Option<String>>,
 }
 
 /// Accepts any keys, but nothing other than keys.
@@ -457,7 +511,11 @@ fn read_front_matter<T: Default + DeserializeOwned>(text: &str) -> Result<T, Err
                 .and_then(|location| location.line().try_into().ok())
                 .unwrap_or(1),
         ),
-        message: format!("front matter: {}", cause.without_snippet()),
+        message: format!(
+            "front matter: {}{}",
+            cause.without_snippet(),
+            braces_hint(text, cause.location().map_or(1, |location| location.line()))
+        ),
     })
 }
 
@@ -483,7 +541,17 @@ fn front_matter(text: &str) -> Result<Metadata, Error> {
         },
         date: date.transpose()?,
         lang: lang.transpose()?,
+        variables: own_variables(front.variables).map_err(error)?,
     })
+}
+
+fn own_variables(given: BTreeMap<String, Option<String>>) -> Result<Values, String> {
+    let read = given.into_iter().map(|(name, value)| {
+        check_name(&name).map_err(|message| format!("variables: {message}"))?;
+        let value = value.ok_or_else(|| format!("variables.{name}: has no value"))?;
+        Ok((name, value))
+    });
+    read.collect()
 }
 
 pub(crate) fn not_a_date(text: &str) -> String {

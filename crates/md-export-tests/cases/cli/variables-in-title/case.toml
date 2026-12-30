@@ -1,0 +1,12 @@
+# So does one in a title.
+args = ["convert", "page.md", "--set", "version=1"]
+
+[files]
+"page.md" = "---\ntitle: For {{customer}}\n---\n\nText\n"
+
+[expect]
+code = 1
+stdout = []
+stderr = ['''ERROR page.md: line 1: no value for {{customer}}, only for: version
+''']
+absent = ["page.pdf"]

@@ -17,6 +17,7 @@ jobs:
       - website/docs/designs.md
       - website/docs/fonts.md
       - website/docs/jobs.md
+      - website/docs/variables.md
       - website/docs/markdown.md
       - website/docs/safety.md
       - website/docs/ci.md
@@ -30,8 +31,10 @@ jobs:
       - website/docs/plugins/callouts.md
       - website/docs/plugins/charts.md
       - website/docs/plugins/contents.md
+      - website/docs/plugins/emoji.md
       - website/docs/plugins/includes.md
       - website/docs/plugins/maths.md
+      - website/docs/plugins/qr.md
       - website/docs/plugins/tables.md
       - website/docs/plugins/writing.md
       - website/docs/plugins/examples.md

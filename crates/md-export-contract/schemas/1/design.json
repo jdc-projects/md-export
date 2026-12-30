@@ -203,6 +203,13 @@
           "$ref": "#/$defs/CodeLook"
         }
       ]
+    },
+    "captions": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CaptionLook"
+        }
+      ]
     }
   },
   "required": [
@@ -1030,6 +1037,43 @@
         }
       ],
       "description": "Which lines a block of code has."
+    },
+    "CaptionLook": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": {
+          "type": "number",
+          "format": "double",
+          "description": "As a multiple of the size of text."
+        },
+        "colour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shade"
+            }
+          ]
+        },
+        "weight": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Weight"
+            }
+          ]
+        },
+        "italic": {
+          "type": "boolean"
+        },
+        "align": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeadingAlign"
+            }
+          ],
+          "description": "Where they are, with the pictures that have one, unless the document says. That of a table is where the table is."
+        }
+      },
+      "description": "Captions of pictures, code and tables."
     }
   }
 }

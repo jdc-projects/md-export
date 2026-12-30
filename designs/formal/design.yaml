@@ -45,4 +45,5 @@ tables:
   header: { colour: text, line: { width: 0.75pt, colour: primary } }
 boxes: { colour: secondary, bar: 0pt, border: { width: 0.75pt }, tint: false, radius: 0pt }
 quotes: { colour: text, italic: true, bar: { width: 0pt }, indent: 3 }
+captions: { align: center }
 code: { fill: page, border: ends, line: { width: 0.75pt, colour: line }, radius: 0pt }

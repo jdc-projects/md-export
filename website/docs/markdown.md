@@ -28,6 +28,8 @@ lang: en-GB
 They become the title, authors, creation date and language of the PDF, Word file or page. Without a `title`, that is the first heading. They cannot change how md-export works, so a document
 can't turn on a plugin.
 
+`variables` there gives values for `{{name}}` in the document: see [variables](variables.md).
+
 ## Images
 
 - **SVG, PNG, JPEG, GIF and WebP files** work, from the document's folder or those inside it. `--image-root` allows another folder.
@@ -37,6 +39,34 @@ can't turn on a plugin.
 - **For photos in a small PDF or Word file, use JPEG.** WebP images become PNG in a PDF or Word file, which takes more space.
 - An image is as large as in a browser, unless it has to shrink to fit the page.
 - What an SVG would load from elsewhere is removed, with a warning.
+
+## Captions
+
+The title of a picture that stands by itself is its caption. A paragraph that starts with `: ` right after a picture, code block or table is a caption too, and can have bold, links and so on:
+
+````md title="captions.md"
+![A boat in a circle](logo.svg "Our logo since 2019")
+
+```mermaid
+flowchart LR
+  Book --> Pay
+```
+
+: From booking to boarding, _online or at the desk_
+
+| Route | Trips |
+| ----- | ----: |
+| North |   412 |
+
+: Trips by route in the first quarter
+````
+
+- **They are above tables and below all else**, and stay on the same page where both fit. A [design](designs.md#your-own-design) can say how they look.
+- **Whatever a plugin makes of a code block** can have one, such as a diagram, chart or included file.
+- **In HTML**, `<figcaption>` and `<caption>` do the same.
+- For a paragraph that should start with `: ` there, write `\: `.
+- GitHub shows a line with `: ` as ordinary text, and the title of a picture when you point at it.
+- A picture within text has no caption. HTML shows its title when you point at it, and other formats leave it out, with a warning.
 
 ## Links
 
@@ -62,6 +92,7 @@ The HTML that GitHub allows in Markdown works the same way here, in every format
 | `<ul>`, `<ol>`, `<li>`, `<table>`                                          | Lists and tables                                                                 |
 | `<b>`, `<strong>`, `<i>`, `<em>`, `<s>`, `<del>`, `<code>`, `<pre>`, `<a>` | Bold, italic, struck out, code and links                                         |
 | `<img>`                                                                    | An image. `width` and `height` set its size                                      |
+| `<figure>` with `<figcaption>`, `<table>` with `<caption>`                 | What is in it, with a [caption](#captions)                                       |
 | `<picture>`                                                                | The `<img>` in it                                                                |
 | `<sub>`, `<sup>`, `<kbd>`, `<mark>`                                        | H₂O, x², a key and marked text                                                   |
 | `<details>` and `<summary>`                                                | A part to open and close in HTML. In a PDF, Word file or image it is always open |

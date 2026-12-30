@@ -45,6 +45,7 @@ of these docs.
 | `image_root`          | As `--image-root`                                                                                       |
 | `strict`              | As `--strict`                                                                                           |
 | `design`              | A [design](designs.md) instead of the config's own                                                      |
+| `variables`           | [Values](variables.md) for `{{name}}` in its documents, and in its `output`, `title` and `author`       |
 | `on_error`, `options` | Instead of the config's own. `options` are those of each plugin, by its name                            |
 
 ## Patterns

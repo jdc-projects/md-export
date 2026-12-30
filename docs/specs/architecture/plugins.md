@@ -1,9 +1,9 @@
 # Plugins
 
-| Kind          | Receives                             | Returns                      | Ours                                                         |
-| ------------- | ------------------------------------ | ---------------------------- | ------------------------------------------------------------ |
-| **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid, callouts, charts, maths, includes, tables, contents |
-| **Renderer**  | The finished document and its images | The output file              | HTML, PDF, PNG, Word                                         |
+| Kind          | Receives                             | Returns                      | Ours                                                                    |
+| ------------- | ------------------------------------ | ---------------------------- | ----------------------------------------------------------------------- |
+| **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid, callouts, charts, maths, includes, tables, contents, emoji, qr |
+| **Renderer**  | The finished document and its images | The output file              | HTML, PDF, PNG, Word                                                    |
 
 Every plugin is a separate program, in any language, that exchanges JSON with the core. Ours have no special route:
 the [default config](configuration.md#default-config) lists them.
@@ -61,6 +61,7 @@ version of the contract.
 | `newPage`, `space` | Blocks                                 | [Where it starts](#parts)                                                                                                                           |
 | `group`            | Boxes                                  | It stays [on one page](#parts)                                                                                                                      |
 | `columns`          | Boxes                                  | [Beside each other](#parts), with these shares of the width                                                                                         |
+| `caption`          | Paragraphs in a box                    | It is [the caption](#parts) of what else is in the box                                                                                              |
 | `page`             | Links                                  | It shows [the number of the page](#parts) it leads to                                                                                               |
 | `filler`           | `text`                                 | [Dots](#parts) to the end of the line                                                                                                               |
 | `role`             | Any                                    | A [hint](#parts) of what it is for                                                                                                                  |
@@ -115,6 +116,9 @@ and no renderer has to know a transform.
   - `newPage` starts a page. It is only for a block that is in no other, and means nothing in one long PNG, nor in HTML until that is printed.
   - `space` is extra space before the block, up to 40 times the size of text. What is directly in a column, or starts beside a marker or bullet, has none.
   - `group` on a box keeps it on one page, unless it is almost as tall as that. With no title or look, nothing is drawn around it: the core gives it an empty marker. One with a marker of its own becomes a group around that.
+- **`caption`** on a paragraph in a box says that it is the caption of what else is there: a picture, code, a table or anything else. Such a box has no title, look, marker or columns, and nothing is drawn around it.
+  - The core makes one of each [caption in a document](overview.md#captions), before transforms, which then replace only what the caption is of. A transform can make them too.
+  - After the last transform the core leaves one in each box, first if a table is, and else last, gives it and its picture the side they are on, and makes ordinary paragraphs of all others. So a renderer only has to draw what it gets.
 - **`page`** on a link to a place in the document shows the number of the page it leads to instead of its text, where there are pages. Elsewhere it is an ordinary link, or nothing if it has no text.
 - **`filler`** on `text` is dots that push what follows to the end of the line, where there are pages. Its own text, usually none, is for where there are not.
 - **`role`** is a hint, and a document must be right without it. One that is not known means nothing. With `contents`, a list of links to headings is a table of contents of Word's own, and a `nav` in HTML. With `collapsible`, HTML lets a reader open and close the box, and `attributes.open`
@@ -125,7 +129,7 @@ and no renderer has to know a transform.
   make something else of a box and keep its `data`.
 
 A renderer lists what it draws in its [manifest](#manifest), as `draws: [box, columns]`. For one that leaves out `columns` or `box`, the core puts what is in columns one after the other. For one that leaves out `box`, it also makes a quote of a box that starts with its title, or, if it has a marker,
-puts what is in it in its place. So every word is there, and links still lead there. For one that leaves out `page`, it makes ordinary links of those with `page`, and leaves out dots. For one that leaves out `numbers`, the [numbers of headings](designs.md#numbers-of-headings) are text. Without `draws`, a renderer gets boxes, as it did before it could say so. It may ignore
+puts what is in it in its place. So every word is there, and links still lead there. For one that leaves out `page`, it makes ordinary links of those with `page`, and leaves out dots. For one that leaves out `numbers`, the [numbers of headings](designs.md#numbers-of-headings) are text. For one that leaves out `captions`, they are ordinary paragraphs. Without `draws`, a renderer gets boxes, as it did before it could say so. It may ignore
 `look`, `marker`, `role` and flow, and draw every box the same.
 
 **Names of boxes** once said how they look: `note`, `tip`, `important`, `warning` and `caution` have their colours, and `details` can be opened and closed. Plugins may rely on it, so after the last transform the core gives a
@@ -419,10 +423,29 @@ repeated names, aliases and tags are errors. `plugins/shared/` reads it.
 
 - **A block, not new syntax,** so that a document still says on GitHub what belongs there.
 - **Markdown is asked for as `mdast`**, and any other file, or one with a `lang`, as text for a code block.
+- **The end of a name says what else a file is**, such as a diagram for `.mmd`, so that another plugin draws it. The option `languages` adds to what is known, and the longest end counts. `lang` in the block wins.
 - **Sections** lie between `ANCHOR: name` and `ANCHOR_END: name`, as in mdBook. Lines with either are left out.
 - **Errors in code name its own file.** The code block is placed on the line above its first, which is line 0 for a whole file.
 - **Paths are relative to the file that names them.** Files that include each other, or are more than nine deep, are errors. So is an include that brings in
   more than 20 million characters.
+
+### Emoji
+
+A script in Bun, disabled by default, with the package `gemoji`, which has GitHub's list. It matches `text`, so that code, and what is said of pictures, stay.
+
+- **Its rules are GitHub's**: a name counts in the middle of a word too, and one that is not in the list stays. So do addresses, and GitHub's own pictures, which are no characters.
+- **A heading keeps the name** that its text had before, as on GitHub: `#released-tada`. In a combined document it has that of its final text, as after any transform.
+- **Its priority** is between that of includes and that of plugins that look at text, such as contents.
+
+### QR codes
+
+A script in Bun, disabled by default, with the package `uqr`. A code block with the language `qr` holds settings as for [includes](#includes): `text`, `size` and `correction`.
+
+- **It is an SVG**, dark on white with the border of four squares that the standard asks for, on any page. The main colour of a design is used if it has a contrast of 4.5 to 1 with white.
+- **What it says** is its text for screen readers, and an address is also a link.
+- **Its text cannot have a comment**, as the code would lack what is after ` #` and nobody would see it. An address has other letters than those of ASCII encoded, as some readers guess them wrong.
+- **Squares smaller than 0.25 mm** give a warning, and text that does not fit an error.
+- **[Tests](../testing/strategy.md) read the codes** that every format shows, in each design.
 
 ### Tables
 

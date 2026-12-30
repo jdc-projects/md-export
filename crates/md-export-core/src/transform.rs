@@ -63,6 +63,8 @@ pub struct Context<'a> {
     pub files: &'a dyn Files,
     /// How to read those that are Markdown.
     pub syntax: &'a [Syntax],
+    /// What those have in place of `{{name}}`.
+    pub variables: &'a BTreeMap<String, String>,
     pub design: Option<&'a Design>,
 }
 

@@ -329,7 +329,7 @@ fn without_parts(node: &mut Node, has_boxes: bool) {
 }
 
 /// A quote that starts with the title, or only what is in it if it would have no box.
-fn without_part(mut node: Node) -> Vec<Node> {
+pub(crate) fn without_part(mut node: Node) -> Vec<Node> {
     let (position, file) = (node.position, node.file().map(Into::into));
     let new = |kind| Node {
         kind,

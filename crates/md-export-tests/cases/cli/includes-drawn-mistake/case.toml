@@ -1,0 +1,13 @@
+# A mistake in a diagram names its own file and line.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "Text\n\n```include\nfile: parts/flow.mmd\n```\n"
+"parts/flow.mmd" = "flowchart LR\n  A --> B\n  B -->\n"
+"md-export.yaml" = "{ version: 1, plugins: { includes: { enabled: true } } }"
+
+[expect]
+code = 1
+stdout = []
+stderr = ["ERROR page.md: parts/flow.mmd line 3: mermaid: "]
+absent = ["page.pdf"]

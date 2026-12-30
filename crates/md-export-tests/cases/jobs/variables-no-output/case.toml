@@ -1,0 +1,17 @@
+# A place to write to always needs its values, even if there are no others.
+args = ["run", "a"]
+
+[files]
+"a.md" = "Text\n"
+"md-export.yaml" = '''
+version: 1
+jobs:
+  a: { files: [a.md], mode: combined, output: "out/{{to}}.pdf" }
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = ["jobs.a.output: no value for {{to}}\n"]
+stderr_lines = 1
+absent = ["out", "b.pdf"]

@@ -1,0 +1,13 @@
+# An ending with a star, as other tools have it, would never fit.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "```include\nfile: a.txt\n```\n"
+"a.txt" = "Text\n"
+"md-export.yaml" = "{ version: 1, plugins: { includes: { enabled: true, options: { languages: { '*.puml': plantuml } } } } }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["languages.*.puml: must be the end of a file's name, such as puml\n"]
+absent = ["page.pdf"]

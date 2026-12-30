@@ -1,0 +1,12 @@
+# A value that somebody forgot stops the conversion, with the line in a block of code too.
+args = ["convert", "page.md", "--set", "version=1"]
+
+[files]
+"page.md" = "```sh variables\necho {{version}}\necho {{customer}}\n```\n"
+
+[expect]
+code = 1
+stdout = []
+stderr = ['''ERROR page.md: line 3: no value for {{customer}}, only for: version
+''']
+absent = ["page.pdf"]
