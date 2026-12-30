@@ -532,6 +532,7 @@ fn read_as<T: DeserializeOwned>(settings: Table, at: &[&str]) -> Result<(), Mist
             "expected string or map",
             "expected one of its choices, as text",
         );
+        let message = message.replace("expected f64", "expected a number");
         // The key says which.
         let known = message
             .strip_prefix("unknown field `")
