@@ -129,10 +129,15 @@ fn html_mistakes_are_found() -> Result {
     Ok(())
 }
 
-const MISTAKES: [(&str, &str, &[&str]); 4] = [
+const MISTAKES: [(&str, &str, &[&str]); 5] = [
     (
         "nothing",
         "<p>One <b>two</b><p style='line-height: 1'>three<br>four",
+        &[],
+    ),
+    (
+        "scrolled",
+        "<div style='display: flex'><pre style='overflow: auto; width: 90px' tabindex=0>One that is long</pre><pre>Two</pre></div>",
         &[],
     ),
     (
@@ -197,9 +202,13 @@ fn seen(folder: &Path, views: &[View]) -> Result<Vec<String>> {
 /// Podman, or else Docker.
 fn container() -> Result<Command> {
     for name in ["podman", "docker"] {
-        if Command::new(name).arg("--version").output().is_ok() {
+        if Command::new(name)
+            .arg("info")
+            .output()
+            .is_ok_and(|output| output.status.success())
+        {
             return Ok(Command::new(name));
         }
     }
-    Err("needs podman or docker".into())
+    Err("needs Podman or Docker, and that it is running".into())
 }

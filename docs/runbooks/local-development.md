@@ -29,6 +29,7 @@ To try a change, run `mise run dist`, then `target/dist/md-export`. `cargo run` 
 | `mise run dist`          | Builds md-export and its plugins in `target/dist`, laid out as a release                                                       |
 | `mise run test`          | Does the same, then runs every test                                                                                            |
 | `mise run test-linux`    | Runs every test on Linux, in a container                                                                                       |
+| `mise run test-looks`    | Looks at pages in a real browser, in a container                                                                               |
 | `mise run docs`          | Converts our own docs to `target/docs`, with the md-export in `target/dist`                                                    |
 | `mise run test-install`  | Tests the install scripts and upgrading what `dist` made, or in the container image that `MD_EXPORT_IMAGE` names if it is set  |
 | `mise run approve`       | Accepts new JSON Schemas, the types made from them, and [changed pages](../../crates/md-export-tests/README.md#approved-pages) |
@@ -36,7 +37,7 @@ To try a change, run `mise run dist`, then `target/dist/md-export`. `cargo run` 
 | `mise run fix`           | Formats everything                                                                                                             |
 | `mise tasks`             | Lists the rest                                                                                                                 |
 
-`test-linux` is optional and needs [Podman](https://podman.io) with its machine running. It tests this computer's
+`test-looks` and `approve` need [Podman](https://podman.io) with its machine running, or Docker. `test-linux` is optional and needs Podman. It tests this computer's
 processor type, so on an Apple silicon Mac that is ARM Linux, which CI covers only in the pull request of a release, or one with the label `all platforms`. Its build cache and tools
 are in two volumes; to free the space, run `podman volume rm md-export-target md-export-cargo`.
 
