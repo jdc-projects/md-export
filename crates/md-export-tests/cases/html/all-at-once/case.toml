@@ -1,0 +1,48 @@
+# Plugins that know nothing of each other, and variables, in one place: a caption with an emoji and a value, of a QR code.
+args = ["convert", "page.md", "-o", "page.html", "--set", "place=harbour"]
+
+[files]
+"page.md" = '''
+See [Figure 9](#code) and [Table 9](#rows).
+
+```qr variables
+text: https://example.com/{{place}}
+```
+
+: <a id="code"></a>The {{place}} :boat:
+
+```table
+file: a.csv
+```
+
+: <a id="rows"></a>Rows :+1:
+
+```include
+file: a.mmd
+lang: text
+```
+
+: Included
+
+```figures
+```
+'''
+"a.csv" = "a,b\n1,2\n"
+"a.mmd" = "graph TD"
+"md-export.yaml" = "{ version: 1, plugins: { emoji: { enabled: true }, qr: { enabled: true }, tables: { enabled: true }, includes: { enabled: true }, numbering: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  'See <a href="#code">Figure 1</a> and <a href="#rows">Table 1</a>.',
+  '<a href="https://example.com/harbour"><img ',
+  '</span>The harbour ⛵</figcaption>',
+  '</span>Rows 👍</figcaption>',
+  '<strong>Figure 2.</strong> Included</figcaption>',
+  '<li><a href="#code">Figure 1. The harbour ⛵</a>',
+]

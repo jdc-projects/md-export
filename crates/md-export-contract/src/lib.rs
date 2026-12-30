@@ -124,9 +124,29 @@ pub struct Data {
     /// draw. The core puts it first if a table is, and else last.
     #[serde(default, skip_serializing_if = "is_false")]
     pub caption: bool,
+    /// For `text`, asks for a number at its end, after what it says. The core gives the next one of its kind, also across the files
+    /// of a combined document.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub count: Option<Count>,
+    /// For `text` in a link to something with a `count`, such as a caption, whether it says what the text with that does, such as
+    /// "Figure 2". What the link leads to is what the caption is of, or anything in that.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub label: bool,
     /// What it is for, such as `collapsible`. Only a hint: it must be right without.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<String>,
+}
+
+/// A number that the core gives.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Count {
+    /// Its kind, in lowercase letters, such as `figure`: each has numbers of its own.
+    pub of: String,
+    /// Whether they start again in each chapter, whose number is then before them, such as `2.1`. Chapters are the largest
+    /// headings, but for a title.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub by_chapter: bool,
 }
 
 /// Named after its element in HTML.

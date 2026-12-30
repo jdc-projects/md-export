@@ -9,6 +9,7 @@ import {
   type Replacement,
   withFields,
 } from "../shared/messages.ts";
+import { brief, entry, onlyNames } from "../shared/entries.ts";
 import { readSettings } from "../shared/settings.ts";
 
 type Heading = Extract<Node, { type: "heading" }>;
@@ -22,29 +23,6 @@ const warnings: Problem[] = [];
 const errors: Problem[] = [];
 const mistakes: Problem[] = [];
 
-const childrenOf = (node: Node) => ("children" in node ? node.children : []);
-
-/** What a heading says, with neither its notes, its links and its looks, nor its pictures, which may be of any size. */
-const brief = (node: Node): NewNode[] => {
-  if (node.type === "footnoteReference") return [];
-  if (node.type === "image") return [{ type: "text", value: node.alt ?? "" }];
-  if (node.type === "break") return [{ type: "text", value: " " }];
-  const children = childrenOf(node).flatMap(brief);
-  if (node.type === "link") return children;
-  const { file, style } = node.data ?? {};
-  const plain = withFields<NewNode>(node, { data: { file, style } });
-  return ["children" in node ? withFields<NewNode>(plain, { children }) : plain];
-};
-
-const entry = ({ url, title }: Entry): NewNode => ({
-  type: "paragraph",
-  children: [
-    { type: "link", url, children: title },
-    { type: "text", value: "", data: { filler: true } },
-    { type: "link", url, children: [], data: { page: true } },
-  ],
-});
-
 /** The entries, each with those below it in a list of its own. */
 const listOf = (entries: Entry[]): Extract<NewNode, { type: "list" }> => {
   const items: NewNode[] = [];
@@ -54,7 +32,7 @@ const listOf = (entries: Entry[]): Extract<NewNode, { type: "list" }> => {
     const next = others.findIndex((other) => other.depth <= depth);
     const below = next < 0 ? others : others.slice(0, next);
     rest = next < 0 ? [] : others.slice(next);
-    const children = [entry(first), ...(below.length ? [listOf(below)] : [])];
+    const children = [entry(first.url, first.title), ...(below.length ? [listOf(below)] : [])];
     items.push({ type: "listItem", children });
   }
   return { type: "list", ordered: false, spread: false, data: { marker: "" }, children: items };
@@ -87,8 +65,7 @@ const contents = (node: Extract<Node, { type: "code" }>, after: Heading[]): NewN
     line: node.position?.start.line,
     file: node.data?.file,
   });
-  // A paragraph with nothing in it is not drawn, but links to these places still lead here.
-  return names?.length ? [{ type: "paragraph", children: [], data: { names } }] : [];
+  return onlyNames(names);
 };
 
 /** Goes from the end, so that `after` has the headings below, the nearest last. */

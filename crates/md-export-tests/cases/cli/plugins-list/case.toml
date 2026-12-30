@@ -16,21 +16,22 @@ command = ["./none"]
 [expect]
 code = 0
 stdout = ["""
-NAME      KIND       ENABLED  PRIORITY  PURPOSE
-includes  transform  no       100       replaces include code
-emoji     transform  no       90        replaces text
-contents  transform  no       50        replaces root
-callouts  transform  no       0         replaces blockquote
-charts    transform  no       0         replaces vega-lite code
-maths     transform  no       0         replaces math, inlineMath
-mermaid   transform  yes      0         replaces mermaid code
-qr        transform  no       0         replaces qr code
-tables    transform  no       0         replaces table code
-shapes    transform  no       -1        replaces shape code, root
-docx      renderer   yes      0         writes docx
-html      renderer   yes      0         writes html
-pdf       renderer   yes      0         writes pdf
-png       renderer   yes      0         writes png
-words     renderer   yes      0         writes txt
+NAME       KIND       ENABLED  PRIORITY  PURPOSE
+includes   transform  no       100       replaces include code
+emoji      transform  no       90        replaces text
+tables     transform  no       80        replaces table code
+numbering  transform  no       60        replaces root
+contents   transform  no       50        replaces root
+callouts   transform  no       0         replaces blockquote
+charts     transform  no       0         replaces vega-lite code
+maths      transform  no       0         replaces math, inlineMath
+mermaid    transform  yes      0         replaces mermaid code
+qr         transform  no       0         replaces qr code
+shapes     transform  no       -1        replaces shape code, root
+docx       renderer   yes      0         writes docx
+html       renderer   yes      0         writes html
+pdf        renderer   yes      0         writes pdf
+png        renderer   yes      0         writes png
+words      renderer   yes      0         writes txt
 """]
 stderr = []

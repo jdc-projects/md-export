@@ -70,6 +70,7 @@ export default {
             "plugins/emoji",
             "plugins/includes",
             "plugins/maths",
+            "plugins/numbering",
             "plugins/qr",
             "plugins/tables",
           ],

@@ -29,9 +29,18 @@ fn is_space(character: char) -> bool {
     character.is_ascii_whitespace()
 }
 
+/// One that Markdown has, as a plugin may give it words. HTML's are left out before.
+pub(super) fn is_empty_link(node: &Node) -> bool {
+    matches!(&node.kind, Kind::Link { children, .. } if children.is_empty())
+}
+
 /// `after_space` is whether the line has just started, or has a space before these.
 fn collapse(nodes: &mut [Node], after_space: &mut bool) {
     for node in nodes {
+        if is_empty_link(node) {
+            *after_space = false;
+            continue;
+        }
         match &mut node.kind {
             Kind::Text { value } => {
                 *value = collapsed(value);
@@ -65,6 +74,9 @@ fn trim_end(nodes: &mut [Node]) -> bool {
             value.truncate(value.trim_end_matches(is_space).len());
             return !value.is_empty();
         }
+        if is_empty_link(node) {
+            return true;
+        }
         node.children_mut()
             .is_none_or(|children| trim_end(children))
     })
@@ -78,7 +90,9 @@ fn styles(node: &Node) -> &[Style] {
 pub(super) fn join(nodes: &mut Vec<Node>) {
     let mut joined: Vec<Node> = vec![];
     for mut node in std::mem::take(nodes) {
-        if let Some(children) = node.children_mut() {
+        if !is_empty_link(&node)
+            && let Some(children) = node.children_mut()
+        {
             join(children);
             if children.is_empty() {
                 continue;
