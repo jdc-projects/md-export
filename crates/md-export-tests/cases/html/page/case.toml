@@ -3,7 +3,8 @@ args = ["convert", "page.md", "--format", "html"]
 [expect]
 code = 0
 stdout = []
-stderr = []
+stderr = ["line 50: footnote is left out, as nothing in the text refers to it"]
+stderr_lines = 1
 
 [html]
 file = "page.html"

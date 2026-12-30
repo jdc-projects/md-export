@@ -1,0 +1,10 @@
+one = '''
+Pay 100
+'''
+other = '''
+Pay �00
+'''
+found = [
+  'PDF: text: ',
+  'Word: text: ',
+]

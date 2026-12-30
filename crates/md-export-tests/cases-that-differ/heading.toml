@@ -1,0 +1,10 @@
+one = '''
+## Level
+'''
+other = '''
+### Level
+'''
+found = [
+  'PDF: headings: 3 Level, but in HTML 2 Level',
+  'Word: headings: 3 Level, but in HTML 2 Level',
+]

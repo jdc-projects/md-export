@@ -27,9 +27,11 @@ export const addressOf = (url: string) => {
   const address = encoded(web?.href ?? plain);
   if (scheme === "mailto" && !MAIL.test(address))
     throw new Error(`link to an email address that cannot be read: ${plain.slice(7, 107)}`);
+  // Else what is before the colon would be taken for a scheme.
+  const start = !scheme && /^[^/?#]*:/.test(address) ? "./" : "";
   if (address.length > LONGEST)
     throw new Error(`link longer than ${LONGEST} characters, which Word cannot follow`);
-  return address;
+  return start + address;
 };
 
 /** Word calls a file broken if a character in an address should have been encoded. */

@@ -21,7 +21,7 @@ const UNSAFE: [&str; 10] = [
     "script", "iframe", "frame", "object", "embed", "link", "base", "form", "video", "audio",
 ];
 /// What a paragraph may hold.
-const PHRASING: [&str; 13] = [
+pub(crate) const PHRASING: [&str; 13] = [
     "a", "strong", "em", "del", "code", "span", "img", "br", "sup", "input", "sub", "kbd", "mark",
 ];
 const SAFE_LINKS: [&str; 5] = ["http:", "https:", "mailto:", "tel:", "ftp:"];
@@ -215,8 +215,14 @@ impl Found {
             self.links.insert(name.into());
             return Ok(());
         }
-        let start = address.split(['/', '?', '#']).next().unwrap_or_default();
-        let is_safe = !start.contains(':') || SAFE_LINKS.iter().any(|safe| start.starts_with(safe));
+        // Browsers leave out control characters, as in `java&#10;script:`.
+        let address = address.replace(|character: char| character <= ' ', "");
+        let scheme = address.split_once(':').map_or("", |(scheme, _)| scheme);
+        let is_scheme = scheme.starts_with(|first: char| first.is_ascii_alphabetic())
+            && scheme
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c));
+        let is_safe = !is_scheme || SAFE_LINKS.iter().any(|safe| address.starts_with(safe));
         if is_safe {
             Ok(())
         } else {

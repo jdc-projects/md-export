@@ -1,3 +1,5 @@
+use std::collections::{BTreeMap, BTreeSet};
+
 use comrak::{
     Arena, Options,
     nodes::{ListType, Node as Source, NodeValue, TableAlignment},
@@ -64,11 +66,67 @@ fn read(
         data: None,
     };
     html::read(&mut root, parser.warnings)?;
+    warn_of_notes(&root, parser.warnings);
     limits::check(&root, limits::DEPTH).map_err(|(at, message)| Error::Document { at, message })?;
     Ok(Document {
         root,
         metadata: parser.metadata.unwrap_or_default(),
     })
+}
+
+/// Renderers have a footnote where the text refers to it, so one that the text does not lead to would be lost quietly.
+fn warn_of_notes(root: &Node, warnings: &mut Vec<Warning>) {
+    let mut all = vec![];
+    find_notes(root, &mut all);
+    let mut notes = BTreeMap::new();
+    for (name, note) in &all {
+        notes.entry(*name).or_insert(*note);
+    }
+    let mut shown = BTreeSet::new();
+    let mut pending = vec![];
+    find_references(root, &mut pending);
+    while let Some(name) = pending.pop() {
+        if let Some(note) = notes.get(name)
+            && shown.insert(name)
+        {
+            let inside = note.children().iter();
+            inside.for_each(|child| find_references(child, &mut pending));
+        }
+    }
+    for (name, note) in all {
+        let reason = if !shown.contains(name) {
+            "nothing in the text refers to it"
+        } else if !std::ptr::eq(notes[name], note) {
+            "there is one of the same name before it"
+        } else {
+            continue;
+        };
+        warnings.push(Warning {
+            at: At::node(note),
+            message: format!("footnote is left out, as {reason}"),
+        });
+    }
+}
+
+fn find_notes<'a>(node: &'a Node, found: &mut Vec<(&'a str, &'a Node)>) {
+    if let Kind::FootnoteDefinition { identifier, .. } = &node.kind {
+        found.push((identifier, node));
+    }
+    node.children()
+        .iter()
+        .for_each(|child| find_notes(child, found));
+}
+
+/// Those in the text, not in the footnotes in it.
+fn find_references<'a>(node: &'a Node, found: &mut Vec<&'a str>) {
+    match &node.kind {
+        Kind::FootnoteReference { identifier } => found.push(identifier),
+        Kind::FootnoteDefinition { .. } => {}
+        _ => node
+            .children()
+            .iter()
+            .for_each(|child| find_references(child, found)),
+    }
 }
 
 /// Turns what no renderer knows into code.

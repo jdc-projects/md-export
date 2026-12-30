@@ -8,6 +8,8 @@ md-export reads [CommonMark](https://commonmark.org) and
 [GitHub Flavored Markdown](https://github.github.com/gfm/): tables, task lists, footnotes, ~~strikethrough~~, bare web
 addresses and highlighted code. Mermaid code blocks become [diagrams](plugins/mermaid.md).
 
+A footnote that nothing in the text refers to is left out, with a warning.
+
 ## Front matter
 
 Settings at the top of a document, in YAML, describe it. All are optional:

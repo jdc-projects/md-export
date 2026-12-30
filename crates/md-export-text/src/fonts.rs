@@ -106,6 +106,25 @@ impl Fonts {
         self.shapers.get(index)?.get_or_init(read).clone()
     }
 
+    fn only(
+        &self,
+        is_kept: impl Fn(&FontInfo) -> bool,
+    ) -> impl Iterator<Item = (FontInfo, Source)> {
+        let all = infos(self).zip(&self.sources);
+        let kept = all.filter(move |(info, _)| is_kept(info));
+        kept.map(|(info, source)| (info.clone(), source.clone()))
+    }
+
+    /// For as long as the program runs, which is one document.
+    fn leaked(fonts: impl Iterator<Item = (FontInfo, Source)>) -> &'static Self {
+        let (infos, sources): (Vec<_>, Vec<_>) = fonts.unzip();
+        Box::leak(Box::new(Self {
+            book: LazyHash::new(FontBook::from_infos(infos)),
+            shapers: shapers(sources.len()),
+            sources,
+        }))
+    }
+
     pub fn get(&self, index: usize) -> Option<Font> {
         match self.sources.get(index)? {
             Source::Loaded(font) => Some(font.clone()),
@@ -224,7 +243,8 @@ pub fn choose_for(
     let mut missing = BTreeSet::new();
     let mut base = &*EMBEDDED;
     if needs_system || !lacked.is_empty() {
-        base = &*WITH_SYSTEM;
+        let like = loaded.infos().chain(of(&EMBEDDED, family)).next().cloned();
+        base = honest(&WITH_SYSTEM, like.as_ref(), lacked.clone());
         missing = lacking(infos(base), lacked.clone());
     }
     Ok(Choice {
@@ -233,6 +253,42 @@ pub fn choose_for(
         fonts: loaded.over(base),
         fallbacks,
     })
+}
+
+/// Without fonts that Typst would take for some of `characters`, and then not find in them, as a few name more than they
+/// have. It would draw boxes, though another font may have a shape.
+fn honest(
+    mut fonts: &'static Fonts,
+    like: Option<&FontInfo>,
+    mut characters: BTreeSet<char>,
+) -> &'static Fonts {
+    while let Some(first) = characters.first().copied() {
+        let text = first.to_string();
+        let index = fonts
+            .book
+            .select_fallback(like, FontVariant::default(), &text);
+        let found = index.and_then(|index| Some((fonts.book.info(index)?, fonts.get(index)?)));
+        let Some((info, font)) = found else {
+            characters.remove(&first);
+            continue;
+        };
+        let font = font.instantiate(
+            FontVariant::default(),
+            Abs::pt(10.0),
+            &FontVariations::default(),
+        );
+        let named = |c: &char| info.coverage.contains((*c).into());
+        let is_honest = characters
+            .iter()
+            .filter(|c| named(c))
+            .all(|c| font.ttf().glyph_index(*c).is_some());
+        if is_honest {
+            characters.retain(|c| !named(c));
+        } else {
+            fonts = Fonts::leaked(fonts.only(|other| other.family != info.family));
+        }
+    }
+    fonts
 }
 
 fn has_family(fonts: &Fonts, family: &str) -> bool {
@@ -301,20 +357,10 @@ impl Loaded {
             let mut own = self.infos();
             !own.any(|own| own.family.eq_ignore_ascii_case(&info.family))
         };
-        let kept = infos(base).zip(&base.sources);
-        let kept = kept.filter(|(info, _)| is_new(info));
-        let kept: Vec<_> = kept
-            .map(|(info, source)| (info.clone(), source.clone()))
-            .collect();
+        let kept: Vec<_> = base.only(is_new).collect();
         let own = self.fonts.into_iter();
         let own = own.map(|(info, font)| (info, Source::Loaded(font)));
-        let (infos, sources): (Vec<_>, Vec<_>) = own.chain(kept).unzip();
-        // For as long as the program runs, which is one document.
-        Box::leak(Box::new(Fonts {
-            book: LazyHash::new(FontBook::from_infos(infos)),
-            shapers: shapers(sources.len()),
-            sources,
-        }))
+        Fonts::leaked(own.chain(kept))
     }
 }
 

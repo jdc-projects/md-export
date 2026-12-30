@@ -1,0 +1,12 @@
+one = '''
+- One
+- Two
+'''
+other = '''
+- One
+  - Two
+'''
+found = [
+  'PDF: items: "Two" at 3, in 2 lists, with no number, but',
+  'Word: items: "Two" at 3, in 2 lists, with no number, but',
+]

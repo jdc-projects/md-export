@@ -1,0 +1,14 @@
+one = '''
+Text[^1]
+
+[^1]: One
+'''
+other = '''
+Text[^1]
+
+[^1]: Two
+'''
+found = [
+  'PDF: text: "Two", but in HTML "One"',
+  'Word: text: "Two", but',
+]

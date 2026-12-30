@@ -1,0 +1,13 @@
+one = '''
+[Link](https://example.com)
+'''
+other = '''
+[Link](https://example.com)
+
+[](#nowhere)
+'''
+found = [
+  'PDF: warnings: ',
+  'Word: warnings: ',
+  'PNG: warnings: ',
+]

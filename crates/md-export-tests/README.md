@@ -44,6 +44,11 @@ The other `[pdf]` checks are in [`pdf.rs`](tests/cases/pdf.rs).
 
 Every page in `corpus/` and `designs/` is also converted to HTML, which must be safe and well formed, to a Word file and to PNG.
 
+These formats and the PDF must also say the same: the same text, headings, items, cells, links, notes, pictures and warnings. No word of
+the Markdown may be missing without a warning. [`agree/`](tests/cases/agree/mod.rs) compares them, and has the list of differences that
+are meant. Each file in `cases-that-differ/` has two documents, of which `one` becomes HTML and `other` the other formats, and what
+the comparison must find.
+
 The `mermaid-examples` cases hold every example in the documentation of Mermaid 13.0.0, which is under the MIT
 licence. Those that give warnings, such as for layouts it publishes separately, are in a case of their own.
 

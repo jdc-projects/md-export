@@ -6,6 +6,15 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Changed
+
+- A footnote that is left out, as nothing in the text refers to it or an earlier one has its name, gives a warning. With `--strict`, that is an error.
+
+### Fixed
+
+- A letter that a font of the computer names but does not have, as some do, is taken from another font. It was drawn as a box, and the warning said that it was drawn.
+- Word: a link to a file whose name starts like `2:1.md` now leads there.
+
 ## [2.6.0] - 2026-12-29
 
 ### Added

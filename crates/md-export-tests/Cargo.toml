@@ -23,6 +23,7 @@ tar.workspace = true
 flate2.workspace = true
 tempfile.workspace = true
 toml.workspace = true
+url.workspace = true
 zip.workspace = true
 
 [target.'cfg(unix)'.dev-dependencies]

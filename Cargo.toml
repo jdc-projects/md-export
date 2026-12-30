@@ -62,6 +62,7 @@ typst = "0.15" # at each upgrade, see whether #132 can be done
 typst-layout = "0.15"
 typst-pdf = "0.15"
 typst-render = "0.15"
+url = "2.5"
 unicode-bidi = "0.3"
 unicode-bidi-mirroring = "0.4"
 unicode-normalization = "0.1"
