@@ -160,6 +160,7 @@ impl Terminal {
             }
             if start.elapsed() > PATIENCE {
                 self.program.kill()?;
+                return Err("did not end".into());
             }
             thread::sleep(Duration::from_millis(10));
         };
