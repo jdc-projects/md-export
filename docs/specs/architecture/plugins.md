@@ -419,6 +419,7 @@ repeated names, aliases and tags are errors. `plugins/shared/` reads it.
 
 - **A block, not new syntax,** so that a document still says on GitHub what belongs there.
 - **Markdown is asked for as `mdast`**, and any other file, or one with a `lang`, as text for a code block.
+- **The end of a name says what else a file is**, such as a diagram for `.mmd`, so that another plugin draws it. The option `languages` adds to what is known, and the longest end counts. `lang` in the block wins.
 - **Sections** lie between `ANCHOR: name` and `ANCHOR_END: name`, as in mdBook. Lines with either are left out.
 - **Errors in code name its own file.** The code block is placed on the line above its first, which is line 0 for a whole file.
 - **Paths are relative to the file that names them.** Files that include each other, or are more than nine deep, are errors. So is an include that brings in

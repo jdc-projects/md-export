@@ -2,9 +2,8 @@
 
 You will not bake alone before Friday. Watch, ask, and write down what surprises you.
 
-```mermaid
-flowchart LR
-  mon[Monday<br>Meet everyone] --> tue[Tuesday<br>The shop] --> wed[Wednesday<br>Dough] --> thu[Thursday<br>Ovens] --> fri[Friday<br>Your first loaf]
+```include
+file: week.mmd
 ```
 
 ## Before you start
