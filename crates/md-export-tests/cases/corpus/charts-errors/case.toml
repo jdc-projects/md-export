@@ -63,6 +63,10 @@ args = ["convert", "page.md"]
 ```vega-lite
 { "data": { "values": [{ "a": "\u0001\ud83d" }] }, "mark": "text", "encoding": { "text": { "field": "a" }, "href": { "value": "javascript:x" } } }
 ```
+
+```vega-lite
+{ "data": { "sequence": { "start": 0, "stop": 100001, "as": "a" } }, "mark": "point", "encoding": { "x": { "field": "a", "type": "quantitative" } } }
+```
 '''
 "bad.json" = "{bad"
 "md-export.yaml" = "{ version: 1, on_error: warn, plugins: { charts: { enabled: true } } }"
@@ -84,8 +88,9 @@ stderr = [
   "WARN page.md: line 46: charts: left as it was: width must be more than 0",
   "WARN page.md: line 50: charts: left as it was: `sequence` makes more than a million rows",
   "WARN page.md: line 54: charts: there is nothing to draw for \"a\": does the data have it?",
+  "WARN page.md: line 62: charts: left as it was: has more than 100,000 marks",
 ]
-stderr_lines = 13
+stderr_lines = 14
 
 [pdf]
 file = "page.pdf"

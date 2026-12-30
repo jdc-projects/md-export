@@ -86,4 +86,5 @@ results. A change to these specs alone builds nothing, so what it breaks shows i
 Rust unit and integration tests are for what is awkward to cover through the binary: logic with many
 combinations, such as matching, replacing and contract validation, and use of the core as a library.
 Mutation tests cover matching, replacing and contract validation only, on the lines a pull request
-changes.
+changes. Nothing measures coverage for each change, as a percentage does not say which gap matters. After large changes, a look
+at what no test runs, in Rust and in the plugins, finds errors that nobody tried.

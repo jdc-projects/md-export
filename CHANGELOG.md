@@ -12,6 +12,8 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Fixed
 
+- Formulas: the lines of tables, such as `\hline` or the bar in `{cc|c}`, are drawn. They were missing, and a table with a frame was a black box.
+- Formulas: `\cancelto`, arrows and long division with `\enclose` work. They stopped the conversion with an error.
 - PDF and Word: a file without a title in its front matter has its first heading as its title, as HTML does. A PDF had none, which a screen reader or a browser's tab then lacks.
 - PDF: a picture that nothing is said of, such as a logo without `alt`, is left out by screen readers, as in HTML.
 - A letter that a font of the computer names but does not have, as some do, is taken from another font. It was drawn as a box, and the warning said that it was drawn.
@@ -22,6 +24,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 - A link in a tinted box is readable in each colour that a design can have. With some it was a little too pale.
 - PDF and Word: the title of a box without a colour is easier to read, as in HTML.
 - Word: the header of a table is never alone at the end of a page.
+- A setting of a design that must be a number says so, not "expected f64".
 - Windows: progress fits a window that is narrower than 80 columns.
 
 ## [2.6.0] - 2026-12-29
