@@ -101,31 +101,27 @@ impl Pages {
 }
 
 /// Between a letter's own `light` and the pixel there that differs most from it, which is behind it.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // It is on the page.
 fn contrast(pixels: &[u8], width: usize, area: Rect, own: f64) -> f64 {
     // A thin letter fills all of its area.
-    let area = area.inflate(1.0, 1.0);
-    let rows = area.y0 as usize..=area.y1 as usize;
-    let places =
-        rows.flat_map(|y| (area.x0 as usize..=area.x1 as usize).map(move |x| y * width + x));
-    let there = places.filter_map(|place| pixels.get(place * 4..)?.first_chunk());
-    let contrasts = there.map(|pixel| {
-        let behind = light(*pixel);
-        (own.max(behind) + 0.05) / (own.min(behind) + 0.05)
-    });
+    let there = lights(pixels, width, area.inflate(1.0, 1.0));
+    let contrasts = there.map(|behind| (own.max(behind) + 0.05) / (own.min(behind) + 0.05));
     contrasts.fold(1.0, f64::max)
 }
 
 /// Whether nothing in a letter's place looks like it, as something else is on it.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // It is on the page.
 fn is_hidden(pixels: &[u8], width: usize, area: Rect, own: f64) -> bool {
+    let differences = lights(pixels, width, area).map(|there| (there - own).abs());
+    differences.fold(f64::INFINITY, f64::min) > PALER
+}
+
+/// How light each pixel of an area is.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // It is on the page.
+fn lights(pixels: &[u8], width: usize, area: Rect) -> impl Iterator<Item = f64> {
     let rows = area.y0 as usize..=area.y1 as usize;
     let places =
-        rows.flat_map(|y| (area.x0 as usize..=area.x1 as usize).map(move |x| y * width + x));
+        rows.flat_map(move |y| (area.x0 as usize..=area.x1 as usize).map(move |x| y * width + x));
     let there = places.filter_map(|place| pixels.get(place * 4..)?.first_chunk());
-    let differences = there.map(|pixel| (light(*pixel) - own).abs());
-    // The edges of a thin letter are paler than it is.
-    differences.fold(f64::INFINITY, f64::min) > PALER
+    there.map(|pixel| light(*pixel))
 }
 
 fn light([red, green, blue]: [u8; 3]) -> f64 {
