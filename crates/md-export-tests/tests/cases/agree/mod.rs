@@ -326,7 +326,7 @@ impl Content {
 }
 
 /// Differences that are meant, by case, and what they start with.
-const MEANT: [(&str, &str); 12] = [
+const MEANT: [(&str, &str); 13] = [
     // The option `contents` is only for HTML.
     ("cover-contents", "PDF: text:"),
     ("cover-contents", "PDF: items:"),
@@ -336,6 +336,7 @@ const MEANT: [(&str, &str); 12] = [
     ("cover-contents", "Word: links:"),
     // Its lines are a table of contents that Word's own could not hold, so they are paragraphs there.
     ("contents-odd", "Word: items:"),
+    ("cover-after-contents", "Word: items:"),
     // The title is a caption in Word, a tooltip in HTML and not in PDF: https://github.com/jdc-projects/md-export/issues/239
     ("picture-title", "PDF: pictures:"),
     ("picture-title", "Word: text:"),
