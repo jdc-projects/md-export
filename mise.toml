@@ -153,9 +153,20 @@ description = "Test the install and release scripts, and upgrading; the install 
 wait_for = ["test"] # which makes the target/dist that this updates
 run = "bun test scripts"
 
+[tasks.test-looks]
+description = "Look at pages in a real browser, in a container: compare them with approved pictures, and find what is wrong with any page"
+depends = ["dist"]
+run = [
+  "rm -rf target/looks && mkdir -p target/looks",
+  "cargo test --locked -p md-export-tests --test cases -- run::corpus",
+  "cargo test --locked -p md-export-tests --test cases -- run::designs",
+  "cargo test --locked -p md-export-tests --test looks -- --ignored",
+]
+env = { CARGO_TARGET_DIR = "{{config_root}}/target", MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export", MD_EXPORT_KEEP = "{{config_root}}/target/looks" }
+
 [tasks.approve]
 description = "Replace the approved pages, JSON Schemas and contract types with what the code makes now"
-run = "mise run test"
+run = ["mise run test", "mise run test-looks"]
 env = { MD_EXPORT_APPROVE = "1" }
 
 [tasks.test-linux]

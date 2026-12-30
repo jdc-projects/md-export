@@ -1,7 +1,5 @@
 use std::{
-    env,
-    fs::{self, File},
-    io::{BufWriter, Cursor},
+    fs,
     path::{Path, PathBuf},
 };
 
@@ -10,14 +8,12 @@ use hayro::{
     vello_cpu::color::palette::css::WHITE,
 };
 
+use md_export_tests::Image;
 use serde::Deserialize;
 
 use crate::Result;
 
 const SCALE: f32 = 1.5;
-/// Platforms may differ this much in smoothing edges.
-const SHADE: u8 = 48;
-const PIXELS: usize = 20;
 
 /// Compares each page with `page-1.png` and so on, or replaces those that differ if `MD_EXPORT_APPROVE` is set.
 pub(crate) fn check(pdf: &[u8], source: &Path) -> Result<()> {
@@ -38,7 +34,7 @@ pub(crate) fn check(pdf: &[u8], source: &Path) -> Result<()> {
             data: drawn.data_as_u8_slice().to_vec(),
         };
         let name = format!("page-{}.png", index + 1);
-        if let Err(problem) = page.approve(&name, source) {
+        if let Err(problem) = page.approve(&source.join(&name), &made(source)) {
             wrong.push(problem.to_string());
         }
     }
@@ -46,6 +42,11 @@ pub(crate) fn check(pdf: &[u8], source: &Path) -> Result<()> {
         return Ok(());
     }
     Err(wrong.join("\n").into())
+}
+
+/// Where pages that differ go.
+fn made(source: &Path) -> PathBuf {
+    PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(source)
 }
 
 #[derive(Deserialize)]
@@ -60,7 +61,7 @@ impl Expect {
         let images = self.files.iter().map(|name| {
             let file = fs::read(folder.join(name)).map_err(|error| format!("{name}: {error}"))?;
             let approved = format!("approved-{}", name.replace('/', "-"));
-            Image::read(&file)?.approve(&approved, source)?;
+            Image::read(&file)?.approve(&source.join(approved), &made(source))?;
             Ok(file)
         });
         images.collect()
@@ -89,62 +90,4 @@ pub(crate) fn check_drawn(png: &[u8]) -> Result<()> {
 /// Fails if it is no image that programs can read.
 pub(crate) fn check_opens(png: &[u8]) -> Result<()> {
     Image::read(png).map(drop)
-}
-
-struct Image {
-    width: u32,
-    height: u32,
-    data: Vec<u8>,
-}
-
-impl Image {
-    fn approve(&self, name: &str, source: &Path) -> Result<()> {
-        let approved = source.join(name);
-        let Err(problem) = self.compare(&approved) else {
-            return Ok(());
-        };
-        if env::var_os("MD_EXPORT_APPROVE").is_some() {
-            return self.write(&approved);
-        }
-        let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(source);
-        fs::create_dir_all(&folder)?;
-        self.write(&folder.join(name))?;
-        Err(format!("{name} {problem}: see {}", folder.display()).into())
-    }
-
-    fn compare(&self, approved: &Path) -> Result<()> {
-        let approved = Self::read(&fs::read(approved).map_err(|_| "has not been approved")?)?;
-        if (self.width, self.height) != (approved.width, approved.height) {
-            return Err("is a different size".into());
-        }
-        let differs =
-            |(a, b): &(&[u8], &[u8])| a.iter().zip(*b).any(|(a, b)| a.abs_diff(*b) > SHADE);
-        let pixels = self.data.chunks(4).zip(approved.data.chunks(4));
-        match pixels.filter(differs).count() {
-            0..=PIXELS => Ok(()),
-            count => Err(format!("differs in {count} pixels").into()),
-        }
-    }
-
-    fn read(file: &[u8]) -> Result<Self> {
-        let mut decoder = png::Decoder::new(Cursor::new(file));
-        decoder.set_transformations(png::Transformations::ALPHA);
-        let mut reader = decoder.read_info()?;
-        let mut data = vec![0; reader.output_buffer_size().ok_or("is too large")?];
-        let info = reader.next_frame(&mut data)?;
-        Ok(Self {
-            width: info.width,
-            height: info.height,
-            data,
-        })
-    }
-
-    fn write(&self, path: &Path) -> Result<()> {
-        let mut encoder =
-            png::Encoder::new(BufWriter::new(File::create(path)?), self.width, self.height);
-        encoder.set_color(png::ColorType::Rgba);
-        encoder.set_compression(png::Compression::High);
-        encoder.write_header()?.write_image_data(&self.data)?;
-        Ok(())
-    }
 }

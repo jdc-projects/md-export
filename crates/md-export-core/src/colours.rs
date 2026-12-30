@@ -274,6 +274,20 @@ impl<'a> Colours<'a> {
         Self::both(|mode| Some(readable(self.get(shade, mode)?, mode.page())))
     }
 
+    /// For links on the page, and in boxes with a tint, whatever colour those have.
+    pub(crate) fn link(&self) -> Option<Colour> {
+        Self::both(|mode| self.link_in(mode))
+    }
+
+    fn link_in(&self, mode: Mode) -> Option<Rgb> {
+        let link = readable(self.get(Some(&shade("accent")), mode)?, mode.page());
+        let boxes = self.file.boxes.as_ref();
+        if boxes.is_some_and(|boxes| boxes.tint == Some(false)) {
+            return Some(link);
+        }
+        Some(link.towards(mode.ink(), |it| is_readable(it, strongest_tint(mode))))
+    }
+
     /// For text on `fill`, if there is one, or else on the page. Without a colour of its own, it is that of the text.
     pub(crate) fn ink_on(&self, shade: Option<&Shade>, fill: Option<&Shade>) -> Option<Colour> {
         let on_fill = Self::both(|mode| {
@@ -368,12 +382,9 @@ impl<'a> Colours<'a> {
 
     /// One that links are readable on too.
     pub(crate) fn stripes(&self, own: Option<&Shade>) -> Option<Colour> {
-        let link = shade("accent");
         Self::both(|mode| {
             let text = self.body(mode);
-            let link = self
-                .get(Some(&link), mode)
-                .map(|link| readable(link, mode.page()));
+            let link = self.link_in(mode);
             let is_clear = |back: Rgb| {
                 let mut inks = [Some(text), link].into_iter().flatten();
                 inks.all(|ink| ink.contrast(back) >= READABLE)
@@ -398,6 +409,20 @@ impl<'a> Colours<'a> {
             Some(self.get(shade, mode)?.towards(mode.page(), is_clear))
         })
     }
+}
+
+/// Of the background of a box, whatever its colour.
+fn strongest_tint(mode: Mode) -> Rgb {
+    mode.page().mix(mode.ink(), BOX_TINT[mode as usize])
+}
+
+/// The least contrast between a colour and any tint that a box can have.
+#[cfg(test)]
+pub(crate) fn contrast_in_box(ink: &Colour) -> f64 {
+    let palette = md_export_contract::Palette::default();
+    let contrasts = MODES
+        .map(|mode| tone_of(in_mode(ink, mode), mode, &palette).contrast(strongest_tint(mode)));
+    contrasts[0].min(contrasts[1])
 }
 
 fn is_readable(text: Rgb, back: Rgb) -> bool {

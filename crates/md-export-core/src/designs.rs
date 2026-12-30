@@ -620,7 +620,7 @@ fn palette(colours: &Colours) -> Palette {
         secondary: exact("secondary"),
         accent: exact("accent"),
         text: ink("text"),
-        link: ink("accent"),
+        link: colours.link(),
         quiet: ink("quiet"),
         line: colours.line(Some(&shade("line"))),
         soft: colours.background(Some(&shade("soft"))),
@@ -786,7 +786,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::colours::{contrast, title_ink};
+    use crate::colours::{contrast, contrast_in_box, title_ink};
 
     fn ours() -> Designs {
         Designs {
@@ -830,6 +830,14 @@ mod tests {
                 let contrast = contrast(ink, back);
                 assert!(contrast >= 4.5, "{name}: {part}: {contrast:.2}");
             }
+        }
+        let is_tinted = design
+            .boxes
+            .as_ref()
+            .is_none_or(|boxes| boxes.tint != Some(false));
+        if let Some(link) = design.colours.link.as_ref().filter(|_| is_tinted) {
+            let contrast = contrast_in_box(link);
+            assert!(contrast >= 4.5, "{name}: link in a box: {contrast:.2}");
         }
         if let Some(boxes) = &design.boxes
             && let Some(colour) = &boxes.colour

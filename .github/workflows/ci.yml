@@ -67,6 +67,9 @@ jobs:
           cache: tests
       - run: mise run test
       - run: mise run test-install
+      - name: Look at pages in a browser
+        if: runner.os == 'Linux' # which has containers
+        run: mise run test-looks
       - name: Convert our own docs
         if: runner.os == 'Linux'
         run: mise run docs
