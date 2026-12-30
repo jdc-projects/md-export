@@ -21,6 +21,7 @@ use crate::{
     git::{GitSource, LocateDesign},
     jobs::{self, Job},
     program::Program,
+    variables::{self, Given, Values},
 };
 
 pub(crate) type Table = Map<String, Value>;
@@ -39,6 +40,8 @@ pub struct Installed {
     designs: Designs,
     /// In place of what a config says.
     design: Option<Value>,
+    /// Those that win over all others.
+    variables: Values,
 }
 
 impl Installed {
@@ -66,7 +69,23 @@ impl Installed {
                 git: LocateDesign::default(),
             },
             design: None,
+            variables: Values::new(),
         })
+    }
+
+    /// With values for variables that win over those of a config, its jobs and documents.
+    ///
+    /// # Errors
+    /// If the name of one is not valid.
+    pub fn with_variables(
+        mut self,
+        given: impl IntoIterator<Item = (String, String)>,
+    ) -> Result<Self, String> {
+        for (name, value) in given {
+            variables::check_name(&name)?;
+            self.variables.insert(name, value);
+        }
+        Ok(self)
     }
 
     /// With the user's own designs, each in a folder there that has its name.
@@ -251,6 +270,37 @@ fn set_options(given: &Table, name: &str) -> HashSet<String> {
     options.into_iter().flat_map(Map::keys).cloned().collect()
 }
 
+/// The enabled plugins, and what to list of all of them.
+fn find_steps(
+    programs: BTreeMap<String, Program>,
+    settings: &mut Table,
+    given: &Table,
+) -> Result<(Vec<Step>, Vec<Plugin>), Error> {
+    let mut steps = vec![];
+    let mut listed = vec![];
+    for (name, program) in programs {
+        let added = plugins(given).find(|(key, plugin)| **key == name && is_added(plugin));
+        let plugin = &mut settings["plugins"][&name];
+        forget_unused_places(plugin, added.map(|(_, added)| added));
+        let manifest = &program.manifest;
+        let (kind, purpose) = (manifest.kind, manifest.purpose());
+        let mut step = prepare(&name, program, plugin)?;
+        if let Some(step) = &mut step {
+            step.set = set_options(given, &name);
+        }
+        listed.push(Plugin {
+            name,
+            kind,
+            enabled: step.is_some(),
+            priority: plugin["priority"].as_i64().unwrap_or_default(),
+            purpose,
+        });
+        steps.extend(step);
+    }
+    listed.sort_by_key(Plugin::place);
+    Ok((steps, listed))
+}
+
 /// Whether a config says where a plugin is, and so adds or replaces it.
 fn is_added(plugin: &Value) -> bool {
     plugin.get("path").is_some() || plugin.get("git").is_some()
@@ -299,6 +349,7 @@ pub(crate) struct Steps {
     /// Those with the highest priority first.
     pub(crate) renderers: Vec<Step>,
     pub(crate) design: Option<Arc<designs::Whole>>,
+    pub(crate) variables: Given,
 }
 
 /// What there is to know of a plugin without starting it.
@@ -445,29 +496,13 @@ impl Config {
 
         let on_error = read_on_error(&settings["on_error"], "on_error")?;
         let fonts = fonts::names(&settings["fonts"])?;
+        let variables = Given {
+            config: variables::read(&settings["variables"], "variables")?,
+            job: Values::new(),
+            set: installed.variables.clone(),
+        };
         let jobs = jobs::read(&mut settings, &programs)?;
-        let mut steps = vec![];
-        let mut listed = vec![];
-        for (name, program) in programs {
-            let added = plugins(&given).find(|(key, plugin)| **key == name && is_added(plugin));
-            let plugin = &mut settings["plugins"][&name];
-            forget_unused_places(plugin, added.map(|(_, added)| added));
-            let manifest = &program.manifest;
-            let (kind, purpose) = (manifest.kind, manifest.purpose());
-            let mut step = prepare(&name, program, plugin)?;
-            if let Some(step) = &mut step {
-                step.set = set_options(&given, &name);
-            }
-            listed.push(Plugin {
-                name,
-                kind,
-                enabled: step.is_some(),
-                priority: plugin["priority"].as_i64().unwrap_or_default(),
-                purpose,
-            });
-            steps.extend(step);
-        }
-        listed.sort_by_key(Plugin::place);
+        let (steps, listed) = find_steps(programs, &mut settings, &given)?;
         let mut config = Self {
             format,
             design_folder: installed.designs.place(&settings["design"], design_folder),
@@ -479,6 +514,7 @@ impl Config {
             needed_fonts: vec![],
             steps: Steps {
                 design: design.map(Arc::new),
+                variables,
                 ..Steps::new(on_error, steps)?
             },
             jobs: vec![],
@@ -601,6 +637,7 @@ impl Steps {
             transforms,
             renderers,
             design: None,
+            variables: Given::default(),
         })
     }
 
@@ -634,7 +671,10 @@ pub(crate) fn wrong(key: &str, message: impl Into<String>) -> Error {
 
 /// Reads the settings of a config, of a version this can use and with no empty value.
 pub(crate) fn read(text: &str, format: SettingsFormat) -> Result<Table, Error> {
-    let given = format.read(text)?;
+    let mut given = format.read(text)?;
+    if format == SettingsFormat::Yaml {
+        variables::keep_numbers(&mut given, text);
+    }
     // First, as nothing else can be judged without it.
     match given.get("version") {
         Some(version) if version.as_i64() == Some(VERSION) => {
@@ -685,6 +725,7 @@ fn defaults(programs: &BTreeMap<String, Program>) -> Table {
         ("on_error".into(), "fail".into()),
         ("design".into(), "plain".into()),
         ("fonts".into(), Value::Array(vec![])),
+        ("variables".into(), Table::new().into()),
         ("plugins".into(), plugins.collect::<Table>().into()),
         ("jobs".into(), Table::new().into()),
     ])

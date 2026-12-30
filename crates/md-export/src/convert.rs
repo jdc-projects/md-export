@@ -12,7 +12,7 @@ use tracing::warn;
 
 use crate::{
     Failure,
-    config::{Source, shown},
+    config::{Source, Variables, shown},
     outputs::{check_outputs, write_all},
     progress::{At, Progress},
     report::{Made, Outputs, Report},
@@ -39,6 +39,9 @@ pub(crate) struct Args {
     #[arg(long, value_name = "NAME")]
     design: Option<String>,
 
+    #[command(flatten)]
+    pub(crate) variables: Variables,
+
     /// Directory that images may come from; the document's own by default
     #[arg(long, value_name = "DIRECTORY")]
     image_root: Option<PathBuf>,
@@ -58,7 +61,7 @@ pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
     let document = |cause: &dyn std::fmt::Display| Failure::Document(format!("{name}: {cause}"));
 
     let mut report = Report::new();
-    let mut config = Source::find(config)?;
+    let mut config = Source::find(config)?.with_variables(&args.variables.set);
     let design = args.design.as_deref().map(serde_json::Value::from);
     let settings = config.read_to_convert(design.as_ref())?;
     let format = format(args, &settings)?;

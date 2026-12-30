@@ -30,8 +30,13 @@ use crate::{
     report::{Made, Outputs, Report},
 };
 
-pub(crate) fn run(name: &str, design: Option<&str>, config: Option<&Path>) -> Result<(), Failure> {
-    let mut source = Source::find(config)?;
+pub(crate) fn run(
+    name: &str,
+    design: Option<&str>,
+    set: &[(String, String)],
+    config: Option<&Path>,
+) -> Result<(), Failure> {
+    let mut source = Source::find(config)?.with_variables(set);
     let design = design.map(serde_json::Value::from);
     let config = source.read_to_convert(design.as_ref())?;
     let job = config.jobs().iter().find(|job| job.name == name);
@@ -51,8 +56,8 @@ pub(crate) fn run(name: &str, design: Option<&str>, config: Option<&Path>) -> Re
 }
 
 /// Runs each job, going on after one that fails. Gives whether there are any.
-pub(crate) fn run_all(config: Option<&Path>) -> Result<bool, Failure> {
-    let mut source = Source::find(config)?;
+pub(crate) fn run_all(set: &[(String, String)], config: Option<&Path>) -> Result<bool, Failure> {
+    let mut source = Source::find(config)?.with_variables(set);
     let config = source.read_to_convert(None)?;
     let jobs = config.jobs();
     let mut run = Run::new(&source, &config)?;
@@ -241,7 +246,9 @@ impl<'a> Run<'a> {
         documents: &[JobDocument],
         drawn: Vec<Drawn>,
     ) -> Result<(Outputs, usize), Failure> {
-        let output = self.setting.source.base().join(&job.output);
+        let source = self.setting.source;
+        let output = job.output().map_err(|error| source.failure(&error))?;
+        let output = source.base().join(output);
         let folder = match job.mode {
             Mode::Files => output.clone(),
             Mode::Zip | Mode::Combined => output.parent().unwrap_or(Path::new("")).into(),
@@ -445,7 +452,10 @@ impl<'a> Running<'a> {
         if parts.len() < documents.len() {
             return None;
         }
-        let _at = At::other(format!("making {}", shown(self.job.output.as_ref())));
+        let _at = At::other(format!(
+            "making {}",
+            shown(self.job.output().unwrap_or_default().as_ref())
+        ));
         parts.sort_by_key(|(index, _)| *index);
         let parts = parts.into_iter().map(|(_, part)| part).collect();
         let Setting { config, date, .. } = self.setting;

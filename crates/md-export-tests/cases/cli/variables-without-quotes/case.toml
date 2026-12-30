@@ -1,0 +1,10 @@
+# YAML takes braces at the start of a value for something else.
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = "version: 1\njobs:\n  a:\n    files: [a.md]\n    output: {{to}}.pdf\n"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["; put text that starts with `{{` in quotes\n"]

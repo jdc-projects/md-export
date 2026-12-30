@@ -1,0 +1,20 @@
+# All jobs at once, each with its own values.
+args = ["--set", "from=line"]
+
+[files]
+"offer.md" = "{{customer}} {{from}}\n"
+"md-export.yaml" = '''
+version: 1
+jobs:
+  acme: { files: [offer.md], output: "out/{{customer}}", mode: files, format: html, variables: { customer: Acme } }
+  globex: { files: [offer.md], output: "out/{{customer}}", mode: files, format: html, variables: { customer: Globex } }
+  wrong: { files: [offer.md], output: "out/{{customer}}", mode: files, format: html, variables: { customer: Acme } }
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR wrong: ", "ERROR 1 of 3 jobs failed"]
+
+[expect.made]
+out = [["Acme/offer.html", "Acme line"], ["Globex/offer.html", "Globex line"]]

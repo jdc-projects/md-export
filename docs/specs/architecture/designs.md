@@ -208,6 +208,7 @@ cover: true
 
 - **Header and footer** have a text for `left`, `middle` and `right`, where left is where lines start. They can also have a `size`, `weight` and
   `colour`, a `line` between them and the page, and a `bar` at the edge of the paper. What they do not set is that of the design.
+- **`{{name}}`** is the value of a [variable](configuration.md#variables), the document's own ones included. With an empty one, it is a field with nothing to say.
 - **Fields** are `{title}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}`. Another one is an error. The title is that of the front matter or job, or
   the heading that is the title. The date is only there if the front matter or job has one, in words for English and else as `2026-12-28`.
 - **A field with nothing to say** takes the text beside it along, up to a separator such as `·`. So `{title} · {authors}` is only the title if there are no

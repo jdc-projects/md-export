@@ -1,0 +1,39 @@
+# In every format alike.
+args = ["convert", "page.md", "--set", "version=2.60"]
+
+[files]
+"page.md" = '''
+---
+title: About {{product}}
+variables: { product: "A&B *x* <b>é", base: "https://example.com/a?b=c d", more: "one | two" }
+---
+
+# The product {{product}}
+
+{{more}} and more: **{{version}}**, not \{{version}} or `{{version}}`: [link]({{base}}) and [in it](https://example.com/x?q={{product}})
+
+| {{more}} | Of |
+| - | - |
+| {{version}} | <b>{{product}}</b> |
+
+```mermaid variables
+flowchart LR
+  A[Version {{version}}] --> B[End]
+```
+
+```bash variables
+install --version {{version}}
+```
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["one | two and more: 2.60, not {{version}} or {{version}}: link", "Version 2.60", "install --version 2.60"]
+urls = ["https://example.com/a?b=c%20d", "https://example.com/x?q=A%26B%20%2Ax%2A%20%3Cb%3E%C3%A9"]
+info = { Title = "About A&B *x* <b>é" }
