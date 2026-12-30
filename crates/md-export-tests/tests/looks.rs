@@ -6,12 +6,15 @@ use std::{
     env,
     error::Error,
     fs,
+    io::{Cursor, Read},
     path::{Path, PathBuf},
     process::Command,
 };
 
 use md_export_tests::{Image, Pages, described};
+use quick_xml::{Reader, events::Event};
 use serde::{Deserialize, Serialize};
+use zip::ZipArchive;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
@@ -248,7 +251,15 @@ fn word() -> Result {
             let problem = Image::of_pages(&pdf)?.approve(Path::new(&approved), &made());
             wrong.extend(problem.err().map(|problem| format!("word: {problem}")));
         }
-        let found = Pages::read(&pdf)?.wrong;
+        let pages = Pages::read(&pdf)?;
+        let lost = lost(
+            &fs::read(folder.join(format!("{name}.docx")))?,
+            &pages.texts,
+        )?;
+        if !lost.is_empty() {
+            wrong.push(format!("{name}: has no {lost:?}"));
+        }
+        let found = pages.wrong;
         wrong.extend(found.into_iter().map(|what| format!("{name}: {what}")));
     }
     leave_out_meant(&mut wrong);
@@ -258,6 +269,37 @@ fn word() -> Result {
 /// Where pictures that differ go.
 fn made() -> PathBuf {
     Path::new(env!("CARGO_TARGET_TMPDIR")).join("cases/looks")
+}
+
+/// The letters of a Word file's text that are not on its pages as often.
+fn lost(word: &[u8], pages: &[String]) -> Result<String> {
+    let mut left = BTreeMap::<char, usize>::new();
+    for letter in pages.iter().flat_map(|page| page.chars()) {
+        *left.entry(letter).or_default() += 1;
+    }
+    let mut text = String::new();
+    ZipArchive::new(Cursor::new(word))?
+        .by_name("word/document.xml")?
+        .read_to_string(&mut text)?;
+    let mut is_text = false;
+    let mut lost = String::new();
+    let mut reader = Reader::from_str(&text);
+    loop {
+        match reader.read_event()? {
+            Event::Start(tag) => is_text = tag.name().as_ref() == "w:t",
+            Event::Text(own) if is_text => {
+                for letter in own.chars().filter(char::is_ascii_alphanumeric) {
+                    match left.get_mut(&letter) {
+                        Some(count) if *count > 0 => *count -= 1,
+                        _ => lost.push(letter),
+                    }
+                }
+            }
+            Event::End(_) => is_text = false,
+            Event::Eof => return Ok(lost),
+            _ => {}
+        }
+    }
 }
 
 fn kept() -> Result<PathBuf> {

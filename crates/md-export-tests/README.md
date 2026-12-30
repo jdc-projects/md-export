@@ -78,5 +78,5 @@ Each PDF's pages must look like `page-1.png` and so on beside its `case.toml`, u
 `look = false`. Pages that do not are saved under `target/tmp/cases`. To accept them, run `mise run approve`,
 then look at every changed image before committing it.
 
-How HTML looks in a browser is in `looks/html`. `mise run test-looks` compares it, and `approve` replaces it too, so both need
+How HTML looks in a browser is in `looks/html`, and how Word files look in LibreOffice in `looks/word`. `mise run test-looks` compares them, and `approve` replaces them too, so both need
 [Podman](https://podman.io) or Docker to be running. `MD_EXPORT_APPROVE=1 mise run test` replaces the rest without it.
