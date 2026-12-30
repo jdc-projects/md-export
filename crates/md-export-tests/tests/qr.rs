@@ -62,14 +62,14 @@ fn start(page: &str) -> Result<tempfile::TempDir> {
 /// The pictures in a page, drawn beside each other.
 fn of_html(folder: &Path, html: &str) -> Result<Image> {
     let pictures = html.split("data:image/svg+xml;base64,").skip(1);
-    let mut page = String::new();
+    let mut page = vec![];
     for (index, picture) in pictures.enumerate() {
         let (data, _) = picture.split_once('"').ok_or("no end")?;
         let name = format!("{index}.svg");
         fs::write(folder.join(&name), BASE64_STANDARD.decode(data)?)?;
-        page += &format!("![A code]({name})\n\n");
+        page.push(format!("![A code]({name})"));
     }
-    fs::write(folder.join("pictures.md"), page)?;
+    fs::write(folder.join("pictures.md"), page.join("\n\n"))?;
     Image::read(&convert(folder, "pictures.md", "pictures.png", "plain")?)
 }
 
@@ -112,7 +112,7 @@ fn the_longest_text_fits_and_one_more_does_not() -> Result {
     let longest = "é".repeat(1165) + "x"; // of two bytes each
     let folder = start(&page(&[&longest], "100mm"))?;
     let png = convert(folder.path(), "page.md", "page.png", "plain")?;
-    assert_eq!(codes(&Image::read(&png)?)?, [longest.clone()]);
+    assert_eq!(codes(&Image::read(&png)?)?, [longest.as_str()]);
     fs::write(
         folder.path().join("page.md"),
         page(&[&(longest + "x")], "100mm"),
