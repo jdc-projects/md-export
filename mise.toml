@@ -76,6 +76,7 @@ depends = [
   "unused",
   "duplicates",
   "typos",
+  "names",
   "links",
   "scripts",
   "image",
@@ -217,6 +218,10 @@ run = "jscpd ."
 
 [tasks.typos]
 run = "typos --hidden --exclude .git/"
+
+[tasks.names]
+description = "Refuse names of files that Windows cannot have"
+run = """! git -c core.quotepath=off ls-files | grep -iE '(^|/)(nul|con|prn|aux|com[0-9]|lpt[0-9])(\\.[^/]*)?(/|$)|[<>:"|?*\\\\]|[. ](/|$)'"""
 
 [tasks.links]
 run = 'lychee --hidden --offline --include-fragments --no-progress --exclude-path node_modules --exclude-path md-export-tests/cases "./**/*.md"'
