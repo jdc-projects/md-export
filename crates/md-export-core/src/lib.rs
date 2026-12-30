@@ -41,7 +41,7 @@ use md_export_contract::{Design, Node, Part::Numbers, Problem, RenderRequest, Sy
 use tracing::{Span, field::Empty, info_span};
 
 use config::Steps;
-use variables::{Filler, Values, escape_for};
+use variables::{Filler, Values, mark_escapes};
 
 pub use check::{Checked, Sample, check, check_plugins};
 pub use combine::Part;
@@ -156,6 +156,11 @@ fn check_design_text(
     let names = steps.design.iter().flat_map(|it| it.frame.variables());
     for name in names.filter(|name| !values.contains_key(*name)) {
         let message = variables::no_value(name, values);
+        let message = if frame::has_field(name) {
+            format!("{message}; the document's own is {{{name}}}")
+        } else {
+            message
+        };
         if steps.on_error == OnError::Fail {
             return Err(config::wrong("design", message));
         }
@@ -234,18 +239,21 @@ fn read_filled(
     steps: &Steps,
     warnings: &mut Vec<Warning>,
 ) -> Result<(Document, Values), Error> {
-    let has_own = markdown.starts_with("---") && markdown.contains("variables");
-    let is_on = has_own || !steps.variables.alone().is_empty();
-    let escape = is_on.then(|| escape_for(markdown));
-    let mut document = parse::parse_escaped(markdown, syntax, escape, warnings)?;
+    let may_have_own = markdown.starts_with("---") && markdown.contains("variables");
+    let has_some = may_have_own || !steps.variables.alone().is_empty();
+    let marked = has_some.then(|| mark_escapes(markdown));
+    let (markdown, mark) = marked
+        .as_ref()
+        .map_or((markdown, None), |(text, mark)| (text, Some(*mark)));
+    let mut document = parse::parse_marked(markdown, syntax, mark, warnings)?;
     let own = std::mem::take(&mut document.metadata.variables);
     let values = steps.variables.with(own);
-    if let Some(escape) = escape {
+    if let Some(mark) = mark {
         let known = warnings.len();
         let mut filler = Filler {
-            values: &values,
+            values: Some(&values).filter(|values| !values.is_empty()),
             on_error: steps.on_error,
-            escape,
+            mark,
             warnings,
         };
         let metadata = &mut document.metadata;

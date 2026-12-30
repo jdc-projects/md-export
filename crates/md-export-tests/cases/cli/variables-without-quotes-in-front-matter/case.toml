@@ -1,0 +1,11 @@
+# So it does in front matter.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "---\nvariables: { a: b }\ntitle: {{a}}\n---\n\nText\n"
+
+[expect]
+code = 1
+stdout = []
+stderr = ["; put text that starts with `{{` in quotes\n"]
+absent = ["page.pdf"]

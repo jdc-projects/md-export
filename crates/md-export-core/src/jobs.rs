@@ -316,6 +316,25 @@ impl Job {
         variables::fill_path(&self.output, &self.values).map_err(|it| self.wrong("output", it))
     }
 
+    /// Whether each variable in its settings has a value.
+    ///
+    /// # Errors
+    /// If a variable has no value, or one that does not fit.
+    pub fn check_variables(&self) -> Result<(), Error> {
+        self.output()?;
+        self.title_and_authors().map(drop)
+    }
+
+    /// Those of a combined document.
+    fn title_and_authors(&self) -> Result<(Option<String>, Vec<String>), Error> {
+        let fill = |setting: &str, text: &String| {
+            variables::fill_text(text, &self.values).map_err(|it| self.wrong(setting, it))
+        };
+        let title = self.title.as_ref().map(|title| fill("title", title));
+        let authors = self.authors.iter().map(|author| fill("author", author));
+        Ok((title.transpose()?, authors.collect::<Result<_, _>>()?))
+    }
+
     fn wrong(&self, setting: &str, message: String) -> Error {
         let job = join("jobs", &self.name);
         wrong(&format!("{job}.{setting}"), message)
@@ -352,7 +371,7 @@ impl Job {
     /// # Errors
     /// If a pattern matches no file, two documents would have the same output, or as [`output`](Self::output).
     pub fn find(&self, base: &Path) -> Result<Vec<JobDocument>, Error> {
-        self.output()?; // sooner than when all is converted
+        self.check_variables()?; // sooner than when all is converted
         let key = format!("{}.files", join("jobs", &self.name));
         // Names may hold anything, such as a line that looks like another message.
         let fail = |message: String| wrong(&key, one_line(&message));
@@ -472,16 +491,12 @@ impl Job {
             let steps = self.steps(config);
             let renderer = steps.renderer(&self.format)?;
             let (root, assets, starts) = combine(parts, &mut warnings);
-            let fill = |setting: &str, text: &String| {
-                variables::fill_text(text, &self.values).map_err(|it| self.wrong(setting, it))
-            };
-            let title = self.title.as_ref().map(|title| fill("title", title));
-            let authors = self.authors.iter().map(|author| fill("author", author));
+            let (title, authors) = self.title_and_authors()?;
             check_design_text(&steps, &self.values, &mut warnings)
                 .map_err(|error| self.own(error))?;
             let metadata = Metadata {
-                title: title.transpose()?,
-                authors: authors.collect::<Result<_, _>>()?,
+                title,
+                authors,
                 variables: Values::new(),
                 lang: self.lang.clone(),
                 date: self.date,
