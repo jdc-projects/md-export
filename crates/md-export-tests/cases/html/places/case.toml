@@ -38,7 +38,7 @@ has = [
   "<title>Document</title>",
   "aria-label=\"Done\" checked=\"\"/> <ul>\n<li>",
   "aria-label=\"Not done\"/> <pre",
-  "<a href=\"https://example.com\">A link<sup id=\"from:1\">1</sup> with a note</a>",
+  "<a href=\"https://example.com\">A link<sup id=\"from:1\" class=\"noteref\">1</sup> with a note</a>",
   "base64,…\" alt=\"wide\"",
   "base64,…\" alt=\"shape\"",
   "base64,…\" alt=\"small\"",

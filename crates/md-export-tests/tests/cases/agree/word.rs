@@ -157,10 +157,13 @@ impl Walk {
             "w:hyperlink" => {
                 self.number();
                 let link = self.links.get(node.attribute("r:id"));
-                Part::Link(match link {
-                    Some(target) => target.clone(),
-                    None => format!("#{}", node.attribute("w:anchor")),
-                })
+                let place = node.attribute("w:anchor");
+                let place = if place.is_empty() {
+                    String::new()
+                } else {
+                    format!("#{place}")
+                };
+                Part::Link(link.cloned().unwrap_or_default() + &place)
             }
             "w:p" => match self.paragraph(node)? {
                 Some(level) => Part::Heading(level),
@@ -238,8 +241,10 @@ impl Walk {
             }
             // The box of a task is before its heading, but in the same line.
             self.is_ticked = node.named("w14:checkbox").next().is_some();
-            if self.is_ticked {
+            if self.is_ticked && in_list.is_none() {
                 self.task(node)?;
+            }
+            if self.is_ticked {
                 self.tick(node);
             }
             return Ok(Some(level.parse()?));

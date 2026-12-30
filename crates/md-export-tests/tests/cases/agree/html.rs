@@ -6,16 +6,17 @@ use quick_xml::{
     events::{BytesStart, Event},
 };
 
-use super::{Content, Part, Reader};
+use super::{Content, Part, Reader, is_right_to_left};
 use crate::{Result, html::PHRASING, pdf::squeeze};
 
 /// Elements that are of the page, not of the document, by name and by class or role.
-const LEFT_OUT: [(&str, &str); 6] = [
+const LEFT_OUT: [(&str, &str); 7] = [
     ("head", ""),
     ("header", "band"),
     ("footer", "band"),
     ("div", "band"),
     ("a", "doc-noteref"), // its number, which the others have elsewhere
+    ("sup", "noteref"),   // in a link, where it is not one itself
     ("a", "doc-backlink"),
 ];
 
@@ -24,15 +25,16 @@ pub(super) fn read(html: &str) -> Result<Content> {
     let mut reader = Reader::default();
     let mut open = vec![]; // for each element, whether it is a part of its own
     let mut left_out = None;
+    let mut is_number = false; // of a note
     let mut lists: Vec<Option<u32>> = vec![]; // the number of the next item of each
     loop {
         match xml.read_event()? {
             Event::Start(tag) => {
                 if left_out.is_none() && is_left_out(&tag)? {
                     left_out = Some(open.len());
-                    let target = attribute(&tag, "href")?.unwrap_or_default();
-                    let number = target.strip_prefix("#note:").into_iter();
-                    number.for_each(|number| reader.reference(number));
+                    let kinds = [attribute(&tag, "role")?, attribute(&tag, "class")?];
+                    let mut kinds = kinds.iter().flatten();
+                    is_number = kinds.any(|kind| kind.ends_with("noteref"));
                 }
                 let is_part = left_out.is_none() && start(&tag, &mut reader, &mut lists)?;
                 let name = tag.name().as_ref().to_owned();
@@ -62,10 +64,16 @@ pub(super) fn read(html: &str) -> Result<Content> {
                 }
             }
             Event::Text(text) if left_out.is_none() => reader.text(&text),
+            Event::Text(number) if std::mem::take(&mut is_number) => reader.reference(&number),
             Event::GeneralRef(name) if left_out.is_none() => {
                 reader.text(&unescape(&format!("&{};", &*name))?);
             }
-            Event::Eof => return Ok(reader.finish()),
+            Event::Eof => {
+                // Signs alone are drawn from right to left there too, which nothing in the PDF tells.
+                let has_letters = reader.found.text.chars().any(is_right_to_left);
+                reader.found.is_reordered |= html.contains(" dir=\"rtl\"") && !has_letters;
+                return Ok(reader.finish());
+            }
             _ => {}
         }
     }

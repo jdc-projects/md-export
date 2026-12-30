@@ -141,6 +141,12 @@ run = [
 ]
 env = { CARGO_TARGET_DIR = "{{config_root}}/target" }
 
+[tasks.test-random]
+description = "Convert many random documents with a new seed, which takes about half an hour; `MD_EXPORT_RANDOM` is how many times as many as in `test`"
+depends = ["dist"]
+run = "cargo test --locked -p md-export-tests --test cases -- random::"
+env = { CARGO_TARGET_DIR = "{{config_root}}/target", MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export", MD_EXPORT_RANDOM = "{{ get_env(name='MD_EXPORT_RANDOM', default='40') }}" }
+
 [tasks.test-install]
 description = "Test the install and release scripts, and upgrading; the install script in a container if $MD_EXPORT_IMAGE names an image that has curl"
 wait_for = ["test"] # which makes the target/dist that this updates
