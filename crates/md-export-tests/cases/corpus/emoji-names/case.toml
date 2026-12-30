@@ -1,0 +1,31 @@
+# The list of contents has them too, and so has what comes from another file.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+# Notes
+
+```contents
+```
+
+## :rocket: Getting started
+
+See [the start](#rocket-getting-started) :+1:
+
+```include
+file: more.md
+```
+'''
+"more.md" = "## More :white_check_mark:\n\n- Done :tada:\n"
+"md-export.yaml" = "{ version: 1, plugins: { emoji: { enabled: true }, contents: { enabled: true }, includes: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Getting started", "More"]
+absent = [":rocket:", ":tada:", ":white_check_mark:"]

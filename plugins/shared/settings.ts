@@ -9,6 +9,8 @@ type Settings<Known extends Record<string, keyof Kinds>> = {
   [Name in keyof Known]?: Kinds[Known[Name]];
 } & (Known extends { file: unknown } ? { file: string } : unknown);
 
+const EXAMPLES: Record<string, string> = { file: "name", text: "https://example.com" };
+
 const KINDS = {
   text: (value: unknown) => typeof value === "string",
   list: (value: unknown) => Array.isArray(value),
@@ -33,7 +35,7 @@ export const readSettings = <Known extends Record<string, keyof Kinds>>(
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- none is needed
   if (canBeEmpty && !document.contents) return {} as Settings<Known>;
   if (!isMap(document.contents) || !isObject(settings))
-    throw new Error(`needs a line such as \`${first}: ${first === "file" ? "name" : "2"}\``);
+    throw new Error(`needs a line such as \`${first}: ${EXAMPLES[first] ?? "2"}\``);
 
   for (const [name, value] of Object.entries(settings)) {
     const kind = Object.hasOwn(known, name) ? known[name] : undefined;

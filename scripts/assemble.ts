@@ -50,6 +50,10 @@ for (const name of ["package.json", "dist/index.mjs"])
   files[`plugins/docx/node_modules/docx/${name}`] = join(root, "node_modules/docx", name);
 for (const name of ["package.json", "dist"])
   files[`plugins/shared/node_modules/yaml/${name}`] = join(root, "node_modules/yaml", name);
+for (const name of ["package.json", "index.js"])
+  files[`plugins/emoji/node_modules/gemoji/${name}`] = join(root, "node_modules/gemoji", name);
+for (const name of ["package.json", "dist/index.mjs"])
+  files[`plugins/qr/node_modules/uqr/${name}`] = join(root, "node_modules/uqr", name);
 for (const name of [
   "LICENSE-APACHE",
   "LICENSE-MIT",
@@ -90,6 +94,9 @@ for (const name of [
   "plugins/docx/theme.ts",
   "plugins/docx/write.ts",
   "plugins/docx/xml.ts",
+  "plugins/emoji/md-export-plugin.yaml",
+  "plugins/emoji/plugin.ts",
+  "plugins/emoji/sample.md",
   "plugins/html/md-export-plugin.yaml",
   "plugins/html/sample.md",
   "plugins/includes/md-export-plugin.yaml",
@@ -107,6 +114,9 @@ for (const name of [
   "plugins/mermaid/sample.md",
   "plugins/mermaid/plugin.ts",
   "plugins/mermaid/host.ts",
+  "plugins/qr/md-export-plugin.yaml",
+  "plugins/qr/plugin.ts",
+  "plugins/qr/sample.md",
   "plugins/shared/clock.ts",
   "plugins/shared/colours.ts",
   "plugins/shared/messages.ts",
