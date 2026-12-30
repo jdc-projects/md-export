@@ -1,7 +1,7 @@
 use std::{collections::HashMap, fmt::Write, ptr};
 
 use md_export_contract::{Band, COVER, Drawn, Kind, Node, Problem, RenderRequest, TITLE};
-use md_export_render::{Places, collect_text, inline_images};
+use md_export_render::{Places, inline_images, title_of};
 
 use crate::{
     band, code, design, fonts,
@@ -45,7 +45,7 @@ pub(crate) fn render(
     let mut writer = Writer::new(&places, &ids, &notes, &pictures);
     let title = request.metadata.title.as_deref();
     let title = title.filter(|title| !title.trim().is_empty());
-    let page_title = title_of(title, &listed, &inline);
+    let page_title = title_of(request, &inline).unwrap_or_else(|| "Document".into()); // it must have one
     let is_combined = !request.parts.is_empty();
     parts(document, &request.parts, &mut writer);
     writer.all_notes();
@@ -178,23 +178,6 @@ fn draw_all<'a>(node: &'a Node, ids: &mut Ids, places: &mut Places, listed: &mut
     for child in node.children() {
         draw_all(child, ids, places, listed);
     }
-}
-
-/// A page must have a title.
-fn title_of(
-    title: Option<&str>,
-    headings: &[&Node],
-    inline: &HashMap<String, md_export_contract::Inline>,
-) -> String {
-    let first = || {
-        let mut texts = vec![];
-        collect_text(headings.first()?, inline, &mut texts);
-        Some(texts.concat()).filter(|text| !text.trim().is_empty())
-    };
-    title
-        .map(Into::into)
-        .or_else(first)
-        .unwrap_or_else(|| "Document".into())
 }
 
 /// `font` holds the rules for those that the page brings, and `design` those that come after all others.

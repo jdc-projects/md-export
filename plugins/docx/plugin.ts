@@ -112,7 +112,7 @@ const write = async (prepared: Prepared) => {
     ],
   });
   const file = await Packer.toBuffer(document, undefined, [
-    { path: "docProps/core.xml", data: properties(metadata) },
+    { path: "docProps/core.xml", data: properties({ ...metadata, title: prepared.title }) },
     { path: "word/fontTable.xml", data: fontTable(document, theme.fonts.code) },
   ]);
   return { output: file.toString("base64"), warnings: writer.warnings };

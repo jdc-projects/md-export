@@ -16,7 +16,7 @@ use md_export_contract::{
 };
 use serde_json::Number;
 
-pub use links::{Places, collect_text};
+pub use links::{Places, collect_text, title_of};
 
 const STACK: usize = 32 << 20;
 

@@ -11,7 +11,7 @@ use md_export_contract::{
 };
 use md_export_render::{
     code::{self, Look, Piece},
-    inline_images, is_dark, problem, problem_at, wrong,
+    inline_images, is_dark, problem, problem_at, title_of, wrong,
 };
 use resvg::{
     tiny_skia::{Pixmap, Transform},
@@ -97,6 +97,7 @@ pub(crate) fn prepare(
     });
     let pictures: Result<BTreeMap<_, _>, Problem> = pictures.collect();
     let prepared = json!({
+        "title": title_of(request, &inline),
         "root": root,
         "notes": notes,
         "leads": leads,

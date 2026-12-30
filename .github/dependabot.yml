@@ -26,7 +26,7 @@ updates:
       npm:
         update-types: [minor, patch]
   - package-ecosystem: docker
-    directories: [/image, /crates/md-export-tests/looks/word]
+    directories: [/image, /crates/md-export-tests/looks/word, /crates/md-export-tests/looks/pdf]
     schedule:
       interval: weekly
     cooldown:

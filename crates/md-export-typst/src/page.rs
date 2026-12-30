@@ -13,7 +13,7 @@ use md_export_contract::{
     RenderRequest,
 };
 use md_export_render::{
-    Places, code, collect_text, contents_depth, inline_images, is_dark, problem, wrong,
+    Places, code, collect_text, contents_depth, inline_images, is_dark, problem, title_of, wrong,
 };
 use md_export_text::{
     fonts::{self, Choice, EMOJI, Fonts, Named, NoChoice},
@@ -293,6 +293,7 @@ pub(crate) fn render(
         "notes": notes,
         "leads": leads,
         "title": request.metadata.title,
+        "file_title": title_of(request, &inline),
         "drawn_title": request.metadata.title.as_deref().map(|title| placed(title, LONG_WORD)),
         "authors": request.metadata.authors,
         "lang": request.metadata.lang,

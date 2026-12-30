@@ -37,9 +37,12 @@
   body
 }
 
+// A picture that nothing is said of is only decoration, which a screen reader leaves out.
+#let described(alt, body) = if alt in (none, "") { pdf.artifact(body) } else { body }
+
 #let (language, ..subtags) = if doc.lang == none { ("en",) } else { doc.lang.split("-") }
 #let (side, other-side) = if lower(language) in ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi") { ("right", "left") } else { ("left", "right") }
-#set document(title: doc.title, author: doc.authors)
+#set document(title: doc.file_title, author: doc.authors)
 #let first-role = {
   let first = doc.root.at("children", default: ()).at(0, default: (:))
   if first.at("type", default: none) == "part" { none } else { first.at("data", default: (:)).at("role", default: none) }
@@ -65,7 +68,7 @@
         let own = measure(logo(height: piece.image.height * 1pt * scale))
         let height = own.height * calc.min(1, most / own.width)
         // So that text beside it is at its middle.
-        box(baseline: height / 2 - 0.35em, logo(height: height))
+        described(piece.image.alt, box(baseline: height / 2 - 0.35em, logo(height: height)))
       }
     }
   }
@@ -358,7 +361,7 @@
 }
 
 // Never wider than the page, nor so tall that a heading cannot fit above.
-#let picture(node, width: 0pt) = {
+#let picture(node, width: 0pt) = described(node.alt, {
   let show-at = image.with(node.url.trim("asset:", at: start), alt: node.alt, width: auto)
   let inline = doc.inline.at(node.url, default: none)
   if inline != none {
@@ -377,7 +380,7 @@
       show-at(width: scale * width, height: scale * height, fit: "stretch")
     })
   }
-}
+})
 
 #let has-picture(node) = node.type == "image" or node.at("children", default: ()).any(has-picture)
 

@@ -1,0 +1,28 @@
+# A screen reader says the title first, and a browser shows it in the tab. It is not in a footnote, nor empty.
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[files]
+"page.md" = """
+Before it.[^note]
+
+[^note]: A note
+
+    # Of the note
+
+#
+
+Plan *for*\\
+2027
+===
+
+## Another
+"""
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = ["<dc:title>Plan for 2027</dc:title>"]

@@ -255,6 +255,12 @@ impl Content {
             .for_each(|note| note.replace(is_unknown));
     }
 
+    /// Pictures that nothing is said of, which PDFs do not tell of. How they look is compared with the approved pages.
+    fn leave_out_decoration(&mut self) {
+        self.pictures.retain(|(alt, _)| !alt.is_empty());
+        self.notes.iter_mut().for_each(Self::leave_out_decoration);
+    }
+
     fn references_in(&self, whole: &Self) -> Vec<String> {
         let references = self.references.iter();
         references
@@ -395,7 +401,8 @@ pub(crate) fn differences(files: &Files) -> Result<Vec<String>> {
     let unknown = warned.filter_map(|line| Some(line.split_once(OF_FONTS[1])?.1));
     let unknown: String = unknown.collect();
     let is_unknown = |character: char| unknown.contains(character) && !": ".contains(character);
-    let html = html::read(&files.html.0.replace(is_unknown, UNKNOWN))?;
+    let mut html = html::read(&files.html.0.replace(is_unknown, UNKNOWN))?;
+    html.leave_out_decoration();
     let mut pdf = pdf::read(files.pdf.0, &is_unknown)?;
     pdf.content.replace(&is_unknown);
     refused.take_from(&mut pdf.content);

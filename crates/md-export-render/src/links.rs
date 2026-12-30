@@ -3,7 +3,7 @@ use std::{
     hash::BuildHasher,
 };
 
-use md_export_contract::{Inline, Kind, Node};
+use md_export_contract::{Inline, Kind, Node, RenderRequest};
 use percent_encoding::percent_decode_str;
 
 /// Typst refuses longer ones.
@@ -95,8 +95,43 @@ pub fn collect_text<'a, S: BuildHasher>(
     if let Kind::ContainerDirective { attributes, .. } = &node.kind {
         texts.extend(attributes.title.as_deref());
     }
+    if let Kind::Break = &node.kind {
+        texts.push(" ");
+    }
     texts.extend(node.marker());
     for child in node.children() {
         collect_text(child, inline, texts);
+    }
+}
+
+/// The title that programs and search engines show: the document's own, or else its first heading with text.
+#[must_use]
+pub fn title_of<S: BuildHasher>(
+    request: &RenderRequest,
+    inline: &HashMap<String, Inline, S>,
+) -> Option<String> {
+    let own = request.metadata.title.clone();
+    own.filter(|title| !title.trim().is_empty())
+        .or_else(|| heading_in(&request.document, inline))
+}
+
+/// On one line.
+fn heading_in<S: BuildHasher>(node: &Node, inline: &HashMap<String, Inline, S>) -> Option<String> {
+    match node.kind {
+        Kind::FootnoteDefinition { .. } => None, // it may not be drawn
+        Kind::Heading { .. } => {
+            let mut texts = vec![];
+            collect_text(node, inline, &mut texts);
+            let words: Vec<_> = texts
+                .concat()
+                .split_whitespace()
+                .map(String::from)
+                .collect();
+            Some(words.join(" ")).filter(|text| !text.is_empty())
+        }
+        _ => node
+            .children()
+            .iter()
+            .find_map(|child| heading_in(child, inline)),
     }
 }
