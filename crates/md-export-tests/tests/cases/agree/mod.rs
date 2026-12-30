@@ -17,6 +17,8 @@ struct Content {
     headings: Vec<String>,
     items: Vec<Item>,
     cells: Vec<String>,
+    /// How many there are in its tables.
+    rows: usize,
     links: Vec<Link>,
     /// Where in the text each place is that a link can lead to.
     places: BTreeMap<String, usize>,
@@ -30,6 +32,8 @@ struct Content {
     number: Option<String>,
     /// Where paragraphs and the like start.
     paragraphs: Vec<usize>,
+    /// Whether characters that cannot be seen change the direction of text.
+    is_reordered: bool,
 }
 
 /// Of a list.
@@ -37,6 +41,8 @@ struct Item {
     depth: usize,
     number: Option<u32>,
     at: usize,
+    /// Whether the depth is only how far it is from the side, which something else around it can add to.
+    is_by_side: bool,
 }
 
 struct Link {
@@ -58,15 +64,18 @@ enum Part {
 #[derive(Default)]
 struct Reader {
     found: Content,
-    open: Vec<(Part, usize)>,
+    /// With where in the text each starts, and how many pictures there were.
+    open: Vec<(Part, usize, usize)>,
     /// What is around each note that is being read.
     around: Vec<Content>,
-    rows: usize,
 }
 
 impl Reader {
     fn text(&mut self, text: &str) {
-        self.found.text.push_str(&squeeze(text));
+        self.found.is_reordered |= text.contains(is_direction);
+        self.found
+            .text
+            .push_str(&squeeze(text).replace(is_unseen, ""));
     }
 
     /// A title is only shown by some formats.
@@ -96,7 +105,12 @@ impl Reader {
 
     fn item(&mut self, depth: usize, number: Option<u32>) {
         let at = self.found.text.len();
-        self.found.items.push(Item { depth, number, at });
+        self.found.items.push(Item {
+            depth,
+            number,
+            at,
+            is_by_side: false,
+        });
     }
 
     fn place(&mut self, name: &str) {
@@ -107,16 +121,21 @@ impl Reader {
         if matches!(part, Part::Note(_)) {
             self.around.push(std::mem::take(&mut self.found));
         }
-        self.open.push((part, self.found.text.len()));
+        let found = &self.found;
+        self.open
+            .push((part, found.text.len(), found.pictures.len()));
     }
 
     fn end(&mut self) -> Result<()> {
-        let (mut part, from) = self.open.pop().ok_or("an end without a start")?;
+        let (mut part, from, pictures) = self.open.pop().ok_or("an end without a start")?;
         if let Part::Link(target) = &mut part
             && target.matches('/').count() == 3
             && target.ends_with('/')
         {
             target.pop(); // `https://example.com/` is `https://example.com`
+        }
+        if let Part::Link(target) = &mut part {
+            *target = target.replace(is_unseen, "");
         }
         if let Part::Note(number) = part {
             let around = self.around.pop().ok_or("a note without a start")?;
@@ -131,7 +150,9 @@ impl Reader {
         let to = found.text.len();
         match part {
             Part::Heading(level) => found.headings.push(format!("{level} {text}")),
-            Part::Cell => found.cells.push(format!("{text} in row {}", self.rows)),
+            Part::Cell => found.cells.push(format!("{text} in row {}", found.rows)),
+            // One with nothing in it cannot be seen, and a PDF does not have it.
+            Part::Link(_) if text.is_empty() && found.pictures.len() == pictures => {}
             Part::Link(target) => {
                 let last = found.links.last_mut();
                 // Formats split links where the style changes.
@@ -180,6 +201,15 @@ impl Content {
         note.map_or("nothing".into(), |note| note.after(0))
     }
 
+    /// Takes the depth of those further from the side than they need to be from another format.
+    fn lift_items(&mut self, other: &Self) {
+        for (own, other) in self.items.iter_mut().zip(&other.items) {
+            if own.is_by_side && own.depth > other.depth {
+                own.depth = other.depth;
+            }
+        }
+    }
+
     /// Everything, as lines to compare. A link's place is told by what is there, as formats name places in their own ways:
     /// `at_place` gives it.
     fn facts(
@@ -198,7 +228,9 @@ impl Content {
             format!("{:?} to {target}", link.text)
         });
         let items = self.items.iter().map(|item| {
-            let Item { depth, number, at } = item;
+            let Item {
+                depth, number, at, ..
+            } = item;
             let number = number.map_or("no number".into(), |number| number.to_string());
             format!(
                 "{} at {at}, in {depth} lists, with {number}",
@@ -245,6 +277,9 @@ const OF_FONTS: [&str; 2] = [
     "drawn as boxes, as no font has them",
 ];
 
+/// The warning about an address that only Word cannot hold.
+const UNREADABLE: &str = "link to an address that cannot be read: ";
+
 /// In the place of a letter that no font has.
 const UNKNOWN: &str = "\u{fffd}";
 
@@ -273,9 +308,13 @@ pub(crate) fn leave_out_meant(case: &str, found: &mut Vec<String>) {
 
 /// Each difference between the formats.
 pub(crate) fn differences(files: &Files) -> Result<Vec<String>> {
-    let html = html::read(files.html.0)?;
     let mut found = vec![];
-    compare_word(&html, word::read(files.word.0)?, &mut found);
+    compare_word(
+        html::read(files.html.0)?,
+        word::read(files.word.0)?,
+        files.word.1,
+        &mut found,
+    );
     // A PDF may have another letter, or none, for a shape that no font has, which it warns of.
     let warned = files.pdf.1.lines();
     let unknown = warned.filter_map(|line| Some(line.split_once(OF_FONTS[1])?.1));
@@ -300,14 +339,33 @@ pub(crate) fn differences(files: &Files) -> Result<Vec<String>> {
 }
 
 fn warnings_of_content(warnings: &str) -> Vec<String> {
-    let is_of_font = |line: &str| OF_FONTS.iter().any(|part| line.contains(part));
+    let only_here = |line: &str| {
+        OF_FONTS
+            .iter()
+            .chain([&UNREADABLE])
+            .any(|part| line.contains(part))
+    };
     let lines = warnings
         .lines()
-        .filter(|line| !line.is_empty() && !is_of_font(line));
+        .filter(|line| !line.is_empty() && !only_here(line));
     lines.map(Into::into).collect()
 }
 
-fn compare_word(html: &Content, mut word: Content, found: &mut Vec<String>) {
+fn compare_word(mut html: Content, mut word: Content, warnings: &str, found: &mut Vec<String>) {
+    let unreadable = warnings
+        .lines()
+        .filter_map(|line| Some(line.split_once(UNREADABLE)?.1));
+    let unreadable: Vec<_> = unreadable.collect();
+    for links in
+        std::iter::once(&mut html.links).chain(html.notes.iter_mut().map(|note| &mut note.links))
+    {
+        links.retain(|link| !unreadable.contains(&&*link.target));
+    }
+    let html = &html;
+    word.lift_items(html);
+    for (note, of_html) in word.notes.iter_mut().zip(&html.notes) {
+        note.lift_items(of_html);
+    }
     // Word has no note in a note, so the text refers to the inner one too.
     let inner = html.notes.iter().flat_map(|note| note.references_in(html));
     let note_of = |reference: &str| {
@@ -364,6 +422,9 @@ fn compare(name: &str, html: Side, other: Side, found: &mut Vec<String>) {
     let ((here, here_whole, here_at), (there, there_whole, there_at)) = (html, other);
     let text = text_difference(here, there, name == "PDF");
     found.extend(text.map(|what| format!("{name}: {what}")));
+    if name == "PDF" && here_whole.is_reordered {
+        return; // the letters are there, in the order in which they are drawn
+    }
     let there_facts = there.facts(there_whole, there_at);
     for ((what, here), (_, there)) in here.facts(here_whole, here_at).iter().zip(&there_facts) {
         let count = here.len().max(there.len());
@@ -401,7 +462,7 @@ fn text_difference(here: &Content, there: &Content, is_pdf: bool) -> Option<Stri
             && starts.windows(2).all(|ends| {
                 let part =
                     |content: &Content| content.text.get(ends[0]..ends[1]).map(str::to_owned);
-                is_same_drawn(part(here), part(there))
+                is_same_drawn(part(here), part(there), here.is_reordered)
             });
     if is_same {
         return None;
@@ -417,7 +478,7 @@ fn text_difference(here: &Content, there: &Content, is_pdf: bool) -> Option<Stri
 }
 
 /// A PDF has the shapes of letters: a paragraph with some from right to left is in the order in which it is drawn.
-fn is_same_drawn(here: Option<String>, there: Option<String>) -> bool {
+fn is_same_drawn(here: Option<String>, there: Option<String>, is_reordered: bool) -> bool {
     let (Some(here), Some(there)) = (here, there) else {
         return false;
     };
@@ -426,7 +487,17 @@ fn is_same_drawn(here: Option<String>, there: Option<String>) -> bool {
         letters.sort_unstable();
         letters
     };
-    here == there || here.chars().any(is_right_to_left) && sorted(&here) == sorted(&there)
+    let may_differ = is_reordered || here.chars().any(is_right_to_left);
+    here == there || may_differ && sorted(&here) == sorted(&there)
+}
+
+/// Formats keep these or not, which nobody can see.
+fn is_unseen(character: char) -> bool {
+    matches!(character, '\u{ad}' | '\u{200b}' | '\u{2060}' | '\u{feff}') || is_direction(character)
+}
+
+fn is_direction(character: char) -> bool {
+    matches!(character, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 
 fn is_right_to_left(character: char) -> bool {

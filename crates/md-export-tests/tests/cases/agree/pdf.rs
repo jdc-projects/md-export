@@ -49,13 +49,7 @@ pub(super) fn read(data: &[u8], is_unknown: &dyn Fn(char) -> bool) -> Result<Pdf
 }
 
 fn read_page(pdf: &Document, page: ObjectId, marked: &mut Marked) -> Result<()> {
-    // Text by its characters, even where a font also has names for its shapes.
-    let mut fonts: BTreeMap<_, Dictionary> = BTreeMap::new();
-    for (name, font) in pdf.get_page_fonts(page)? {
-        let mut font = font.clone();
-        font.remove(b"Encoding");
-        fonts.insert(name, font);
-    }
+    let fonts = pdf.get_page_fonts(page)?;
     let content = Operations::decode(&pdf.get_page_content(page)?)?;
     let mut font = None;
     let mut open: Vec<(Option<i64>, bool)> = vec![]; // and whether the text is given for all in it
@@ -83,7 +77,7 @@ fn read_page(pdf: &Document, page: ObjectId, marked: &mut Marked) -> Result<()> 
                 let name = operands[0].as_name()?;
                 if !encodings.contains_key(name) {
                     let font = fonts.get(name).ok_or("an unknown font")?;
-                    encodings.insert(name.to_vec(), font.get_font_encoding(pdf)?);
+                    encodings.insert(name.to_vec(), Letters::of(font, pdf)?);
                 }
                 font = Some(name.to_vec());
             }
@@ -96,7 +90,7 @@ fn read_page(pdf: &Document, page: ObjectId, marked: &mut Marked) -> Result<()> 
                 };
                 let mut text = String::new();
                 for part in parts.iter().filter_map(|part| part.as_str().ok()) {
-                    text.push_str(&Document::decode_text(font, part)?);
+                    text.push_str(&font.read(part));
                 }
                 // It is drawn from left to right in any script.
                 if text.chars().any(is_right_to_left) {
@@ -108,6 +102,55 @@ fn read_page(pdf: &Document, page: ObjectId, marked: &mut Marked) -> Result<()> 
         }
     }
     Ok(())
+}
+
+/// What the shapes of a font stand for, by code.
+/// Not read by the library, which takes neighbours with the same text for a range that counts up.
+struct Letters {
+    /// The bytes of a code.
+    width: usize,
+    texts: BTreeMap<Vec<u8>, String>,
+}
+
+impl Letters {
+    fn of(font: &Dictionary, pdf: &Document) -> Result<Self> {
+        let map = font.get_deref(b"ToUnicode", pdf)?.as_stream()?;
+        let map = String::from_utf8(map.decompressed_content()?)?;
+        if map.contains("beginbfrange") {
+            return Err("a font has ranges of letters, which the tests cannot read yet".into());
+        }
+        let mut texts = BTreeMap::new();
+        for part in map.split("beginbfchar").skip(1) {
+            let part = part.split("endbfchar").next().unwrap_or_default();
+            let mut values = part.split(['<', '>']).skip(1).step_by(2);
+            while let (Some(code), Some(text)) = (values.next(), values.next()) {
+                let units = bytes(text)?;
+                let units = units
+                    .chunks(2)
+                    .map(|unit| u16::from_be_bytes([unit[0], unit[1]]));
+                texts.insert(
+                    bytes(code)?,
+                    String::from_utf16(&units.collect::<Vec<_>>())?,
+                );
+            }
+        }
+        let width = texts.keys().next().map_or(1, Vec::len);
+        Ok(Self { width, texts })
+    }
+
+    fn read(&self, codes: &[u8]) -> String {
+        let texts = codes.chunks(self.width).map(|code| self.texts.get(code));
+        texts
+            .map(|text| text.map_or(UNKNOWN, String::as_str))
+            .collect()
+    }
+}
+
+fn bytes(hex: &str) -> Result<Vec<u8>> {
+    let digits = (0..hex.len()).step_by(2);
+    digits
+        .map(|at| Ok(u8::from_str_radix(&hex[at..at + 2], 16)?))
+        .collect()
 }
 
 struct Walk<'a> {
@@ -186,15 +229,9 @@ impl<'a> Walk<'a> {
                 self.depth -= 1;
                 return Ok(());
             }
-            "LI" => {
-                let label = self.first(element, b"Lbl")?;
-                let label = label.map_or(Ok(String::new()), |label| self.text_of(label, page))?;
-                self.reader
-                    .item(self.depth, label.trim_end_matches('.').parse().ok());
-                return self.children(element, page);
-            }
+            "LI" => return self.item(element, page),
             "TR" => {
-                self.reader.rows += 1;
+                self.reader.found.rows += 1;
                 return self.children(element, page);
             }
             "TD" | "TH" => Part::Cell,
@@ -205,20 +242,44 @@ impl<'a> Walk<'a> {
                     .ok_or("a note without a number")?;
                 Part::Note(self.text_of(label, page)?)
             }
-            "Link" => {
-                let target = self.target(element)?.ok_or("a link leads nowhere")?;
-                if target.starts_with('#') && self.is_page_number(element, page)? {
-                    return Ok(());
-                }
-                Part::Link(target)
-            }
+            "Link" => return self.link(element, page),
             kind => match kind.strip_prefix('H').map(str::parse) {
                 Some(Ok(level)) => Part::Heading(level),
                 _ => return self.children(element, page),
             },
         };
+        let depth = self.depth;
+        if matches!(part, Part::Note(_)) {
+            self.depth = 0; // the lists around a note are not its own
+        }
         self.reader.start(part);
         self.children(element, page)?;
+        self.depth = depth;
+        self.reader.end()
+    }
+
+    fn item(&mut self, item: &'a Dictionary, page: Option<ObjectId>) -> Result<()> {
+        let label = self.first(item, b"Lbl")?;
+        let label = label.map_or(Ok(String::new()), |label| self.text_of(label, page))?;
+        self.reader
+            .item(self.depth, label.trim_end_matches('.').parse().ok());
+        self.children(item, page)
+    }
+
+    fn link(&mut self, link: &'a Dictionary, page: Option<ObjectId>) -> Result<()> {
+        let Some(target) = self.target(link)? else {
+            let is_empty = self.text_of(link, page)?.is_empty();
+            return if is_empty {
+                self.children(link, page)
+            } else {
+                Err("a link leads nowhere".into())
+            };
+        };
+        if target.starts_with('#') && self.is_page_number(link, page)? {
+            return Ok(());
+        }
+        self.reader.start(Part::Link(target));
+        self.children(link, page)?;
         self.reader.end()
     }
 
@@ -259,7 +320,6 @@ impl<'a> Walk<'a> {
     }
 
     /// All of it, also what is left out elsewhere.
-    /// All of it, also what is left out elsewhere.
     fn text_of(&self, element: &'a Dictionary, page: Option<ObjectId>) -> Result<String> {
         let own = element.get(b"Pg").and_then(Object::as_reference);
         let page = own.map_or(page, Some);
@@ -289,7 +349,8 @@ impl<'a> Walk<'a> {
             };
             let annotation = annotation.as_dict()?;
             if let Ok(action) = annotation.get_deref(b"A", self.pdf) {
-                return Ok(Some(decode_text_string(action.as_dict()?.get(b"URI")?)?));
+                let address = action.as_dict()?.get(b"URI")?.as_str()?;
+                return Ok(Some(String::from_utf8_lossy(address).into_owned()));
             }
             let place = annotation.get(b"Dest")?;
             let name = match place {

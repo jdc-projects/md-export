@@ -249,6 +249,12 @@ impl Walk {
             };
             let (left, hanging) = (side("w:left")?, side("w:hanging")?);
             self.reader.item(left / hanging.max(1), None);
+            self.reader
+                .found
+                .items
+                .last_mut()
+                .ok_or("no item")?
+                .is_by_side = true;
         } else if let Some(depth) = in_list.filter(|_| !is_label) {
             let number = self.number_of(number, depth);
             self.reader.item(depth + 1, number);
@@ -263,7 +269,7 @@ impl Walk {
             return self.children(table);
         }
         for row in table.children.iter().filter(|part| part.name == "w:tr") {
-            self.reader.rows += 1;
+            self.reader.found.rows += 1;
             for cell in row.children.iter().filter(|part| part.name == "w:tc") {
                 self.reader.start(Part::Cell);
                 self.children(cell)?;

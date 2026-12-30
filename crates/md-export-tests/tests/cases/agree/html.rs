@@ -163,7 +163,7 @@ fn start(tag: &BytesStart, reader: &mut Reader, lists: &mut [Option<u32>]) -> Re
             return Ok(false);
         }
         "tr" => {
-            reader.rows += 1;
+            reader.found.rows += 1;
             return Ok(false);
         }
         "td" | "th" => Part::Cell,

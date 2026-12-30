@@ -31,10 +31,13 @@ pub(super) fn words(source: &str, warnings: &str) -> Vec<String> {
         inside.chars().all(char::is_alphanumeric)
     });
     let mut found = vec![];
-    let mut has_warning = false;
+    let (mut has_warning, mut is_after_gap) = (false, false);
     for (index, line) in text.lines().enumerate() {
         let is_named = warnings.contains(&format!(": line {}: ", index + 1));
-        has_warning = is_named || has_warning && !line.trim().is_empty();
+        // A footnote goes on after an empty line, if it is indented.
+        let is_same_part = !is_after_gap || line.starts_with("    ");
+        has_warning = is_named || has_warning && (line.is_empty() || is_same_part);
+        is_after_gap = line.trim().is_empty();
         // Nor the addresses of links that are elsewhere. Notes have lost their names above.
         if !(has_warning || line.starts_with('[') && line.contains("]:")) {
             let words = line.split(|character: char| !character.is_alphabetic());
@@ -53,16 +56,22 @@ fn without_code(text: &str) -> String {
     let mut found = String::new();
     let mut open: Option<(&str, bool)> = None; // what closes it, and whether its text shows
     for line in text.lines() {
-        let start = line.trim_start_matches([' ', '>', '-', '*', '\t']);
+        let line_of_note = line
+            .split_once("]: ")
+            .filter(|(name, _)| name.trim_start().starts_with("[^"));
+        let start = line_of_note.map_or(line, |(_, rest)| rest);
+        let start = start.trim_start_matches(|c: char| c.is_ascii_digit() || " .>-*\t".contains(c));
         let marks = start.len() - start.trim_start_matches(['`', '~']).len();
         let (mark, rest) = start.split_at(marks);
         let mut is_shown = open.is_none_or(|(_, is_shown)| is_shown);
         match open {
-            Some((end, _)) if start.starts_with(end) => open = None,
+            Some((end, _)) if start.starts_with(end) && rest.trim().is_empty() => open = None,
             None if marks > 2 && !rest.contains('`') => {
                 is_shown = rest.is_empty();
                 open = Some((mark, is_shown));
             }
+            // One of code in code, which only a full reader of Markdown could tell from the start of other code.
+            _ if marks > 2 && !rest.contains('`') => is_shown = false,
             _ => {}
         }
         found += if is_shown { line } else { "" };
