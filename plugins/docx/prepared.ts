@@ -70,6 +70,8 @@ export type Options = {
 };
 
 export type Prepared = {
+  /** Of the file. */
+  title: string | null;
   root: View;
   notes: Record<string, { children: View[] }>;
   /** For each note that the text refers to, those to have there: itself, then those that only it leads to. */

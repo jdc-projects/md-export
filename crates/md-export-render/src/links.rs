@@ -3,7 +3,7 @@ use std::{
     hash::BuildHasher,
 };
 
-use md_export_contract::{Inline, Kind, Node};
+use md_export_contract::{Inline, Kind, Node, RenderRequest};
 use percent_encoding::percent_decode_str;
 
 /// Typst refuses longer ones.
@@ -99,4 +99,26 @@ pub fn collect_text<'a, S: BuildHasher>(
     for child in node.children() {
         collect_text(child, inline, texts);
     }
+}
+
+/// The title that programs and search engines show: the document's own, or else its first heading.
+#[must_use]
+pub fn title_of<S: BuildHasher>(
+    request: &RenderRequest,
+    inline: &HashMap<String, Inline, S>,
+) -> Option<String> {
+    let is_there = |title: &String| !title.trim().is_empty();
+    let own = request.metadata.title.clone().filter(is_there);
+    own.or_else(|| {
+        let mut texts = vec![];
+        collect_text(first_heading(&request.document)?, inline, &mut texts);
+        Some(texts.concat()).filter(is_there)
+    })
+}
+
+fn first_heading(node: &Node) -> Option<&Node> {
+    if let Kind::Heading { .. } = node.kind {
+        return Some(node);
+    }
+    node.children().iter().find_map(first_heading)
 }

@@ -25,7 +25,7 @@ lang: en-GB
 # Annual report
 ```
 
-They become the title, authors, creation date and language of the PDF, Word file or page. They cannot change how md-export works, so a document
+They become the title, authors, creation date and language of the PDF, Word file or page. Without a `title`, that is the first heading. They cannot change how md-export works, so a document
 can't turn on a plugin.
 
 ## Images

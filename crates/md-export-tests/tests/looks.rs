@@ -12,8 +12,10 @@ use std::{
 };
 
 use md_export_tests::{Image, Pages, described};
+use pdf_extract::Document;
 use quick_xml::{Reader, events::Event};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use zip::ZipArchive;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
@@ -317,4 +319,102 @@ fn names(folder: &Path, ending: &str) -> Result<Vec<String>> {
     }
     names.sort();
     Ok(names)
+}
+
+/// What a PDF must have for the standard for accessible ones, PDF/UA-1, and ours do not, by the page and the rule.
+const NOT_ACCESSIBLE: [(&str, &str); 7] = [
+    // Typst marks the header of a table that is there again on the next page as decoration, with the links in it.
+    ("corpus-footnote-in-header", "7.18.5-1"),
+    ("corpus-footnote-long-in-header", "7.18.5-1"),
+    ("designs-bold", "7.18.5-1"),
+    ("designs-swiss", "7.18.5-1"),
+    // They have letters that no font has, which we warn of.
+    ("corpus-mermaid-other-scripts", "7.21.7-1"),
+    ("corpus-no-font", "7.21.7-1"),
+    ("corpus-no-font", "7.21.8-1"),
+];
+
+/// What no file of ours has to follow.
+const NOT_OURS: [&str; 3] = [
+    // Only a file that says it follows the standard has these: a mark that says so, and one to show its title.
+    "5-1", "7.1-10", // The levels of headings are those that the author gave them.
+    "7.4.2-1",
+];
+const NEEDS_TITLE: &str = "7.1-9";
+
+#[test]
+#[ignore = "needs a container and files: use `mise run test-looks`"]
+fn accessible_pdf() -> Result {
+    let folder = kept()?.canonicalize()?;
+    let mut wrong = vec![];
+    let checked = broken_rules(&folder)?;
+    let names = names(&folder, ".pdf")?;
+    assert_eq!(checked.len(), names.len(), "not all files were checked");
+    for (name, rules) in checked {
+        // HTML must have one, so this is there if the document has none, nor a heading.
+        let page = fs::read_to_string(folder.join(format!("{name}.html")))?;
+        let has_title = !page.contains("<title>Document</title>");
+        for (rule, what) in rules {
+            let is_meant = |(page, meant): &(&str, &str)| *page == name && *meant == rule;
+            let is_meant = NOT_OURS.contains(&rule.as_str())
+                || NOT_ACCESSIBLE.iter().any(is_meant)
+                || rule == NEEDS_TITLE && !has_title;
+            if !is_meant {
+                let what: String = what.chars().take(200).collect();
+                wrong.push(format!("{name}: {rule}: {what}"));
+            }
+        }
+    }
+    result(&wrong)
+}
+
+#[test]
+#[ignore = "needs a container and files: use `mise run test-looks`"]
+fn a_pdf_without_tags_is_found() -> Result {
+    let folder = tempfile::tempdir()?;
+    let mut pdf = Document::load(kept()?.join("corpus-lists.pdf"))?;
+    let catalog = pdf.catalog_mut()?;
+    for key in [&b"StructTreeRoot"[..], b"MarkInfo"] {
+        catalog.remove(key).ok_or("had no tags")?;
+    }
+    pdf.save(folder.path().join("a.pdf"))?;
+    let found = broken_rules(&folder.path().canonicalize()?)?;
+    let is_found = found["a"]
+        .iter()
+        .any(|(rule, _)| rule.starts_with("7.1-") && !NOT_OURS.contains(&rule.as_str()));
+    assert!(is_found, "{found:?}");
+    Ok(())
+}
+
+/// For each PDF of a folder, the rules it breaks, with what they say.
+fn broken_rules(folder: &Path) -> Result<BTreeMap<String, Vec<(String, String)>>> {
+    let output = container()?
+        .args(["--user", "0", "--volume"])
+        .arg(format!("{}:/data:ro", folder.display()))
+        .arg(image("pdf")?)
+        .args(["--flavour", "ua1", "--format", "json", "/data"])
+        .output()?;
+    // It fails if any file breaks a rule.
+    let report: Value = serde_json::from_slice(&output.stdout).map_err(|_| described(&output))?;
+    let jobs = report["report"]["jobs"].as_array().ok_or("no files")?;
+    let mut all = BTreeMap::new();
+    for job in jobs {
+        let path = job["itemDetails"]["name"].as_str().ok_or("no name")?;
+        let name = Path::new(path).file_stem().ok_or("no name")?;
+        let results = job["validationResult"]
+            .as_array()
+            .ok_or_else(|| format!("{path} was not checked: {job}"))?;
+        let rules = results
+            .iter()
+            .filter_map(|result| result["details"]["ruleSummaries"].as_array())
+            .flatten()
+            .filter(|rule| rule["ruleStatus"] == "FAILED")
+            .map(|rule| {
+                let what = rule["description"].as_str().unwrap_or_default();
+                let clause = rule["clause"].as_str().unwrap_or_default();
+                (format!("{clause}-{}", rule["testNumber"]), what.to_owned())
+            });
+        all.insert(name.to_string_lossy().into_owned(), rules.collect());
+    }
+    Ok(all)
 }

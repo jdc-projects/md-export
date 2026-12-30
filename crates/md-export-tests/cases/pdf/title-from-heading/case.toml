@@ -1,0 +1,25 @@
+# A screen reader says the title first, and a browser shows it in the tab.
+args = ["convert", "page.md", "-o", "page.pdf"]
+
+[files]
+"page.md" = """
+Before it.
+
+# Plan *for* 2027
+
+## Another
+"""
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Plan for 2027"]
+look = false
+
+[pdf.info]
+Title = "Plan for 2027"

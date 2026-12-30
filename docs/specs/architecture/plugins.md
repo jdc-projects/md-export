@@ -310,6 +310,11 @@ A Rust program. Its `timeout` is 10 minutes by default, for very long documents.
 
 Lengths are in `mm`, `cm`, `in` or `pt`.
 
+- **The file's title** is that of the metadata, or else the first heading, as in HTML and Word. Without either it has none.
+- **It has what PDF/UA-1 asks for**, the standard for accessible PDFs, such as tags, but does not say that it follows it, as that also depends
+  on the document: its levels of headings, and what it says of pictures. [Tests](../testing/strategy.md) check the rest.
+- **A picture without an alternative text is decoration**, which screen readers leave out.
+
 **For what `font` lacks**, the embedded fonts come first, then the config's `fonts` in order, then this computer's, with a warning.
 Letters come from `fonts` before the embedded font for code. A font in `fonts` wins over one of the same name on this computer. Only fonts that are used are in the PDF.
 
