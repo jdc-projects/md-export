@@ -10,12 +10,12 @@ use std::{
     process::Command,
 };
 
-use md_export_tests::{Image, described};
+use md_export_tests::{Image, Pages, described};
 use serde::{Deserialize, Serialize};
 
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
-/// Those that people look at, of which each has a picture on a screen and one on a telephone.
+/// Those that people look at. In HTML, each has a picture on a screen and one on a telephone.
 const PICTURES: [&str; 8] = [
     "designs-options-plain",
     "designs-modern",
@@ -30,9 +30,11 @@ const SCREEN: u32 = 1000;
 const TELEPHONE: u32 = 400;
 
 /// What is as it should be, by the page and what is said of it.
-const MEANT: [(&str, &str); 1] = [
+const MEANT: [(&str, &str); 2] = [
     // More than a telephone has room for, however little each quote takes.
     ("corpus-mermaid-deepest-400-", "pixels wide"),
+    // LibreOffice takes the arrow from another font, and leaves too little room for it.
+    ("corpus-emoji: ", "is on \"⇒\""),
 ];
 
 /// A page as somebody sees it.
@@ -49,13 +51,9 @@ struct View {
 #[test]
 #[ignore = "needs a container and pages: use `mise run test-looks`"]
 fn html() -> Result {
-    let folder = PathBuf::from(env::var_os("MD_EXPORT_KEEP").ok_or("MD_EXPORT_KEEP is not set")?);
+    let folder = kept()?;
     let mut views = vec![];
-    for entry in fs::read_dir(&folder)? {
-        let page = entry?.file_name().to_string_lossy().into_owned();
-        let Some(name) = page.strip_suffix(".html") else {
-            continue;
-        };
+    for name in names(&folder, ".html")? {
         for (width, dark) in [
             (SCREEN, false),
             (SCREEN, true),
@@ -64,24 +62,19 @@ fn html() -> Result {
         ] {
             let shade = if dark { "dark" } else { "light" };
             let view = format!("{name}-{width}-{shade}");
-            let has_picture = PICTURES.contains(&name) && dark == (width == TELEPHONE);
+            let has_picture = PICTURES.contains(&name.as_str()) && dark == (width == TELEPHONE);
             views.push(View {
                 picture: has_picture.then(|| format!("{view}.png")),
                 name: view,
-                page: page.clone(),
+                page: format!("{name}.html"),
                 width,
                 dark,
             });
         }
     }
     let mut wrong = seen(&folder, &views)?;
-    for (page, what) in MEANT {
-        let before = wrong.len();
-        wrong.retain(|found| !(found.starts_with(page) && found.contains(what)));
-        assert!(wrong.len() < before, "{page} no longer has {what}");
-    }
+    leave_out_meant(&mut wrong);
     let approved = Path::new("looks/html");
-    let made = Path::new(env!("CARGO_TARGET_TMPDIR")).join("cases/looks");
     let pictures: Vec<_> = views
         .iter()
         .filter_map(|view| view.picture.as_ref())
@@ -89,10 +82,23 @@ fn html() -> Result {
     assert_eq!(pictures.len(), 2 * PICTURES.len(), "a page is missing");
     for name in pictures {
         let image = Image::read(&fs::read(folder.join(name))?)?;
-        if let Err(problem) = image.approve(&approved.join(name), &made) {
+        if let Err(problem) = image.approve(&approved.join(name), &made()) {
             wrong.push(problem.to_string());
         }
     }
+    result(&wrong)
+}
+
+fn leave_out_meant(wrong: &mut Vec<String>) {
+    let is_meant = |found: &String| {
+        MEANT
+            .iter()
+            .any(|(page, what)| found.starts_with(page) && found.contains(what))
+    };
+    wrong.retain(|found| !is_meant(found));
+}
+
+fn result(wrong: &[String]) -> Result {
     if wrong.is_empty() {
         return Ok(());
     }
@@ -163,15 +169,7 @@ fn seen(folder: &Path, views: &[View]) -> Result<Vec<String>> {
     let folder = folder.canonicalize()?;
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("looks/browser.mjs");
     let output = container()?
-        .args([
-            "run",
-            "--rm",
-            "--init",
-            "--network",
-            "none",
-            "--ipc",
-            "host",
-        ])
+        .args(["--ipc", "host"])
         .arg("--volume")
         .arg(format!("{}:/looks/node_modules:ro", packages.display()))
         .arg("--volume")
@@ -194,12 +192,78 @@ fn seen(folder: &Path, views: &[View]) -> Result<Vec<String>> {
     Ok(lines.collect())
 }
 
-/// Podman, or else Docker.
+/// Runs one with Podman, or else Docker.
 fn container() -> Result<Command> {
     for name in ["podman", "docker"] {
         if Command::new(name).arg("--version").output().is_ok() {
-            return Ok(Command::new(name));
+            let mut command = Command::new(name);
+            command.args(["run", "--rm", "--init", "--network", "none"]);
+            return Ok(command);
         }
     }
     Err("needs podman or docker".into())
+}
+
+/// The image that a `Containerfile` names, where Dependabot looks for new versions.
+fn image(name: &str) -> Result<String> {
+    let file = fs::read_to_string(format!("looks/{name}/Containerfile"))?;
+    let image = file.lines().find_map(|line| line.strip_prefix("FROM "));
+    Ok(image.ok_or("names no image")?.into())
+}
+
+/// How `LibreOffice` lays out Word files. Word itself can differ.
+#[test]
+#[ignore = "needs a container and files: use `mise run test-looks`"]
+fn word() -> Result {
+    let folder = kept()?.canonicalize()?;
+    let to = folder.join("word");
+    fs::create_dir_all(&to)?;
+    let output = container()?
+        .args(["--user", "0", "--entrypoint", "sh", "--volume"])
+        .arg(format!("{}:/pages", folder.display()))
+        .arg(image("word")?)
+        .args([
+            "-c",
+            "soffice --headless --convert-to pdf --outdir /pages/word /pages/*.docx",
+        ])
+        .output()?;
+    if !output.status.success() {
+        return Err(described(&output).into());
+    }
+    let mut wrong = vec![];
+    for name in names(&folder, ".docx")? {
+        let pdf =
+            fs::read(to.join(format!("{name}.pdf"))).map_err(|error| format!("{name}: {error}"))?;
+        if PICTURES.contains(&name.as_str()) {
+            let approved = format!("looks/word/{name}.png");
+            let problem = Image::of_pages(&pdf)?.approve(Path::new(&approved), &made());
+            wrong.extend(problem.err().map(|problem| format!("word: {problem}")));
+        }
+        let found = Pages::read(&pdf)?.wrong;
+        wrong.extend(found.into_iter().map(|what| format!("{name}: {what}")));
+    }
+    leave_out_meant(&mut wrong);
+    result(&wrong)
+}
+
+/// Where pictures that differ go.
+fn made() -> PathBuf {
+    Path::new(env!("CARGO_TARGET_TMPDIR")).join("cases/looks")
+}
+
+fn kept() -> Result<PathBuf> {
+    Ok(env::var_os("MD_EXPORT_KEEP")
+        .ok_or("MD_EXPORT_KEEP is not set")?
+        .into())
+}
+
+/// The files with this ending, without it.
+fn names(folder: &Path, ending: &str) -> Result<Vec<String>> {
+    let mut names = vec![];
+    for entry in fs::read_dir(folder)? {
+        let name = entry?.file_name().to_string_lossy().into_owned();
+        names.extend(name.strip_suffix(ending).map(Into::into));
+    }
+    names.sort();
+    Ok(names)
 }

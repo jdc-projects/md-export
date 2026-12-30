@@ -8,12 +8,12 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+hayro.workspace = true
 png.workspace = true
 
 [dev-dependencies]
 base64.workspace = true
 datatest-stable.workspace = true
-hayro.workspace = true
 pdf-extract.workspace = true
 percent-encoding.workspace = true
 portable-pty.workspace = true

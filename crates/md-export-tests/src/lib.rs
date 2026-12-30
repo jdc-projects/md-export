@@ -1,8 +1,10 @@
 mod image;
+mod pages;
 
 use std::{fs, io, path::Path, process::Output};
 
 pub use image::Image;
+pub use pages::Pages;
 
 /// All there is to know of a program that did something else than it should.
 #[must_use]
