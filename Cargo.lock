@@ -3634,7 +3634,7 @@ dependencies = [
  "harfrust",
  "quick-xml 0.42.0",
  "rayon",
- "ttf-parser",
+ "skrifa",
  "typst",
  "unicode-bidi",
  "unicode-segmentation",

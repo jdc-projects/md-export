@@ -7,7 +7,7 @@ use std::{
 use fontdb::FaceInfo;
 use harfrust::{Buffer, ShapeOptions, ShaperFont};
 use rayon::prelude::*;
-use ttf_parser::Face;
+use skrifa::{FontRef, MetadataProvider};
 use typst::{
     foundations::Bytes,
     layout::Abs,
@@ -85,10 +85,10 @@ static WITH_SYSTEM: LazyLock<Fonts> = LazyLock::new(|| {
 /// With only the characters that the font can draw. Some name others too, without a shape for them.
 fn read_info(data: &[u8], index: u32) -> Option<FontInfo> {
     let mut info = FontInfo::new(data, index)?;
-    let face = Face::parse(data, index).ok()?;
+    let shapes = FontRef::from_index(data, index).ok()?.charmap();
     let has_shape = |code: &u32| {
-        let shape = char::from_u32(*code).and_then(|c| face.glyph_index(c));
-        shape.is_some_and(|shape| shape.0 != 0)
+        let shape = shapes.map(*code);
+        shape.is_some_and(|shape| shape.to_u32() != 0)
     };
     info.coverage = Coverage::from_vec(info.coverage.iter().filter(has_shape).collect());
     Some(info)
