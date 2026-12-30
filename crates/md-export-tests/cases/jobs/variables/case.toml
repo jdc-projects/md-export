@@ -1,0 +1,48 @@
+# Two offers from one file. Each place that can give a value is there, and wins over the one after it: the command line, the
+# job, the document and the config. A number stays as it is written.
+args = ["--set", "from=line", "run", "globex", "--set", "sign==x"]
+
+[files]
+"offer.md" = '''
+---
+title: For {{customer}}
+variables: { from: document, job: document, own: document, price: 2.50 }
+---
+
+{{customer}} {{from}} {{job}} {{own}} {{product}} {{version}} {{old}} {{is_new}} {{price}} {{sign}}
+'''
+"md-export.yaml" = '''
+version: 1
+variables: { from: config, job: config, own: config, product: Harbour, version: 2.60, old: 007, is_new: true }
+design: { extends: plain, footer: { left: "{{ customer }} · {{product}} · {{job}}" } }
+jobs:
+  acme:
+    files: [offer.md]
+    output: out/{{customer}}.html
+    mode: combined
+    variables: { customer: Acme }
+  globex:
+    files: [offer.md]
+    output: out/{{customer}} {{version}}.html
+    mode: combined
+    title: An offer for {{customer}}
+    author: "{{product}}"
+    variables: { customer: Globex, from: job, job: job, version: 3.10 }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+absent = ["out/Acme.html"]
+
+[expect.made]
+out = [["Globex 3.10.html", ""]]
+
+[html]
+file = "out/Globex 3.10.html"
+has = [
+  "<title>An offer for Globex</title>",
+  "Globex line job document Harbour 3.10 007 true 2.50 =x",
+  "<span>Globex · Harbour · job</span>",
+]

@@ -17,6 +17,7 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 
 use crate::{
     Config, Document, Error, Files, Metadata, OnError, Output, Part, Prepared, Source, Warning,
+    check_design_text,
     combine::combine,
     config::{Steps, Table, default_options, kind, merge, put_over, read_on_error, wrong},
     convert_source, designs, draw,
@@ -28,6 +29,7 @@ use crate::{
     parts::{UNSAFE, is_relative},
     prepare,
     program::Program,
+    variables::{self, Given, Values},
     with_stack,
 };
 
@@ -46,10 +48,10 @@ pub enum Mode {
 #[derive(Clone, Debug)]
 pub struct Job {
     pub name: String,
-    /// Where to write, relative to where the job's paths start, as is `image_root`.
-    pub output: String,
+    /// As the config has it, perhaps with variables.
+    output: String,
     pub mode: Mode,
-    /// By default each document's own directory.
+    /// Relative to where the job's paths start. By default each document's own directory.
     pub image_root: Option<String>,
     /// Whether a warning is an error.
     pub strict: bool,
@@ -67,6 +69,9 @@ pub struct Job {
     /// Those of a combined document.
     title: Option<String>,
     authors: Vec<String>,
+    variables: Values,
+    /// All that hold for it, whatever a document says.
+    values: Values,
 }
 
 /// A job's own design, which may be to have none.
@@ -102,6 +107,7 @@ fn defaults() -> Table {
         ("strict".into(), false.into()),
         ("on_error".into(), none()),
         ("design".into(), none()),
+        ("variables".into(), Table::new().into()),
         ("options".into(), Table::new().into()),
     ])
 }
@@ -270,6 +276,11 @@ impl Job {
         }
         let (mode, output) = settings.output()?;
         let format = settings.format(mode, &output, config)?;
+        let variables = variables::read(&table["variables"], &settings.key("variables"))?;
+        let given = Given {
+            job: variables.clone(),
+            ..config.steps.variables.clone()
+        };
         Ok(Self {
             output,
             mode,
@@ -291,8 +302,23 @@ impl Job {
                 }
                 None => None,
             },
+            variables,
+            values: given.alone(),
             name,
         })
+    }
+
+    /// Where to write, relative to where the job's paths start.
+    ///
+    /// # Errors
+    /// If it has a variable without a value, or with one that is not part of a name.
+    pub fn output(&self) -> Result<String, Error> {
+        variables::fill_path(&self.output, &self.values).map_err(|it| self.wrong("output", it))
+    }
+
+    fn wrong(&self, setting: &str, message: String) -> Error {
+        let job = join("jobs", &self.name);
+        wrong(&format!("{job}.{setting}"), message)
     }
 
     /// Its own, if it does not look as the config says.
@@ -306,6 +332,7 @@ impl Job {
         if let Some(on_error) = self.on_error {
             steps.on_error = on_error;
         }
+        steps.variables.job.clone_from(&self.variables);
         if let Some(Chosen(design)) = &self.design {
             steps.design.clone_from(design);
         }
@@ -323,8 +350,9 @@ impl Job {
     /// Its documents in order, each once. Relative paths start in `base`.
     ///
     /// # Errors
-    /// If a pattern matches no file, or two documents would have the same output.
+    /// If a pattern matches no file, two documents would have the same output, or as [`output`](Self::output).
     pub fn find(&self, base: &Path) -> Result<Vec<JobDocument>, Error> {
+        self.output()?; // sooner than when all is converted
         let key = format!("{}.files", join("jobs", &self.name));
         // Names may hold anything, such as a line that looks like another message.
         let fail = |message: String| wrong(&key, one_line(&message));
@@ -444,9 +472,17 @@ impl Job {
             let steps = self.steps(config);
             let renderer = steps.renderer(&self.format)?;
             let (root, assets, starts) = combine(parts, &mut warnings);
+            let fill = |setting: &str, text: &String| {
+                variables::fill_text(text, &self.values).map_err(|it| self.wrong(setting, it))
+            };
+            let title = self.title.as_ref().map(|title| fill("title", title));
+            let authors = self.authors.iter().map(|author| fill("author", author));
+            check_design_text(&steps, &self.values, &mut warnings)
+                .map_err(|error| self.own(error))?;
             let metadata = Metadata {
-                title: self.title.clone(),
-                authors: self.authors.clone(),
+                title: title.transpose()?,
+                authors: authors.collect::<Result<_, _>>()?,
+                variables: Values::new(),
                 lang: self.lang.clone(),
                 date: self.date,
             };
@@ -455,6 +491,7 @@ impl Job {
                 assets,
                 date: self.date.unwrap_or(date),
                 transforms: vec![],
+                variables: self.values.clone(),
             };
             let whole_design = steps.design.as_deref();
             let drawn = fonts::check_located(renderer)

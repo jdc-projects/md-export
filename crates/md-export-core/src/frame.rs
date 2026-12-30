@@ -17,6 +17,7 @@ use crate::{
     headings::{collect_ids, text},
     html::is_note,
     images,
+    variables::{self, Values},
 };
 
 /// What the logo is called among the pictures, which plugins cannot call theirs.
@@ -92,6 +93,8 @@ const FIELDS: [(&str, Field); 6] = [
 enum Item {
     Text(String),
     Field(Field),
+    /// By its name.
+    Variable(String),
 }
 
 impl Frame {
@@ -141,6 +144,14 @@ fn items(text: &str) -> Drawn<Vec<Item>> {
     let mut items = vec![];
     let mut rest = text;
     while let Some((before, after)) = rest.split_once('{') {
+        if let Some((name, after)) = variables::at_start(&rest[before.len()..]) {
+            if !before.is_empty() {
+                items.push(Item::Text(before.into()));
+            }
+            items.push(Item::Variable(name.into()));
+            rest = after;
+            continue;
+        }
         let (name, after) = after.split_once('}').ok_or("a { without a } after it")?;
         let field = FIELDS.iter().find(|(known, _)| *known == name.trim());
         let (_, field) = field.ok_or_else(|| {
@@ -233,6 +244,7 @@ struct Said {
     authors: Option<String>,
     /// Only if it says one.
     date: Option<String>,
+    variables: Values,
 }
 
 /// What a renderer shows.
@@ -259,9 +271,23 @@ pub(crate) struct Whole<'a> {
     pub(crate) parts: &'a mut [usize],
     pub(crate) assets: &'a mut Assets,
     pub(crate) metadata: &'a Metadata,
+    pub(crate) variables: &'a Values,
 }
 
 impl Frame {
+    /// The names of those that it has.
+    pub(crate) fn variables(&self) -> impl Iterator<Item = &str> {
+        let bands = [&self.header, &self.footer].into_iter().flatten();
+        let slots = bands
+            .map(|band| &band.slots)
+            .chain(&self.above_title)
+            .flatten();
+        slots.flatten().filter_map(|item| match item {
+            Item::Variable(name) => Some(name.as_str()),
+            _ => None,
+        })
+    }
+
     /// Puts the cover and what is above the title into the document, and gives the header and footer.
     pub(crate) fn put_around(
         &self,
@@ -282,6 +308,7 @@ impl Frame {
             .collect();
         let said = Said {
             title: given.or_else(own),
+            variables: whole.variables.clone(),
             authors: Some(authors.join(", ")).filter(|authors| !authors.is_empty()),
             date: metadata
                 .date
@@ -341,6 +368,12 @@ impl Frame {
             match item {
                 Item::Text(text) => pieces.add_own(text),
                 Item::Field(Field::Title) if is_beside_title => pieces.add(None),
+                Item::Variable(name) => {
+                    let text = said.variables.get(name).cloned();
+                    // Only for a try, or with a warning.
+                    let text = text.unwrap_or_else(|| format!("{{{{{name}}}}}"));
+                    pieces.add(one_line(&text).map(|text| Piece::Text { text }));
+                }
                 Item::Field(field) => pieces.add(self.piece(*field, said, shows)),
             }
         }

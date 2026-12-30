@@ -1,0 +1,13 @@
+# A value is one text.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "Text\n"
+"md-export.yaml" = "{ version: 1, variables: { names: [a, b] } }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ['''ERROR md-export.yaml: variables.names: expected text, not an array
+''']
+absent = ["page.pdf"]

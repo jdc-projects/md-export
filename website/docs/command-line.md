@@ -18,6 +18,7 @@ cat notes.md | md-export convert - > notes.pdf
   standard output unless `-o` says otherwise.
 - The output's extension picks the format, and `--format` overrides it. With neither, it is PDF. The formats are those of
   the [renderers](plugins/index.md) that are enabled.
+- `--set version=2.7` gives a [variable](variables.md) a value, for jobs too.
 - A conversion that fails leaves an earlier output as it was.
 
 ## Run jobs

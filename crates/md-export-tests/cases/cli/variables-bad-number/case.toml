@@ -1,0 +1,13 @@
+# In TOML, 2.60 is the same as 2.6.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "Text\n"
+"md-export.toml" = "version = 1\nvariables.version = 2.60\n"
+
+[expect]
+code = 2
+stdout = []
+stderr = ['''ERROR md-export.toml: variables.version: must be in quotes, as in "2.6"
+''']
+absent = ["page.pdf"]

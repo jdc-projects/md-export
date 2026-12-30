@@ -29,14 +29,15 @@ An unknown setting is an error, so a misspelt one never goes unnoticed. Relative
 
 ## Settings
 
-| Setting    | Meaning                                                                                                                    |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `version`  | Always `1`, and required                                                                                                   |
-| `on_error` | What to do when part of a document fails, such as a diagram: `fail`, the default, or `warn`, which leaves its source there |
-| `design`   | [How documents look](designs.md) in every format, such as `modern`                                                         |
-| `fonts`    | Names of [fonts from Google Fonts](fonts.md#from-google-fonts), for `font` options to use                                  |
-| `plugins`  | Settings for each plugin, by its name                                                                                      |
-| `jobs`     | [Sets of files to convert](jobs.md)                                                                                        |
+| Setting     | Meaning                                                                                                                    |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `version`   | Always `1`, and required                                                                                                   |
+| `on_error`  | What to do when part of a document fails, such as a diagram: `fail`, the default, or `warn`, which leaves its source there |
+| `design`    | [How documents look](designs.md) in every format, such as `modern`                                                         |
+| `fonts`     | Names of [fonts from Google Fonts](fonts.md#from-google-fonts), for `font` options to use                                  |
+| `variables` | [Values](variables.md) for `{{name}}` in documents and jobs                                                                |
+| `plugins`   | Settings for each plugin, by its name                                                                                      |
+| `jobs`      | [Sets of files to convert](jobs.md)                                                                                        |
 
 Each plugin, whether it comes with md-export or not, has these:
 

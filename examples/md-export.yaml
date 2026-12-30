@@ -15,6 +15,9 @@ plugins:
   tables:
     enabled: true
 
+variables:
+  bakery: Crumb Bakery # for the handbook
+
 jobs:
   pdf:
     files: [report/report.md, design/design.md, paper/paper.md]
@@ -41,17 +44,17 @@ jobs:
     files: [handbook/welcome.md, handbook/first-week.md, handbook/baking.md]
     output: out/handbook/handbook.pdf
     mode: combined
-    title: The Crumb Bakery handbook
+    title: The {{bakery}} handbook
     author: The bakery team
   handbook-html:
     files: [handbook/welcome.md, handbook/first-week.md, handbook/baking.md]
     output: out/handbook/handbook.html
     mode: combined
-    title: The Crumb Bakery handbook
+    title: The {{bakery}} handbook
     author: The bakery team
   handbook-word:
     files: [handbook/welcome.md, handbook/first-week.md, handbook/baking.md]
     output: out/handbook/handbook.docx
     mode: combined
-    title: The Crumb Bakery handbook
+    title: The {{bakery}} handbook
     author: The bakery team

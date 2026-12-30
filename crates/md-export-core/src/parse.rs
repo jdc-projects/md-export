@@ -9,7 +9,10 @@ use jiff::{Timestamp, civil, tz::TimeZone};
 use md_export_contract::{Align, Kind, Node, Point, Position, Syntax};
 use serde::{Deserialize, de::DeserializeOwned};
 
-use crate::{At, Error, Warning, html, limits};
+use crate::{
+    At, Error, Warning, html, limits,
+    variables::{Values, check_name},
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Document {
@@ -23,6 +26,8 @@ pub struct Metadata {
     pub authors: Vec<String>,
     pub date: Option<Timestamp>,
     pub lang: Option<String>,
+    /// Its own variables.
+    pub variables: BTreeMap<String, String>,
 }
 
 /// Reads Markdown as GitHub does, with optional front matter and any other `syntax` asked for.
@@ -34,7 +39,18 @@ pub fn parse(
     syntax: &[Syntax],
     warnings: &mut Vec<Warning>,
 ) -> Result<Document, Error> {
-    let mut document = read(markdown, syntax, Some(Metadata::default()), warnings)?;
+    parse_escaped(markdown, syntax, None, warnings)
+}
+
+/// As [`parse`]. A `{` that has a `\` before it gets `escape` in its place.
+pub(crate) fn parse_escaped(
+    markdown: &str,
+    syntax: &[Syntax],
+    escape: Option<char>,
+    warnings: &mut Vec<Warning>,
+) -> Result<Document, Error> {
+    let own = Some(Metadata::default());
+    let mut document = read(markdown, syntax, own, escape, warnings)?;
     html::settle_all(&mut document.root);
     Ok(document)
 }
@@ -43,21 +59,29 @@ pub fn parse(
 pub(crate) fn parse_part(
     markdown: &str,
     syntax: &[Syntax],
+    escape: Option<char>,
     warnings: &mut Vec<Warning>,
 ) -> Result<Node, Error> {
-    read(markdown, syntax, None, warnings).map(|document| document.root)
+    read(markdown, syntax, None, escape, warnings).map(|document| document.root)
 }
 
 fn read(
     markdown: &str,
     syntax: &[Syntax],
     metadata: Option<Metadata>,
+    escape: Option<char>,
     warnings: &mut Vec<Warning>,
 ) -> Result<Document, Error> {
     let arena = Arena::new();
-    let root = parse_document(&arena, markdown, &options(syntax));
+    let mut options = options(syntax);
+    options.render.escaped_char_spans = escape.is_some();
+    let root = parse_document(&arena, markdown, &options);
     check_depth(root)?;
-    let mut parser = Parser { metadata, warnings };
+    let mut parser = Parser {
+        metadata,
+        escape,
+        warnings,
+    };
     let mut root = Node {
         kind: Kind::Root {
             children: parser.children(root)?,
@@ -205,6 +229,8 @@ fn position(node: Source<'_>) -> Position {
 struct Parser<'w> {
     /// `None` if front matter is to be left out.
     metadata: Option<Metadata>,
+    /// Instead of the `\` of a `{`, if that is to be known.
+    escape: Option<char>,
     warnings: &'w mut Vec<Warning>,
 }
 
@@ -260,7 +286,7 @@ impl Parser<'_> {
             }
             _ => {}
         }
-        if let Some(kind) = leaf(node) {
+        if let Some(kind) = leaf(node, self.escape) {
             return Ok(Some(kind));
         }
         let children = self.children(node)?;
@@ -308,7 +334,7 @@ fn only_math(paragraph: Source<'_>) -> Option<Kind> {
     }
 }
 
-fn leaf(node: Source<'_>) -> Option<Kind> {
+fn leaf(node: Source<'_>, escape: Option<char>) -> Option<Kind> {
     Some(match &node.data().value {
         NodeValue::CodeBlock(code) => {
             let info = code.info.trim();
@@ -327,6 +353,9 @@ fn leaf(node: Source<'_>) -> Option<Kind> {
         NodeValue::Text(text) => Kind::Text {
             value: text.to_string(),
         },
+        NodeValue::Escaped => Kind::Text {
+            value: plain_text(node, escape),
+        },
         NodeValue::SoftBreak => Kind::Text { value: "\n".into() },
         NodeValue::LineBreak => Kind::Break,
         NodeValue::Code(code) => Kind::InlineCode {
@@ -341,7 +370,7 @@ fn leaf(node: Source<'_>) -> Option<Kind> {
         NodeValue::Image(image) => Kind::Image {
             url: image.url.clone(),
             title: some(&image.title),
-            alt: some(&plain_text(node)),
+            alt: some(&plain_text(node, escape)),
         },
         _ => return None,
     })
@@ -407,11 +436,16 @@ fn align(align: TableAlignment) -> Option<Align> {
     }
 }
 
-fn plain_text(node: Source<'_>) -> String {
+fn plain_text(node: Source<'_>, escape: Option<char>) -> String {
+    let mark = escape.map_or_default(String::from);
+    let marked = |text: &str| text.replace('{', &format!("{mark}{{"));
     node.descendants()
         .filter_map(|node| match &node.data().value {
-            NodeValue::Text(text) => Some(text.to_string()),
-            NodeValue::Code(code) => Some(code.literal.clone()),
+            NodeValue::Text(text) => Some(match node.parent() {
+                Some(parent) if parent.data().value == NodeValue::Escaped => marked(text),
+                _ => text.to_string(),
+            }),
+            NodeValue::Code(code) => Some(marked(&code.literal)),
             NodeValue::Math(math) => Some(math.literal.clone()),
             NodeValue::SoftBreak | NodeValue::LineBreak => Some(" ".into()),
             _ => None,
@@ -436,6 +470,7 @@ struct FrontMatter {
     author: Authors,
     date: Option<String>,
     lang: Option<String>,
+    variables: BTreeMap<String, Option<String>>,
 }
 
 /// Accepts any keys, but nothing other than keys.
@@ -483,7 +518,17 @@ fn front_matter(text: &str) -> Result<Metadata, Error> {
         },
         date: date.transpose()?,
         lang: lang.transpose()?,
+        variables: own_variables(front.variables).map_err(error)?,
     })
+}
+
+fn own_variables(given: BTreeMap<String, Option<String>>) -> Result<Values, String> {
+    let read = given.into_iter().map(|(name, value)| {
+        check_name(&name).map_err(|message| format!("variables: {message}"))?;
+        let value = value.ok_or_else(|| format!("variables.{name}: has no value"))?;
+        Ok((name, value))
+    });
+    read.collect()
 }
 
 pub(crate) fn not_a_date(text: &str) -> String {

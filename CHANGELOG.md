@@ -6,8 +6,13 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Added
+
+- [Variables](https://md-export.jdc-projects.dev/variables/): `{{name}}` in a document, a job's `output` and `title`, or a header has the value that `variables` in the config, the job or the front matter gives it, or `--set name=value`.
+
 ### Changed
 
+- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - A footnote that is left out, as nothing in the text refers to it or an earlier one has its name, gives a warning. With `--strict`, that is an error.
 
 ### Fixed
@@ -37,6 +42,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Changed
 
+- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - With `--log-format json`, a message with level `INFO` says what was converted.
 - Jobs and their files are converted at the same time, as many as suit the computer, which is several times faster for many files. Results, messages and their order stay the same, and a job can still use what an earlier one made. If you write plugins, note that several copies of one may now run at once, and that a transform is usually asked only once in a run for what stays the same, such as for the PDF and the HTML of a document.
 
@@ -44,6 +50,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Changed
 
+- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - The docs that `md-export docs` opens look like the website.
 
 ### Fixed
@@ -66,6 +73,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Changed
 
+- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - The [GitHub action](https://md-export.jdc-projects.dev/ci/) is only tested on Linux runners now. It should still work on those with macOS and Windows.
 
 ### Fixed
@@ -85,6 +93,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Changed
 
+- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - Links to a heading still lead there if a plugin changes its text, adds one with the same text above it, or replaces it. If an included file has a heading like one of the document's own further down, `#setup` now leads to the document's own, as on GitHub.
 - Warning callouts have the same colour in every format, slightly darker than before in a PDF and lighter in HTML.
 - In Word, the styles of callouts are only in documents that have them. Each colour of box is a style of its own.
@@ -115,6 +124,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Changed
 
+- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - A link to a heading works whatever the case of its letters, as on GitHub: `#Images` leads to `## Images` too, in the same document or a combined one.
 
 ### Fixed
@@ -146,6 +156,7 @@ Word documents, HTML in Markdown, and fonts from Google Fonts. Plugins for 2.0 g
 
 ### Changed
 
+- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - The words in `<script>`, `<style>`, `<iframe>` and `<template>` are always left out, with a warning. Within a line, they used to stay.
 
 ### Fixed
@@ -159,6 +170,7 @@ This release changes what one command means, and nothing else that you have to a
 
 ### Changed
 
+- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - **`md-export upgrade` now updates md-export itself.** Before 2.0, that was `md-export update`: change it in your scripts. `md-export update --check` is now `md-export upgrade --check`. Copies of 1.1.0 or later that the install script installed still get here with `md-export update`.
 - **`md-export update` now updates what your config uses**, as `md-export plugins update` does, and says so. It asks first, or takes `--yes`.
 
@@ -192,6 +204,7 @@ This release changes what one command means, and nothing else that you have to a
 
 ### Changed
 
+- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - `md-export trust add my.folder/inside` now needs `./` in front, as it could be a web address too.
 - `md-export update` no longer needs `curl`, `wget`, a shell or PowerShell.
 
@@ -214,6 +227,7 @@ This release changes what one command means, and nothing else that you have to a
 
 ### Changed
 
+- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - The Bun that comes with md-export is now 1.5.0. Downloads are about 27 MB larger for it.
 
 ## [1.0.0] - 2026-12-25

@@ -10,6 +10,7 @@ use crate::{
     images::{self, has_scheme},
     limits::Notes,
     parse::parse_part,
+    variables::{Filler, escape_for},
 };
 
 /// What would mean something else in a URL.
@@ -77,8 +78,23 @@ impl<'a> Parts<'a> {
         warnings: &mut Vec<Warning>,
     ) -> Result<Node, String> {
         let mut found = vec![];
-        let mut root =
-            parse_part(text, self.context.syntax, &mut found).map_err(|e| e.to_string())?;
+        let Context {
+            variables,
+            syntax,
+            on_error,
+            ..
+        } = *self.context;
+        let escape = (!variables.is_empty()).then(|| escape_for(text));
+        let mut root = parse_part(text, syntax, escape, &mut found).map_err(|e| e.to_string())?;
+        if let Some(escape) = escape {
+            let mut filler = Filler {
+                values: variables,
+                on_error,
+                escape,
+                warnings: &mut found,
+            };
+            filler.fill(&mut root).map_err(|e| e.to_string())?;
+        }
         images::check_names(&root).map_err(|e| e.to_string())?;
         for mut warning in found {
             warning.at.file = Some(path.into());

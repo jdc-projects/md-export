@@ -1,0 +1,17 @@
+# A value cannot lead to another folder.
+args = ["run", "a", "--set", "to=../b"]
+
+[files]
+"a.md" = "Text\n"
+"md-export.yaml" = '''
+version: 1
+jobs:
+  a: { files: [a.md], mode: combined, output: "out/{{to}}.pdf" }
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = ["jobs.a.output: {{to}} is \"../b\", which cannot be part of the name of a file\n"]
+stderr_lines = 1
+absent = ["out", "b.pdf"]

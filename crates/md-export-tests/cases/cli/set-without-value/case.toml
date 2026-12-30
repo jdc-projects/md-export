@@ -1,0 +1,11 @@
+args = ["convert", "page.md", "--set", "version"]
+
+[files]
+"page.md" = "Text\n"
+
+[expect]
+code = 2
+stdout = []
+stderr = ['''error: invalid value 'version' for '--set <NAME=VALUE>': needs a `=` after the name
+''']
+absent = ["page.pdf"]

@@ -69,6 +69,7 @@ jobs:
 | `strict`              | As `--strict`                                                                                                                   |
 | `date`, `lang`        | For documents whose front matter has none                                                                                       |
 | `design`              | Instead of the config's own                                                                                                     |
+| `variables`           | [Values](#variables) that win over those of the config and of documents                                                         |
 | `on_error`, `options` | Instead of the config's own; `options` are those of each plugin, by its name                                                    |
 
 - **Patterns:** within a name, `*` matches anything, `?` one character and `[a-z]` one of those. `**` matches any
@@ -101,6 +102,28 @@ jobs:
 - **Headings, places and footnotes** that have the same name in two documents stay apart.
 - **`title`, `author`, `date` and `lang`** of the whole come from the job alone, as the documents may disagree.
 - A renderer that cannot do this [says so](plugins.md#manifest), and using it is a config error.
+
+## Variables
+
+```yaml
+variables:
+  product: Harbour
+  version: 2.60
+```
+
+`{{product}}` in a document is then "Harbour". It is part of the core, as it also works where no plugin gets to.
+
+- **Values come from**, the strongest first: `--set name=value`, the job, `variables` in the document's front matter, and the config.
+- **They work** in the text, addresses, titles, descriptions and place names of a document, its `title` and `author`, and files that become part of it. Also in a job's `output`, `title` and `author`, and what a [design](designs.md#around-the-document) puts around a document. A document's own values do not count for a job's settings, so that it cannot choose where it is written.
+- **In a block of code** only with the word `variables` after the language, which no plugin then sees. Never in code within text.
+- **A value is only ever text**: it is put in after Markdown and HTML are read, and before any plugin runs. In an address it is encoded as its place there needs; one at the start may be an address itself. In a block of code it is as it is.
+- **Names** begin with a letter, and have only letters, digits, `_` and `-`. Any other `{{…}}`, and `${{…}}`, stays.
+- **`\{{name}}`** is `{{name}}` itself.
+- **A name without a value** is an error. `on_error: warn` leaves it, with a warning, but not in a job's settings.
+- **Without any variables**, `{{…}}` in a document has no meaning. In a job or design it always needs a value.
+- **An `output`** cannot have an empty value, or one with `/`, `\` or `..`.
+- **Numbers** in YAML stay as they are written. TOML does not keep that, so one with a point is an error there.
+- **None come from the environment**, as a document could then show a secret.
 
 ## Plugins from Git
 

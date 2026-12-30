@@ -27,7 +27,7 @@ Open it as [PDF](https://md-export.jdc-projects.dev/examples/files/design/design
 
 ![A page of a handbook with a diagram of a week, tasks and a table](images/examples/handbook-3.png)
 
-Three files [combined into one document](jobs.md#combined-documents), with a list of contents, and links from one to another that still work.
+Three files [combined into one document](jobs.md#combined-documents), with a list of contents, and links from one to another that still work. The name of the bakery is a [variable](variables.md).
 
 Open it as [PDF](https://md-export.jdc-projects.dev/examples/files/handbook/handbook.pdf), [HTML](https://md-export.jdc-projects.dev/examples/files/handbook/handbook.html) or [Word](https://md-export.jdc-projects.dev/examples/files/handbook/handbook.docx). [Its files](https://github.com/jdc-projects/md-export/tree/trunk/examples/handbook) are three Markdown files.
 

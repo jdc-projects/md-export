@@ -7,7 +7,7 @@ use std::{
 
 use serde::{
     Deserialize, Deserializer,
-    de::{Error as _, MapAccess, SeqAccess, Visitor},
+    de::{DeserializeOwned, Error as _, MapAccess, SeqAccess, Visitor},
 };
 use serde_json::{Map, Value};
 use serde_saphyr::Location;
@@ -116,8 +116,13 @@ fn yaml_tables(open: &[&str], tables: &[&str]) -> String {
     text + &"  ".repeat(tables.len())
 }
 
-fn read_yaml(text: &str) -> Result<Value, Error> {
-    let options = serde_saphyr::options! {
+/// Reads the parts of YAML that `T` has, with each scalar as it is written if `T` takes text.
+pub(crate) fn read_as_text<T: DeserializeOwned>(text: &str) -> Option<T> {
+    serde_saphyr::from_str_with_options(text, yaml_options()).ok()
+}
+
+fn yaml_options() -> serde_saphyr::Options {
+    serde_saphyr::options! {
         budget: serde_saphyr::budget! { max_aliases: 0, max_anchors: 0 },
         merge_keys: serde_saphyr::options::MergeKeyPolicy::Error,
         reject_unsupported_tags: true,
@@ -126,8 +131,11 @@ fn read_yaml(text: &str) -> Result<Value, Error> {
         leading_zero_numbers_as_strings: true,
         allow_numeric_underscores: false,
         with_snippet: false,
-    };
-    let read = serde_saphyr::from_str_with_options::<Yaml>(text, options);
+    }
+}
+
+fn read_yaml(text: &str) -> Result<Value, Error> {
+    let read = serde_saphyr::from_str_with_options::<Yaml>(text, yaml_options());
     read.map(|Yaml(value)| value).map_err(|error| {
         let location = error.location().unwrap_or(Location::UNKNOWN);
         Error::Syntax {
