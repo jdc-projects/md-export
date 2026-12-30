@@ -1,0 +1,10 @@
+contract: 1
+name: emoji
+kind: transform
+enabled: false
+sample: sample.md
+priority: 90 # after what includes bring in, and before the plugins that look at text
+runtime: bun
+main: plugin.ts
+match:
+  - type: text

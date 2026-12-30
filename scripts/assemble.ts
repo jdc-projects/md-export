@@ -1,6 +1,6 @@
 // Lays out what Cargo built as a release:
 // bun scripts/assemble.ts <Cargo's output> <folder to replace> [folder of licences] [Bun, by default the one running this]
-import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const [built, to, licences, bun = process.execPath] = process.argv.slice(2);
@@ -50,6 +50,10 @@ for (const name of ["package.json", "dist/index.mjs"])
   files[`plugins/docx/node_modules/docx/${name}`] = join(root, "node_modules/docx", name);
 for (const name of ["package.json", "dist"])
   files[`plugins/shared/node_modules/yaml/${name}`] = join(root, "node_modules/yaml", name);
+for (const name of ["package.json", "index.js"])
+  files[`plugins/emoji/node_modules/gemoji/${name}`] = join(root, "node_modules/gemoji", name);
+for (const name of ["package.json", "dist/index.mjs"])
+  files[`plugins/qr/node_modules/uqr/${name}`] = join(root, "node_modules/uqr", name);
 for (const name of [
   "LICENSE-APACHE",
   "LICENSE-MIT",
@@ -90,6 +94,9 @@ for (const name of [
   "plugins/docx/theme.ts",
   "plugins/docx/write.ts",
   "plugins/docx/xml.ts",
+  "plugins/emoji/md-export-plugin.yaml",
+  "plugins/emoji/plugin.ts",
+  "plugins/emoji/sample.md",
   "plugins/html/md-export-plugin.yaml",
   "plugins/html/sample.md",
   "plugins/includes/md-export-plugin.yaml",
@@ -107,6 +114,9 @@ for (const name of [
   "plugins/mermaid/sample.md",
   "plugins/mermaid/plugin.ts",
   "plugins/mermaid/host.ts",
+  "plugins/qr/md-export-plugin.yaml",
+  "plugins/qr/plugin.ts",
+  "plugins/qr/sample.md",
   "plugins/shared/clock.ts",
   "plugins/shared/colours.ts",
   "plugins/shared/messages.ts",
@@ -130,7 +140,23 @@ for (const [name, from] of Object.entries(files)) {
   });
 }
 writeFileSync(join(to, "runtimes/bunfig.toml"), "");
-if (licences) cpSync(licences, join(to, "licences"), { recursive: true });
+if (licences) {
+  cpSync(licences, join(to, "licences"), { recursive: true });
+  const texts = readdirSync(licences, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => readFileSync(join(entry.parentPath, entry.name), "utf8"));
+  // The fonts of MathJax, whose names start with @, have no licence of their own: its is theirs too.
+  const packages = Object.keys(files).flatMap(
+    (name) => /node_modules\/([^/@]+)/.exec(name)?.[1] ?? [],
+  );
+  for (const name of new Set(packages)) {
+    const folder = join(root, "node_modules", name);
+    const licence = readdirSync(folder).find((file) => /^licen[cs]e/i.test(file));
+    const text = licence && readFileSync(join(folder, licence), "utf8");
+    if (!text || !texts.some((other) => other.includes(text)))
+      throw new Error(`scripts/licences.ts does not gather the licence of ${name}`);
+  }
+}
 
 // Its own docs, by the md-export that it now holds. The job stops at any warning.
 // Their date is the commit's, so that every platform makes the same file. If Git cannot say, as in a container, it is now.

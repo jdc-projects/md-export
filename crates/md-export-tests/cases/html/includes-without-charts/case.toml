@@ -1,0 +1,16 @@
+# A chart is shown as code in the colours of JSON if nothing draws it.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "```include\nfile: tea.vl.json\n```\n"
+"tea.vl.json" = "{ \"mark\": \"bar\" }\n"
+"md-export.yaml" = "{ version: 1, plugins: { includes: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ['''<span class="c17">&quot;mark&quot;</span>: <span class="c10">&quot;bar&quot;</span>''']

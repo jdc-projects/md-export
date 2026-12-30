@@ -15,12 +15,40 @@ import {
 } from "../shared/messages.ts";
 import { pathFrom, readSettings } from "../shared/settings.ts";
 
-const { nodes, files = {} } = await readRequest<"code">();
+const {
+  nodes,
+  options,
+  files = {},
+} = await readRequest<"code", { languages: Record<string, unknown> }>();
 const SETTINGS = { file: "text", lang: "text", lines: "text", section: "text" } as const;
 const MOST_LEVELS = 9; // md-export gives a plugin files 10 times at most
 const MOST_SIZE = 20_000_000; // in characters, roughly; files that each include another twice grow fast
 const needs = new Map<string, Need>();
 let size = 0;
+
+const isLanguage = (value: unknown): value is string =>
+  typeof value === "string" && /^\S+$/.test(value);
+/** What files are taken for, by the end of their names without the first dot. */
+const languages = new Map([
+  ["mermaid", "mermaid"],
+  ["mmd", "mermaid"],
+  ["vl.json", "vega-lite"],
+]);
+const errors: Problem[] = [];
+for (const [ending, language] of Object.entries(options.languages)) {
+  const name = ending.toLowerCase().replace(/^\./, "");
+  if (!/^[^\s*./\\][^*/\\]*$/.test(name))
+    errors.push({
+      option: `languages.${ending}`,
+      message: "must be the end of a file's name, such as puml",
+    });
+  else if (isLanguage(language)) languages.set(name, language);
+  else
+    errors.push({
+      option: `languages.${ending}`,
+      message: "must be the name of a language, such as mermaid",
+    });
+}
 
 const chooseLines = (all: string[], lines: string, file: string) => {
   const [, first, dash, last] = /^(\d+)(?:(-)(\d*))?$/.exec(lines) ?? [];
@@ -44,6 +72,13 @@ const chooseSection = (all: string[], section: string, file: string) => {
   const end = find("_END", start);
   if (end < 0) throw new Error(`${file} has no \`ANCHOR_END: ${section}\` after its start`);
   return { first: start + 2, chosen: all.slice(start + 1, end).filter((line) => !MARK.test(line)) };
+};
+
+/** What the settings say of the longest ending that they know. */
+const languageOf = (path: string) => {
+  const [, ...parts] = posix.basename(path).toLowerCase().split(".");
+  const endings = parts.map((_, index) => parts.slice(index).join("."));
+  return endings.map((ending) => languages.get(ending)).find(Boolean);
 };
 
 /** Without the indentation that all lines share. */
@@ -74,10 +109,11 @@ const choose = (text: string, { lines, section }: Part, file: string) => {
 /** What takes the place of `node`, which came from the last of the files in `within`. */
 const include = (node: Extract<Node, { type: "code" }>, within: string[]): NewNode[] => {
   const settings = readSettings(node, SETTINGS);
-  const { file: name, lang, lines, section } = settings;
+  const { file: name, lines, section } = settings;
   if (lines !== undefined && section !== undefined)
     throw new Error("takes `lines` or `section`, not both");
   const path = pathFrom(within.at(-1), name);
+  const lang = settings.lang ?? languageOf(path);
   const isMarkdown = lang === undefined && /\.(md|markdown)$/i.test(path);
   if (isMarkdown && (lines !== undefined || section !== undefined))
     throw new Error("a part of a Markdown file is shown as code, so it needs `lang: md`");
@@ -136,7 +172,6 @@ const walk = (node: Node, within: string[]): NewNode[] => {
 };
 
 const replacements: Replacement[] = [];
-const errors: Problem[] = [];
 for (const { id, node } of nodes) {
   const before = size;
   try {

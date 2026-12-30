@@ -9,3 +9,5 @@ main: plugin.ts
 match:
   - type: code
     lang: include
+defaults:
+  languages: {} # by the end of a name

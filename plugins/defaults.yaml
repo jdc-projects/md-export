@@ -8,6 +8,8 @@ plugins:
     path: ./contents
   docx:
     path: ./docx
+  emoji:
+    path: ./emoji
   html:
     path: ./html
   includes:
@@ -20,5 +22,7 @@ plugins:
     path: ./pdf
   png:
     path: ./png
+  qr:
+    path: ./qr
   tables:
     path: ./tables

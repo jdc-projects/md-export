@@ -66,5 +66,6 @@ The conversion stops, and says in which line of your file it is. You never get a
 ## More
 
 - [Every type of diagram, and its settings](../plugins/mermaid.md)
+- [Diagrams from `.mmd` files](../plugins/includes.md#diagrams-and-charts)
 - [Paper, margins, fonts and page numbers](../plugins/pdf.md)
 - [Bar, line and other charts from data](../plugins/charts.md)

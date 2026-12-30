@@ -1,0 +1,31 @@
+# A code with an address is a link too.
+args = ["convert", "page.md", "--design", "modern"]
+
+[files]
+"page.md" = '''
+Scan it:
+
+```qr
+text: https://md-export.jdc-projects.dev
+```
+
+- In a list, small and safe:
+
+  ```qr
+  text: tel:+441632960000
+  size: 2cm
+  correction: highest
+  ```
+'''
+"md-export.yaml" = "{ version: 1, plugins: { qr: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Scan it:"]
+urls = ["https://md-export.jdc-projects.dev"]
