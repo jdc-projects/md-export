@@ -98,7 +98,7 @@ fn a_project_changes_what_a_design_offers() -> Result {
     computer.commit("brand", &[("house/design.yaml", &offers)])?;
     let design = computer.design("brand", "main", ", path: house");
     let changed = |change: &str| format!("{{ extends: {design}, {change} }}");
-    computer.uses(&changed("accent: \"#00aa11\""))?;
+    computer.uses(&changed("accent: \"#00dd22\""))?;
     computer.succeeds(&INSTALL)?;
     let page = {
         fs::write(
@@ -108,7 +108,7 @@ fn a_project_changes_what_a_design_offers() -> Result {
         computer.page()?
     };
     assert!(
-        page.contains("#aa0011") && page.contains("#00aa11"),
+        page.contains("#aa0011") && page.contains("#00dd22"),
         "{page}"
     );
     computer.uses(&changed("primary: red"))?;
