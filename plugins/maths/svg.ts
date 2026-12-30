@@ -26,8 +26,14 @@ export const clean = (node: Part, adaptor: Adaptor) => {
   if (adaptor.kind(node) === "#text") return;
   for (const [name, value] of Object.entries(attributesOf(node, adaptor)))
     adaptor.setAttribute(node, name, value);
-  for (const { name } of adaptor.allAttributes(node))
-    if (/^(data-|class$|id$|style$)/.test(name)) adaptor.removeAttribute(node, name);
+  for (const { name, value } of adaptor.allAttributes(node)) {
+    // An empty colour is that of what is around it, which only browsers know. Quotes are the author's, as in [mathcolor="red"].
+    const isColour = name === "stroke" || name === "fill";
+    const colour = isColour ? value.replaceAll('"', "").trim() : value;
+    if (/^(data-|class$|id$|style$)/.test(name) || (isColour && !colour))
+      adaptor.removeAttribute(node, name);
+    else if (colour !== value) adaptor.setAttribute(node, name, colour);
+  }
   for (const child of adaptor.childNodes(node)) clean(child, adaptor);
 };
 
@@ -185,6 +191,9 @@ export const bounds = (svg: Part, adaptor: Adaptor) => {
         number("y") + down - top * scale,
       ]);
     }
+    // A line is as far out as half of its width.
+    const half = number("stroke-width") / 2;
+    if (half) points = points.flatMap(([x, y]) => corners(x - half, y - half, 2 * half, 2 * half));
     for (const [x, y] of points) {
       const [a, b, c, d, e, f] = matrix;
       const [px, py] = [a * x + c * y + e, b * x + d * y + f];

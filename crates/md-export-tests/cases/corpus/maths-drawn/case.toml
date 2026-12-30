@@ -12,6 +12,10 @@ $$\enclose{circle}{x + y} \quad \enclose{roundedbox}{x + y} \quad \enclose{phaso
 
 $$\left[\begin{array}{cc|c}1&2&3\\\hline 4&5&6\end{array}\right] \quad \begin{array}{|c:c|}\hline a&b\\\hdashline c&d\\\hline\end{array} \quad \fcolorbox{red}{yellow}{x}$$
 
+$$\begin{array}{|c:}\hline 1&2\\\hdashline\end{array} \quad \begin{array}{:c|c}\hdashline 1&2\\\hline 3&4\end{array} \quad \enclose{circle}[mathcolor="red"]{x + y}$$
+
+$$\smash{\begin{array}{|c|}\hline 1\\\hline\end{array}}$$
+
 Long division $\enclose{longdiv}{42}$ and a limit $\cancelto{\infty}{n}$ within text.
 '''
 

@@ -24,7 +24,8 @@ What changed for those who use md-export or write plugins for it, in the format 
 - A link in a tinted box is readable in each colour that a design can have. With some it was a little too pale.
 - PDF and Word: the title of a box without a colour is easier to read, as in HTML.
 - Word: the header of a table is never alone at the end of a page.
-- A setting of a design that must be a number says so, not "expected f64".
+- Formulas: a colour in quotes, as in `\enclose{circle}[mathcolor="red"]{x}`, works.
+- A mistake in a design says what must be there, such as a number or a table of settings, not "f64" or "struct".
 - Windows: progress fits a window that is narrower than 80 columns.
 
 ## [2.6.0] - 2026-12-29

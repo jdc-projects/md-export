@@ -105,6 +105,7 @@ const finish = (svg: Part, type: Type): Asset => {
     [page.left, page.top, width * scale, height * scale].join(" "),
   );
 
+  clean(svg, adaptor);
   // What goes outside its own box, such as with \smash or \mathclap, would be cut off.
   const drawn = bounds(svg, adaptor);
   const slack = 20 * scale; // most letters go a little over
@@ -119,7 +120,6 @@ const finish = (svg: Part, type: Type): Asset => {
   if (!(wide < MOST_EMS && tall < MOST_EMS)) throw new Error("is too large to draw");
 
   for (const part of adaptor.tags(svg, "svg")) adaptor.setAttribute(part, "overflow", "visible");
-  clean(svg, adaptor);
   // Parts of a formula with a tag are placed by the size of the picture, so that cannot change.
   const inner = adaptor
     .childNodes(svg)

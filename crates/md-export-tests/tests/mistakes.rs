@@ -91,6 +91,10 @@ fn mistakes_in_a_design_say_what_to_write() -> Result {
             "body.lead.size: invalid type: string \"big\", expected a number",
         ),
         (
+            "body: { lead: 3 }",
+            "body.lead: invalid type: integer `3`, expected a table of settings",
+        ),
+        (
             "headings: { 7: { size: 1 } }",
             "headings.7: unknown, expected one of `1`, `2`, `3`, `4`, `5`, `6`",
         ),
