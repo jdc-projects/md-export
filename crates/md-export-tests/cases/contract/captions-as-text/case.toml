@@ -1,0 +1,36 @@
+# A renderer that does not say that it draws captions gets paragraphs, in the order of others.
+args = ["convert", "page.md", "-o", "-", "--format", "txt"]
+trust = ["."]
+
+[files]
+"icon.svg" = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#2b6a99"/></svg>'
+"page.md" = """
+![b](icon.svg "a title")
+
+| a   |
+| --- |
+| b   |
+
+: of a table
+"""
+"md-export.yaml" = "{ version: 1, plugins: { tree: { path: tree } } }"
+"tree/md-export-plugin.yaml" = "{ contract: 1, name: tree, kind: renderer, format: txt, command: [python, tree.py] }"
+"tree/tree.py" = '''
+import base64, json, sys
+
+
+def lines(node):
+    data = node.get("data", {})
+    yield " ".join(filter(None, [node["type"], node.get("value"), "caption" if data.get("caption") else None]))
+    for child in node.get("children", []):
+        yield from lines(child)
+
+
+text = "; ".join(lines(json.load(sys.stdin.buffer)["document"]))
+print(json.dumps({"contract": 1, "output": base64.b64encode(text.encode()).decode()}))
+'''
+
+[expect]
+code = 0
+stdout = ["root; paragraph; image; paragraph; text a title; paragraph; text of a table; table; tableRow; tableCell; text a; tableRow; tableCell; text b"]
+stderr = []

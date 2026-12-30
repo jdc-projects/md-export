@@ -3,8 +3,8 @@
 use std::fmt::Write;
 
 use md_export_contract::{
-    BodyLook, BoxesLook, CodeBorder, CodeLook, Colour, Design, HeadingAlign, HeadingLook, Line,
-    QuoteLook, TableLines, TableLook, TableWidth, TextAlign, Weight,
+    BodyLook, BoxesLook, CaptionLook, CodeBorder, CodeLook, Colour, Design, HeadingAlign,
+    HeadingLook, Levels, Line, QuoteLook, TableLines, TableLook, TableWidth, TextAlign, Weight,
 };
 
 use crate::look::colour;
@@ -29,7 +29,7 @@ pub(crate) fn with_similar(name: &str, css: &str) -> String {
     like.map_or_else(|| css.into(), |(_, others)| format!("{css},{others}"))
 }
 
-const PARAGRAPHS: &str = "p,ul,ol,pre,blockquote,.table,.box,details";
+const PARAGRAPHS: &str = "p,ul,ol,pre,blockquote,.table,.box,figure,details";
 
 /// The rules for one selector.
 struct Rule<'a> {
@@ -149,18 +149,7 @@ pub(crate) fn rules(
     Rule::new(&mut css, ":is(h1,h2,h3,h4,h5,h6),.title").put("font-family", heading_font);
     Rule::new(&mut css, "code,kbd").put("font-family", code_font);
     if let Some(levels) = &design.headings {
-        for (selector, look) in [
-            ("h1,.title", &levels.h1),
-            ("h2", &levels.h2),
-            ("h3", &levels.h3),
-            ("h4", &levels.h4),
-            ("h5", &levels.h5),
-            ("h6", &levels.h6),
-        ] {
-            if let Some(look) = look {
-                heading(&mut css, selector, look);
-            }
-        }
+        headings(&mut css, levels);
     }
     if let Some(look) = &design.tables {
         table(&mut css, look);
@@ -174,10 +163,32 @@ pub(crate) fn rules(
     if let Some(look) = &design.code {
         code(&mut css, look);
     }
+    if let Some(look) = &design.captions {
+        caption(&mut css, look);
+    }
     if let Some(factor) = design.spacing {
         stretch(&mut css, design, factor);
     }
     css
+}
+
+fn headings(css: &mut String, levels: &Levels<Colour, f64>) {
+    for (selector, look) in [
+        ("h1,.title", &levels.h1),
+        ("h2", &levels.h2),
+        ("h3", &levels.h3),
+        ("h4", &levels.h4),
+        ("h5", &levels.h5),
+        ("h6", &levels.h6),
+    ] {
+        if let Some(look) = look {
+            heading(css, selector, look);
+        }
+    }
+}
+
+fn caption(css: &mut String, look: &CaptionLook<Colour>) {
+    Rule::new(css, "figcaption").letters(look.size, look.weight, look.italic, look.colour.as_ref());
 }
 
 fn body(css: &mut String, body: Option<&BodyLook<Colour, f64>>) {

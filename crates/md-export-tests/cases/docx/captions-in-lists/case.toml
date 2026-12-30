@@ -1,0 +1,20 @@
+# The picture is beside its number, as one without a caption is.
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[files]
+"icon.svg" = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#2b6a99"/></svg>'
+"page.md" = """
+1. ![One](icon.svg "Of one")
+"""
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = [
+  '<w:pStyle w:val="ListNumber"/><w:keepNext/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr><w:spacing w:after="0"/></w:pPr><w:r><w:drawing>',
+  '<w:pStyle w:val="Caption"/><w:ind w:left="352"/></w:pPr><w:r><w:t xml:space="preserve">Of one<',
+]

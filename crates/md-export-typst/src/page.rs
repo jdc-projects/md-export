@@ -353,6 +353,7 @@ impl Tree {
         split(&mut root, &request.parts);
         let (mut notes, leads) = take_notes(&mut root);
         links.follow(&mut root, &mut notes, warnings);
+        warn_of_titles(&request.document, warnings);
         Self {
             root,
             notes,
@@ -491,6 +492,25 @@ fn tree_of(node: &Node) -> Value {
         view["children"] = node.children().iter().map(tree_of).collect();
     }
     view
+}
+
+/// The core makes captions of those of other pictures.
+fn warn_of_titles(node: &Node, warnings: &mut Vec<Problem>) {
+    if let Kind::Image {
+        title: Some(title), ..
+    } = &node.kind
+        && !title.trim().is_empty()
+    {
+        let message = format!("title of a picture within text is left out: {title}");
+        warnings.push(Problem {
+            line: node.position.map(|position| position.start.line),
+            file: node.file().map(Into::into),
+            ..problem(message)
+        });
+    }
+    for child in node.children() {
+        warn_of_titles(child, warnings);
+    }
 }
 
 /// Finds where links lead.

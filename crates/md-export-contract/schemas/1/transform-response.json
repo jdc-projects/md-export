@@ -838,6 +838,10 @@
           "type": "boolean",
           "description": "For `text`, whether it is dots up to what follows, which is then at the end of the line, where there are pages."
         },
+        "caption": {
+          "type": "boolean",
+          "description": "For a paragraph in a `containerDirective`, whether it is the caption of all else in that. Such a box has nothing else to\ndraw. The core puts it first if a table is, and else last."
+        },
         "role": {
           "type": [
             "string",

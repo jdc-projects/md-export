@@ -146,6 +146,7 @@ A design that extends another changes only what it sets. One that extends itself
 | `boxes`       | `colour` of notes and plain boxes, `bar`, `border`, `tint`, `title_fill` and `radius`                                                                                                         |
 | `quotes`      | `size`, `weight`, `italic`, `colour`, `bar` and `indent`                                                                                                                                      |
 | `code`        | `fill`, `border` (`all`, `ends` or `none`), `line` and `radius`                                                                                                                               |
+| `captions`    | `size`, `weight`, `italic`, `colour` and `align` (`start` or `center`), also of the pictures that have one. That of a table is where the table is                                             |
 
 - **Lengths** such as `10.5pt` are in `mm`, `cm`, `in` or `pt`. Other sizes and spaces are multiples of the size of text.
 - **A line** has a `width` and a `colour`.

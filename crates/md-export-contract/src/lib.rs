@@ -10,10 +10,11 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 pub use design::{
-    BodyLook, BoxesLook, CodeBorder, CodeLook, DESIGN, Design, DesignFile, DesignOption, Extends,
-    HeadingAlign, HeadingLook, InGit, LeadLook, Length, Levels, Line, Logo, LogoPicture, Named,
-    OtherColours, PageLook, Paint, Palette, PictureColours, QuoteLook, Running, RunningText, Shade,
-    Slots, Spacing, TableHeader, TableLines, TableLook, TableWidth, TextAlign, Weight,
+    BodyLook, BoxesLook, CaptionLook, CodeBorder, CodeLook, DESIGN, Design, DesignFile,
+    DesignOption, Extends, HeadingAlign, HeadingLook, InGit, LeadLook, Length, Levels, Line, Logo,
+    LogoPicture, Named, OtherColours, PageLook, Paint, Palette, PictureColours, QuoteLook, Running,
+    RunningText, Shade, Slots, Spacing, TableHeader, TableLines, TableLook, TableWidth, TextAlign,
+    Weight,
 };
 pub use look::{Colour, Look, Tone};
 pub use manifest::{Download, FromDesign, Manifest, Part, PluginKind, Runtime, platform};
@@ -119,6 +120,10 @@ pub struct Data {
     /// For `text`, whether it is dots up to what follows, which is then at the end of the line, where there are pages.
     #[serde(default, skip_serializing_if = "is_false")]
     pub filler: bool,
+    /// For a paragraph in a `containerDirective`, whether it is the caption of all else in that. Such a box has nothing else to
+    /// draw. The core puts it first if a table is, and else last.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub caption: bool,
     /// What it is for, such as `collapsible`. Only a hint: it must be right without.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<String>,
@@ -137,6 +142,9 @@ pub enum Style {
     /// Marked, as with a pen.
     Mark,
 }
+
+/// The `name` of a `containerDirective` that the core makes for something with a caption.
+pub const FIGURE: &str = "figure";
 
 /// The `role` of a `containerDirective` that a reader can open and close, where the format allows it.
 pub const COLLAPSIBLE: &str = "collapsible";
@@ -427,6 +435,12 @@ impl Node {
     #[must_use]
     pub fn role(&self) -> Option<&str> {
         self.data.as_ref()?.role.as_deref()
+    }
+
+    /// Whether it is the caption of what is beside it.
+    #[must_use]
+    pub fn is_caption(&self) -> bool {
+        self.data.as_ref().is_some_and(|data| data.caption)
     }
 
     #[must_use]

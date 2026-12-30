@@ -224,6 +224,7 @@ The number of the page that a link leads to, with dots before it, as in a table 
 - **`"page": true`** on a link to a place in the document shows the page number instead of the link's text. Where there are no pages, such as in HTML, it is an ordinary link with its
   text, or nothing if it has none. Write a text that makes sense there too, such as "below".
 - **`"filler": true`** on a `text` draws dots up to the end of the line, and what follows them is there. Leave its `value` empty, as only formats without pages show it.
+- **`"caption": true`** on a paragraph makes it the caption of what is in the same `containerDirective`, such as a picture. Give that box no title, look, marker or columns. md-export puts the caption above a table and below anything else. Needs md-export 2.7 or later, and is an ordinary paragraph before.
 - **In Word**, page numbers show once Word updates them.
 
 A `role` in `data` is a hint that a format can do more with. There are two. `contents` on a list of links to headings makes it a table of contents of Word's own, and a `nav` in HTML.
@@ -295,6 +296,7 @@ HTML, formulas and links with a reference have become these before you get them.
 - **`draws: []`**: md-export turns boxes into quotes that start with the title, and what has a marker into ordinary nodes. What is in columns comes one after the other. You can ignore all that is left in `data`.
 - **`draws: [box]`**, or nothing: you get boxes as they are. You can ignore `look`, `marker` and `role`. Values are checked before you get them.
 - **`page` in `draws`**: you get links with `page`, and text with `filler`. Without it, they are ordinary links, and the dots are left out.
+- **`captions` in `draws`**: you get a [caption](../markdown.md#captions) as a paragraph with `caption`, in a `containerDirective` that has nothing else to draw. Without it, it is an ordinary paragraph.
 - **`numbers` in `draws`**: if the [design](#designs) numbers headings, you get each number in its `data`, such as `"number": "1.2"`, to draw as you like. Without it, the text of the heading starts with it. In links, it is always text. Needs md-export 2.5 or later.
 - **Any `draws`**, also an empty one: a [combined document](../jobs.md#combined-documents) comes with its list of contents, as the first node, so don't make one. Its depth is your option `contents_depth`, if you have one, or else 3. If you have an option `contents`, `true` gives you the list for a single document too. Without `draws`, you make the list yourself, as before md-export 2.4.
 - **`draws: [box, columns]`**: you get columns too, as a `containerDirective` whose `data` has `columns` and which has nothing else to draw. Without `columns`, what is in them comes one after the other.

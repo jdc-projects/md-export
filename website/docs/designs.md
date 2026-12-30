@@ -282,6 +282,7 @@ heading_font: Inter
 | `boxes`       | `colour`, `bar`, the width of the one at the side, `border`, `tint`, `title_fill` and `radius`, for [callouts](plugins/callouts.md) and other boxes                                                               |
 | `quotes`      | `size`, `weight`, `italic`, `colour`, `bar` and `indent`                                                                                                                                                          |
 | `code`        | `fill`, `border` (`all`, `ends` or `none`), `line` and `radius`                                                                                                                                                   |
+| `captions`    | `size`, `weight`, `italic`, `colour` and `align` (`start` or `center`), for [captions](markdown.md#captions) and their pictures. That of a table is where the table is                                            |
 
 - **Lengths** have a unit: `body.size`, `margin`, `radius`, and the `width` of a line, such as `1.5pt` or `2mm`. Other sizes and spaces are multiples of the size of text, so `size: 2` is twice as large.
 - **`line`, `line_above`, `line_below`, `border`** of a box and **`bar`** of a quote have a `width` and a `colour`: `{ width: 1pt, colour: primary }`.

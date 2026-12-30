@@ -2,6 +2,7 @@
 //! plugins, and the clock only for time limits.
 
 mod boxes;
+mod captions;
 mod check;
 mod colours;
 mod combine;
@@ -209,10 +210,16 @@ fn prepare(
     };
     let (mut assets, transforms) = transform_all(steps, &context, &mut document.root, warnings)?;
     parse::remove_optional(&mut document.root);
+    // Those of pictures that transforms made.
+    captions::find(&mut document.root, &[], warnings);
+    limits::check(&document.root, limits::TRANSFORMED_DEPTH)
+        .map_err(|(at, message)| Error::Document { at, message })?;
+    captions::settle(&mut document.root, steps.look());
     boxes::follow_names(&mut document.root, steps.look());
     boxes::settle_flow(&mut document.root);
     boxes::separate_columns(&mut document.root);
     let manifest = &renderer.program.manifest;
+    captions::simplify(&mut document.root, manifest);
     boxes::simplify(&mut document.root, manifest);
     if !manifest.is_drawing(md_export_contract::Part::Page) {
         contents::without_pages(&mut document.root);

@@ -180,6 +180,9 @@ export type Data = {
   page?: boolean;
   /** For `text`, whether it is dots up to what follows, which is then at the end of the line, where there are pages. */
   filler?: boolean;
+  /** For a paragraph in a `containerDirective`, whether it is the caption of all else in that. Such a box has nothing else to
+   * draw. The core puts it first if a table is, and else last. */
+  caption?: boolean;
   /** What it is for, such as `collapsible`. Only a hint: it must be right without. */
   role?: string | null;
 };

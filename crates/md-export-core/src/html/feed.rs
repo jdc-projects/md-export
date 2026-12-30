@@ -32,7 +32,8 @@ fn attributes(name: &str) -> &'static [&'static str] {
         "pre" => &["lang"],
         "details" => &["open"],
         "td" | "th" => &["colspan", "rowspan", "align"],
-        "p" | "div" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "table" | "tr" => &["align"],
+        "p" | "div" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "table" | "tr" | "figure"
+        | "figcaption" | "caption" => &["align"],
         _ => &[],
     }
 }

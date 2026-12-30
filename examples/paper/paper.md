@@ -46,6 +46,8 @@ columns:
   - minutes: Minutes to 50 °C
 ```
 
+: What fits each cup best
+
 ```vega-lite
 {
   "description": "The model for the three cups. The one with a lid cools most slowly",
@@ -66,6 +68,8 @@ columns:
   }
 }
 ```
+
+: The model for the three cups, from 90 °C
 
 ## What it means
 

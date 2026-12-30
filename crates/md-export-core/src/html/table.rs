@@ -7,7 +7,7 @@ use super::{
     read::{Reader, align_of},
     tree::Element,
 };
-use crate::{At, Error, limits, transform::fill_rows};
+use crate::{At, Error, captions, limits, transform::fill_rows};
 
 /// The most empty cells that merged and missing ones may leave, as a short document could otherwise ask for any number.
 const EMPTY: usize = 500_000;
@@ -22,8 +22,8 @@ struct Row<'a> {
     position: Position,
 }
 
-impl Reader<'_> {
-    pub(super) fn table(&mut self, table: &Element, blocks: &mut Vec<Node>) -> Option<Node> {
+impl<'a> Reader<'a> {
+    pub(super) fn table(&mut self, table: &'a Element, blocks: &mut Vec<Node>) {
         let elements = self.elements;
         let mut parts: Vec<_> = table.children.iter().map(|id| &elements[*id]).collect();
         // A browser puts them in this order.
@@ -35,10 +35,15 @@ impl Reader<'_> {
         });
         let mut rows = vec![];
         let mut around = vec![];
+        let mut caption = None;
         for (index, part) in parts.into_iter().enumerate() {
             if part.name() == "caption" {
-                self.waiting.extend_from_slice(&part.names);
-                blocks.extend(self.blocks(&part.children));
+                let own = self.caption(part);
+                // Of two, the first counts, and the other is text.
+                match caption {
+                    None => caption = own,
+                    Some(_) => blocks.extend(own),
+                }
                 continue;
             }
             let found = part.children.iter().map(|id| &elements[*id]);
@@ -46,19 +51,17 @@ impl Reader<'_> {
             rows.extend(found.filter(|row| row.name() == "tr").map(|row| Row {
                 is_head: part.name() == "thead",
                 part: index,
-                cells: {
-                    let cells = row.children.iter().map(|id| &elements[*id]);
-                    cells
-                        .filter(|cell| matches!(cell.name(), "td" | "th"))
-                        .collect()
-                },
+                cells: cells_of(row, elements),
                 align: align_of(row),
                 names: around.drain(..).chain(row.names.iter().cloned()).collect(),
                 position: row.position,
             }));
         }
         self.waiting.append(&mut drop_empty(&mut rows, around));
-        let first = rows.first()?;
+        let Some(first) = rows.first() else {
+            blocks.extend(caption);
+            return;
+        };
         let is_headless = !first.is_head && first.cells.iter().any(|cell| cell.name() == "td");
         let source = self.source(table).map(|source| source.kind);
         let mut align = match source {
@@ -75,11 +78,12 @@ impl Reader<'_> {
             align: align_of(table).or(self.align),
             ..Data::default()
         };
-        Some(Node {
+        let drawn = Node {
             kind: Kind::Table { align, children },
             position: Some(table.position),
             data: (data != Data::default()).then_some(data),
-        })
+        };
+        blocks.extend(captions::figure(vec![drawn], caption));
     }
 
     /// Puts empty cells where others reach over more than one place.
@@ -165,6 +169,13 @@ impl Reader<'_> {
             data: (data != Data::default()).then_some(data),
         }
     }
+}
+
+fn cells_of<'a>(row: &Element, elements: &'a [Element]) -> Vec<&'a Element> {
+    let cells = row.children.iter().map(|id| &elements[*id]);
+    cells
+        .filter(|cell| matches!(cell.name(), "td" | "th"))
+        .collect()
 }
 
 /// Leaves it to the column where all of its cells agree, as in Markdown.

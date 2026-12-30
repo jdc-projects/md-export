@@ -846,6 +846,10 @@
           "type": "boolean",
           "description": "For `text`, whether it is dots up to what follows, which is then at the end of the line, where there are pages."
         },
+        "caption": {
+          "type": "boolean",
+          "description": "For a paragraph in a `containerDirective`, whether it is the caption of all else in that. Such a box has nothing else to\ndraw. The core puts it first if a table is, and else last."
+        },
         "role": {
           "type": [
             "string",
@@ -1237,6 +1241,16 @@
           "anyOf": [
             {
               "$ref": "#/$defs/CodeLook"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "captions": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CaptionLook"
             },
             {
               "type": "null"
@@ -2097,6 +2111,58 @@
         }
       ],
       "description": "Which lines a block of code has."
+    },
+    "CaptionLook": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "As a multiple of the size of text."
+        },
+        "colour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Colour"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "weight": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Weight"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "italic": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "align": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeadingAlign"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where they are, with the pictures that have one, unless the document says. That of a table is where the table is."
+        }
+      },
+      "description": "Captions of pictures, code and tables."
     },
     "Band": {
       "type": "object",

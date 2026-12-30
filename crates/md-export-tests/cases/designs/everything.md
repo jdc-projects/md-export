@@ -109,6 +109,20 @@ $$
 \int_0^1 x^2 \, dx = \frac{1}{3}
 $$
 
+## Captions
+
+| Route | Trips |
+| ----- | ----: |
+| North |   412 |
+
+: A table with a caption that is long enough to go on to a second line of its own on narrow paper, and a [link](#lists)
+
+```text
+boat = next
+```
+
+: Code with a caption
+
 ---
 
 The end.

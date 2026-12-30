@@ -290,6 +290,23 @@ impl<'a> Writer<'a> {
         self.put("</summary>\n");
     }
 
+    /// A picture, table or other thing with its caption. That of a table is not in it, where it would be no wider.
+    fn figure(&mut self, node: &'a Node, style: &str, id: &str) {
+        let _ = writeln!(self.html, "<figure{style}{id}>");
+        for child in node.children() {
+            if !child.is_caption() {
+                self.draw(child);
+                continue;
+            }
+            let (class, id) = (side(child.align()), self.id(child));
+            let _ = write!(self.html, "<figcaption{class}{id}>");
+            self.start();
+            self.inside(child);
+            self.put("</figcaption>\n");
+        }
+        self.put("</figure>\n");
+    }
+
     fn paragraph(&mut self, node: &'a Node) {
         let is_formula = matches!(node.children(), [only] if self.is_inline(only));
         let mut class = side(node.align());
@@ -526,6 +543,9 @@ impl<'a> Writer<'a> {
             Some(marker) => marked(marker),
         };
         let id = self.id(node);
+        if node.children().iter().any(Node::is_caption) {
+            return self.figure(node, &style, &id);
+        }
         let _ = writeln!(self.html, "<div{style}{id}>");
         if let Some(marker) = node.marker().filter(|marker| !marker.is_empty()) {
             let marker = escape(marker);
