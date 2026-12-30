@@ -1,9 +1,9 @@
 # Plugins
 
-| Kind          | Receives                             | Returns                      | Ours                                                                    |
-| ------------- | ------------------------------------ | ---------------------------- | ----------------------------------------------------------------------- |
-| **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid, callouts, charts, maths, includes, tables, contents, numbering |
-| **Renderer**  | The finished document and its images | The output file              | HTML, PDF, PNG, Word                                                    |
+| Kind          | Receives                             | Returns                      | Ours                                                                               |
+| ------------- | ------------------------------------ | ---------------------------- | ---------------------------------------------------------------------------------- |
+| **Transform** | The nodes it declares an interest in | Replacement nodes and images | Mermaid, callouts, charts, maths, includes, tables, contents, numbering, emoji, qr |
+| **Renderer**  | The finished document and its images | The output file              | HTML, PDF, PNG, Word                                                               |
 
 Every plugin is a separate program, in any language, that exchanges JSON with the core. Ours have no special route:
 the [default config](configuration.md#default-config) lists them.
@@ -430,10 +430,29 @@ repeated names, aliases and tags are errors. `plugins/shared/` reads it.
 
 - **A block, not new syntax,** so that a document still says on GitHub what belongs there.
 - **Markdown is asked for as `mdast`**, and any other file, or one with a `lang`, as text for a code block.
+- **The end of a name says what else a file is**, such as a diagram for `.mmd`, so that another plugin draws it. The option `languages` adds to what is known, and the longest end counts. `lang` in the block wins.
 - **Sections** lie between `ANCHOR: name` and `ANCHOR_END: name`, as in mdBook. Lines with either are left out.
 - **Errors in code name its own file.** The code block is placed on the line above its first, which is line 0 for a whole file.
 - **Paths are relative to the file that names them.** Files that include each other, or are more than nine deep, are errors. So is an include that brings in
   more than 20 million characters.
+
+### Emoji
+
+A script in Bun, disabled by default, with the package `gemoji`, which has GitHub's list. It matches `text`, so that code, and what is said of pictures, stay.
+
+- **Its rules are GitHub's**: a name counts in the middle of a word too, and one that is not in the list stays. So do addresses, and GitHub's own pictures, which are no characters.
+- **A heading keeps the name** that its text had before, as on GitHub: `#released-tada`. In a combined document it has that of its final text, as after any transform.
+- **Its priority** is between that of includes and that of plugins that look at text, such as contents.
+
+### QR codes
+
+A script in Bun, disabled by default, with the package `uqr`. A code block with the language `qr` holds settings as for [includes](#includes): `text`, `size` and `correction`.
+
+- **It is an SVG**, dark on white with the border of four squares that the standard asks for, on any page. The main colour of a design is used if it has a contrast of 4.5 to 1 with white.
+- **What it says** is its text for screen readers, and an address is also a link.
+- **Its text cannot have a comment**, as the code would lack what is after ` #` and nobody would see it. An address has other letters than those of ASCII encoded, as some readers guess them wrong.
+- **Squares smaller than 0.25 mm** give a warning, and text that does not fit an error.
+- **[Tests](../testing/strategy.md) read the codes** that every format shows, in each design.
 
 ### Tables
 

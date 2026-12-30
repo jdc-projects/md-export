@@ -48,6 +48,8 @@ month,visits
 ```
 ````
 
+A chart can also be [in a file of its own](includes.md#diagrams-and-charts), such as `visits.vl.json`.
+
 Vega-Lite has [many examples](https://vega.github.io/vega-lite/examples/) to start from.
 
 - **Data** can be in the chart (`values`), or in a file (`url`), relative to the document or included file that names it. Files

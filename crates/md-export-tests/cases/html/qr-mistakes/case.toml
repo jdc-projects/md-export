@@ -1,0 +1,66 @@
+# Each stays as it was written.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+```qr
+https://example.com
+```
+
+```qr
+size: 30mm
+```
+
+```qr
+text: a
+size: 30
+```
+
+```qr
+text: a
+size: 3mm
+```
+
+```qr
+text: a
+correction: most
+```
+
+```qr
+text: 'The first line of a longer text, which makes for a rather larger code than an address, as it has so many words'
+size: 8mm
+```
+
+```qr
+text: WIFI:S:Cafe #1;;
+```
+
+```qr
+text: Note: this
+```
+
+```qr
+text: ' '
+```
+'''
+"md-export.yaml" = "{ version: 1, on_error: warn, plugins: { qr: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 1: qr: left as it was: needs a line such as `text: https://example.com`\n",
+  "WARN page.md: line 5: qr: left as it was: needs `text`, such as `text: https://example.com`\n",
+  "WARN page.md: line 9: qr: left as it was: size must be such as 30mm, 3cm or 1.2in, from 5mm to 1m\n",
+  "WARN page.md: line 14: qr: left as it was: size must be such as 30mm, 3cm or 1.2in, from 5mm to 1m\n",
+  "WARN page.md: line 19: qr: left as it was: correction must be one of: low, medium, high, highest\n",
+  "WARN page.md: line 29: qr: left as it was: what is after ` #` would be left out; put the text in quotes\n",
+  "; put text with `: ` in quotes\n",
+  "WARN page.md: line 37: qr: left as it was: text is empty\n",
+  "WARN page.md: line 24: qr: so much text makes squares of 0.",
+]
+stderr_lines = 9
+
+[html]
+file = "page.html"
+has = ["https://example.com</code>", 'alt="QR code: The first line']

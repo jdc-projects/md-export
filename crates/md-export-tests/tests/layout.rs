@@ -1,21 +1,12 @@
 //! What must be true of every page, whatever its design and paper: nothing is off the page, on top of something else or too
 //! pale to read. The approved pages show how a few look; this looks for mistakes in all the others.
 
-use std::{env, error::Error, fmt::Write, fs, process::Command, thread};
+use std::{error::Error, fmt::Write, fs, thread};
 
-use md_export_tests::{Image, Pages, described};
+use md_export_tests::{DESIGNS, Image, Pages, described, run};
 
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
-const DESIGNS: [&str; 7] = [
-    "plain",
-    "modern",
-    "bold",
-    "formal",
-    "compact",
-    "swiss",
-    "datasheet",
-];
 const PAPERS: [&str; 4] = ["a4", "a5", "a6", "presentation-16-9"];
 
 const FRONT: &str = "---
@@ -28,8 +19,6 @@ const LOGO: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" width="120" heigh
 
 /// The PDF of a document with a logo beside it. `config` has the design and the options.
 fn convert(document: &str, config: &str) -> Result<Vec<u8>> {
-    let program =
-        env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set: use `mise run test`")?;
     let folder = tempfile::tempdir()?;
     for (name, text) in [
         ("page.md", document),
@@ -38,12 +27,8 @@ fn convert(document: &str, config: &str) -> Result<Vec<u8>> {
     ] {
         fs::write(folder.path().join(name), text)?;
     }
-    let output = Command::new(program)
-        .args(["convert", "page.md", "--config", "md-export.yaml"])
-        .current_dir(folder.path())
-        .env("XDG_CONFIG_HOME", folder.path())
-        .env("APPDATA", folder.path())
-        .output()?;
+    let args = ["convert", "page.md", "--config", "md-export.yaml"];
+    let output = run(folder.path(), &args)?;
     if !output.status.success() || !output.stderr.is_empty() {
         return Err(described(&output).into());
     }

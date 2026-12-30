@@ -13,12 +13,16 @@ What changed for those who use md-export or write plugins for it, in the format 
 - For plugins: `count` on text asks for a number, and `label` on text in a link says what the caption that it leads to is called.
 - For plugins: a paragraph with `caption` in its `data` is the caption of what else is in its box. Renderers that draw them have `captions` in `draws`, and others get ordinary paragraphs.
 - [Variables](https://md-export.jdc-projects.dev/variables/): `{{name}}` in a document, a job's `output` and `title`, or a header has the value that `variables` in the config, the job or the front matter gives it, or `--set name=value`.
+- The plugin [emoji](https://md-export.jdc-projects.dev/plugins/emoji/) turns names such as `:tada:` into emoji, by GitHub's list. It is off until you turn it on.
+- The plugin [qr](https://md-export.jdc-projects.dev/plugins/qr/) draws QR codes, for links on paper. It is off until you turn it on.
+- Includes: the option `languages` says what files are, by the end of their names, such as `puml: plantuml` for a plugin of your own.
 
 ### Changed
 
 - The title of a picture that stands by itself, as in `![Boat](boat.svg "The harbour")`, is a caption in every format. In HTML it showed only when you pointed at the picture, and a PDF or image left it out. For a picture within text, all but HTML now warn that they leave it out.
 - A paragraph that starts with `: ` right after a picture, code block or table is now its caption, without the `: `.
 - The plugin `tables` has the priority 80, so that others find a table. One of yours with a priority from 0 to 80 that looks for blocks with the language `table` needs a higher one, and so does one that makes such blocks.
+- [Includes](https://md-export.jdc-projects.dev/plugins/includes/#diagrams-and-charts): a `.mmd` or `.mermaid` file is drawn as a diagram, and a `.vl.json` file as a chart if charts are on. To show its code, as before, add `lang: text` to the block, or set `mmd: text` in the new option `languages`.
 - `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - A footnote that is left out, as nothing in the text refers to it or an earlier one has its name, gives a warning. With `--strict`, that is an error.
 

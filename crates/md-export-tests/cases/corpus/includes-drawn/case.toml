@@ -1,0 +1,74 @@
+# The end of a name says what a file is taken for: by default, by the config, or by the block itself.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+```include
+file: flow.mmd
+```
+
+```include
+file: PIE.MERMAID
+```
+
+```include
+file: tea.vl.json
+```
+
+```include
+file: data.json
+```
+
+```include
+file: flow.mmd
+lang: text
+```
+
+```include
+file: rows.list.txt
+```
+
+```include
+file: shown.md
+```
+
+```include
+file: Makefile
+```
+'''
+"flow.mmd" = "flowchart LR\n  A[Drawn] --> B[Too]\n"
+"PIE.MERMAID" = "pie\n  \"Slice\": 1\n"
+"tea.vl.json" = '''
+{
+  "data": { "values": [{ "drink": "Tea", "sold": 28 }, { "drink": "Coffee", "sold": 55 }] },
+  "mark": "bar",
+  "encoding": { "x": { "field": "sold", "type": "quantitative" }, "y": { "field": "drink" } }
+}
+'''
+"data.json" = "{ \"a\": 1 }\n"
+"rows.list.txt" = "file: rows.csv\n"
+"rows.csv" = "Route,Trips\nNorth,4\n"
+"shown.md" = "# Not a heading\n"
+"Makefile" = "all: it\n"
+"md-export.yaml" = '''
+version: 1
+plugins:
+  charts: { enabled: true }
+  tables: { enabled: true }
+  includes:
+    enabled: true
+    options:
+      languages: { .list.txt: table, txt: text, MD: md }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Drawn", "Slice", "Coffee", "flowchart LR", "Route Trips", "# Not a heading", "all: it"]
+absent = ["pie", "encoding", "rows.csv"]
+headings = []

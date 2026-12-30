@@ -2,9 +2,8 @@
 
 You will not bake alone before Friday. Watch, ask, and write down what surprises you.
 
-```mermaid
-flowchart LR
-  mon[Monday<br>Meet everyone] --> tue[Tuesday<br>The shop] --> wed[Wednesday<br>Dough] --> thu[Thursday<br>Ovens] --> fri[Friday<br>Your first loaf]
+```include
+file: week.mmd
 ```
 
 ## Before you start
@@ -21,6 +20,13 @@ flowchart LR
 | 07:30 | The shop opens                       |
 | 11:00 | Break, with whatever came out broken |
 | 12:00 | Clean, and prepare for tomorrow      |
+
+The rota changes often. Scan this for the latest:
+
+```qr
+text: https://example.com/rota
+size: 25mm
+```
 
 On Friday you bake [the white loaf](baking.md#the-white-loaf) by yourself. It does not have to be perfect.[^first]
 
