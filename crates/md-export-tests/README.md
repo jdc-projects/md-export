@@ -52,9 +52,9 @@ the comparison must find.
 ## Random documents
 
 Each file in `random/` is a run that makes documents, converts them to every format and checks what must be true of any: md-export
-does not crash or hang and says why it refuses one, the formats say the same, no word is lost, a second run gives the same bytes, and
-the files are sound and safe. `sensible` documents are built from all that Markdown can hold, `damaged` ones are pages of the corpus with
-parts cut, copied and put in. `planted` puts a mistake in, to see that it is found.
+does not crash or hang and says why it refuses one, the formats say the same, a second run gives the same bytes (but PNG is not
+tried again), and the files are sound and safe. `sensible` documents are built from all that Markdown can hold, and may not lose a word.
+`damaged` ones are pages of the corpus with parts cut, copied and put in. `planted` puts a mistake in, to see that it is found.
 
 A failure prints the document, made as short as it can be, and its seed. To repeat it:
 

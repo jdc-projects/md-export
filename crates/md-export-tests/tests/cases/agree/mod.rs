@@ -60,6 +60,8 @@ struct Link {
 enum Part {
     Heading(usize),
     Cell,
+    /// All rows that repeat on each page.
+    Header,
     Link(String),
     /// A footnote, by its number, which is somewhere else in each format.
     Note(String),
@@ -77,14 +79,20 @@ struct Reader {
 
 /// An address as a browser writes it, such as `https://example.com/` for `https://example.com`.
 fn as_browsers_do(address: &str) -> String {
-    let address = address.replace(is_unseen, "");
+    let address = address
+        .trim()
+        .replace(|c| is_unseen(c) || "\t\n\r".contains(c), "");
     if address.starts_with('#') {
         return address;
     }
     let base = Url::parse("https://this.example/folder/page");
     let whole = base.and_then(|base| base.join(&address));
     let whole = whole.map_or(address, String::from);
-    // Some formats encode more signs than they must.
+    // Some formats encode more signs than they must, but these mean something else when they are not.
+    let kept = ["%23", "%25", "%26", "%2B", "%2F", "%3D", "%3F"];
+    let whole = kept.iter().fold(whole, |whole, sign| {
+        whole.replace(sign, &sign.replace('%', "%25"))
+    });
     percent_decode_str(&whole).decode_utf8_lossy().into_owned()
 }
 
@@ -159,7 +167,13 @@ impl Reader {
     }
 
     fn place(&mut self, name: &str) {
-        self.found.places.insert(name.into(), self.found.text.len());
+        // One in the header of a table is where that starts for Word and PDF, as they repeat it.
+        let header = self
+            .open
+            .iter()
+            .find(|(part, ..)| matches!(part, Part::Header));
+        let at = header.map_or(self.found.text.len(), |(_, from, _)| *from);
+        self.found.places.insert(name.into(), at);
     }
 
     fn start(&mut self, part: Part) {
@@ -189,7 +203,9 @@ impl Reader {
         let to = found.text.len();
         match part {
             Part::Heading(level) => found.headings.push(format!("{level} {text}")),
-            Part::Cell => found.cells.push(format!("{text} in row {}", found.rows)),
+            Part::Cell => {
+                found.cells.push(format!("{text} in row {}", found.rows));
+            }
             // One with nothing in it cannot be seen, and a PDF does not have it.
             Part::Link(_) if text.is_empty() && found.pictures.len() == pictures => {}
             Part::Link(target) => {
@@ -203,7 +219,7 @@ impl Reader {
                     None => found.links.push(Link { target, to, text }),
                 }
             }
-            Part::Note(_) => {}
+            Part::Header | Part::Note(_) => {}
         }
         Ok(())
     }
@@ -224,6 +240,19 @@ impl Content {
     fn at_place(&self, name: &str) -> Option<String> {
         let own = self.places.get(name).map(|at| self.after(*at));
         own.or_else(|| self.notes.iter().find_map(|note| note.at_place(name)))
+    }
+
+    /// Outside the text, where that is done for each font.
+    fn replace(&mut self, is_unknown: &dyn Fn(char) -> bool) {
+        for (alt, _) in &mut self.pictures {
+            *alt = alt.replace(is_unknown, UNKNOWN);
+        }
+        for link in &mut self.links {
+            link.target = link.target.replace(is_unknown, UNKNOWN);
+        }
+        self.notes
+            .iter_mut()
+            .for_each(|note| note.replace(is_unknown));
     }
 
     fn references_in(&self, whole: &Self) -> Vec<String> {
@@ -368,6 +397,7 @@ pub(crate) fn differences(files: &Files) -> Result<Vec<String>> {
     let is_unknown = |character: char| unknown.contains(character) && !": ".contains(character);
     let html = html::read(&files.html.0.replace(is_unknown, UNKNOWN))?;
     let mut pdf = pdf::read(files.pdf.0, &is_unknown)?;
+    pdf.content.replace(&is_unknown);
     refused.take_from(&mut pdf.content);
     compare_pdf(&html, &pdf, &mut found);
 

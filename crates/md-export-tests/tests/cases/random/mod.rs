@@ -7,12 +7,16 @@ mod damage;
 mod documents;
 
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     env,
     fmt::Write,
     fs,
-    path::Path,
+    path::{Path, PathBuf},
     process::Stdio,
+    sync::{
+        LazyLock,
+        atomic::{AtomicUsize, Ordering::Relaxed},
+    },
     time::{Duration, Instant},
 };
 
@@ -31,13 +35,20 @@ const TOGETHER: usize = 12;
 const LONGEST: Duration = Duration::from_secs(120);
 /// For making a failing document short.
 const SHORTENING: Duration = Duration::from_secs(60);
+/// How many damaged documents could not be converted, of all.
+static REFUSED: AtomicUsize = AtomicUsize::new(0);
+static TRIED: AtomicUsize = AtomicUsize::new(0);
+static PICTURES: LazyLock<BTreeMap<PathBuf, Vec<u8>>> = LazyLock::new(|| {
+    let cases = Path::new(env!("CARGO_MANIFEST_DIR")).join("cases");
+    damage::pictures(&cases).unwrap_or_default() // without them, too many documents are refused
+});
 const FORMATS: [&str; 4] = ["html", "pdf", "docx", "png"];
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Run {
     documents: Kind,
-    /// Of `TOGETHER` documents each.
+    /// Of up to `TOGETHER` documents each.
     rounds: u32,
     /// A mistake put in on purpose: a page must not have this, which has to be found in a document of so many characters.
     planted: Option<(String, usize)>,
@@ -79,6 +90,10 @@ pub(crate) fn run(path: &Path) -> datatest_stable::Result<()> {
     };
     let (documents, what) = match found {
         Ok(()) if run.planted.is_some() => return Err("the mistake was not found".into()),
+        // Else it would check hardly anything.
+        Ok(()) if REFUSED.load(Relaxed) * 2 > TRIED.load(Relaxed) => {
+            return Err("most documents were refused".into());
+        }
         Ok(()) => return Ok(()),
         Err(TestError::Abort(reason)) => return Err(reason.to_string().into()),
         Err(TestError::Fail(reason, documents)) => (documents, reason.to_string()),
@@ -204,6 +219,8 @@ fn check(documents: &[String], kind: Kind) -> Result<()> {
     if kind == Kind::Damaged {
         // One can rightly be refused, if that says why. The rest must then work.
         let refused = folder.refused()?;
+        let _ = REFUSED.fetch_add(refused.len(), Relaxed);
+        let _ = TRIED.fetch_add(documents.len(), Relaxed);
         if !refused.is_empty() {
             let mut index = 0;
             documents.retain(|_| {
@@ -300,6 +317,11 @@ impl Folder {
         }
         config += "} }";
         fs::write(folder.here.path().join("md-export.yaml"), config)?;
+        for (name, data) in PICTURES.iter() {
+            let path = folder.here.path().join(name);
+            fs::create_dir_all(path.parent().unwrap_or(&path))?;
+            fs::write(path, data)?;
+        }
         let icon = "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><path d='M0 0h20v20H0z'/></svg>";
         fs::write(folder.here.path().join("icon.svg"), icon)?;
         for (index, document) in documents.iter().enumerate() {

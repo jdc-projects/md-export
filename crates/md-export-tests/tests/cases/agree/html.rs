@@ -175,6 +175,7 @@ fn start(tag: &BytesStart, reader: &mut Reader, lists: &mut [Option<u32>]) -> Re
             reader.found.rows += 1;
             return Ok(false);
         }
+        "thead" => Part::Header,
         "td" | "th" => Part::Cell,
         "a" => match attribute(tag, "href")? {
             Some(target) => Part::Link(address(target)?),

@@ -521,6 +521,7 @@ impl Links {
     fn add_ids(&mut self, view: &mut Value) {
         let mut names = take_names(view, "names");
         if view["type"] == "table"
+            && view["data"]["headless"] != true
             && let Some(header) = view.pointer_mut("/children/0")
         {
             // It may be drawn again on each page, but a link must lead to one place.
