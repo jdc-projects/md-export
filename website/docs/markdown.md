@@ -59,9 +59,10 @@ flowchart LR
 : Trips by route in the first quarter
 ````
 
-- **They are above tables and below all else**, and stay on the same page. A [design](designs.md#your-own-design) can say how they look.
+- **They are above tables and below all else**, and stay on the same page where both fit. A [design](designs.md#your-own-design) can say how they look.
 - **Whatever a plugin makes of a code block** can have one, such as a diagram, chart or included file.
 - **In HTML**, `<figcaption>` and `<caption>` do the same.
+- For a paragraph that should start with `: ` there, write `\: `.
 - GitHub shows a line with `: ` as ordinary text, and the title of a picture when you point at it.
 - A picture within text has no caption. HTML shows its title when you point at it, and other formats leave it out, with a warning.
 

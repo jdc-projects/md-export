@@ -41,7 +41,7 @@ file = "page.html"
 has = [
   "<figure>\n<pre tabindex=\"0\"><code>made</code></pre>\n<figcaption>first</figcaption>\n</figure>",
   "<p>two</p>\n<figcaption>one</figcaption>\n</figure>",
-  "<p>alone</p>",
+  "<div>\n<p>alone</p>\n</div>",
   "<p>in a box</p>",
   "<p>in nothing</p>",
 ]

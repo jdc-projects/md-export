@@ -425,7 +425,7 @@ export class Writer {
     const children = [...label, ...node.children];
     if (!mark) {
       const blocks = this.blocks(children, { ...place });
-      return children.some((child) => child.data?.caption) ? withCaption(blocks) : blocks;
+      return isCaptioned(node) ? withCaption(blocks) : blocks;
     }
     const [start] = children;
     const { hanging, numbering } = this.lists.add({
@@ -646,6 +646,8 @@ export class Writer {
   /** `first` is what the paragraph with the bullet or number has. */
   #item(item: Of<"listItem">, place: Place, first: IParagraphOptions): Block[] {
     const [start, ...rest] = item.children;
+    // That of what has a caption, unless the caption is first.
+    const top = isCaptioned(start) ? start.children[0] : start;
     const box =
       item.checked === null
         ? []
@@ -657,7 +659,10 @@ export class Writer {
     const [head, ...more] = start ? this.#block(start, place) : [];
     // The bullet or number is on the first line, if there is text there.
     const hasText =
-      head && "paragraph" in head && (start?.type === "paragraph" || start?.type === "heading");
+      head &&
+      "paragraph" in head &&
+      !top?.data?.caption &&
+      (top?.type === "paragraph" || top?.type === "heading");
     const blocks: Block[] = hasText
       ? [
           {
@@ -857,6 +862,8 @@ export class Writer {
   }
 }
 
+const isCaptioned = (node: View | undefined): node is Of<"containerDirective"> =>
+  node?.type === "containerDirective" && node.children.some((child) => child.data?.caption);
 const isCaption = (block: Block) => "paragraph" in block && block.paragraph.style === "Caption";
 /** On one page with its caption, and close to it. */
 const withCaption = (blocks: Block[]): Block[] =>

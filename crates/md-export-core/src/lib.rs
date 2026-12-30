@@ -180,7 +180,10 @@ fn prepare(
     };
     let (mut assets, transforms) = transform_all(steps, &context, &mut document.root, warnings)?;
     parse::remove_optional(&mut document.root);
-    captions::find(&mut document.root, false, warnings); // the titles in what transforms made
+    // Those of pictures that transforms made.
+    captions::find(&mut document.root, &[], warnings);
+    limits::check(&document.root, limits::TRANSFORMED_DEPTH)
+        .map_err(|(at, message)| Error::Document { at, message })?;
     captions::settle(&mut document.root, steps.look());
     boxes::follow_names(&mut document.root, steps.look());
     boxes::settle_flow(&mut document.root);

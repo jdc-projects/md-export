@@ -208,3 +208,41 @@ fn a_caption_is_closer_to_its_picture_than_to_what_comes_next() {
         vec![]
     });
 }
+
+/// What is longer than a page goes on to the next, from the page that it would start on.
+#[test]
+fn what_has_a_caption_can_be_longer_than_a_page() {
+    let lines = |start: &str, end: &str| {
+        let lines = (1000..1150).map(|number| format!("{start}line{number}{end}\n"));
+        lines.collect::<String>()
+    };
+    let kinds = [
+        format!("First\n\n```text\n{}```\n\n: Caption\n", lines("", "")),
+        format!(
+            "First\n\n| Header |\n| --- |\n{}\n: Caption\n",
+            lines("| ", " |")
+        ),
+        format!(
+            "First\n\n<figure>{}<figcaption>Caption</figcaption></figure>\n",
+            lines("<p>", "</p>")
+        ),
+    ];
+    for document in &kinds {
+        check_all(&DESIGNS, |design| {
+            let config = format!("{{ version: 1, design: {design} }}");
+            let pages = convert(document, &config).and_then(|pdf| Pages::read(&pdf));
+            let Pages { texts, mut wrong } = match pages {
+                Ok(pages) => pages,
+                Err(error) => return vec![format!("{design}: {error}")],
+            };
+            let whole = texts.concat();
+            let lost = (1000..1150).filter(|number| !whole.contains(&format!("line{number}")));
+            wrong.extend(lost.map(|number| format!("line {number} is lost")));
+            if !texts[0].contains("line1000") || !whole.contains("Caption") {
+                wrong.push("does not start on the first page, or has no caption".into());
+            }
+            wrong.truncate(5);
+            wrong.iter().map(|it| format!("{design}: {it}")).collect()
+        });
+    }
+}

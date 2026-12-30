@@ -184,13 +184,6 @@
   }
 }
 #show heading: set block(above: 1.4em * stretch, below: 0.8em * stretch, sticky: true)
-// Close to its caption, and on one page with it.
-#show figure.where(kind: "captioned"): it => {
-  let part = block.with(width: 100%, spacing: 0.6em)
-  set align(start)
-  if it.caption.position == top { part(sticky: true, it.caption); part(it.body) } else { part(sticky: true, it.body); part(it.caption) }
-}
-#show figure.caption: it => it.body
 #let is-bold(look, default) = if "weight" in look { look.weight == "bold" } else { default }
 // How the text of a heading looks, and the block that it is in.
 #let letters-of(look, scale) = (:
@@ -552,6 +545,16 @@
     })
   }
 }
+// Close to its caption. Both are on one page, but for what is longer than that, which would leave the page before it empty.
+#show figure.where(kind: "captioned"): set block(breakable: true)
+#show figure.where(kind: "captioned"): it => {
+  let part = block.with(width: 100%, spacing: 0.6em)
+  set align(start)
+  if it.caption.position == top { part(sticky: true, it.caption); part(it.body) } else {
+    layout(area => { part(sticky: fits(area.width, it.body), it.body); part(it.caption) })
+  }
+}
+#show figure.caption: it => it.body
 // With the caption first or last. What Typst knows as a figure has the tags for one.
 #let captioned(node, width, draw) = {
   let children = node.children

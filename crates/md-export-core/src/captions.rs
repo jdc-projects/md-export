@@ -11,9 +11,10 @@ use crate::{At, Warning, boxes::without_part, html::settle_all};
 /// What a paragraph starts with that is the caption of what is before it.
 const MARK: &str = ": ";
 
-/// Puts what has a caption in a box with it: a picture with a title that is alone in its paragraph, and, `with_lines`, a picture,
-/// code or table before a paragraph that starts with the mark. HTML has its own, which are there already.
-pub(crate) fn find(node: &mut Node, with_lines: bool, warnings: &mut Vec<Warning>) {
+/// Puts what has a caption in a box with it: a picture with a title that is alone in its paragraph, and a picture, code or table
+/// before a paragraph that starts with the mark in the `source`, which has the lines of a document. HTML has its own, which are
+/// there already.
+pub(crate) fn find(node: &mut Node, source: &[&str], warnings: &mut Vec<Warning>) {
     let has_caption = is_figure(node);
     let is_around_blocks = holds_blocks(&node.kind);
     let Some(children) = node.children_mut() else {
@@ -22,13 +23,13 @@ pub(crate) fn find(node: &mut Node, with_lines: bool, warnings: &mut Vec<Warning
     let mut found: Vec<Node> = vec![];
     let mut is_from_line = false;
     for mut child in mem::take(children) {
-        find(&mut child, with_lines, warnings);
+        find(&mut child, source, warnings);
         if !is_around_blocks {
             found.push(child);
             continue;
         }
-        let is_below = with_lines && !is_from_line && found.last().is_some_and(can_have_caption);
-        if is_below && take_mark(&mut child) {
+        let is_below = !is_from_line && found.last().is_some_and(can_have_caption);
+        if is_below && take_mark(&mut child, source) {
             let mut inside = vec![found.pop().expect("it was just there")];
             if is_figure(&inside[0]) {
                 inside = take_caption(inside.remove(0), warnings);
@@ -38,7 +39,8 @@ pub(crate) fn find(node: &mut Node, with_lines: bool, warnings: &mut Vec<Warning
             continue;
         }
         is_from_line = false;
-        match title_of(&mut child).and_then(Option::take) {
+        let title = title_of(&mut child).and_then(Option::take);
+        match title.filter(|title| !title.trim().is_empty()) {
             Some(title) if has_caption => {
                 warnings.push(left_out(&child, &title));
                 found.push(child);
@@ -132,11 +134,21 @@ fn title_of(node: &mut Node) -> Option<&mut Option<String>> {
 }
 
 /// Whether it is a caption by its mark, which it then no longer has.
-fn take_mark(node: &mut Node) -> bool {
+fn take_mark(node: &mut Node, source: &[&str]) -> bool {
     let Kind::Paragraph { children } = &mut node.kind else {
         return false;
     };
     let is_only = children.len() == 1;
+    // A backslash before it, for one, says that it is text.
+    let start = children.first().and_then(|first| first.position);
+    let is_written = start.is_some_and(|Position { start, .. }| {
+        let line = source.get(start.line.wrapping_sub(1));
+        let at = |column: usize| line?.chars().nth(column.checked_sub(1)?);
+        at(start.column) == Some(':') && at(start.column - 1) != Some('\\')
+    });
+    if !is_written {
+        return false;
+    }
     let Some(Kind::Text { value }) = children.first_mut().map(|first| &mut first.kind) else {
         return false;
     };
@@ -199,6 +211,8 @@ pub(crate) fn settle(node: &mut Node, design: Option<&Design>) {
     let Some(children) = node.children_mut() else {
         return;
     };
+    // Also around a caption that nothing is left of but itself.
+    let is_figure = can_hold && children.iter().any(Node::is_caption);
     let can_hold = can_hold && children.iter().any(|child| !child.is_caption());
     let mut caption = None;
     let mut others = vec![];
@@ -215,6 +229,9 @@ pub(crate) fn settle(node: &mut Node, design: Option<&Design>) {
     }
     let Some(mut caption) = caption else {
         *children = others;
+        if is_figure {
+            node.data.get_or_insert_default().marker = Some(String::new());
+        }
         return;
     };
     align(&mut others, &mut caption, design);

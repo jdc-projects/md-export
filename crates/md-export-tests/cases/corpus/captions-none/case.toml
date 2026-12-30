@@ -1,9 +1,11 @@
 # What only looks like one stays text, and of two for one thing, the last way to write it counts.
-args = ["convert", "page.md"]
+args = ["convert", "page.md", "--config", "config.yaml"]
 
 [files]
+"config.yaml" = "{ version: 1, plugins: { includes: { enabled: true } } }"
+"empty.md" = ""
 "icon.svg" = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#2b6a99"/></svg>'
-"page.md" = """
+"page.md" = '''
 : At the start
 
 Text
@@ -27,7 +29,21 @@ Within ![text](icon.svg "Lost") there is none.
 | 1   |
 
 :Without a space
-"""
+
+| B   |
+| --- |
+| 2   |
+
+\: With a backslash
+
+![Blank](icon.svg "  ")
+
+```include
+file: empty.md
+```
+
+: Of nothing
+'''
 
 [expect]
 code = 0
@@ -41,5 +57,5 @@ stderr_lines = 2
 [pdf]
 file = "page.pdf"
 pages = 1
-text = [": At the start", ": After text", ": After a list", "Instead of the title", ": One more", ":Without a space"]
+text = [": At the start", ": After text", ": After a list", "Instead of the title", ": One more", ":Without a space", ": With a backslash", "Of nothing"]
 absent = [": Instead", "Title"]

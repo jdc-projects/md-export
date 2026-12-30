@@ -246,6 +246,9 @@ impl<'a> Reader<'a> {
             position: Some(element.position),
             data: self.align_data(),
         };
+        if let Some(align) = align_of(element) {
+            caption.data.get_or_insert_default().align = Some(align);
+        }
         places::add(&mut caption, element.names.clone());
         Some(caption)
     }
