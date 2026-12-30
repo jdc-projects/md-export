@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: jdc-projects/md-export@v2.6.0
+      - uses: jdc-projects/md-export@v2.7.0
       - uses: actions/upload-artifact@v7
         with:
           name: documents
@@ -40,7 +40,7 @@ needs `bash` and `curl`, and `git` for the date.
 - **Use it as often as you like in a job.** It installs a version only once, and later steps can run `md-export` too:
 
   ```yaml
-  - uses: jdc-projects/md-export@v2.6.0
+  - uses: jdc-projects/md-export@v2.7.0
     with:
       run: false
   - run: md-export convert notes.md -o notes.pdf
@@ -58,7 +58,7 @@ needs `bash` and `curl`, and `git` for the date.
 To put the version of a release in your documents, run md-export yourself with [`--set`](variables.md#the-version-from-ci):
 
 ```yaml
-- uses: jdc-projects/md-export@v2.6.0
+- uses: jdc-projects/md-export@v2.7.0
   with:
     run: false
 - run: md-export --set version="$GITHUB_REF_NAME"
@@ -69,7 +69,7 @@ To put the version of a release in your documents, run md-export yourself with [
 Where Docker or Podman is, the [image](install.md#with-docker-or-podman) needs no installation. As a step in GitHub Actions:
 
 ```yaml
-- run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/jdc-projects/md-export-cli:2.6.0
+- run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/jdc-projects/md-export-cli:2.7.0
 ```
 
 As a job in GitLab CI, on a runner that allows Docker in Docker, as GitLab's own do:
@@ -79,7 +79,7 @@ documents:
   image: docker:29
   services: [docker:29-dind]
   script:
-    - docker run --rm -v "$PWD:/work" ghcr.io/jdc-projects/md-export-cli:2.6.0
+    - docker run --rm -v "$PWD:/work" ghcr.io/jdc-projects/md-export-cli:2.7.0
   artifacts:
     paths: [dist]
 ```
@@ -91,7 +91,7 @@ The image has no shell, so it cannot be the `image` or `container` of a job itse
 On any Linux with `curl` and [new enough libraries](install.md):
 
 ```bash
-curl -fsSL https://github.com/jdc-projects/md-export/releases/download/v2.6.0/install.sh | sh
+curl -fsSL https://github.com/jdc-projects/md-export/releases/download/v2.7.0/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
 export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
 md-export install --yes
