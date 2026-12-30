@@ -21,15 +21,17 @@ type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 /// Only a failure takes this long.
 const PATIENCE: Duration = Duration::from_secs(60);
 
-/// Takes half a second more than it takes to show progress.
+/// Takes half a second more than it takes to show progress, or if told to be `slower`, until there is a file `go`.
 const PLUGIN: &str = r#"
 const { nodes } = JSON.parse(require("fs").readFileSync(0, "utf8"));
 const replacements = nodes.map(({ id }) => ({ id, nodes: [] }));
-const time = nodes[0].node.value === "slower" ? 1500 : 1000;
-setTimeout(() => {
-  require("fs").writeFileSync(`${__dirname}/ended`, "");
+const { existsSync, writeFileSync } = require("fs");
+const end = () => {
+  if (nodes[0].node.value === "slower" && !existsSync(`${__dirname}/go`)) return setTimeout(end, 20);
+  writeFileSync(`${__dirname}/ended`, "");
   console.log(JSON.stringify({ contract: 1, replacements }));
-}, time);
+};
+setTimeout(end, 1000);
 "#;
 const MANIFEST: &str = "
 contract: 1
@@ -140,16 +142,26 @@ fn start_as(mut program: CommandBuilder, folder: &Path, columns: u16) -> Result<
 impl Terminal {
     /// Presses Ctrl-C, once progress shows.
     fn interrupt(mut self) -> Result<Self> {
-        let start = Instant::now();
-        while !self.shown.lock().is_ok_and(|shown| shown.had("Converting")) {
-            if start.elapsed() > PATIENCE {
-                return Err("shows no progress".into());
-            }
-            thread::sleep(Duration::from_millis(10));
-        }
+        self.wait_for(|line| line.starts_with("Converting"))?;
         self.keys.write_all(b"\x03")?;
         self.keys.flush()?;
         Ok(self)
+    }
+
+    /// Until its last line has been such.
+    fn wait_for(&self, is_there: impl Fn(&str) -> bool) -> Result {
+        let start = Instant::now();
+        loop {
+            let shown = self.shown.lock().map_err(|_| "cannot read it")?;
+            if shown.last.iter().any(|line| is_there(line)) {
+                return Ok(());
+            }
+            if start.elapsed() > PATIENCE {
+                return Err(format!("does not show it: {:?}", shown.last).into());
+            }
+            drop(shown);
+            thread::sleep(Duration::from_millis(10));
+        }
     }
 
     fn end(mut self) -> Result<(ExitStatus, Shown)> {
@@ -315,11 +327,12 @@ fn nothing_is_left_of_a_longer_name() -> Result {
     ] {
         fs::write(folder.path().join(name), text)?;
     }
-    let (_, shown) = start(folder.path(), 80, &["--config", "config.yaml"])?.end()?;
-    let is_at_second = |line: &String| {
+    let terminal = start(folder.path(), 80, &["--config", "config.yaml"])?;
+    terminal.wait_for(|line| {
         line.ends_with("1 of 2  z\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}.md")
-    };
-    assert!(shown.last.iter().any(is_at_second), "{:?}", shown.last);
+    })?;
+    fs::write(folder.path().join("go"), "")?;
+    let (_, shown) = terminal.end()?;
     assert_eq!(timeless(&shown.now), ["Converted 2 files in T s, in out/"]);
     Ok(())
 }
@@ -339,10 +352,11 @@ jobs:
     fs::create_dir(folder.path().join("made"))?;
     fs::write(folder.path().join("made/old.html"), "")?;
     fs::write(folder.path().join("d.md"), SLOW.replace('x', "slower"))?;
-    let (_, shown) = start(folder.path(), 80, &["--config", "again.yaml"])?.end()?;
+    let terminal = start(folder.path(), 80, &["--config", "again.yaml"])?;
     // `again` has two files at first, and three when it runs again.
-    let is_last = |line: &String| line.ends_with("6 of 7  d.md");
-    assert!(shown.last.iter().any(is_last), "{:?}", shown.last);
+    terminal.wait_for(|line| line.ends_with("6 of 7  d.md"))?;
+    fs::write(folder.path().join("go"), "")?;
+    terminal.end()?;
     fs::remove_file(folder.path().join("d.md"))?;
 
     fs::write(folder.path().join("a.md"), b"\xff")?;
