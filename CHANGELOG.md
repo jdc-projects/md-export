@@ -12,6 +12,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Fixed
 
+- A letter is no longer drawn as a box, without a warning, because a font of the computer names it but has no shape for it. Gulim on Windows is one.
 - Word: a link to a file whose name starts like `2:1.md` now leads there.
 
 ## [2.6.0] - 2026-12-29

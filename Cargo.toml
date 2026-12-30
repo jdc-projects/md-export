@@ -37,6 +37,7 @@ percent-encoding = "2"
 png = "0.18"
 process-wrap = { version = "11", default-features = false }
 quick-xml = "0.42"
+rayon = "1"
 read-fonts = "0.47" # the version that harfrust uses
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls", "system-proxy"] }
@@ -62,6 +63,7 @@ typst = "0.15" # at each upgrade, see whether #132 can be done
 typst-layout = "0.15"
 typst-pdf = "0.15"
 typst-render = "0.15"
+ttf-parser = "0.25"
 url = "2.5"
 unicode-bidi = "0.3"
 unicode-bidi-mirroring = "0.4"

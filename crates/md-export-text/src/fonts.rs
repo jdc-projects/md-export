@@ -4,13 +4,16 @@ use std::{
     sync::{Arc, LazyLock, Mutex, OnceLock, PoisonError},
 };
 
+use fontdb::FaceInfo;
 use harfrust::{Buffer, ShapeOptions, ShaperFont};
+use rayon::prelude::*;
+use ttf_parser::Face;
 use typst::{
     foundations::Bytes,
     layout::Abs,
     text::{
-        Font, FontAxis, FontBook, FontInfo, FontStretch, FontStyle, FontVariant, FontVariations,
-        FontWeight,
+        Coverage, Font, FontAxis, FontBook, FontInfo, FontStretch, FontStyle, FontVariant,
+        FontVariations, FontWeight,
     },
     utils::LazyHash,
 };
@@ -56,27 +59,40 @@ static EMBEDDED: LazyLock<Fonts> = LazyLock::new(|| {
 });
 
 static WITH_SYSTEM: LazyLock<Fonts> = LazyLock::new(|| {
-    let mut infos: Vec<FontInfo> = infos(&EMBEDDED).cloned().collect();
-    let mut sources = EMBEDDED.sources.clone();
     let mut database = fontdb::Database::new();
     database.load_system_fonts();
-    for face in database.faces() {
+    let faces: Vec<_> = database.faces().collect();
+    let read = |face: &&FaceInfo| {
         let (fontdb::Source::File(path) | fontdb::Source::SharedFile(path, _)) = &face.source
         else {
-            continue;
+            return None;
         };
-        let info = database.with_face_data(face.id, FontInfo::new).flatten();
-        if let Some(info) = info.filter(|info| !draws_placeholders(&info.family)) {
-            infos.push(info);
-            sources.push(Source::File(path.clone(), face.index, OnceLock::new()));
-        }
-    }
+        let info = database.with_face_data(face.id, read_info).flatten()?;
+        let source = Source::File(path.clone(), face.index, OnceLock::new());
+        (!draws_placeholders(&info.family)).then_some((info, source))
+    };
+    // At the same time, as there can be hundreds.
+    let found: Vec<_> = faces.par_iter().filter_map(read).collect();
+    let own = infos(&EMBEDDED).cloned().zip(EMBEDDED.sources.clone());
+    let (infos, sources): (Vec<_>, Vec<_>) = own.chain(found).unzip();
     Fonts {
         book: LazyHash::new(FontBook::from_infos(infos)),
         shapers: shapers(sources.len()),
         sources,
     }
 });
+
+/// With only the characters that the font can draw. Some name others too, without a shape for them.
+fn read_info(data: &[u8], index: u32) -> Option<FontInfo> {
+    let mut info = FontInfo::new(data, index)?;
+    let face = Face::parse(data, index).ok()?;
+    let has_shape = |code: &u32| {
+        let shape = char::from_u32(*code).and_then(|c| face.glyph_index(c));
+        shape.is_some_and(|shape| shape.0 != 0)
+    };
+    info.coverage = Coverage::from_vec(info.coverage.iter().filter(has_shape).collect());
+    Some(info)
+}
 
 pub struct Fonts {
     pub book: LazyHash<FontBook>,
