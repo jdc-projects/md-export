@@ -1,3 +1,4 @@
+mod agree;
 mod docx;
 mod html;
 mod look;
@@ -20,7 +21,7 @@ use tempfile::TempDir;
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Case {
     args: Vec<String>,
@@ -50,7 +51,18 @@ struct Case {
     png: Option<look::Expect>,
 }
 
-#[derive(Deserialize)]
+impl Case {
+    /// One that only converts this.
+    fn of(markdown: &str) -> Self {
+        Self {
+            args: ["convert", "page.md"].map(Into::into).into(),
+            files: [("page.md".into(), markdown.into())].into(),
+            ..Self::default()
+        }
+    }
+}
+
+#[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Expect {
     code: i32,
@@ -145,9 +157,7 @@ fn check_documents(
         .parent()
         .is_some_and(|suite| suite.ends_with("corpus") || suite.ends_with("designs"))
     {
-        let page = check_as_html(case, source, home)?;
-        check_as_png(case, source, home)?;
-        check_as_docx(case, source, home, &page)?;
+        check_formats(case, source, home)?;
     }
     Ok(())
 }
@@ -171,39 +181,124 @@ fn check_pdf(
     Ok(())
 }
 
-/// Every page of the corpus must also work as HTML, whatever that looks like.
-fn check_as_html(case: &Case, source: &Path, home: &Path) -> Result<String> {
-    let page = String::from_utf8(convert_to("as.html", case, source, home)?)?;
+/// Every page of the corpus must also work in the other formats, whatever that looks like, and say the same in each.
+fn check_formats(case: &Case, source: &Path, home: &Path) -> Result<()> {
+    let [html, pdf, word, png] =
+        ["as.html", "as.pdf", "as.docx", "as.png"].map(|name| convert_to(name, case, source, home));
+    let (html, pdf, word) = (html?, pdf?, word?);
+    let page = String::from_utf8(html.data)?;
+    let expected = case.pdf.as_ref().map(|pdf| pdf.text.as_slice());
+    let expected = expected.unwrap_or_default();
     html::check(&page)?;
     // Notes that only notes refer to come last, as on GitHub.
-    if source.ends_with("footnote-loops") {
-        return Ok(page);
+    if !source.ends_with("footnote-loops") {
+        html::check_text(&page, expected)?;
     }
-    let expected = case.pdf.as_ref().map(|pdf| pdf.text.as_slice());
-    html::check_text(&page, expected.unwrap_or_default())?;
-    Ok(page)
+    // Pictures in Word hold the shapes of their text, so what the page has in pictures is not looked for.
+    docx::check(&word.data, &html::outside_pictures(&page, expected)?)?;
+    let png = check_as_png(png, source)?;
+
+    let files = agree::Files {
+        html: (&page, &html.warnings),
+        pdf: (&pdf.data, &pdf.warnings),
+        word: (&word.data, &word.warnings),
+        png: png.as_deref(),
+    };
+    let mut found = agree::differences(&files)?;
+    let lost = agree::lost(&document(case, source)?, &page, &html.warnings)?;
+    if !lost.is_empty() {
+        found.push(format!("lost without a warning: {lost:?}"));
+    }
+    let name = source
+        .file_name()
+        .and_then(OsStr::to_str)
+        .unwrap_or_default();
+    found.retain(|what| !agree::is_meant(name, what));
+    if found.is_empty() {
+        return Ok(());
+    }
+    Err(found.join("\n").into())
 }
 
-/// And in Word, whose pictures hold the shapes of their text, so what `page` has in pictures is not looked for.
-fn check_as_docx(case: &Case, source: &Path, home: &Path, page: &str) -> Result<()> {
-    let file = convert_to("as.docx", case, source, home)?;
-    let expected = case.pdf.as_ref().map(|pdf| pdf.text.as_slice());
-    let expected = html::outside_pictures(page, expected.unwrap_or_default())?;
-    docx::check(&file, &expected)
+/// Two documents that are not the same, to see that a check which finds nothing elsewhere can find that.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Differing {
+    one: String,
+    other: String,
+    found: Vec<String>,
 }
 
-/// And as an image, unless it is too long for one.
-fn check_as_png(case: &Case, source: &Path, home: &Path) -> Result<()> {
-    match convert_to("as.png", case, source, home) {
-        Ok(_) if source.ends_with("empty") => Ok(()),
-        Ok(image) => look::check_drawn(&image),
-        Err(error) if error.to_string().contains("the image would be too large") => Ok(()),
+fn finds(path: &Path) -> datatest_stable::Result<()> {
+    let Differing { one, other, found } = toml::from_str(&fs::read_to_string(path)?)?;
+    let folder = path.parent().ok_or("a case needs a directory")?;
+    let home = tempfile::tempdir()?;
+    let convert = |text: &str, name| {
+        let case = Case::of(text);
+        convert_to(name, &case, folder, home.path())
+    };
+    let html = convert(&one, "as.html")?;
+    let page = String::from_utf8(html.data)?;
+    let [pdf, word, png] = ["as.pdf", "as.docx", "as.png"].map(|name| convert(&other, name));
+    let (pdf, word, png) = (pdf?, word?, png?);
+    let actual = agree::differences(&agree::Files {
+        html: (&page, &html.warnings),
+        pdf: (&pdf.data, &pdf.warnings),
+        word: (&word.data, &word.warnings),
+        png: Some(&png.warnings),
+    })?;
+    let is_there = |start: &&String| actual.iter().any(|what| what.starts_with(&**start));
+    match found.iter().find(|start| !is_there(start)) {
+        Some(missing) => Err(format!("not found: {missing}\nonly: {actual:#?}").into()),
+        None => Ok(()),
+    }
+}
+
+/// The Markdown that a case converts.
+fn document(case: &Case, source: &Path) -> Result<String> {
+    let is_document =
+        |arg: &&String| *arg == "-" || Path::new(arg).extension() == Some("md".as_ref());
+    let name = case
+        .args
+        .iter()
+        .find(is_document)
+        .ok_or("a case without a document")?;
+    if name == "-" {
+        return Ok(case.stdin.clone());
+    }
+    if let Some(text) = case.files.get(name) {
+        return Ok(text.clone());
+    }
+    let suite = source.parent().ok_or("a case is in a suite")?;
+    let folder = if case.shared.contains(name) {
+        suite
+    } else {
+        source
+    };
+    Ok(fs::read_to_string(folder.join(name))?)
+}
+
+/// An image, unless it is too long for one. Gives its warnings.
+fn check_as_png(png: Result<Converted>, source: &Path) -> Result<Option<String>> {
+    match png {
+        Ok(png) => {
+            if !source.ends_with("empty") {
+                look::check_drawn(&png.data)?;
+            }
+            Ok(Some(png.warnings))
+        }
+        Err(error) if error.to_string().contains("the image would be too large") => Ok(None),
         Err(error) => Err(error),
     }
 }
 
+struct Converted {
+    data: Vec<u8>,
+    warnings: String,
+}
+
 /// Runs a case again for another output.
-fn convert_to(name: &str, case: &Case, source: &Path, home: &Path) -> Result<Vec<u8>> {
+fn convert_to(name: &str, case: &Case, source: &Path, home: &Path) -> Result<Converted> {
     let mut args = case.args.clone();
     args.truncate(
         args.iter()
@@ -212,10 +307,11 @@ fn convert_to(name: &str, case: &Case, source: &Path, home: &Path) -> Result<Vec
     );
     args.extend(["-o", name].map(Into::into));
     let (folder, output) = start_with(&args, case, source, home)?;
-    fs::read(folder.path().join(name)).map_err(|error| {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        format!("{name}: {error}: {stderr}").into()
-    })
+    let warnings = String::from_utf8_lossy(&output.stderr).into_owned();
+    match fs::read(folder.path().join(name)) {
+        Ok(data) => Ok(Converted { data, warnings }),
+        Err(error) => Err(format!("{name}: {error}: {warnings}").into()),
+    }
 }
 
 /// Makes the user config directory, with what the case has for it, and installs its fonts.
@@ -370,4 +466,5 @@ fn check(name: &str, actual: &str, expected: &[String]) -> Result<()> {
 
 datatest_stable::harness! {
     { test = run, root = "cases", pattern = r"case\.toml$" },
+    { test = finds, root = "cases-that-differ", pattern = r"\.toml$" },
 }

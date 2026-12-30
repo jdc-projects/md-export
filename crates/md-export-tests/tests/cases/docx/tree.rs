@@ -11,15 +11,15 @@ use quick_xml::{
 use crate::Result;
 
 #[derive(Default)]
-pub(super) struct Node {
-    pub(super) name: String,
-    pub(super) attributes: BTreeMap<String, String>,
-    pub(super) children: Vec<Node>,
-    pub(super) text: String,
+pub(crate) struct Node {
+    pub(crate) name: String,
+    pub(crate) attributes: BTreeMap<String, String>,
+    pub(crate) children: Vec<Node>,
+    pub(crate) text: String,
 }
 
 impl Node {
-    pub(super) fn read(xml: &str) -> Result<Self> {
+    pub(crate) fn read(xml: &str) -> Result<Self> {
         let mut reader = Reader::from_str(xml);
         let mut open = vec![Self::default()];
         loop {
@@ -57,23 +57,23 @@ impl Node {
         })
     }
 
-    pub(super) fn attribute(&self, name: &str) -> &str {
+    pub(crate) fn attribute(&self, name: &str) -> &str {
         self.attributes.get(name).map_or("", String::as_str)
     }
 
     /// This one, and all that are in it, in order.
-    pub(super) fn all(&self) -> Vec<&Self> {
+    pub(crate) fn all(&self) -> Vec<&Self> {
         let mut found = vec![self];
         found.extend(self.children.iter().flat_map(Self::all));
         found
     }
 
-    pub(super) fn named<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Self> {
+    pub(crate) fn named<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Self> {
         self.all().into_iter().filter(move |node| node.name == name)
     }
 
     /// One attribute of all that have a name.
-    pub(super) fn values(&self, name: &str, attribute: &str) -> Vec<&str> {
+    pub(crate) fn values(&self, name: &str, attribute: &str) -> Vec<&str> {
         let nodes = self.all().into_iter().filter(|node| node.name == name);
         nodes.map(|node| node.attribute(attribute)).collect()
     }

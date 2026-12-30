@@ -1,0 +1,18 @@
+one = '''
+[Link](#one)
+
+# One
+
+# Two
+'''
+other = '''
+[Link](#two)
+
+# One
+
+# Two
+'''
+found = [
+  'PDF: links: "Link" to the place before "Two", but in HTML "Link" to the place before "OneTwo"',
+  'Word: links: "Link" to the place before "Two", but',
+]

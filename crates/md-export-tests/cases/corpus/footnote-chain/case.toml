@@ -7,7 +7,8 @@ args = ["convert", "page.md"]
 [expect]
 code = 0
 stdout = []
-stderr = []
+stderr = ["line 123: footnote is left out, as there is one of that name before it: [^0]"]
+stderr_lines = 1
 
 [pdf]
 file = "page.pdf"

@@ -1,0 +1,14 @@
+one = '''
+| One | Two |
+| --- | --- |
+| 1   | 2   |
+'''
+other = '''
+| One | Two 1 |
+| --- | ----- |
+| 2   |       |
+'''
+found = [
+  'PDF: cells: Two1, but in HTML Two',
+  'Word: cells: Two1, but in HTML Two',
+]

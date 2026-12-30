@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use comrak::{
     Arena, Options,
     nodes::{ListType, Node as Source, NodeValue, TableAlignment},
@@ -64,11 +66,39 @@ fn read(
         data: None,
     };
     html::read(&mut root, parser.warnings)?;
+    warn_of_notes(&root, parser.warnings);
     limits::check(&root, limits::DEPTH).map_err(|(at, message)| Error::Document { at, message })?;
     Ok(Document {
         root,
         metadata: parser.metadata.unwrap_or_default(),
     })
+}
+
+/// Renderers have a footnote where the text refers to it, so one without that would be lost quietly.
+fn warn_of_notes(root: &Node, warnings: &mut Vec<Warning>) {
+    fn visit<'a>(node: &'a Node, found: &mut Vec<(&'a str, &'a Node)>) {
+        if let Kind::FootnoteDefinition { identifier, .. } = &node.kind {
+            found.push((identifier, node));
+        }
+        node.children().iter().for_each(|child| visit(child, found));
+    }
+    let mut found = vec![];
+    visit(root, &mut found);
+    let notes = limits::Notes::of(root);
+    let mut seen = BTreeSet::new();
+    for (name, note) in found {
+        let reason = if !notes.referred.contains(name) {
+            "nothing refers to it"
+        } else if !seen.insert(name) {
+            "there is one of that name before it"
+        } else {
+            continue;
+        };
+        warnings.push(Warning {
+            at: At::node(note),
+            message: format!("footnote is left out, as {reason}: [^{name}]"),
+        });
+    }
 }
 
 /// Turns what no renderer knows into code.

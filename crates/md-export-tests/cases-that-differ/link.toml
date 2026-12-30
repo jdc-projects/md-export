@@ -1,0 +1,10 @@
+one = '''
+[Link](https://example.com/one)
+'''
+other = '''
+[Link](https://example.com/two)
+'''
+found = [
+  'PDF: links: "Link" to https://example.com/two, but',
+  'Word: links: "Link" to https://example.com/two, but',
+]

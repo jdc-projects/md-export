@@ -1,0 +1,10 @@
+one = '''
+![One](icon.svg)
+'''
+other = '''
+![Two](icon.svg)
+'''
+found = [
+  'PDF: pictures: Two, but in HTML One',
+  'Word: pictures: Two, but',
+]

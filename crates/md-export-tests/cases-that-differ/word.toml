@@ -1,0 +1,10 @@
+one = '''
+Some words that both have, and more.
+'''
+other = '''
+Some words that both have, and.
+'''
+found = [
+  'PDF: text: ',
+  'Word: text: ',
+]

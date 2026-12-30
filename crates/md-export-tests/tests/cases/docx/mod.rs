@@ -13,10 +13,10 @@ use std::{
 use serde::Deserialize;
 
 use crate::{Result, made, pdf::squeeze};
-use tree::Node;
+pub(crate) use tree::Node;
 
-const DOCUMENT: &str = "word/document.xml";
-const NOTES: &str = "word/footnotes.xml";
+pub(crate) const DOCUMENT: &str = "word/document.xml";
+pub(crate) const NOTES: &str = "word/footnotes.xml";
 const SAFE_LINKS: [&str; 3] = ["http:", "https:", "mailto:"];
 /// The only ones: others can run programs or read files.
 const FIELDS: [&str; 4] = ["PAGE", "NUMPAGES", "NOTEREF ", "TOC "];
@@ -74,14 +74,14 @@ fn words(text: &str) -> String {
     squeeze(text).replace(is_number, "")
 }
 
-struct Word {
+pub(crate) struct Word {
     data: BTreeMap<String, Vec<u8>>,
     texts: BTreeMap<String, String>,
-    parts: BTreeMap<String, Node>,
+    pub(crate) parts: BTreeMap<String, Node>,
 }
 
 impl Word {
-    fn read(data: &[u8]) -> Result<Self> {
+    pub(crate) fn read(data: &[u8]) -> Result<Self> {
         let entries = made::entries(std::io::Cursor::new(data))?;
         let count = entries.len();
         let data: BTreeMap<_, _> = entries.into_iter().collect();
@@ -117,7 +117,7 @@ impl Word {
             .collect()
     }
 
-    fn part(&self, name: &str) -> Result<&Node> {
+    pub(crate) fn part(&self, name: &str) -> Result<&Node> {
         self.parts
             .get(name)
             .ok_or_else(|| format!("there is no {name}").into())

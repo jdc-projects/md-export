@@ -74,7 +74,7 @@ fn visit<'a>(
 #[derive(Default)]
 pub(crate) struct Notes<'a> {
     pub(crate) defined: BTreeSet<&'a str>,
-    referred: BTreeSet<&'a str>,
+    pub(crate) referred: BTreeSet<&'a str>,
 }
 
 impl<'a> Notes<'a> {
