@@ -65,6 +65,8 @@ MD_EXPORT_RANDOM=<number> MD_EXPORT_SEED=<seed> mise run test-random
 Once it is fixed, that document becomes a case. `mise run test-random` alone tries many with a new seed, as a weekly workflow does, which
 opens an issue if one fails.
 
+It also tries many timings of jobs, as `tests/timing.rs` does with a few. A failure there prints only the seed, which repeats it in the same way.
+
 ## Mermaid's examples
 
 The `mermaid-examples` cases hold every example in the documentation of Mermaid 13.0.0, which is under the MIT
