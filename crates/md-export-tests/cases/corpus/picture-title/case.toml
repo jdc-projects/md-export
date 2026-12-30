@@ -13,6 +13,6 @@ stderr = []
 [pdf]
 file = "page.pdf"
 pages = 1
-text = []
+text = ["What it shows"]
 alts = ["An icon"]
 look = false

@@ -1,0 +1,81 @@
+# Each way to write one.
+args = ["convert", "page.md", "--config", "config.yaml"]
+
+[files]
+"config.yaml" = "{ version: 1, plugins: { charts: { enabled: true }, includes: { enabled: true } } }"
+"icon.svg" = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#2b6a99"/></svg>'
+"part.py" = "included = True\n"
+"page.md" = """
+![An icon](icon.svg "The *title* of a picture")
+
+[![Linked](icon.svg "Of a linked picture")](https://example.com)
+
+![Below](icon.svg)
+
+: Of a picture, with **bold** and a [link](https://example.org)
+
+```mermaid
+flowchart LR
+  A --> B
+```
+
+: Of a diagram
+
+```vega-lite
+{ "data": { "values": [{ "a": "x", "b": 1 }] }, "mark": "bar", "encoding": { "x": { "field": "a" }, "y": { "field": "b", "type": "quantitative" } } }
+```
+
+: Of a chart
+
+```include
+file: part.py
+```
+
+: Of an included file
+
+```js
+let a = 1;
+```
+
+: Of code[^note]
+
+| A   |
+| --- |
+| 1   |
+
+: Of a table
+
+<figure><img src="icon.svg" alt="In HTML"><figcaption>Of a <b>figure</b></figcaption></figure>
+
+<table><caption>Of a table in HTML</caption><tr><th>B</th></tr><tr><td>2</td></tr></table>
+
+- In a list
+
+  ![Listed](icon.svg "Of a picture in a list")
+
+[^note]: A note
+"""
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 2
+text = [
+  "The *title* of a picture",
+  "Of a linked picture",
+  "Of a picture, with bold and a link",
+  "Of a diagram",
+  "Of a chart",
+  "included = True Of an included file",
+  "Of code",
+  "Of a table A 1",
+  "Of a figure",
+  "Of a table in HTML B 2",
+  "Of a picture in a list",
+]
+absent = [": Of"]
+tags = ["Figure", "Caption", "Table"]

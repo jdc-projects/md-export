@@ -1,0 +1,26 @@
+# The side of a caption is that of what is around it, or its own.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"icon.svg" = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#2b6a99"/></svg>'
+"page.md" = """
+<figure align="center"><img src="icon.svg" alt="A"><figcaption>In the middle</figcaption></figure>
+
+<table><caption align="right">At the right</caption><tr><td>1</td></tr></table>
+
+<table align="center"><caption>As the table</caption><tr><td>1</td></tr></table>
+"""
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  "<p class=\"center\"><img ",
+  "<figcaption class=\"center\">In the middle</figcaption>",
+  "<figcaption class=\"right\">At the right</figcaption>",
+  "<figcaption class=\"center\">As the table</figcaption>",
+]

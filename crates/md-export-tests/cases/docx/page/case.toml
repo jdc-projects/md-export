@@ -37,7 +37,7 @@ has = [
   '<w:color w:val="C12B3A"/></w:rPr><w:t xml:space="preserve">let<',
   '<w:r><w:br/></w:r><w:r><w:br/></w:r><w:r><w:rPr><w:color w:val="6A6A72"/></w:rPr><w:t xml:space="preserve">// &lt;end&gt;<',
   '<w:t xml:space="preserve">  &lt;b&gt; as it is<',
-  'descr="A &quot;square&quot;" title="Its title"',
+  'descr="A &quot;square&quot;"',
   '<w:pStyle w:val="Caption"/></w:pPr><w:r><w:t xml:space="preserve">Its title<',
   'descr="Diagram (flowchart)"',
   '<asvg:svgBlip',

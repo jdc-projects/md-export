@@ -12,9 +12,9 @@ use std::{
 };
 
 use md_export_contract::{
-    BodyLook, BoxesLook, CodeLook, Colour, DESIGN, Design, DesignFile, DesignOption, FromDesign,
-    HeadingLook, LeadLook, Length, Levels, Line, LogoPicture, OtherColours, PageLook, Palette,
-    QuoteLook, RunningText, Shade, Slots, Spacing, TableHeader, TableLook,
+    BodyLook, BoxesLook, CaptionLook, CodeLook, Colour, DESIGN, Design, DesignFile, DesignOption,
+    FromDesign, HeadingLook, LeadLook, Length, Levels, Line, LogoPicture, OtherColours, PageLook,
+    Palette, QuoteLook, RunningText, Shade, Slots, Spacing, TableHeader, TableLook,
 };
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
@@ -513,6 +513,7 @@ fn check_section(at: &[&str], settings: &Table) -> Result<(), Mistake> {
             ["header" | "footer"] => read_as::<RunningText>(alone, &inner)?,
             ["above_title"] => read_as::<Slots>(alone, &inner)?,
             ["code"] => read_as::<CodeLook<Shade, Length>>(alone, &inner)?,
+            ["captions"] => read_as::<CaptionLook<Shade>>(alone, &inner)?,
             [.., "line" | "bar" | "border" | "line_above" | "line_below"] => {
                 read_as::<Line<Shade, Length>>(alone, &inner)?;
             }
@@ -606,6 +607,15 @@ fn resolve(file: &DesignFile) -> Drawn<Whole> {
         boxes: part(file.boxes.as_ref(), |boxes| boxes_look(boxes, colours))?,
         quotes: part(file.quotes.as_ref(), |quotes| quote_look(quotes, colours))?,
         code: part(file.code.as_ref(), |code| code_look(code, colours))?,
+        captions: part(file.captions.as_ref(), |captions| {
+            Ok(CaptionLook {
+                size: within(captions.size, SIZES, "captions.size")?,
+                weight: captions.weight,
+                italic: captions.italic,
+                colour: colours.ink(captions.colour.as_ref()),
+                align: captions.align,
+            })
+        })?,
         numbered_headings: file.numbered_headings == Some(true),
         spacing: stretch(file),
     };
@@ -825,6 +835,9 @@ mod tests {
         }
         if let Some(quotes) = &design.quotes {
             pairs.push(("quote", quotes.colour.as_ref(), None));
+        }
+        if let Some(captions) = &design.captions {
+            pairs.push(("caption", captions.colour.as_ref(), None));
         }
         if let Some(code) = &design.code {
             pairs.push(("code", text, code.fill.as_ref()));

@@ -480,6 +480,7 @@ export const stylesOf = (
   const height = heightOf(usual, stretch);
   const first = theme.heading(1);
   const { soft } = theme.design.colours ?? {};
+  const { captions } = theme.design;
   const region = language === null ? undefined : withRegion(language);
   const [heading1, heading2, heading3, heading4, heading5, heading6] = LEVELS.map((depth) =>
     heading(depth, size, theme),
@@ -531,7 +532,12 @@ export const stylesOf = (
         next: "Normal",
         uiPriority: 35,
         quickFormat: true,
-        run: { size: halves(size * 0.9), italics: false, color: theme.tones.quiet },
+        paragraph: { spacing: { after: points(size * (space ?? 0.7) * stretch * 1.5) } },
+        run: {
+          italics: false,
+          color: theme.tones.quiet,
+          ...lettersOf(captions ?? {}, size * (captions?.size ?? 0.9), theme),
+        },
       },
       hyperlink: { run: linkLook(theme) },
       footnoteText: {

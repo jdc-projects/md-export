@@ -10,7 +10,7 @@ use md_export_contract::{Align, Kind, Node, Point, Position, Syntax};
 use serde::{Deserialize, de::DeserializeOwned};
 
 use crate::{
-    At, Error, Warning,
+    At, Error, Warning, captions,
     format::braces_hint,
     html, limits,
     variables::{Values, check_name},
@@ -90,6 +90,8 @@ fn read(
         data: None,
     };
     html::read(&mut root, parser.warnings)?;
+    let lines: Vec<_> = markdown.lines().collect();
+    captions::find(&mut root, &lines, parser.warnings);
     warn_of_notes(&root, parser.warnings);
     limits::check(&root, limits::DEPTH).map_err(|(at, message)| Error::Document { at, message })?;
     Ok(Document {

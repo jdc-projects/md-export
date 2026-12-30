@@ -1,0 +1,33 @@
+# A caption has the values that other text has. One that begins with a colon makes no caption.
+args = ["convert", "page.md", "-o", "page.html", "--set", "name=Ann & Bo", "--set", "not=: No caption"]
+
+[files]
+"page.md" = '''
+![Boat](boat.svg "The boat of {{name}}")
+
+```
+code
+```
+
+: Code by {{name}}, not \{{name}}
+
+```
+code
+```
+
+{{not}}
+'''
+"boat.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  "<figcaption>The boat of Ann &amp; Bo</figcaption>",
+  "<figcaption>Code by Ann &amp; Bo, not {{name}}</figcaption>",
+  "<p>: No caption</p>",
+]
