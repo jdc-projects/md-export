@@ -464,6 +464,7 @@ impl<'a> Reader<'a> {
                 }
                 self.has_key |= had_key || name == "kbd";
                 match around {
+                    Some(Kind::Link { .. }) if children.is_empty() => children,
                     Some(around) => vec![node(with_children(&around, children))],
                     None => children,
                 }

@@ -253,6 +253,8 @@ impl Walk {
             let level: usize = level.parse()?;
             let first = *self.contents.get_or_insert(level);
             self.reader.item(level + 1 - first, None);
+        } else if style == "TableofFigures" {
+            self.reader.item(1, None);
         } else if style == "TaskList" {
             self.task(node)?;
         } else if let Some(depth) = in_list.filter(|_| !is_label) {

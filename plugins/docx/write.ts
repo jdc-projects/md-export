@@ -18,7 +18,8 @@ import {
 import type { Band, Piece, Style } from "../../crates/md-export-contract/types/1/render-request.ts";
 import type { Problem } from "../../crates/md-export-contract/types/1/render-response.ts";
 import { type Block, finish, onNewPage, space } from "./blocks.ts";
-import { ContentsLists } from "./contents.ts";
+import { captionsList, ContentsLists } from "./contents.ts";
+import { Counts, numberIn } from "./counts.ts";
 import { addressOf, bookmarkOf } from "./links.ts";
 import { Lists } from "./lists.ts";
 import { coloured, isKeyAt, styled, stylesOf } from "./look.ts";
@@ -63,6 +64,7 @@ export class Writer {
   readonly lists;
   readonly notes;
   readonly #contents = new ContentsLists();
+  readonly #counts;
   readonly warnings: Problem[] = [];
   readonly #prepared;
   readonly #theme;
@@ -77,6 +79,8 @@ export class Writer {
   /** Word's own have no look of links. */
   #isInContents = false;
   #isInLink = false;
+  /** The ID of the place that the link around this leads to. */
+  #target: string | null = null;
   #isAfterTitle = false;
   #isInNote = false;
   /** Whether Word cannot count the headings itself, as a paragraph has only one number or bullet. */
@@ -94,6 +98,7 @@ export class Writer {
     this.#isRightToLeft = isRightToLeft;
     this.lists = new Lists(prepared.options.font_size, name);
     this.notes = new Notes(prepared);
+    this.#counts = new Counts(prepared.root);
   }
 
   blocks(nodes: View[], place: Place): Block[] {
@@ -313,7 +318,13 @@ export class Writer {
             bookmark: (id) => this.bookmark(id),
             starts: () => this.#places.splice(0),
           });
-        return contents || this.#list(node, place);
+        const captions =
+          node.data?.role === "captions" &&
+          captionsList(node, this.#counts, {
+            runs: (title) => this.#title(title),
+            bookmark: (id) => this.bookmark(id),
+          });
+        return contents || captions || this.#list(node, place);
       }
       case "code":
         return [this.#code(node, place)];
@@ -818,7 +829,25 @@ export class Writer {
     const { fill } = node.data?.look ?? {};
     const pad = (beside: string | undefined) =>
       fill ? [new TextRun({ ...all, text: BADGE_SPACE, rightToLeft: runsLeft(beside) })] : [];
-    return [...pad(node.value[0]), ...textRuns(node.value, all), ...pad(node.value.at(-1))];
+    const runs = this.#counted(node, all) ?? textRuns(node.value, all);
+    return [...pad(node.value[0]), ...runs, ...pad(node.value.at(-1))];
+  }
+
+  /** Text with a number that Word counts, or that says what such text does, so that both stay right when the file changes. */
+  #counted(node: View & { value: string }, look: Look): ParagraphChild[] | undefined {
+    if (this.#isInContents) return undefined;
+    const own = this.#counts.of(node);
+    if (own) {
+      const {
+        before,
+        field: count,
+        number,
+      } = numberIn(node.value, own.kind, node.data?.count?.byChapter ?? false);
+      const children = [...textRuns(before, look), ...field(count, number, look)];
+      return [new Bookmark({ id: own.bookmark, children })];
+    }
+    const other = node.data?.label && this.#target ? this.#counts.at(this.#target) : undefined;
+    return other && field(`REF ${other.bookmark} \\h \\* MERGEFORMAT`, node.value, look);
   }
 
   /** On a block of colour, the colours that links and backgrounds have elsewhere may be unreadable. */
@@ -852,8 +881,10 @@ export class Writer {
       return this.#runs(node.children, place, look);
     }
     this.#isInLink = true;
+    this.#target = node.target;
     const children = this.#runs(node.children, place, { ...look, style: "Hyperlink" });
     this.#isInLink = false;
+    this.#target = null;
     if (link === undefined)
       return [new InternalHyperlink({ anchor: this.bookmark(node.target ?? ""), children })];
     const tip = clean(node.title ?? "");

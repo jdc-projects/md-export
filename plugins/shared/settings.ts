@@ -3,7 +3,11 @@ import { posix } from "node:path";
 import { isAlias, isMap, isNode, LineCounter, parseDocument, visit } from "yaml";
 import { isObject, messageOf, type Node } from "./messages.ts";
 
-type Code = Extract<Node, { type: "code" }>;
+/** A block, as it was or as a plugin has changed it. */
+type Code = Omit<Extract<Node, { type: "code" }>, "lang" | "meta"> & {
+  lang?: string | null;
+  meta?: string | null;
+};
 type Kinds = { text: string; list: unknown[] };
 type Settings<Known extends Record<string, keyof Kinds>> = {
   [Name in keyof Known]?: Kinds[Known[Name]];

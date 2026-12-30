@@ -6,6 +6,8 @@ use md_export_contract::{Data, Kind, Node, Position};
 
 use crate::transform::fill_rows;
 
+use super::tidy::is_empty_link;
+
 /// An empty text, which stands for a place in a line until all of the line is known.
 pub(super) fn mark(names: Vec<String>, position: Position) -> Node {
     Node {
@@ -177,7 +179,9 @@ fn give(nodes: &mut Vec<Node>) -> Vec<String> {
             continue;
         }
         let mut left = vec![];
-        if let Some(children) = node.children_mut() {
+        if !is_empty_link(&node)
+            && let Some(children) = node.children_mut()
+        {
             left = give(children);
             if children.is_empty() {
                 waiting.append(&mut take(&mut node));

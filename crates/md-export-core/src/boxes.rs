@@ -23,6 +23,7 @@ const OPEN: &str = "▼";
 /// What browsers call one that does not say what is in it.
 const UNNAMED: &str = "Details";
 /// In characters. A longer one would be text.
+const LONGEST_KIND: usize = 20;
 const LONGEST_MARKER: usize = 8;
 const MOST_COLUMNS: usize = 12;
 /// In each other. Typst has a limit of its own, and nothing could be read long before it.
@@ -122,6 +123,10 @@ pub(crate) fn check(node: &Node) -> Result<(), String> {
             ));
         }
     }
+    let count = node.data.as_ref().and_then(|data| data.count.as_ref());
+    if count.is_some_and(|count| !is_kind(&count.of)) {
+        return Err("gave a `count` whose `of` is not lowercase letters".into());
+    }
     let Some(marker) = node.marker() else {
         return Ok(());
     };
@@ -134,6 +139,11 @@ pub(crate) fn check(node: &Node) -> Result<(), String> {
         ));
     }
     Ok(())
+}
+
+/// What is counted, which Word needs a short name for.
+fn is_kind(of: &str) -> bool {
+    (1..=LONGEST_KIND).contains(&of.len()) && of.bytes().all(|letter| letter.is_ascii_lowercase())
 }
 
 pub(crate) fn check_nesting(root: &Node) -> Result<(), String> {

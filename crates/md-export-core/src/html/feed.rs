@@ -128,7 +128,7 @@ impl<'w> Feeder<'w> {
         let name = self.name(&node.kind);
         let children = node.children_mut().map_or_default(std::mem::take);
         let attributes = match &node.kind {
-            Kind::Link { url, title, .. } => {
+            Kind::Link { url, title, .. } if name == "a" => {
                 let title = title.as_deref().map(|title| attribute("title", title));
                 [attribute("href", url)].into_iter().chain(title).collect()
             }
@@ -174,6 +174,7 @@ impl<'w> Feeder<'w> {
             Kind::Emphasis { .. } => "em",
             Kind::Strong { .. } => "strong",
             Kind::Delete { .. } => "del",
+            Kind::Link { children, .. } if children.is_empty() => "img", // as it is, unlike one in HTML
             Kind::Link { .. } => "a",
             Kind::Break => "br",
             Kind::Table { .. } => {

@@ -8,6 +8,7 @@ mod colours;
 mod combine;
 mod config;
 mod contents;
+mod counts;
 mod designs;
 mod files;
 mod find;
@@ -299,6 +300,7 @@ fn transform_all(
             })?;
         if had_work {
             names.give(root, &assets);
+            counts::fill(root); // for the transforms after it
             transforms.push(transform.name().into());
         }
     }
@@ -320,6 +322,8 @@ fn draw(
     let Document { mut root, metadata } = prepared.document;
     let mut parts = parts;
     let mut assets = prepared.assets;
+    counts::fill(&mut root);
+    counts::check(&root, warnings);
     contents::add(step, &mut root, &assets, &mut parts);
     numbers::remove(&mut root);
     if design.is_some_and(|design| design.numbered_headings) {

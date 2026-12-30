@@ -1,0 +1,29 @@
+# The page is at the end of each line of the list, whatever the direction of the words before it.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+---
+lang: ar
+---
+# القوارب
+
+![x](i.svg "Boats")
+
+![x](i.svg "القارب")
+
+```figures
+```
+'''
+"i.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='90' height='20'><rect width='90' height='20' fill='#48c'/></svg>"
+"md-export.yaml" = "{ version: 1, plugins: { numbering: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Boats"]

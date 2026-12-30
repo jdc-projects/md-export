@@ -36,7 +36,7 @@ file: method.md
 
 ## Results
 
-The table has the $k$ that fits each cup best, and the time that it took to get to 50 °C.
+[Table 1](#fits) has the $k$ that fits each cup best, and the time that it took to get to 50 °C. [Figure 1](#model) shows the model.
 
 ```table
 file: results.csv
@@ -46,7 +46,7 @@ columns:
   - minutes: Minutes to 50 °C
 ```
 
-: What fits each cup best
+: <a id="fits"></a>What fits each cup best
 
 ```vega-lite
 {
@@ -69,7 +69,7 @@ columns:
 }
 ```
 
-: The model for the three cups, from 90 °C
+: <a id="model"></a>The model for the three cups, from 90 °C
 
 ## What it means
 

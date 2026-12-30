@@ -842,6 +842,21 @@
           "type": "boolean",
           "description": "For a paragraph in a `containerDirective`, whether it is the caption of all else in that. Such a box has nothing else to\ndraw. The core puts it first if a table is, and else last."
         },
+        "count": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Count"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For `text`, asks for a number at its end, after what it says. The core gives the next one of its kind, also across the files\nof a combined document."
+        },
+        "label": {
+          "type": "boolean",
+          "description": "For `text` in a link to something with a `count`, such as a caption, whether it says what the text with that does, such as\n\"Figure 2\". What the link leads to is what the caption is of, or anything in that."
+        },
         "role": {
           "type": [
             "string",
@@ -994,6 +1009,23 @@
       "type": "string",
       "pattern": "^(#[0-9a-fA-F]{6}|text|quiet|link|line)$",
       "description": "`#rrggbb`, or the name of one of the document's own colours."
+    },
+    "Count": {
+      "type": "object",
+      "properties": {
+        "of": {
+          "type": "string",
+          "description": "Its kind, in lowercase letters, such as `figure`: each has numbers of its own."
+        },
+        "byChapter": {
+          "type": "boolean",
+          "description": "Whether they start again in each chapter, whose number is then before them, such as `2.1`. Chapters are the largest\nheadings, but for a title."
+        }
+      },
+      "required": [
+        "of"
+      ],
+      "description": "A number that the core gives."
     },
     "Asset": {
       "type": "object",

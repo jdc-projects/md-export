@@ -182,6 +182,12 @@ export type Data = {
   /** For a paragraph in a `containerDirective`, whether it is the caption of all else in that. Such a box has nothing else to
    * draw. The core puts it first if a table is, and else last. */
   caption?: boolean;
+  /** For `text`, asks for a number at its end, after what it says. The core gives the next one of its kind, also across the files
+   * of a combined document. */
+  count?: Count | null;
+  /** For `text` in a link to something with a `count`, such as a caption, whether it says what the text with that does, such as
+   * "Figure 2". What the link leads to is what the caption is of, or anything in that. */
+  label?: boolean;
   /** What it is for, such as `collapsible`. Only a hint: it must be right without. */
   role?: string | null;
 };
@@ -218,6 +224,15 @@ export type Colour = Tone | {
 
 /** `#rrggbb`, or the name of one of the document's own colours. */
 export type Tone = string;
+
+/** A number that the core gives. */
+export type Count = {
+  /** Its kind, in lowercase letters, such as `figure`: each has numbers of its own. */
+  of: string;
+  /** Whether they start again in each chapter, whose number is then before them, such as `2.1`. Chapters are the largest
+   * headings, but for a title. */
+  byChapter?: boolean;
+};
 
 export type Metadata = {
   title: string | null;

@@ -9,6 +9,8 @@ What changed for those who use md-export or write plugins for it, in the format 
 ### Added
 
 - [Captions](https://md-export.jdc-projects.dev/markdown/#captions) for pictures, code, tables, diagrams and charts, in every format: a paragraph that starts with `: ` right after one, or `<figcaption>` and `<caption>` in HTML. A design can set how they look with `captions`.
+- The plugin [numbering](https://md-export.jdc-projects.dev/plugins/numbering/) numbers the captions of figures and tables, says their numbers in links to them, and lists them. It is off until you turn it on.
+- For plugins: `count` on text asks for a number, and `label` on text in a link says what the caption that it leads to is called.
 - For plugins: a paragraph with `caption` in its `data` is the caption of what else is in its box. Renderers that draw them have `captions` in `draws`, and others get ordinary paragraphs.
 - [Variables](https://md-export.jdc-projects.dev/variables/): `{{name}}` in a document, a job's `output` and `title`, or a header has the value that `variables` in the config, the job or the front matter gives it, or `--set name=value`.
 - The plugin [emoji](https://md-export.jdc-projects.dev/plugins/emoji/) turns names such as `:tada:` into emoji, by GitHub's list. It is off until you turn it on.
@@ -19,12 +21,15 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 - The title of a picture that stands by itself, as in `![Boat](boat.svg "The harbour")`, is a caption in every format. In HTML it showed only when you pointed at the picture, and a PDF or image left it out. For a picture within text, all but HTML now warn that they leave it out.
 - A paragraph that starts with `: ` right after a picture, code block or table is now its caption, without the `: `.
+- The plugin `tables` has the priority 80, so that others find a table. One of yours with a priority from 0 to 80 that looks for blocks with the language `table` needs a higher one, and so does one that makes such blocks.
 - [Includes](https://md-export.jdc-projects.dev/plugins/includes/#diagrams-and-charts): a `.mmd` or `.mermaid` file is drawn as a diagram, and a `.vl.json` file as a chart if charts are on. To show its code, as before, add `lang: text` to the block, or set `mmd: text` in the new option `languages`.
 - `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - A footnote that is left out, as nothing in the text refers to it or an earlier one has its name, gives a warning. With `--strict`, that is an error.
 
 ### Fixed
 
+- PDF: in a list of contents, the page number is at the end of the line also if a heading ends in words of the other direction, such as Arabic in an English document.
+- A link without text in Markdown is no longer lost in a document that has HTML too, before a plugin can give it a text.
 - Formulas: the lines of tables, such as `\hline` or the bar in `{cc|c}`, are drawn. They were missing, and a table with a frame was a black box.
 - Formulas: `\cancelto`, arrows and long division with `\enclose` work. They stopped the conversion with an error.
 - PDF and Word: a file without a title in its front matter has its first heading as its title, as HTML does. A PDF had none, which a screen reader or a browser's tab then lacks.

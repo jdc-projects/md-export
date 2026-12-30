@@ -35,7 +35,7 @@ Open it as [PDF](https://md-export.jdc-projects.dev/examples/files/handbook/hand
 
 ![A paper with formulas, code and a table](images/examples/paper-1.png)
 
-[Formulas](plugins/maths.md), and a section and code [from other files](plugins/includes.md), so that the code in the paper is the code that ran.
+[Formulas](plugins/maths.md), [numbered](plugins/numbering.md) figures and tables, and a section and code [from other files](plugins/includes.md), so that the code in the paper is the code that ran.
 
 Open it as [PDF](https://md-export.jdc-projects.dev/examples/files/paper/paper.pdf), [HTML](https://md-export.jdc-projects.dev/examples/files/paper/paper.html) or [Word](https://md-export.jdc-projects.dev/examples/files/paper/paper.docx). [Its files](https://github.com/jdc-projects/md-export/tree/trunk/examples/paper) are the Markdown, the code and the data.
 

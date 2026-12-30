@@ -1,0 +1,67 @@
+# Notes come last, by the first reference to each, but with the chapter of that. A list says what a caption says, references
+# included.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+# Title
+
+## One
+
+Refers[^b] and [^a]. See [**Table 9**](#t), [*figure 9*](#boats), [**Table** 9](#t), [Table 9 ](#t), [](#results), [](#boats-1).
+
+![x](i.svg "Boats")
+
+![x](i.svg "شكل القارب")
+
+[^a]: A
+
+    ![x](i.svg "In a")
+
+[^b]: B
+
+    ![x](i.svg "In b")
+
+## Two
+
+| a |
+|-|
+| b |
+
+: <a id="t"></a>See [](#boats) and **[Figure 9](#in-a), bold**, math
+
+![x](i.svg "Boats")
+
+![x](i.svg "Results")
+
+```figures
+```
+
+```figures
+of: tables
+```
+
+## Results
+'''
+"i.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='90' height='20'><rect width='90' height='20' fill='#48c'/></svg>"
+"md-export.yaml" = "{ version: 1, plugins: { numbering: { enabled: true, options: { by_chapter: true } } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = ["WARN page.md: line 5: link to #results has no words, as what it leads to has no number\n"]
+
+[html]
+file = "page.html"
+has = [
+  '<a href="#t"><strong>Table 2.1</strong></a>, <a href="#boats"><em>Figure 1.1</em></a>, <a href="#t">Table 2.1</a>, <a href="#t">Table 2.1</a>, <a href="#results"></a>, <a href="#boats-1">Figure 2.1</a>.',
+  '</span>See <a href="#boats">Figure 1.1</a> and <strong><a href="#in-a">Figure 1.4</a>, bold</strong>, math</figcaption>',
+  '<figcaption id="results-1"><strong>Figure 2.2.</strong> Results</figcaption>',
+  '''<li><a href="#results-1">Figure 2.2. Results</a>
+</li>
+<li><a href="#in-b">Figure 1.3. In b</a>
+</li>
+<li><a href="#in-a">Figure 1.4. In a</a>
+</li>''',
+  '<li><a href="#t">Table 2.1. See </a><a href="#boats">Figure 1.1</a><a href="#t"> and </a><a href="#in-a">Figure 1.4</a><a href="#t">, bold, math</a>',
+]

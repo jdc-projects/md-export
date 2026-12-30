@@ -331,6 +331,10 @@
 
 #let data-of(node, key) = node.at("data", default: (:)).at(key, default: none)
 
+// Ends words of the other direction, or a number after them would be placed as if it were one of them.
+// The languages are those that Typst writes from the right, which it does not tell.
+#let way-mark() = context if text.lang in ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi") { "\u{200f}" } else { "\u{200e}" }
+
 #let colour-of(look, key) = {
   let own = look.at(key, default: none)
   if own == none { return none }
@@ -685,7 +689,7 @@
   let most = if data-of(node, "role") == "cover" { calc.max(0pt, 0.3 * (options.height * 1pt - 200pt)) } else { 100000pt }
   if space != none { v(calc.min(space * size, most)) }
   if kind != "paragraph" { anchor(node) }
-  if kind == "text" and data-of(node, "filler") == true and not options.is_whole { [ ]; box(width: 1fr, repeat(gap: 0.15em)[.]); [ ] }
+  if kind == "text" and data-of(node, "filler") == true and not options.is_whole { [ ]; way-mark(); box(width: 1fr, repeat(gap: 0.15em)[.]); [ ] }
   else if kind == "text" {
     // A key has a line around each of its pieces, so it is one.
     let is-whole = "pieces" not in node or "kbd" in node.at("data", default: (:)).at("style", default: ())

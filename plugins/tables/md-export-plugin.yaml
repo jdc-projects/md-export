@@ -3,6 +3,7 @@ name: tables
 kind: transform
 enabled: false
 sample: sample.md
+priority: 80 # after what brings in blocks, and before what looks for tables
 runtime: bun
 main: plugin.ts
 match:
