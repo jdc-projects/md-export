@@ -43,23 +43,15 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 - In a terminal, md-export [says what it converted](https://md-export.jdc-projects.dev/command-line/#what-it-says), where it is and how long it took, and shows progress if that takes longer than half a second. `--quiet` turns both off. Scripts get neither.
 
-- Includes: the option `languages` says what files are, by the end of their names, such as `puml: plantuml` for a plugin of your own.
-
 ### Changed
 
-- [Includes](https://md-export.jdc-projects.dev/plugins/includes/#diagrams-and-charts): a `.mmd` or `.mermaid` file is drawn as a diagram, and a `.vl.json` file as a chart if charts are on. To show its code, as before, add `lang: text` to the block, or set `mmd: text` in the new option `languages`.
-- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - With `--log-format json`, a message with level `INFO` says what was converted.
 - Jobs and their files are converted at the same time, as many as suit the computer, which is several times faster for many files. Results, messages and their order stay the same, and a job can still use what an earlier one made. If you write plugins, note that several copies of one may now run at once, and that a transform is usually asked only once in a run for what stays the same, such as for the PDF and the HTML of a document.
 
 ## [2.5.1] - 2026-12-29
 
-- Includes: the option `languages` says what files are, by the end of their names, such as `puml: plantuml` for a plugin of your own.
-
 ### Changed
 
-- [Includes](https://md-export.jdc-projects.dev/plugins/includes/#diagrams-and-charts): a `.mmd` or `.mermaid` file is drawn as a diagram, and a `.vl.json` file as a chart if charts are on. To show its code, as before, add `lang: text` to the block, or set `mmd: text` in the new option `languages`.
-- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - The docs that `md-export docs` opens look like the website.
 
 ### Fixed
@@ -80,12 +72,8 @@ What changed for those who use md-export or write plugins for it, in the format 
 - [Examples](https://md-export.jdc-projects.dev/examples/): whole documents to look at and copy, with the configs that make them.
 - [Guides](https://md-export.jdc-projects.dev/guides/pdf-with-mermaid/) for a PDF with Mermaid diagrams, Word, a folder as one PDF, and GitHub Actions, each with files to copy.
 
-- Includes: the option `languages` says what files are, by the end of their names, such as `puml: plantuml` for a plugin of your own.
-
 ### Changed
 
-- [Includes](https://md-export.jdc-projects.dev/plugins/includes/#diagrams-and-charts): a `.mmd` or `.mermaid` file is drawn as a diagram, and a `.vl.json` file as a chart if charts are on. To show its code, as before, add `lang: text` to the block, or set `mmd: text` in the new option `languages`.
-- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - The [GitHub action](https://md-export.jdc-projects.dev/ci/) is only tested on Linux runners now. It should still work on those with macOS and Windows.
 
 ### Fixed
@@ -103,12 +91,8 @@ What changed for those who use md-export or write plugins for it, in the format 
 - For plugin authors: a link can show the number of the page that it leads to, with dots before it. A renderer that has `draws` in its manifest gets the list of contents of a combined document from md-export.
 - For plugin authors: [two complete plugins](https://md-export.jdc-projects.dev/plugins/examples/) to copy, for cards and for an entry of an API reference.
 
-- Includes: the option `languages` says what files are, by the end of their names, such as `puml: plantuml` for a plugin of your own.
-
 ### Changed
 
-- [Includes](https://md-export.jdc-projects.dev/plugins/includes/#diagrams-and-charts): a `.mmd` or `.mermaid` file is drawn as a diagram, and a `.vl.json` file as a chart if charts are on. To show its code, as before, add `lang: text` to the block, or set `mmd: text` in the new option `languages`.
-- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - Links to a heading still lead there if a plugin changes its text, adds one with the same text above it, or replaces it. If an included file has a heading like one of the document's own further down, `#setup` now leads to the document's own, as on GitHub.
 - Warning callouts have the same colour in every format, slightly darker than before in a PDF and lighter in HTML.
 - In Word, the styles of callouts are only in documents that have them. Each colour of box is a style of its own.
@@ -137,12 +121,8 @@ What changed for those who use md-export or write plugins for it, in the format 
 - Links to places that HTML names, such as "Back to top" to `<a id="readme-top"></a>`, work in every format. They were plain text, with a warning.
 - For plugin authors: optional `names` in the [`data` of a node](https://md-export.jdc-projects.dev/plugins/contract/#transforms), the places that start there, and `endNames`, those after code.
 
-- Includes: the option `languages` says what files are, by the end of their names, such as `puml: plantuml` for a plugin of your own.
-
 ### Changed
 
-- [Includes](https://md-export.jdc-projects.dev/plugins/includes/#diagrams-and-charts): a `.mmd` or `.mermaid` file is drawn as a diagram, and a `.vl.json` file as a chart if charts are on. To show its code, as before, add `lang: text` to the block, or set `mmd: text` in the new option `languages`.
-- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - A link to a heading works whatever the case of its letters, as on GitHub: `#Images` leads to `## Images` too, in the same document or a combined one.
 
 ### Fixed
@@ -172,12 +152,8 @@ Word documents, HTML in Markdown, and fonts from Google Fonts. Plugins for 2.0 g
 - [A page about fonts](https://md-export.jdc-projects.dev/fonts/): those that are built in, how to choose another, and what to do about other languages.
 - [Word](https://md-export.jdc-projects.dev/plugins/docx/) as a format, with `--format docx` or a name ending in `.docx`: a file to edit, with real headings, lists, tables, footnotes and links, highlighted code, and diagrams that stay sharp.
 
-- Includes: the option `languages` says what files are, by the end of their names, such as `puml: plantuml` for a plugin of your own.
-
 ### Changed
 
-- [Includes](https://md-export.jdc-projects.dev/plugins/includes/#diagrams-and-charts): a `.mmd` or `.mermaid` file is drawn as a diagram, and a `.vl.json` file as a chart if charts are on. To show its code, as before, add `lang: text` to the block, or set `mmd: text` in the new option `languages`.
-- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - The words in `<script>`, `<style>`, `<iframe>` and `<template>` are always left out, with a warning. Within a line, they used to stay.
 
 ### Fixed
@@ -189,12 +165,8 @@ Word documents, HTML in Markdown, and fonts from Google Fonts. Plugins for 2.0 g
 
 This release changes what one command means, and nothing else that you have to act on. 1.x is no longer supported.
 
-- Includes: the option `languages` says what files are, by the end of their names, such as `puml: plantuml` for a plugin of your own.
-
 ### Changed
 
-- [Includes](https://md-export.jdc-projects.dev/plugins/includes/#diagrams-and-charts): a `.mmd` or `.mermaid` file is drawn as a diagram, and a `.vl.json` file as a chart if charts are on. To show its code, as before, add `lang: text` to the block, or set `mmd: text` in the new option `languages`.
-- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - **`md-export upgrade` now updates md-export itself.** Before 2.0, that was `md-export update`: change it in your scripts. `md-export update --check` is now `md-export upgrade --check`. Copies of 1.1.0 or later that the install script installed still get here with `md-export update`.
 - **`md-export update` now updates what your config uses**, as `md-export plugins update` does, and says so. It asks first, or takes `--yes`.
 
@@ -226,12 +198,8 @@ This release changes what one command means, and nothing else that you have to a
 - [Plugins from Git repositories](https://md-export.jdc-projects.dev/plugins/#from-git). Name one in the config, then run `md-export plugins install`. No Git is needed. Downloads are about 5 MB larger for it.
 - For plugin authors: `downloads` in the manifest, for programs that are not in the repository.
 
-- Includes: the option `languages` says what files are, by the end of their names, such as `puml: plantuml` for a plugin of your own.
-
 ### Changed
 
-- [Includes](https://md-export.jdc-projects.dev/plugins/includes/#diagrams-and-charts): a `.mmd` or `.mermaid` file is drawn as a diagram, and a `.vl.json` file as a chart if charts are on. To show its code, as before, add `lang: text` to the block, or set `mmd: text` in the new option `languages`.
-- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - `md-export trust add my.folder/inside` now needs `./` in front, as it could be a web address too.
 - `md-export update` no longer needs `curl`, `wget`, a shell or PowerShell.
 
@@ -252,12 +220,8 @@ This release changes what one command means, and nothing else that you have to a
 - Scripts that install md-export on macOS, Linux and Windows with one command.
 - `md-export update`, which updates a copy that those scripts installed. With `--check`, it says whether there is a newer version, however md-export was installed.
 
-- Includes: the option `languages` says what files are, by the end of their names, such as `puml: plantuml` for a plugin of your own.
-
 ### Changed
 
-- [Includes](https://md-export.jdc-projects.dev/plugins/includes/#diagrams-and-charts): a `.mmd` or `.mermaid` file is drawn as a diagram, and a `.vl.json` file as a chart if charts are on. To show its code, as before, add `lang: text` to the block, or set `mmd: text` in the new option `languages`.
-- `variables` in the front matter of a document now has a meaning. One that another tool uses, and that is not a list of names with a text each, is an error.
 - The Bun that comes with md-export is now 1.5.0. Downloads are about 27 MB larger for it.
 
 ## [1.0.0] - 2026-12-25
