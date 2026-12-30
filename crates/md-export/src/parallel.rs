@@ -1,6 +1,7 @@
 //! Work on several documents at the same time.
 
 use std::{
+    env,
     sync::{
         Condvar, Mutex, MutexGuard, PoisonError,
         mpsc::{self, Sender},
@@ -15,6 +16,8 @@ use tracing::Span;
 const SHARE: u64 = 100_000;
 /// More would hardly be faster, and need more open files than some systems allow.
 const MOST: usize = 16;
+/// A number of processors to go by, for tests.
+const AT_ONCE: &str = "MD_EXPORT_AT_ONCE";
 
 /// Those that this program may keep busy, whatever it does with them.
 pub(crate) struct Processors {
@@ -25,8 +28,9 @@ pub(crate) struct Processors {
 
 impl Processors {
     pub(crate) fn new() -> Self {
-        let all = thread::available_parallelism().map_or(1, usize::from);
-        let all = all.min(MOST);
+        let wanted = env::var(AT_ONCE).ok().and_then(|count| count.parse().ok());
+        let all = wanted.unwrap_or_else(|| thread::available_parallelism().map_or(1, usize::from));
+        let all = all.clamp(1, MOST);
         Self {
             all,
             free: Mutex::new(all),
