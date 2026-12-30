@@ -3633,8 +3633,6 @@ dependencies = [
  "fontdb",
  "harfrust",
  "quick-xml 0.42.0",
- "rayon",
- "skrifa",
  "typst",
  "unicode-bidi",
  "unicode-segmentation",

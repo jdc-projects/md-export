@@ -37,7 +37,6 @@ percent-encoding = "2"
 png = "0.18"
 process-wrap = { version = "11", default-features = false }
 quick-xml = "0.42"
-rayon = "1"
 read-fonts = "0.47" # the version that harfrust uses
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls", "system-proxy"] }
@@ -50,7 +49,6 @@ serde-saphyr = { version = "3", default-features = false, features = ["deseriali
 serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.10" # the version that lopdf uses
 signal-hook = { version = "0.4", default-features = false }
-skrifa = "0.42"
 syntect = { version = "5", default-features = false, features = ["parsing", "regex-fancy"] }
 tar = { version = "0.4", default-features = false }
 tempfile = "3"
