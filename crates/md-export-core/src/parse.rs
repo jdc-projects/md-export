@@ -10,7 +10,9 @@ use md_export_contract::{Align, Kind, Node, Point, Position, Syntax};
 use serde::{Deserialize, de::DeserializeOwned};
 
 use crate::{
-    At, Error, Warning, html, limits,
+    At, Error, Warning,
+    format::braces_hint,
+    html, limits,
     variables::{Values, check_name},
 };
 
@@ -39,18 +41,18 @@ pub fn parse(
     syntax: &[Syntax],
     warnings: &mut Vec<Warning>,
 ) -> Result<Document, Error> {
-    parse_escaped(markdown, syntax, None, warnings)
+    parse_marked(markdown, syntax, None, warnings)
 }
 
-/// As [`parse`]. A `{` that has a `\` before it gets `escape` in its place.
-pub(crate) fn parse_escaped(
+/// As [`parse`], of text that has `mark` for some `\`, which stays where the text of the document has it.
+pub(crate) fn parse_marked(
     markdown: &str,
     syntax: &[Syntax],
-    escape: Option<char>,
+    mark: Option<char>,
     warnings: &mut Vec<Warning>,
 ) -> Result<Document, Error> {
     let own = Some(Metadata::default());
-    let mut document = read(markdown, syntax, own, escape, warnings)?;
+    let mut document = read(markdown, syntax, own, mark, warnings)?;
     html::settle_all(&mut document.root);
     Ok(document)
 }
@@ -59,27 +61,25 @@ pub(crate) fn parse_escaped(
 pub(crate) fn parse_part(
     markdown: &str,
     syntax: &[Syntax],
-    escape: Option<char>,
+    mark: Option<char>,
     warnings: &mut Vec<Warning>,
 ) -> Result<Node, Error> {
-    read(markdown, syntax, None, escape, warnings).map(|document| document.root)
+    read(markdown, syntax, None, mark, warnings).map(|document| document.root)
 }
 
 fn read(
     markdown: &str,
     syntax: &[Syntax],
     metadata: Option<Metadata>,
-    escape: Option<char>,
+    mark: Option<char>,
     warnings: &mut Vec<Warning>,
 ) -> Result<Document, Error> {
     let arena = Arena::new();
-    let mut options = options(syntax);
-    options.render.escaped_char_spans = escape.is_some();
-    let root = parse_document(&arena, markdown, &options);
+    let root = parse_document(&arena, markdown, &options(syntax));
     check_depth(root)?;
     let mut parser = Parser {
         metadata,
-        escape,
+        mark,
         warnings,
     };
     let mut root = Node {
@@ -229,8 +229,8 @@ fn position(node: Source<'_>) -> Position {
 struct Parser<'w> {
     /// `None` if front matter is to be left out.
     metadata: Option<Metadata>,
-    /// Instead of the `\` of a `{`, if that is to be known.
-    escape: Option<char>,
+    /// Instead of some `\`.
+    mark: Option<char>,
     warnings: &'w mut Vec<Warning>,
 }
 
@@ -268,14 +268,16 @@ impl Parser<'_> {
         match &node.data().value {
             NodeValue::FrontMatter(text) => {
                 match &mut self.metadata {
-                    Some(metadata) => *metadata = front_matter(text)?,
+                    Some(metadata) => *metadata = front_matter(&unmarked(text, self.mark))?,
                     // Text between two rules looks the same, and must not disappear.
                     None => _ = read_front_matter::<AnySettings>(text)?,
                 }
                 return Ok(None);
             }
-            NodeValue::HtmlBlock(html) => return Ok(html_kind(&html.literal)),
-            NodeValue::HtmlInline(html) => return Ok(html_kind(html)),
+            NodeValue::HtmlBlock(html) => {
+                return Ok(html_kind(&unmarked_html(&html.literal, self.mark)));
+            }
+            NodeValue::HtmlInline(html) => return Ok(html_kind(&unmarked_html(html, self.mark))),
             NodeValue::MathBlock(math) if !math.closed => {
                 self.warn(line, "`$$` without another to end it".into());
             }
@@ -286,7 +288,7 @@ impl Parser<'_> {
             }
             _ => {}
         }
-        if let Some(kind) = leaf(node, self.escape) {
+        if let Some(kind) = leaf(node, self.mark) {
             return Ok(Some(kind));
         }
         let children = self.children(node)?;
@@ -304,6 +306,23 @@ impl Parser<'_> {
             message,
         });
     }
+}
+
+fn unmarked(text: &str, mark: Option<char>) -> String {
+    mark.map_or_else(|| text.into(), |mark| text.replace(mark, "\\"))
+}
+
+/// HTML has no such `\` but before a variable, where it is ours.
+fn unmarked_html(html: &str, mark: Option<char>) -> String {
+    let Some(mark) = mark else {
+        return html.into();
+    };
+    let before_two = format!("{mark}{{{{");
+    let parts: Vec<_> = html
+        .split(&before_two)
+        .map(|part| unmarked(part, Some(mark)))
+        .collect();
+    parts.join(&before_two)
 }
 
 /// Nothing for only a comment. What is not a line break either is read with the rest of the document.
@@ -334,7 +353,7 @@ fn only_math(paragraph: Source<'_>) -> Option<Kind> {
     }
 }
 
-fn leaf(node: Source<'_>, escape: Option<char>) -> Option<Kind> {
+fn leaf(node: Source<'_>, mark: Option<char>) -> Option<Kind> {
     Some(match &node.data().value {
         NodeValue::CodeBlock(code) => {
             let info = code.info.trim();
@@ -353,9 +372,6 @@ fn leaf(node: Source<'_>, escape: Option<char>) -> Option<Kind> {
         NodeValue::Text(text) => Kind::Text {
             value: text.to_string(),
         },
-        NodeValue::Escaped => Kind::Text {
-            value: plain_text(node, escape),
-        },
         NodeValue::SoftBreak => Kind::Text { value: "\n".into() },
         NodeValue::LineBreak => Kind::Break,
         NodeValue::Code(code) => Kind::InlineCode {
@@ -370,7 +386,7 @@ fn leaf(node: Source<'_>, escape: Option<char>) -> Option<Kind> {
         NodeValue::Image(image) => Kind::Image {
             url: image.url.clone(),
             title: some(&image.title),
-            alt: some(&plain_text(node, escape)),
+            alt: some(&plain_text(node, mark)),
         },
         _ => return None,
     })
@@ -436,16 +452,17 @@ fn align(align: TableAlignment) -> Option<Align> {
     }
 }
 
-fn plain_text(node: Source<'_>, escape: Option<char>) -> String {
-    let mark = escape.map_or_default(String::from);
-    let marked = |text: &str| text.replace('{', &format!("{mark}{{"));
+fn plain_text(node: Source<'_>, mark: Option<char>) -> String {
     node.descendants()
         .filter_map(|node| match &node.data().value {
-            NodeValue::Text(text) => Some(match node.parent() {
-                Some(parent) if parent.data().value == NodeValue::Escaped => marked(text),
-                _ => text.to_string(),
+            NodeValue::Text(text) => Some(text.to_string()),
+            NodeValue::Code(code) => Some(match mark {
+                // As it is not to change, unlike the rest.
+                Some(mark) => {
+                    unmarked(&code.literal, Some(mark)).replace("{{", &format!("{{{mark}{{"))
+                }
+                None => code.literal.clone(),
             }),
-            NodeValue::Code(code) => Some(marked(&code.literal)),
             NodeValue::Math(math) => Some(math.literal.clone()),
             NodeValue::SoftBreak | NodeValue::LineBreak => Some(" ".into()),
             _ => None,
@@ -492,7 +509,11 @@ fn read_front_matter<T: Default + DeserializeOwned>(text: &str) -> Result<T, Err
                 .and_then(|location| location.line().try_into().ok())
                 .unwrap_or(1),
         ),
-        message: format!("front matter: {}", cause.without_snippet()),
+        message: format!(
+            "front matter: {}{}",
+            cause.without_snippet(),
+            braces_hint(text, cause.location().map_or(1, |location| location.line()))
+        ),
     })
 }
 

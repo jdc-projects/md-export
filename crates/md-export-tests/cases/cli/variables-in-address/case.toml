@@ -1,0 +1,11 @@
+# An address ends at a space, which would cut the braces in two.
+args = ["convert", "page.md", "--set", "name=Ann"]
+
+[files]
+"page.md" = "Text\n\n[Site](https://example.com/{{ name }})\n"
+
+[expect]
+code = 1
+stdout = []
+stderr = ["ERROR page.md: line 3: {{name}} cannot have spaces in an address\n"]
+absent = ["page.pdf"]

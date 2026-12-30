@@ -63,17 +63,17 @@ If several places have the same name, the first of these wins:
 3. `variables` in the document's [front matter](markdown.md#front-matter)
 4. `variables` in the config
 
-A name begins with a letter, and has only letters, digits, `_` and `-`. A value is text, a number, or `true` or `false`. In TOML, put a number with a point in quotes, as `2.60` would become `2.6`.
+A name begins with a letter, and has only letters, digits, `_` and `-`. A value is text, a number, or `true` or `false`. Put a value that begins with `{{` in quotes, as YAML gives braces a meaning of their own. In TOML, put numbers in quotes too, as `2.60` would become `2.6`.
 
 ## Where they work
 
-- **In a document**, in all text, links and pictures, HTML included, and in the `title` and `author` of its front matter. Files that it [includes](plugins/includes.md) have its values too.
-- **In code and diagrams**, only if the word `variables` is after the language, as in the first example, since code often has `{{…}}` of its own. Never in code within a sentence.
+- **In a document**, in all text, links and pictures, HTML included but for the sizes of pictures, and in the `title` and `author` of its front matter. Files that it [includes](plugins/includes.md) have its values too.
+- **In code and diagrams**, only if the word `variables` is after the language, as in the first example, since code often has `{{…}}` of its own. Never in code within a sentence, or in formulas.
 - **In a job's** `output`, `title` and `author`, and in the header, footer and `above_title` of a [design](designs.md). A document's own values do not count for a job's settings.
 
 Good to know:
 
-- **A value is only ever text.** `*`, `<b>` or `|` in it show as they are. In a link, it is encoded as addresses need.
+- **A value is only ever text.** `*`, `<b>` or `|` in it show as they are. In a link, it is encoded as addresses need, and the braces can have no spaces in them.
 - **A name without a value stops the conversion**, so that no customer ever reads `Dear {{customer}}`. In a document or a design, `on_error: warn` only warns.
-- **To write `{{name}}` itself**, put a `\` before it: `\{{name}}`. Anything else in braces stays, such as `{{ a.b }}` and `${{ name }}`.
+- **To write `{{name}}` itself**, put a `\` before it: `\{{name}}`. In code this does not work, so leave out the word `variables` there. Anything else in braces stays, such as `{{ a.b }}` and `${{ name }}`.
 - **If nothing has any variables**, `{{…}}` in a document has no meaning, and stays as it is.
