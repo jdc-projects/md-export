@@ -67,7 +67,7 @@ jobs:
           cache: tests
       - run: mise run test
       - run: mise run test-install
-      - name: Look at pages in a browser
+      - name: Look at pages in a browser and in LibreOffice
         if: runner.os == 'Linux' # which has containers
         run: mise run test-looks
       - name: Convert our own docs

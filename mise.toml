@@ -154,7 +154,7 @@ wait_for = ["test"] # which makes the target/dist that this updates
 run = "bun test scripts"
 
 [tasks.test-looks]
-description = "Look at pages in a real browser, in a container: compare them with approved pictures, and find what is wrong with any page"
+description = "Look at pages in a real browser, and at Word files in LibreOffice, in containers: compare them with approved pictures, and find what is wrong with any"
 depends = ["dist"]
 run = [
   "rm -rf target/looks && mkdir -p target/looks",

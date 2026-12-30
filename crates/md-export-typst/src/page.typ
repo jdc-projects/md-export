@@ -489,7 +489,7 @@
   let look = data-of(node, "look")
   let look = if look == none or look.len() == 0 { (:) } else { look }
   let (accent, fill, border) = ("accent", "fill", "border").map(key => colour-of(look, key))
-  let accent = if look.len() == 0 { luma(120) } else { accent }
+  let accent = if look.len() == 0 { colour-of((accent: "quiet"), "accent") } else { accent }
   let title = node.at("title", default: none)
   let stroke = (:)
   if border != none { stroke.rest = 0.75pt + border }

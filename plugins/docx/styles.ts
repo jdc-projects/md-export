@@ -25,7 +25,7 @@ export const linkLook = ({ tones }: Theme) => ({
 });
 
 /** What a box without a look has. */
-const PLAIN = { accent: "#787878" };
+const PLAIN = { accent: "quiet" };
 
 export const points = (size: number) => Math.round(size * 20);
 export const halves = (size: number) => Math.max(2, Math.round(size * 2));

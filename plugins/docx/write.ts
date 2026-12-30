@@ -711,6 +711,8 @@ export class Writer {
           style: "TableText",
           alignment: this.#side(cell?.data?.align ?? node.align[index]),
           ...(cell && dotsTo(cell, inside)),
+          // A header alone at the end of a page says nothing, and LibreOffice would lose the rows after it.
+          keepNext: (number === 0 && hasHeader && rows.length > 1) || undefined,
           children,
         };
         return new TableCell({
