@@ -1,11 +1,19 @@
-# A screen reader says the title first, and a browser shows it in the tab.
+# A screen reader says the title first, and a browser shows it in the tab. It is not in a footnote, nor empty.
 args = ["convert", "page.md", "-o", "page.pdf"]
 
 [files]
 "page.md" = """
-Before it.
+Before it.[^note]
 
-# Plan *for* 2027
+[^note]: A note
+
+    # Of the note
+
+#
+
+Plan *for*\\
+2027
+===
 
 ## Another
 """
