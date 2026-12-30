@@ -49,6 +49,7 @@ export type DesignFile = {
   boxes?: BoxesLook;
   quotes?: QuoteLook;
   code?: CodeLook;
+  captions?: CaptionLook;
 };
 
 export type Extends = string | InGit;
@@ -274,3 +275,14 @@ export type CodeLook = {
 
 /** Which lines a block of code has. */
 export type CodeBorder = "none" | "all" | "ends";
+
+/** Captions of pictures, code and tables. */
+export type CaptionLook = {
+  /** As a multiple of the size of text. */
+  size?: number;
+  colour?: Shade;
+  weight?: Weight;
+  italic?: boolean;
+  /** Where they are, with the pictures that have one, unless the document says. That of a table is where the table is. */
+  align?: HeadingAlign;
+};

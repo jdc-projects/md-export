@@ -142,6 +142,18 @@ this layout. It never holds config, trust or the user's plugins.
 | Creation date            | Front matter `date`, then `SOURCE_DATE_EPOCH`, then now; the front end passes the last two to the core                                                                                                                                                                                                                                                                                                                                                             |
 | Text in the document     | Always passed to Typst as data, never as Typst source, and escaped in HTML                                                                                                                                                                                                                                                                                                                                                                                         |
 
+### Captions
+
+A picture, code block or table has a caption from one of these. If there are several, the first here counts, with a warning about the other:
+
+1. A paragraph right after it that starts with `: `, as Pandoc has for tables. After anything else, such a paragraph is text.
+2. `figcaption` in a `figure`, or `caption` in a `table`.
+3. The title of a picture that is alone in its paragraph. One within text is a tooltip in HTML, and left out elsewhere, with a warning.
+
+It is above a table and below all else, on the same page, and closer to that than to what comes next. Whatever a transform makes of the code block has
+the caption then. Programs that read aloud connect both: in HTML by `figure`, in a PDF by its tags. Word has a style for captions. How it travels is in the
+[contract](plugins.md#parts).
+
 ### HTML in Markdown
 
 HTML is read as GitHub reads it: the elements of the document and those that its Markdown becomes go through one parser, which
@@ -154,9 +166,10 @@ what a browser shows. The result is ordinary [nodes](plugins.md#nodes), made bef
 | `sub`, `sup`, `kbd`, `mark`                                                                                                                      | Text lower, higher, as a key, or marked. A key has no other styles in it                                                                                               |
 | `details`, `summary`                                                                                                                             | A part that a reader can open and close in HTML, first as `open` says, and that prints whole. In a PDF, Word file or image it is always open. A link into one opens it |
 | `align` of `p`, `div`, headings, `table`, `tr`, `td` and `th`                                                                                    | Text and images at the left, centre or right, in Markdown inside too, but not in lists. For a `table`, where it goes                                                   |
-| `div`, `span`, `section`, `figure` and others that look no different                                                                             | What is in them                                                                                                                                                        |
+| `div`, `span`, `section` and others that look no different                                                                                       | What is in them                                                                                                                                                        |
 | `img`                                                                                                                                            | An image, of the `width` and `height` it asks for, in pixels, or for the width in per cent. With one of them it keeps its shape                                        |
 | `id` of any element, `name` of `a`                                                                                                               | A place that links can lead to, in the document and from others of its job                                                                                             |
+| `figcaption` in `figure`, `caption` in `table`                                                                                                   | Its [caption](#captions)                                                                                                                                               |
 | `picture`                                                                                                                                        | Its `img`                                                                                                                                                              |
 | `script`, `style`, `iframe`, `noembed`, `noframes`, `template`                                                                                   | Nothing, with a warning                                                                                                                                                |
 | Comments                                                                                                                                         | Nothing                                                                                                                                                                |

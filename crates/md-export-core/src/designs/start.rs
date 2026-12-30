@@ -18,7 +18,7 @@ const EXAMPLE: &str = "For example:";
 const LONGEST: usize = 100;
 
 /// Each setting with what it is for, and a value for when the design it starts from has none.
-const SETTINGS: [(&str, &str, &str); 27] = [
+const SETTINGS: [(&str, &str, &str); 28] = [
     (
         "primary",
         "Titles, headings and the headers of tables, and what has no colour of its own below. A colour is \"#rrggbb\", the name of another, or { light: …, dark: … }",
@@ -114,6 +114,11 @@ const SETTINGS: [(&str, &str, &str); 27] = [
     ),
     ("quotes", "Quotes", "{ colour: secondary-dark }"),
     ("code", "Blocks of code", "{ fill: soft }"),
+    (
+        "captions",
+        "Of pictures, code and tables. Those with pictures are at the start or in the center",
+        "{ colour: quiet, align: center }",
+    ),
 ];
 
 /// The text of a design that extends the one called `base` as `extends`. The base's own `settings` are there as comments.

@@ -9,7 +9,7 @@ use jiff::{Timestamp, civil, tz::TimeZone};
 use md_export_contract::{Align, Kind, Node, Point, Position, Syntax};
 use serde::{Deserialize, de::DeserializeOwned};
 
-use crate::{At, Error, Warning, html, limits};
+use crate::{At, Error, Warning, captions, html, limits};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Document {
@@ -66,6 +66,7 @@ fn read(
         data: None,
     };
     html::read(&mut root, parser.warnings)?;
+    captions::find(&mut root, true, parser.warnings);
     warn_of_notes(&root, parser.warnings);
     limits::check(&root, limits::DEPTH).map_err(|(at, message)| Error::Document { at, message })?;
     Ok(Document {

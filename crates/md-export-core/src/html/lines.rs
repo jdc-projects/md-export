@@ -1,6 +1,6 @@
 //! Fits blocks where only lines of text can be, as in the cell of a table.
 
-use md_export_contract::{Kind, Node};
+use md_export_contract::{FIGURE, Kind, Node};
 
 use super::{places, read::Reader, tidy::join};
 
@@ -46,6 +46,10 @@ impl Reader<'_> {
             Kind::Math { value } => {
                 let value = std::mem::take(value);
                 return vec![new(Kind::InlineMath { value })];
+            }
+            Kind::ContainerDirective { name, children, .. } if name == FIGURE => {
+                let children = std::mem::take(children);
+                return self.lines(children);
             }
             Kind::List { .. } => "a list",
             Kind::Blockquote { .. } => "a quote",

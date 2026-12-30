@@ -11,7 +11,7 @@ use super::{
     tree::Element,
 };
 use crate::{
-    At, Error, Warning,
+    At, Error, Warning, captions,
     transform::{LARGEST_IMAGE, LARGEST_START},
 };
 
@@ -186,7 +186,14 @@ impl<'a> Reader<'a> {
                     code
                 })
             }
-            "table" => self.table(element, blocks),
+            "table" => {
+                self.table(element, blocks);
+                None
+            }
+            "figure" => {
+                self.figure(element, blocks);
+                None
+            }
             _ => {
                 blocks.extend(self.within(element, |reader| reader.blocks(children)));
                 None
@@ -214,6 +221,33 @@ impl<'a> Reader<'a> {
         }
         self.is_code = is_code;
         result
+    }
+
+    fn figure(&mut self, element: &'a Element, blocks: &mut Vec<Node>) {
+        let mut others = element.children.clone();
+        let is_caption = |id: &usize| self.elements[*id].name() == "figcaption";
+        let own = others.iter().position(is_caption);
+        let own = own.map(|index| self.element(others.remove(index)));
+        let inside = self.within(element, |reader| reader.blocks(&others));
+        let caption = own.and_then(|own| self.caption(own));
+        blocks.extend(captions::figure(inside, caption));
+    }
+
+    /// A paragraph of all that is in it.
+    pub(super) fn caption(&mut self, element: &'a Element) -> Option<Node> {
+        let blocks = self.blocks(&element.children);
+        let children = self.lines(blocks);
+        if children.is_empty() {
+            self.waiting.extend_from_slice(&element.names);
+            return None;
+        }
+        let mut caption = Node {
+            kind: Kind::Paragraph { children },
+            position: Some(element.position),
+            data: self.align_data(),
+        };
+        places::add(&mut caption, element.names.clone());
+        Some(caption)
     }
 
     fn heading(&mut self, element: &Element) -> Option<Node> {

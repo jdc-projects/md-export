@@ -173,11 +173,35 @@ impl<'a> Walk<'a> {
             return Ok(());
         };
         match children {
-            Object::Array(children) => children
-                .iter()
-                .try_for_each(|child| self.child(child, page)),
+            Object::Array(children) => {
+                let Some((first, rest)) = children.split_first() else {
+                    return Ok(());
+                };
+                // Typst has a caption first in what is around it, also below what it is of. That of a table is above.
+                let is_below =
+                    self.is(first, b"Caption") && element.get(b"S")?.as_name()? != b"Table";
+                let (before, after) = if is_below {
+                    (None, Some(first))
+                } else {
+                    (Some(first), None)
+                };
+                let all = before.into_iter().chain(rest).chain(after);
+                all.into_iter()
+                    .try_for_each(|child| self.child(child, page))
+            }
             child => self.child(child, page),
         }
+    }
+
+    fn is(&self, child: &Object, kind: &[u8]) -> bool {
+        let child = self.pdf.dereference(child).ok();
+        let child = child.and_then(|(_, child)| child.as_dict().ok());
+        child.is_some_and(|child| {
+            child
+                .get(b"S")
+                .and_then(Object::as_name)
+                .is_ok_and(|own| own == kind)
+        })
     }
 
     fn child(&mut self, child: &'a Object, page: Option<ObjectId>) -> Result<()> {

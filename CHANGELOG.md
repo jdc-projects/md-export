@@ -6,8 +6,15 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Added
+
+- [Captions](https://md-export.jdc-projects.dev/markdown/#captions) for pictures, code, tables, diagrams and charts, in every format: a paragraph that starts with `: ` right after one, or `<figcaption>` and `<caption>` in HTML. A design can set how they look with `captions`.
+- For plugins: a paragraph with `caption` in its `data` is the caption of what else is in its box. Renderers that draw them have `captions` in `draws`, and others get ordinary paragraphs.
+
 ### Changed
 
+- The title of a picture that stands by itself, as in `![Boat](boat.svg "The harbour")`, is a caption in every format. In HTML it showed only when you pointed at the picture, and a PDF or image left it out. For a picture within text, all but HTML now warn that they leave it out.
+- A paragraph that starts with `: ` right after a picture, code block or table is now its caption, without the `: `.
 - A footnote that is left out, as nothing in the text refers to it or an earlier one has its name, gives a warning. With `--strict`, that is an error.
 
 ### Fixed

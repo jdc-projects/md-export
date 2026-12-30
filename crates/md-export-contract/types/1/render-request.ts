@@ -179,6 +179,9 @@ export type Data = {
   page?: boolean;
   /** For `text`, whether it is dots up to what follows, which is then at the end of the line, where there are pages. */
   filler?: boolean;
+  /** For a paragraph in a `containerDirective`, whether it is the caption of all else in that. Such a box has nothing else to
+   * draw. The core puts it first if a table is, and else last. */
+  caption?: boolean;
   /** What it is for, such as `collapsible`. Only a hint: it must be right without. */
   role?: string | null;
 };
@@ -270,6 +273,7 @@ export type Design = {
   boxes?: BoxesLook | null;
   quotes?: QuoteLook | null;
   code?: CodeLook | null;
+  captions?: CaptionLook | null;
   /** Whether headings have numbers. The core puts them there, so this is only to know. */
   numbered_headings?: boolean;
   /** What to multiply all spaces in the text by: those above and below headings, those between paragraphs, and what the
@@ -462,6 +466,17 @@ export type CodeLook = {
 
 /** Which lines a block of code has. */
 export type CodeBorder = "none" | "all" | "ends";
+
+/** Captions of pictures, code and tables. */
+export type CaptionLook = {
+  /** As a multiple of the size of text. */
+  size?: number | null;
+  colour?: Colour | null;
+  weight?: Weight | null;
+  italic?: boolean | null;
+  /** Where they are, with the pictures that have one, unless the document says. That of a table is where the table is. */
+  align?: HeadingAlign | null;
+};
 
 /** A header or footer. It is not on a first page whose first node has the role `cover`. */
 export type Band = {

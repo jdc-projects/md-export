@@ -1,0 +1,47 @@
+# A plugin can make captions. One that has nothing beside it, or is in a box with something else to draw, is ordinary text.
+args = ["convert", "page.md", "-o", "page.html"]
+trust = ["."]
+
+[files]
+"page.md" = "```made\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { made: { path: made } } }"
+"made/md-export-plugin.yaml" = "{ contract: 1, name: made, kind: transform, command: [python, made.py], match: [{ type: code, lang: made }] }"
+"made/made.py" = '''
+import json, sys
+
+
+def line(value, **data):
+    return {"type": "paragraph", "children": [{"type": "text", "value": value}], "data": data}
+
+
+def box(*children, **attributes):
+    return {"type": "containerDirective", "name": "figure", "attributes": attributes, "children": list(children)}
+
+
+code = {"type": "code", "value": "made"}
+nodes = [
+    box(line("first", caption=True), code),
+    box(code, line("one", caption=True), line("two", caption=True)),
+    box(line("alone", caption=True)),
+    box(code, line("in a box", caption=True), title="Titled"),
+    line("in nothing", caption=True),
+]
+request = json.load(sys.stdin.buffer)
+replacements = [{"id": node["id"], "nodes": nodes} for node in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  "<figure>\n<pre tabindex=\"0\"><code>made</code></pre>\n<figcaption>first</figcaption>\n</figure>",
+  "<p>two</p>\n<figcaption>one</figcaption>\n</figure>",
+  "<p>alone</p>",
+  "<p>in a box</p>",
+  "<p>in nothing</p>",
+]

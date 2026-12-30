@@ -61,6 +61,7 @@ pub struct DesignFile {
     pub boxes: Option<BoxesLook<Shade, Length>>,
     pub quotes: Option<QuoteLook<Shade, Length>>,
     pub code: Option<CodeLook<Shade, Length>>,
+    pub captions: Option<CaptionLook<Shade>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
@@ -616,6 +617,24 @@ pub struct CodeLook<C, L> {
     pub radius: Option<L>,
 }
 
+/// Captions of pictures, code and tables.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CaptionLook<C> {
+    /// As a multiple of the size of text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub colour: Option<C>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub weight: Option<Weight>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub italic: Option<bool>,
+    /// Where they are, with the pictures that have one, unless the document says. That of a table is where the table is.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub align: Option<HeadingAlign>,
+}
+
 /// How heavy letters are.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -706,6 +725,8 @@ pub struct Design {
     pub quotes: Option<QuoteLook<Colour, f64>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<CodeLook<Colour, f64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub captions: Option<CaptionLook<Colour>>,
     /// Whether headings have numbers. The core puts them there, so this is only to know.
     #[serde(default, skip_serializing_if = "is_false")]
     pub numbered_headings: bool,

@@ -353,17 +353,13 @@ export class Writer {
     const [first, ...more] = node.children;
     const children = this.#runs(node.children, place);
     const lines = this.#lines(node, place);
+    if (node.data?.caption) return [{ paragraph: { style: "Caption", children, ...lines } }];
     if (first?.type !== "image" || more.length) return [{ paragraph: { children, ...lines } }];
     if (this.#pictures.isInline(first.url))
       return [
         { paragraph: { style: lines.alignment ? undefined : "Formula", children, ...lines } },
       ];
-    const picture = {
-      paragraph: { children, keepNext: Boolean(first.title) || undefined, ...lines },
-    };
-    if (!first.title) return [picture];
-    const caption = { style: "Caption", children: textRuns(first.title), ...lines };
-    return [picture, { paragraph: caption }];
+    return [{ paragraph: { children, ...lines } }];
   }
 
   #heading(node: Of<"heading">, place: Place): Block {
@@ -427,7 +423,10 @@ export class Writer {
     const value = node.attributes.title;
     const label: View[] = value ? [{ type: "paragraph", children: [{ type: "text", value }] }] : [];
     const children = [...label, ...node.children];
-    if (!mark) return this.blocks(children, { ...place });
+    if (!mark) {
+      const blocks = this.blocks(children, { ...place });
+      return children.some((child) => child.data?.caption) ? withCaption(blocks) : blocks;
+    }
     const [start] = children;
     const { hanging, numbering } = this.lists.add({
       ordered: false,
@@ -858,6 +857,23 @@ export class Writer {
   }
 }
 
+const isCaption = (block: Block) => "paragraph" in block && block.paragraph.style === "Caption";
+/** On one page with its caption, and close to it. */
+const withCaption = (blocks: Block[]): Block[] =>
+  blocks.map((block, index) => {
+    const next = blocks[index + 1];
+    const isBeside = next && (isCaption(block) || isCaption(next));
+    if (!isBeside || !("paragraph" in block)) return block;
+    return {
+      ...block,
+      paragraph: {
+        ...block.paragraph,
+        keepNext: true,
+        spacing: { ...block.paragraph.spacing, after: CAPTION_GAP },
+      },
+    };
+  });
+
 const fillersIn = (node: View): View[] =>
   node.data?.filler ? [node] : "children" in node ? node.children.flatMap(fillersIn) : [];
 
@@ -898,6 +914,9 @@ const startsWithHeading = ([first]: View[]): boolean =>
 const BOX_MARGINS = { top: points(6), bottom: points(6) };
 
 const indented = ({ indent }: Place) => (indent ? { indent: { left: indent } } : {});
+
+/** Between a caption and what it is of. */
+const CAPTION_GAP = points(5);
 
 const NOTE: IParagraphOptions = { style: "FootnoteText" };
 const asNote = (block: Block): Block =>

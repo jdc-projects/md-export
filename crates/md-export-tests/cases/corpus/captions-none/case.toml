@@ -1,0 +1,45 @@
+# What only looks like one stays text, and of two for one thing, the last way to write it counts.
+args = ["convert", "page.md"]
+
+[files]
+"icon.svg" = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#2b6a99"/></svg>'
+"page.md" = """
+: At the start
+
+Text
+
+: After text
+
+- a
+
+: After a list
+
+Within ![text](icon.svg "Lost") there is none.
+
+![An icon](icon.svg "Title")
+
+: Instead of the title
+
+: One more
+
+| A   |
+| --- |
+| 1   |
+
+:Without a space
+"""
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "page.md: line 11: title of a picture within text is left out: Lost",
+  "page.md: line 13: title or caption is left out, as there is another for the same: Title",
+]
+stderr_lines = 2
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = [": At the start", ": After text", ": After a list", "Instead of the title", ": One more", ":Without a space"]
+absent = [": Instead", "Title"]

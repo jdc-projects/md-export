@@ -55,6 +55,21 @@ const mistakes = async () => {
     }
   });
 
+  // A caption is closer to what it is of than to what comes next.
+  const edge = (node, side) => {
+    const picture = node.querySelector("img");
+    return (picture ?? node).getBoundingClientRect()[side];
+  };
+  for (const caption of document.querySelectorAll("figcaption:last-child")) {
+    const next = caption.parentElement.nextElementSibling;
+    const range = document.createRange();
+    range.selectNodeContents(caption);
+    const { top, bottom } = range.getBoundingClientRect();
+    const above = top - edge(caption.previousElementSibling, "bottom");
+    if (above < 0 || (next && above >= edge(next, "top") - bottom))
+      found.push(`${JSON.stringify(caption.textContent)} is too far from what it is of`);
+  }
+
   const { violations } = await axe.run(document, {
     resultTypes: ["violations"],
     runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],

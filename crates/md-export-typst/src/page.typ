@@ -184,6 +184,13 @@
   }
 }
 #show heading: set block(above: 1.4em * stretch, below: 0.8em * stretch, sticky: true)
+// Close to its caption, and on one page with it.
+#show figure.where(kind: "captioned"): it => {
+  let part = block.with(width: 100%, spacing: 0.6em)
+  set align(start)
+  if it.caption.position == top { part(sticky: true, it.caption); part(it.body) } else { part(sticky: true, it.body); part(it.caption) }
+}
+#show figure.caption: it => it.body
 #let is-bold(look, default) = if "weight" in look { look.weight == "bold" } else { default }
 // How the text of a heading looks, and the block that it is in.
 #let letters-of(look, scale) = (:
@@ -545,6 +552,26 @@
     })
   }
 }
+// With the caption first or last. What Typst knows as a figure has the tags for one.
+#let captioned(node, width, draw) = {
+  let children = node.children
+  let is-above = data-of(children.first(), "caption") == true
+  let caption = children.remove(if is-above { 0 } else { -1 })
+  let look = of(design, "captions", default: (:))
+  let letters = (
+    size: look.at("size", default: 0.9) * 1em,
+    weight: look.at("weight", default: "regular"),
+    style: if look.at("italic", default: false) { "italic" } else { "normal" },
+    fill: colour("captions", "colour", default: colour("colours", "quiet", default: rgb("#59636e"))),
+  )
+  let _ = caption.data.remove("caption")
+  figure(
+    { for child in children { draw(child, width: width) } },
+    kind: "captioned", supplement: none, numbering: none, outlined: false,
+    caption: figure.caption(position: if is-above { top } else { bottom }, { set text(..letters); set par(justify: false); draw(caption, width: width) }),
+  )
+}
+#let is-captioned(node) = node.at("children", default: ()).any(child => data-of(child, "caption") == true)
 #let boxed(node, width, draw) = {
   let (style, body) = box-of(node, width, draw)
   grouped(node, style, body)
@@ -704,7 +731,7 @@
     else if mark == none { boxed(node, width, draw) }
     else if mark == "" {
       let title = node.at("title", default: none)
-      grouped(node, (:), { if title != none { block(sticky: true, fit-text(width, title)) }; inner() })
+      grouped(node, if is-captioned(node) { (below: 1.5em * spacing) } else { (:) }, if is-captioned(node) { captioned(node, width, draw) } else { if title != none { block(sticky: true, fit-text(width, title)) }; inner() })
     }
     else { marked(node, mark, width, draw) }
   }

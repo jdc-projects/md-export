@@ -340,8 +340,7 @@ fn a_table_keeps_its_places() {
         .map(|(name, at)| format!("{name} {at}"))
         .collect();
     let expected = [
-        "t paragraph: C",
-        "c paragraph: C",
+        "t containerDirective: a",
         "b tableRow: a",
         "r tableRow: a",
         "d tableCell: a",
@@ -351,6 +350,7 @@ fn a_table_keeps_its_places() {
         "j tableCell: g",
         "k text: g",
         "l text: g",
+        "c paragraph: C",
     ];
     assert_eq!(found, expected);
 }

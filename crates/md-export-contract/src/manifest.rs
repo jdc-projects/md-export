@@ -122,6 +122,8 @@ pub enum Part {
     Page,
     /// The numbers of headings, which others get as text.
     Numbers,
+    /// A paragraph with `caption`, in a `containerDirective` that has nothing else to draw.
+    Captions,
     /// One that a later version of md-export knows.
     #[serde(other)]
     Unknown,
