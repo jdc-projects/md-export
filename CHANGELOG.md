@@ -9,7 +9,6 @@ What changed for those who use md-export or write plugins for it, in the format 
 ### Added
 
 - [Variables](https://md-export.jdc-projects.dev/variables/): `{{name}}` in a document, a job's `output` and `title`, or a header has the value that `variables` in the config, the job or the front matter gives it, or `--set name=value`.
-
 - The plugin [emoji](https://md-export.jdc-projects.dev/plugins/emoji/) turns names such as `:tada:` into emoji, by GitHub's list. It is off until you turn it on.
 - The plugin [qr](https://md-export.jdc-projects.dev/plugins/qr/) draws QR codes, for links on paper. It is off until you turn it on.
 - Includes: the option `languages` says what files are, by the end of their names, such as `puml: plantuml` for a plugin of your own.
