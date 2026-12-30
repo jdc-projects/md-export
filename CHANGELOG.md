@@ -8,7 +8,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Changed
 
-- A footnote that is left out, as nothing refers to it or another has its name, gives a warning. With `--strict`, that is an error.
+- A footnote that is left out, as nothing in the text refers to it or an earlier one has its name, gives a warning. With `--strict`, that is an error.
 
 ## [2.6.0] - 2026-12-29
 

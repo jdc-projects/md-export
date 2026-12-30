@@ -1,15 +1,13 @@
 //! Finds the words of a document that its readers should see.
 
 /// What has no words for readers, by how it starts and ends, or is left out with a warning that does not repeat it.
-const PARTS: [(&str, &str); 8] = [
+const PARTS: [(&str, &str); 6] = [
     ("<!--", "-->"),
     ("<script", "</script>"),
     ("<style", "</style>"),
-    ("<", ">"),
     ("](", ")"),
     ("[^", "]"),
     ("[!", "]"),
-    ("&", ";"),
 ];
 
 /// Those of three letters or more, without what Markdown has for programs: front matter, names of notes,
@@ -24,10 +22,18 @@ pub(super) fn words(source: &str, warnings: &str) -> Vec<String> {
     for (start, end) in PARTS {
         text = without(&text, start, end);
     }
+    // Tags and signs with a name, such as `&lt;`.
+    let is_tag = |inside: &str| inside.starts_with(|c: char| c.is_ascii_alphabetic() || c == '/');
+    text = without_if(&text, ("<", ">"), |inside| {
+        is_tag(inside) && !inside.contains("\n\n")
+    });
+    text = without_if(&text, ("&", ";"), |inside| {
+        inside.chars().all(char::is_alphanumeric)
+    });
     let mut found = vec![];
     let mut has_warning = false;
     for (index, line) in text.lines().enumerate() {
-        let is_named = warnings.contains(&format!(" line {}: ", index + 1));
+        let is_named = warnings.contains(&format!(": line {}: ", index + 1));
         has_warning = is_named || has_warning && !line.trim().is_empty();
         // Nor the addresses of links that are elsewhere. Notes have lost their names above.
         if !(has_warning || line.starts_with('[') && line.contains("]:")) {
@@ -67,10 +73,15 @@ fn without_code(text: &str) -> String {
 
 /// Leaves out what is between the two, but not its line breaks.
 fn without(text: &str, start: &str, end: &str) -> String {
+    without_if(text, (start, end), |_| true)
+}
+
+fn without_if(text: &str, (start, end): (&str, &str), is_out: impl Fn(&str) -> bool) -> String {
     let mut parts = text.split(start);
     let mut found = parts.next().unwrap_or_default().to_owned();
     for part in parts {
-        let (inside, rest) = part.split_once(end).unwrap_or(("", part));
+        let whole = part.split_once(end).filter(|(inside, _)| is_out(inside));
+        let (inside, rest) = whole.unwrap_or(("", part));
         found.extend(std::iter::repeat_n('\n', inside.matches('\n').count()));
         found = found + " " + rest;
     }

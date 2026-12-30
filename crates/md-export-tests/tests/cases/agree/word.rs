@@ -19,6 +19,7 @@ pub(super) fn read(data: &[u8]) -> Result<Content> {
         fields: vec![],
         of_headings: lists_with(&file, "%1.%2"),
         of_labels: lists_with(&file, "▼"),
+        starts: starts(&file)?,
         numbers: [0; 9],
         number: String::new(),
         contents: None,
@@ -29,7 +30,7 @@ pub(super) fn read(data: &[u8]) -> Result<Content> {
         // Those with a type are the lines above the notes.
         let is_own = |note: &&Node| note.attribute("w:type").is_empty();
         for note in notes.named("w:footnote").filter(is_own) {
-            walk.reader.start(Part::Note);
+            walk.reader.start(Part::Note(note.attribute("w:id").into()));
             walk.children(note)?;
             walk.reader.end()?;
         }
@@ -63,6 +64,29 @@ fn lists_with(file: &Word, mark: &str) -> BTreeSet<String> {
         .collect()
 }
 
+fn starts(file: &Word) -> Result<BTreeMap<(String, usize), u32>> {
+    let mut found = BTreeMap::new();
+    let Some(numbers) = file.parts.get("word/numbering.xml") else {
+        return Ok(found);
+    };
+    for number in numbers.named("w:num") {
+        let look = number.values("w:abstractNumId", "w:val");
+        let is_own = |own: &&Node| look.contains(&own.attribute("w:abstractNumId"));
+        for level in numbers
+            .named("w:abstractNum")
+            .filter(is_own)
+            .flat_map(|look| look.named("w:lvl"))
+        {
+            let depth: usize = level.attribute("w:ilvl").parse()?;
+            if level.values("w:numFmt", "w:val") == ["decimal"] {
+                let start = *level.values("w:start", "w:val").first().unwrap_or(&"1");
+                found.insert((number.attribute("w:numId").into(), depth), start.parse()?);
+            }
+        }
+    }
+    Ok(found)
+}
+
 struct Walk {
     /// Where each link leads, by its number in the file.
     links: BTreeMap<String, String>,
@@ -73,6 +97,8 @@ struct Walk {
     of_headings: BTreeSet<String>,
     /// And those that draw the triangle of what can be folded.
     of_labels: BTreeSet<String>,
+    /// The next number of each list that has some, and each depth in it.
+    starts: BTreeMap<(String, usize), u32>,
     /// How many numbered headings of each level there were in the part above.
     numbers: [usize; 9],
     /// That of the heading that starts, which Word works out.
@@ -99,7 +125,21 @@ impl Walk {
                 return Ok(());
             }
             // The number of a note, or the comma between two.
-            "w:r" if node.values("w:rStyle", "w:val") == ["FootnoteReference"] => return Ok(()),
+            "w:r" if node.values("w:rStyle", "w:val") == ["FootnoteReference"] => {
+                for number in node.values("w:footnoteReference", "w:id") {
+                    self.reader.reference(number);
+                }
+                let is_again = self.fields.iter().any(|field| field.contains("NOTEREF"));
+                for number in node.named("w:t").filter(|_| is_again) {
+                    self.reader.reference(&number.text);
+                }
+                let is_mark = |part: &&Node| ["w:fldChar", "w:instrText"].contains(&&*part.name);
+                return node
+                    .children
+                    .iter()
+                    .filter(is_mark)
+                    .try_for_each(|part| self.field(part));
+            }
             "w:sdt" => {
                 self.contents = None;
                 self.children(node)?;
@@ -166,6 +206,12 @@ impl Walk {
         self.reader.text(&std::mem::take(&mut self.number));
     }
 
+    fn number_of(&mut self, list: Option<&str>, depth: usize) -> Option<u32> {
+        let next = self.starts.get_mut(&(list?.into(), depth))?;
+        *next += 1;
+        Some(*next - 1)
+    }
+
     /// Adds the item or number that it starts with. Gives the level of a heading.
     fn paragraph(&mut self, node: &Node) -> Result<Option<usize>> {
         let styles = node.values("w:pStyle", "w:val");
@@ -188,22 +234,24 @@ impl Walk {
                     .join(".");
             }
             if let Some(depth) = in_list.filter(|_| !is_number && !is_label) {
-                self.reader.item(depth + 1);
+                let number = self.number_of(number, depth);
+                self.reader.item(depth + 1, number);
             }
             return Ok(Some(level.parse()?));
         }
         if let Some(level) = style.strip_prefix("TOC") {
             let level: usize = level.parse()?;
             let first = *self.contents.get_or_insert(level);
-            self.reader.item(level + 1 - first);
+            self.reader.item(level + 1 - first, None);
         } else if style == "TaskList" {
             let side = |name| -> Result<usize> {
                 Ok(node.values("w:ind", name).first().unwrap_or(&"0").parse()?)
             };
             let (left, hanging) = (side("w:left")?, side("w:hanging")?);
-            self.reader.item(left / hanging.max(1));
+            self.reader.item(left / hanging.max(1), None);
         } else if let Some(depth) = in_list.filter(|_| !is_label) {
-            self.reader.item(depth + 1);
+            let number = self.number_of(number, depth);
+            self.reader.item(depth + 1, number);
         }
         Ok(None)
     }
@@ -214,8 +262,9 @@ impl Walk {
         if styles.first() != Some(&"DocumentTable") {
             return self.children(table);
         }
-        for cell in table.children.iter().flat_map(|row| &row.children) {
-            if cell.name == "w:tc" {
+        for row in table.children.iter().filter(|part| part.name == "w:tr") {
+            self.reader.rows += 1;
+            for cell in row.children.iter().filter(|part| part.name == "w:tc") {
                 self.reader.start(Part::Cell);
                 self.children(cell)?;
                 self.reader.end()?;

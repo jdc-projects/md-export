@@ -1,0 +1,14 @@
+one = '''
+![One](icon.svg)
+
+Text
+'''
+other = '''
+Text
+
+![One](icon.svg)
+'''
+found = [
+  'PDF: pictures: One at 4',
+  'Word: pictures: One at 4',
+]

@@ -21,7 +21,7 @@ const UNSAFE: [&str; 10] = [
     "script", "iframe", "frame", "object", "embed", "link", "base", "form", "video", "audio",
 ];
 /// What a paragraph may hold.
-const PHRASING: [&str; 13] = [
+pub(crate) const PHRASING: [&str; 13] = [
     "a", "strong", "em", "del", "code", "span", "img", "br", "sup", "input", "sub", "kbd", "mark",
 ];
 const SAFE_LINKS: [&str; 5] = ["http:", "https:", "mailto:", "tel:", "ftp:"];

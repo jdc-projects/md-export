@@ -1,0 +1,46 @@
+# Only what the text leads to is shown, whatever refers to the rest.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+Text[^Shown].
+
+[^Shown]: Leads to another[^second].
+
+[^second]: And is shown.
+
+[^itself]: Only refers to itself[^itself].
+
+[^x]: These two only[^y]
+
+[^y]: to each other[^x].
+
+[^alone]: Left out, and so is what it refers to[^deeper].
+
+[^deeper]: Deeper.
+
+[^shown]: The same name again, and refers to[^lost].
+
+[^lost]: Lost.
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "line 7: footnote is left out, as nothing in the text refers to it",
+  "line 9: footnote is left out, as nothing in the text refers to it",
+  "line 11: footnote is left out, as nothing in the text refers to it",
+  "line 13: footnote is left out, as nothing in the text refers to it",
+  "line 15: footnote is left out, as nothing in the text refers to it",
+  "line 17: footnote is left out, as there is one of the same name before it",
+  "line 19: footnote is left out, as nothing in the text refers to it",
+]
+stderr_lines = 7
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Leads to another", "And is shown."]
+absent = ["itself", "These", "Left", "Deeper", "again", "Lost"]
+look = false

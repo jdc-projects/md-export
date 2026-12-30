@@ -7,6 +7,6 @@ other = '''
   - Two
 '''
 found = [
-  'PDF: items: "Two" at 3, in 2 lists, but',
-  'Word: items: "Two" at 3, in 2 lists, but',
+  'PDF: items: "Two" at 3, in 2 lists, with no number, but',
+  'Word: items: "Two" at 3, in 2 lists, with no number, but',
 ]

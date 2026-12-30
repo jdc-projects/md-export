@@ -213,7 +213,7 @@ fn check_formats(case: &Case, source: &Path, home: &Path) -> Result<()> {
         .file_name()
         .and_then(OsStr::to_str)
         .unwrap_or_default();
-    found.retain(|what| !agree::is_meant(name, what));
+    agree::leave_out_meant(name, &mut found);
     if found.is_empty() {
         return Ok(());
     }

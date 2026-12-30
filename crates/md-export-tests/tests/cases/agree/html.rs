@@ -7,7 +7,7 @@ use quick_xml::{
 };
 
 use super::{Content, Part, Reader};
-use crate::{Result, pdf::squeeze};
+use crate::{Result, html::PHRASING, pdf::squeeze};
 
 /// Elements that are of the page, not of the document, by name and by class or role.
 const LEFT_OUT: [(&str, &str); 6] = [
@@ -24,26 +24,36 @@ pub(super) fn read(html: &str) -> Result<Content> {
     let mut reader = Reader::default();
     let mut open = vec![]; // for each element, whether it is a part of its own
     let mut left_out = None;
-    let mut depth = 0;
+    let mut lists: Vec<Option<u32>> = vec![]; // the number of the next item of each
     loop {
         match xml.read_event()? {
             Event::Start(tag) => {
                 if left_out.is_none() && is_left_out(&tag)? {
                     left_out = Some(open.len());
+                    let target = attribute(&tag, "href")?.unwrap_or_default();
+                    let number = target.strip_prefix("#note:").into_iter();
+                    number.for_each(|number| reader.reference(number));
                 }
-                let is_part = left_out.is_none() && start(&tag, &mut reader, depth)?;
+                let is_part = left_out.is_none() && start(&tag, &mut reader, &mut lists)?;
                 let name = tag.name().as_ref().to_owned();
-                depth += usize::from(is_list(&name));
+                if is_list(&name) {
+                    let first = attribute(&tag, "start")?.map_or(Ok(1), |first| first.parse())?;
+                    let has_own_mark =
+                        attribute(&tag, "style")?.is_some_and(|style| style.contains("list-style"));
+                    lists.push((name == "ol" && !has_own_mark).then_some(first));
+                }
                 open.push((name, is_part));
             }
             Event::Empty(tag) if left_out.is_none() => {
-                if start(&tag, &mut reader, depth)? {
+                if start(&tag, &mut reader, &mut lists)? {
                     reader.end()?;
                 }
             }
             Event::End(_) => {
                 let (name, is_part) = open.pop().ok_or("an end without a start")?;
-                depth -= usize::from(is_list(&name));
+                if is_list(&name) {
+                    lists.pop();
+                }
                 if is_part {
                     reader.end()?;
                 }
@@ -68,6 +78,9 @@ pub(super) fn all_words(html: &str) -> Result<String> {
     let mut xml = Xml::from_str(html);
     loop {
         match xml.read_event()? {
+            Event::Start(tag) if tag.name().as_ref() == "style" => {
+                xml.read_to_end(tag.name())?;
+            }
             Event::Start(tag) | Event::Empty(tag) => {
                 for attribute in tag.attributes() {
                     let value = attribute?.value;
@@ -126,18 +139,31 @@ fn address(target: String) -> Result<String> {
 }
 
 /// Whether it starts a part that ends with the element.
-fn start(tag: &BytesStart, reader: &mut Reader, depth: usize) -> Result<bool> {
+fn start(tag: &BytesStart, reader: &mut Reader, lists: &mut [Option<u32>]) -> Result<bool> {
     let id = attribute(tag, "id")?;
     let name = tag.name();
     let is_note = name.as_ref() == "li" && id.as_ref().is_some_and(|id| id.starts_with("note:"));
     if let Some(id) = id.filter(|_| !is_note) {
         reader.place(&id);
     }
+    if !PHRASING.contains(&name.as_ref()) {
+        reader.paragraph();
+    }
     let part = match name.as_ref() {
-        "li" if is_note => Part::Note,
+        "li" if is_note => {
+            let id = attribute(tag, "id")?.unwrap_or_default();
+            Part::Note(id.trim_start_matches("note:").into())
+        }
         "li" => {
             // Notes are a list of their own.
-            reader.item(depth - reader.around.len());
+            let depth = lists.len() - reader.around.len();
+            let next = lists.last_mut().ok_or("an item is in no list")?;
+            reader.item(depth, *next);
+            *next = next.map(|number| number + 1);
+            return Ok(false);
+        }
+        "tr" => {
+            reader.rows += 1;
             return Ok(false);
         }
         "td" | "th" => Part::Cell,

@@ -1,6 +1,13 @@
-use std::{collections::BTreeSet, fs, path::Path, process::Output};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::Path,
+    process::Output,
+};
 
-use pdf_extract::{Dictionary, Document, Object, decode_text_string, extract_text_from_mem};
+use pdf_extract::{
+    Dictionary, Document, Object, ObjectId, decode_text_string, extract_text_from_mem,
+};
 use serde::Deserialize;
 
 use crate::Result;
@@ -132,22 +139,36 @@ fn bookmarks(pdf: &Document, parent: &Dictionary, titles: &mut Vec<String>) -> R
 
 /// The number of the page that a link from another file to `name` opens.
 fn page_of(pdf: &Document, name: &str) -> Result<u32> {
-    let names = follow(pdf, pdf.catalog()?, b"Names")?;
-    let list = follow(pdf, names, b"Dests")?.get(b"Names")?;
-    let (pairs, _) = pdf.dereference(list)?.1.as_array()?.as_chunks::<2>();
-    let place = pairs.iter().find(|pair| {
-        let key = pair[0].as_str();
-        key.is_ok_and(|key| key == name.as_bytes())
-    });
-    let place = &place.ok_or_else(|| format!("no place is called {name}"))?[1];
-    let place = match pdf.dereference(place)?.1 {
-        Object::Dictionary(place) => place.get(b"D")?.as_array()?,
-        place => place.as_array()?,
-    };
-    let page = place[0].as_reference()?;
+    let places = places(pdf)?;
+    let page = places
+        .get(name)
+        .ok_or_else(|| format!("no place is called {name}"))?;
     let mut pages = pdf.get_pages().into_iter();
-    let number = pages.find_map(|(number, id)| (id == page).then_some(number));
+    let number = pages.find_map(|(number, id)| (id == *page).then_some(number));
     Ok(number.ok_or("a place is on no page")?)
+}
+
+/// The page of each place that links can lead to, by name.
+pub(crate) fn places(pdf: &Document) -> Result<BTreeMap<String, ObjectId>> {
+    let mut found = BTreeMap::new();
+    let names = follow(pdf, pdf.catalog()?, b"Names");
+    let Ok(places) = names.and_then(|names| follow(pdf, names, b"Dests")) else {
+        return Ok(found);
+    };
+    let (pairs, _) = pdf
+        .dereference(places.get(b"Names")?)?
+        .1
+        .as_array()?
+        .as_chunks::<2>();
+    for [name, place] in pairs {
+        let place = match pdf.dereference(place)?.1 {
+            Object::Dictionary(place) => place.get(b"D")?.as_array()?,
+            place => place.as_array()?,
+        };
+        let name = String::from_utf8_lossy(name.as_str()?).into_owned();
+        found.insert(name, place[0].as_reference()?);
+    }
+    Ok(found)
 }
 
 /// Every name or string under `key`, anywhere in the file.

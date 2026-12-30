@@ -1,0 +1,10 @@
+one = '''
+- One
+'''
+other = '''
+1. One
+'''
+found = [
+  'PDF: items: "One" at 0, in 1 lists, with 1, but in HTML "One" at 0, in 1 lists, with no number',
+  'Word: items: "One" at 0, in 1 lists, with 1, but',
+]

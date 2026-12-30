@@ -5,6 +5,6 @@ other = '''
 ![Two](icon.svg)
 '''
 found = [
-  'PDF: pictures: Two, but in HTML One',
-  'Word: pictures: Two, but',
+  'PDF: pictures: Two at',
+  'Word: pictures: Two at',
 ]

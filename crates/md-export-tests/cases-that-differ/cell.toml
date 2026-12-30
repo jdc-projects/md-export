@@ -9,6 +9,6 @@ other = '''
 | 2   |       |
 '''
 found = [
-  'PDF: cells: Two1, but in HTML Two',
-  'Word: cells: Two1, but in HTML Two',
+  'PDF: cells: Two1 in row 1, but in HTML Two',
+  'Word: cells: Two1 in row 1, but in HTML Two',
 ]

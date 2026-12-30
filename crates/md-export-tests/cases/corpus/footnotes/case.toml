@@ -3,7 +3,7 @@ args = ["convert", "page.md"]
 [expect]
 code = 0
 stdout = []
-stderr = ["line 7: footnote is left out, as nothing refers to it: [^unused]"]
+stderr = ["line 7: footnote is left out, as nothing in the text refers to it"]
 stderr_lines = 1
 
 [pdf]

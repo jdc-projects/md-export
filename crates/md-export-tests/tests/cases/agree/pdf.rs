@@ -5,13 +5,22 @@ use pdf_extract::{
 };
 
 use super::{Content, Part, Reader, is_right_to_left};
-use crate::Result;
+use crate::{
+    Result,
+    pdf::{places, squeeze},
+};
 
 /// The text of each marked part of a page, by page and number.
 type Marked = BTreeMap<(ObjectId, i64), String>;
 
+pub(super) struct Pdf {
+    pub(super) content: Content,
+    /// The text of the page on which each place is, by name.
+    pub(super) pages: BTreeMap<String, String>,
+}
+
 /// Reads it as a screen reader does: by its tags.
-pub(super) fn read(data: &[u8]) -> Result<Content> {
+pub(super) fn read(data: &[u8]) -> Result<Pdf> {
     let pdf = Document::load_mem(data)?;
     let mut marked = Marked::new();
     for page in pdf.page_iter() {
@@ -22,11 +31,18 @@ pub(super) fn read(data: &[u8]) -> Result<Content> {
         marked: &marked,
         reader: Reader::default(),
         depth: 0,
+        is_note_start: false,
     };
     if let Ok(root) = pdf.catalog()?.get_deref(b"StructTreeRoot", &pdf) {
         walk.children(root.as_dict()?, None)?;
     }
-    Ok(walk.reader.finish())
+    let content = walk.reader.finish();
+    let mut pages = BTreeMap::new();
+    for (name, page) in places(&pdf)? {
+        let own = marked.range((page, 0)..=(page, i64::MAX));
+        pages.insert(name, own.map(|(_, text)| squeeze(text)).collect());
+    }
+    Ok(Pdf { content, pages })
 }
 
 fn read_page(pdf: &Document, page: ObjectId, marked: &mut Marked) -> Result<()> {
@@ -97,10 +113,12 @@ struct Walk<'a> {
     reader: Reader,
     /// How many lists it is in.
     depth: usize,
+    /// Whether the next number is the note's own.
+    is_note_start: bool,
 }
 
-impl Walk<'_> {
-    fn children(&mut self, element: &Dictionary, page: Option<ObjectId>) -> Result<()> {
+impl<'a> Walk<'a> {
+    fn children(&mut self, element: &'a Dictionary, page: Option<ObjectId>) -> Result<()> {
         let page = element
             .get(b"Pg")
             .and_then(Object::as_reference)
@@ -116,7 +134,7 @@ impl Walk<'_> {
         }
     }
 
-    fn child(&mut self, child: &Object, page: Option<ObjectId>) -> Result<()> {
+    fn child(&mut self, child: &'a Object, page: Option<ObjectId>) -> Result<()> {
         match self.pdf.dereference(child)?.1 {
             Object::Integer(number) => self.marked(page, *number),
             Object::Dictionary(child) => match child.get(b"Type").and_then(Object::as_name) {
@@ -139,10 +157,17 @@ impl Walk<'_> {
         Ok(())
     }
 
-    fn element(&mut self, element: &Dictionary, page: Option<ObjectId>) -> Result<()> {
+    fn element(&mut self, element: &'a Dictionary, page: Option<ObjectId>) -> Result<()> {
         let kind = String::from_utf8_lossy(element.get(b"S")?.as_name()?).into_owned();
         let part = match &*kind {
-            "Lbl" => return Ok(()), // the number or dot of an item or note, which others draw
+            "Lbl" => {
+                // The dot of an item, or the number of a note where the text refers to it, or at its own start.
+                let number = self.text_of(element, page)?;
+                if number.parse::<u32>().is_ok() && !std::mem::take(&mut self.is_note_start) {
+                    self.reader.reference(&number);
+                }
+                return Ok(());
+            }
             "Figure" | "Formula" => {
                 let alt = element.get(b"Alt").ok().map(decode_text_string);
                 match &*alt.transpose()?.unwrap_or_default() {
@@ -159,11 +184,24 @@ impl Walk<'_> {
                 return Ok(());
             }
             "LI" => {
-                self.reader.item(self.depth);
+                let label = self.first(element, b"Lbl")?;
+                let label = label.map_or(Ok(String::new()), |label| self.text_of(label, page))?;
+                self.reader
+                    .item(self.depth, label.trim_end_matches('.').parse().ok());
+                return self.children(element, page);
+            }
+            "TR" => {
+                self.reader.rows += 1;
                 return self.children(element, page);
             }
             "TD" | "TH" => Part::Cell,
-            "Note" | "FENote" => Part::Note,
+            "Note" | "FENote" => {
+                self.is_note_start = true;
+                let label = self
+                    .first(element, b"Lbl")?
+                    .ok_or("a note without a number")?;
+                Part::Note(self.text_of(label, page)?)
+            }
             "Link" => {
                 let target = self.target(element)?.ok_or("a link leads nowhere")?;
                 if target.starts_with('#') && self.is_page_number(element, page)? {
@@ -182,26 +220,67 @@ impl Walk<'_> {
     }
 
     /// Whether it is a link that shows the page it leads to, as those of a table of contents do.
-    fn is_page_number(&self, link: &Dictionary, page: Option<ObjectId>) -> Result<bool> {
-        let mut own = Walk {
-            pdf: self.pdf,
-            marked: self.marked,
-            reader: Reader::default(),
-            depth: 0,
-        };
-        own.children(link, page)?;
-        let text = own.reader.found.text;
+    fn is_page_number(&self, link: &'a Dictionary, page: Option<ObjectId>) -> Result<bool> {
+        let text = self.text_of(link, page)?;
         Ok(!text.is_empty() && text.chars().all(|character| character.is_ascii_digit()))
     }
 
-    /// Where the first annotation of a link leads.
-    fn target(&self, link: &Dictionary) -> Result<Option<String>> {
-        let children = link.get_deref(b"K", self.pdf)?;
+    /// All that is directly in an element but its text.
+    fn inside(&self, element: &'a Dictionary) -> Result<Vec<&'a Dictionary>> {
+        let Ok(children) = element.get_deref(b"K", self.pdf) else {
+            return Ok(vec![]);
+        };
         let alone = std::slice::from_ref(children);
+        let mut found = vec![];
         for child in children.as_array().map_or(alone, Vec::as_slice) {
-            let Ok(child) = self.pdf.dereference(child)?.1.as_dict() else {
-                continue;
-            };
+            found.extend(self.pdf.dereference(child)?.1.as_dict());
+        }
+        Ok(found)
+    }
+
+    /// The first element of a kind that is in another.
+    fn first(&self, element: &'a Dictionary, kind: &[u8]) -> Result<Option<&'a Dictionary>> {
+        for child in self.inside(element)? {
+            if child
+                .get(b"S")
+                .and_then(Object::as_name)
+                .is_ok_and(|own| own == kind)
+            {
+                return Ok(Some(child));
+            }
+            if let Some(found) = self.first(child, kind)? {
+                return Ok(Some(found));
+            }
+        }
+        Ok(None)
+    }
+
+    /// All of it, also what is left out elsewhere.
+    /// All of it, also what is left out elsewhere.
+    fn text_of(&self, element: &'a Dictionary, page: Option<ObjectId>) -> Result<String> {
+        let own = element.get(b"Pg").and_then(Object::as_reference);
+        let page = own.map_or(page, Some);
+        let Ok(children) = element.get_deref(b"K", self.pdf) else {
+            return Ok(String::new());
+        };
+        let alone = std::slice::from_ref(children);
+        let mut found = String::new();
+        for child in children.as_array().map_or(alone, Vec::as_slice) {
+            match self.pdf.dereference(child)?.1 {
+                Object::Integer(number) => {
+                    let text = page.and_then(|page| self.marked.get(&(page, *number)));
+                    found += text.map_or("", String::as_str);
+                }
+                Object::Dictionary(child) => found += &self.text_of(child, page)?,
+                _ => {}
+            }
+        }
+        Ok(squeeze(&found))
+    }
+
+    /// Where the first annotation of a link leads.
+    fn target(&self, link: &'a Dictionary) -> Result<Option<String>> {
+        for child in self.inside(link)? {
             let Ok(annotation) = child.get_deref(b"Obj", self.pdf) else {
                 continue;
             };

@@ -5,7 +5,7 @@ mod pdf;
 mod source;
 mod word;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{Result, pdf::squeeze};
 
@@ -21,14 +21,21 @@ struct Content {
     /// Where in the text each place is that a link can lead to.
     places: BTreeMap<String, usize>,
     /// The alternative text of each.
-    pictures: Vec<String>,
-    /// Sorted, as they come in the order of the text, or of the notes.
+    pictures: Vec<(String, usize)>,
+    /// The number of each note that the text refers to, and where.
+    references: Vec<(String, usize)>,
+    /// Sorted by text, as each format has its own order for a note in a note.
     notes: Vec<Content>,
+    /// That of a note.
+    number: Option<String>,
+    /// Where paragraphs and the like start.
+    paragraphs: Vec<usize>,
 }
 
 /// Of a list.
 struct Item {
     depth: usize,
+    number: Option<u32>,
     at: usize,
 }
 
@@ -43,8 +50,8 @@ enum Part {
     Heading(usize),
     Cell,
     Link(String),
-    /// A footnote, which is somewhere else in each format.
-    Note,
+    /// A footnote, by its number, which is somewhere else in each format.
+    Note(String),
 }
 
 /// Collects the content of a file, in the order in which it is read.
@@ -54,6 +61,7 @@ struct Reader {
     open: Vec<(Part, usize)>,
     /// What is around each note that is being read.
     around: Vec<Content>,
+    rows: usize,
 }
 
 impl Reader {
@@ -68,16 +76,27 @@ impl Reader {
         } else {
             format!(", titled {title:?}")
         };
-        self.found.pictures.push(squeeze(alt) + &title);
+        let at = self.found.text.len();
+        self.found.pictures.push((squeeze(alt) + &title, at));
+    }
+
+    /// The number of a note where the text refers to it.
+    fn reference(&mut self, number: &str) {
+        let at = self.found.text.len();
+        self.found.references.push((number.into(), at));
+    }
+
+    fn paragraph(&mut self) {
+        self.found.paragraphs.push(self.found.text.len());
     }
 
     fn tick(&mut self, is_done: bool) {
         self.text(if is_done { "☑" } else { "☐" });
     }
 
-    fn item(&mut self, depth: usize) {
+    fn item(&mut self, depth: usize, number: Option<u32>) {
         let at = self.found.text.len();
-        self.found.items.push(Item { depth, at });
+        self.found.items.push(Item { depth, number, at });
     }
 
     fn place(&mut self, name: &str) {
@@ -85,7 +104,7 @@ impl Reader {
     }
 
     fn start(&mut self, part: Part) {
-        if matches!(part, Part::Note) {
+        if matches!(part, Part::Note(_)) {
             self.around.push(std::mem::take(&mut self.found));
         }
         self.open.push((part, self.found.text.len()));
@@ -99,9 +118,10 @@ impl Reader {
         {
             target.pop(); // `https://example.com/` is `https://example.com`
         }
-        if matches!(part, Part::Note) {
+        if let Part::Note(number) = part {
             let around = self.around.pop().ok_or("a note without a start")?;
             let mut note = std::mem::replace(&mut self.found, around);
+            note.number = Some(number);
             self.found.notes.append(&mut note.notes); // a note in a note is one of the document's too
             self.found.notes.push(note);
             return Ok(());
@@ -111,7 +131,7 @@ impl Reader {
         let to = found.text.len();
         match part {
             Part::Heading(level) => found.headings.push(format!("{level} {text}")),
-            Part::Cell => found.cells.push(text),
+            Part::Cell => found.cells.push(format!("{text} in row {}", self.rows)),
             Part::Link(target) => {
                 let last = found.links.last_mut();
                 // Formats split links where the style changes.
@@ -123,7 +143,7 @@ impl Reader {
                     None => found.links.push(Link { target, to, text }),
                 }
             }
-            Part::Note => {}
+            Part::Note(_) => {}
         }
         Ok(())
     }
@@ -146,9 +166,27 @@ impl Content {
         own.or_else(|| self.notes.iter().find_map(|note| note.at_place(name)))
     }
 
+    fn references_in(&self, whole: &Self) -> Vec<String> {
+        let references = self.references.iter();
+        references
+            .map(|(number, at)| format!("the note {} at {at}", whole.note(number)))
+            .collect()
+    }
+
+    /// The note with a number, by how it starts, as each format counts a note in a note in its own order.
+    fn note(&self, number: &str) -> String {
+        let is_own = |note: &&Self| note.number.as_deref() == Some(number);
+        let note = self.notes.iter().find(is_own);
+        note.map_or("nothing".into(), |note| note.after(0))
+    }
+
     /// Everything, as lines to compare. A link's place is told by what is there, as formats name places in their own ways:
     /// `at_place` gives it.
-    fn facts(&self, at_place: &dyn Fn(&str) -> Option<String>) -> [(&'static str, Vec<String>); 5] {
+    fn facts(
+        &self,
+        whole: &Self,
+        at_place: &dyn Fn(&str) -> Option<String>,
+    ) -> [(&'static str, Vec<String>); 6] {
         let links = self.links.iter().map(|link| {
             let target = match link.target.strip_prefix('#') {
                 Some(name) => at_place(name)
@@ -160,27 +198,43 @@ impl Content {
             format!("{:?} to {target}", link.text)
         });
         let items = self.items.iter().map(|item| {
-            let Item { depth, at } = item;
-            format!("{} at {at}, in {depth} lists", self.after(*at))
+            let Item { depth, number, at } = item;
+            let number = number.map_or("no number".into(), |number| number.to_string());
+            format!(
+                "{} at {at}, in {depth} lists, with {number}",
+                self.after(*at)
+            )
         });
+        let placed =
+            |(what, at): &(String, usize)| format!("{what} at {at}, before {}", self.after(*at));
         [
             ("headings", self.headings.clone()),
             ("items", items.collect()),
             ("cells", self.cells.clone()),
             ("links", links.collect()),
-            ("pictures", self.pictures.clone()),
+            ("pictures", self.pictures.iter().map(placed).collect()),
+            ("references", self.references_in(whole)),
         ]
     }
 }
 
 /// Differences that are meant, by case, and what they start with.
-const MEANT: [(&str, &str); 4] = [
+const MEANT: [(&str, &str); 12] = [
     // The option `contents` is only for HTML.
-    ("cover-contents", ""),
+    ("cover-contents", "PDF: text:"),
+    ("cover-contents", "PDF: items:"),
+    ("cover-contents", "PDF: links:"),
+    ("cover-contents", "Word: text:"),
+    ("cover-contents", "Word: items:"),
+    ("cover-contents", "Word: links:"),
     // Its lines are a table of contents that Word's own could not hold, so they are paragraphs there.
     ("contents-odd", "Word: items:"),
     // The title is a caption in Word, a tooltip in HTML and not in PDF: https://github.com/jdc-projects/md-export/issues/239
-    ("picture-title", ""),
+    ("picture-title", "PDF: pictures:"),
+    ("picture-title", "Word: text:"),
+    ("picture-title", "Word: pictures:"),
+    // The word is in a tag that does not end.
+    ("html-broken", "lost"),
     // Word has no list without a mark before its items.
     ("boxes", "Word: items:"),
 ];
@@ -201,45 +255,94 @@ pub(crate) struct Files<'a> {
     pub(crate) png: Option<&'a str>,
 }
 
-/// Whether something about a case is as it should be.
-pub(crate) fn is_meant(case: &str, what: &str) -> bool {
-    MEANT
-        .iter()
-        .any(|(name, start)| *name == case && what.starts_with(start))
+/// Takes out what is meant for a case, and adds what was meant but is no longer there.
+pub(crate) fn leave_out_meant(case: &str, found: &mut Vec<String>) {
+    for (_, start) in MEANT.iter().filter(|(name, _)| *name == case) {
+        let count = found.len();
+        found.retain(|what| !what.starts_with(start));
+        if found.len() == count {
+            found.push(format!(
+                "no longer differs, so take it off the list: {start}"
+            ));
+        }
+    }
 }
 
 /// Each difference between the formats.
 pub(crate) fn differences(files: &Files) -> Result<Vec<String>> {
     let html = html::read(files.html.0)?;
-    let pdf = pdf::read(files.pdf.0)?;
-    let word = word::read(files.word.0)?;
     let mut found = vec![];
-    let in_html = |name: &str| html.at_place(name);
-    // PDFs have the same names for places as HTML.
-    compare("PDF", (&html, &in_html), (&pdf, &in_html), &mut found);
-    let in_word = |name: &str| word.at_place(name);
-    compare("Word", (&html, &in_html), (&word, &in_word), &mut found);
-    let of_content = |text: &str| -> Vec<String> {
-        let lines = text
-            .lines()
-            .filter(|line| !OF_FONTS.iter().any(|part| line.contains(part)));
-        lines
-            .filter(|line| !line.is_empty())
-            .map(Into::into)
-            .collect()
-    };
-    let here = of_content(files.html.1);
+    compare_word(&html, word::read(files.word.0)?, &mut found);
+    // A PDF has no letter for a shape that no font has, which it warns of.
+    let warned = files.pdf.1.lines();
+    let unknown = warned.filter_map(|line| Some(line.split_once(OF_FONTS[1])?.1));
+    let unknown: String = unknown.collect();
+    let is_unknown = |character| unknown.contains(character) && !": ".contains(character);
+    let html = html::read(&files.html.0.replace(is_unknown, "\u{fffd}"))?;
+    compare_pdf(&html, &pdf::read(files.pdf.0)?, &mut found);
+
+    let here = warnings_of_content(files.html.1);
     for (name, there) in [
         ("PDF", Some(files.pdf.1)),
         ("Word", Some(files.word.1)),
         ("PNG", files.png),
     ] {
-        let there = there.map(of_content).filter(|there| *there != here);
-        found.extend(
-            there.map(|there| format!("{name}: warnings: {there:#?}, but in HTML {here:#?}")),
-        );
+        let there = there.map(warnings_of_content);
+        let there = there.filter(|there| *there != here);
+        let shown =
+            there.map(|there| format!("{name}: warnings: {there:#?}, but in HTML {here:#?}"));
+        found.extend(shown);
     }
     Ok(found)
+}
+
+fn warnings_of_content(warnings: &str) -> Vec<String> {
+    let is_of_font = |line: &str| OF_FONTS.iter().any(|part| line.contains(part));
+    let lines = warnings
+        .lines()
+        .filter(|line| !line.is_empty() && !is_of_font(line));
+    lines.map(Into::into).collect()
+}
+
+fn compare_word(html: &Content, mut word: Content, found: &mut Vec<String>) {
+    // Word has no note in a note, so the text refers to the inner one too.
+    let inner = html.notes.iter().flat_map(|note| note.references_in(html));
+    let note_of = |reference: &str| {
+        reference
+            .rsplit_once(" at ")
+            .map(|(note, _)| note.to_owned())
+    };
+    let inner: BTreeSet<_> = inner.map(|reference| note_of(&reference)).collect();
+    let in_text = html.references_in(html);
+    let own = word.references_in(&word).into_iter();
+    let is_kept: Vec<_> = own
+        .map(|own| in_text.contains(&own) || !inner.contains(&note_of(&own)))
+        .collect();
+    let mut is_kept = is_kept.into_iter();
+    word.references.retain(|_| is_kept.next().unwrap_or(true));
+
+    let html: Side = (html, html, &|name: &str| html.at_place(name));
+    let word: Side = (&word, &word, &|name: &str| word.at_place(name));
+    compare("Word", html, word, found);
+}
+
+fn compare_pdf(html: &Content, pdf: &pdf::Pdf, found: &mut Vec<String>) {
+    // PDFs have the same names for places as HTML, but tell only the page.
+    let in_pdf = |name: &str| {
+        let page = pdf.pages.get(name)?;
+        let expected = html.at_place(name)?;
+        let start: String = expected.chars().skip(1).take(8).collect();
+        // Without the marks of items and the numbers of notes.
+        let letters =
+            |text: &str| -> String { text.chars().filter(|c| c.is_alphabetic()).collect() };
+        let is_there = letters(page).contains(&letters(&start));
+        if is_there || start.chars().any(is_right_to_left) {
+            return Some(expected);
+        }
+        Some(format!("something on another page, with {page:?}"))
+    };
+    let html: Side = (html, html, &|name: &str| html.at_place(name));
+    compare("PDF", html, (&pdf.content, &pdf.content, &in_pdf), found);
 }
 
 /// The words of a document in Markdown that are not in the page made from it, with its pictures and warnings.
@@ -251,14 +354,15 @@ pub(crate) fn lost(source: &str, page: &str, warnings: &str) -> Result<Vec<Strin
         .collect())
 }
 
-type Side<'a> = (&'a Content, &'a dyn Fn(&str) -> Option<String>);
+/// A document, or a note in it, all of it, and what is at each of its places.
+type Side<'a> = (&'a Content, &'a Content, &'a dyn Fn(&str) -> Option<String>);
 
 fn compare(name: &str, html: Side, other: Side, found: &mut Vec<String>) {
-    let ((here, here_at), (there, there_at)) = (html, other);
-    let text = text_difference(&here.text, &there.text);
+    let ((here, here_whole, here_at), (there, there_whole, there_at)) = (html, other);
+    let text = text_difference(here, there, name == "PDF");
     found.extend(text.map(|what| format!("{name}: {what}")));
-    let there_facts = there.facts(there_at);
-    for ((what, here), (_, there)) in here.facts(here_at).iter().zip(&there_facts) {
+    let there_facts = there.facts(there_whole, there_at);
+    for ((what, here), (_, there)) in here.facts(here_whole, here_at).iter().zip(&there_facts) {
         let count = here.len().max(there.len());
         let differs = (0..count).find(|index| here.get(*index) != there.get(*index));
         if let Some(index) = differs {
@@ -274,32 +378,52 @@ fn compare(name: &str, html: Side, other: Side, found: &mut Vec<String>) {
         ));
     }
     for (here, there) in here.notes.iter().zip(&there.notes) {
-        compare(name, (here, here_at), (there, there_at), found);
+        compare(
+            name,
+            (here, here_whole, here_at),
+            (there, there_whole, there_at),
+            found,
+        );
     }
 }
 
-fn text_difference(here: &str, there: &str) -> Option<String> {
-    // A PDF has the shapes of letters: a line from right to left is in the order in which it is drawn.
+fn text_difference(here: &Content, there: &Content, is_pdf: bool) -> Option<String> {
+    let mut starts = here.paragraphs.clone();
+    starts.push(0);
+    starts.push(here.text.len());
+    starts.sort_unstable();
+    let is_same = here.text == there.text
+        || is_pdf
+            && here.text.len() == there.text.len()
+            && starts.windows(2).all(|ends| {
+                let part =
+                    |content: &Content| content.text.get(ends[0]..ends[1]).map(str::to_owned);
+                is_same_drawn(part(here), part(there))
+            });
+    if is_same {
+        return None;
+    }
+    let same = here.text.chars().zip(there.text.chars());
+    let same = same.take_while(|(a, b)| a == b).count();
+    let near = |text: &str| -> String {
+        let near = text.chars().skip(same.saturating_sub(15));
+        near.take(60).collect()
+    };
+    let (here, there) = (near(&here.text), near(&there.text));
+    Some(format!("text: {there:?}, but in HTML {here:?}"))
+}
+
+/// A PDF has the shapes of letters: a paragraph with some from right to left is in the order in which it is drawn.
+fn is_same_drawn(here: Option<String>, there: Option<String>) -> bool {
+    let (Some(here), Some(there)) = (here, there) else {
+        return false;
+    };
     let sorted = |text: &str| {
         let mut letters: Vec<_> = text.chars().collect();
         letters.sort_unstable();
         letters
     };
-    if here.chars().any(is_right_to_left) && sorted(here) == sorted(there) {
-        return None;
-    }
-    // And no letter for a shape that no font has.
-    let is_same = |(a, b): &(char, char)| a == b || *b == char::REPLACEMENT_CHARACTER;
-    let same = here.chars().zip(there.chars()).take_while(is_same).count();
-    if same == here.chars().count() && same == there.chars().count() {
-        return None;
-    }
-    let near = |text: &str| -> String {
-        let near = text.chars().skip(same.saturating_sub(15));
-        near.take(60).collect()
-    };
-    let (here, there) = (near(here), near(there));
-    Some(format!("text: {there:?}, but in HTML {here:?}"))
+    here == there || here.chars().any(is_right_to_left) && sorted(&here) == sorted(&there)
 }
 
 fn is_right_to_left(character: char) -> bool {
