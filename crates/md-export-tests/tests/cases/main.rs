@@ -187,6 +187,17 @@ fn check_formats(case: &Case, source: &Path, home: &Path) -> Result<()> {
     let [html, pdf, word, png] =
         ["as.html", "as.pdf", "as.docx", "as.png"].map(|name| convert_to(name, case, source, home));
     let (html, pdf, word) = (html?, pdf?, word?);
+    if let Some(folder) = env::var_os("MD_EXPORT_KEEP") {
+        let name = |part: Option<&OsStr>| part.unwrap_or_default().to_string_lossy().into_owned();
+        let suite = source.parent().and_then(Path::file_name);
+        let start = format!("{}-{}", name(suite), name(source.file_name()));
+        for (made, ending) in [(&html, "html"), (&pdf, "pdf"), (&word, "docx")] {
+            fs::write(
+                Path::new(&folder).join(format!("{start}.{ending}")),
+                &made.data,
+            )?;
+        }
+    }
     let page = String::from_utf8(html.data)?;
     let expected = case.pdf.as_ref().map(|pdf| pdf.text.as_slice());
     let expected = expected.unwrap_or_default();

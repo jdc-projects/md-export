@@ -274,6 +274,25 @@ impl<'a> Colours<'a> {
         Self::both(|mode| Some(readable(self.get(shade, mode)?, mode.page())))
     }
 
+    /// For links on the page, and in a box with a tint of its colour.
+    pub(crate) fn link(&self) -> Option<Colour> {
+        Self::both(|mode| self.link_in(mode))
+    }
+
+    fn link_in(&self, mode: Mode) -> Option<Rgb> {
+        let own = self.get(Some(&shade("accent")), mode)?;
+        let link = readable(own, mode.page());
+        let boxes = self.file.boxes.as_ref();
+        if boxes.is_some_and(|boxes| boxes.tint == Some(false)) {
+            return Some(link);
+        }
+        let colour = self.get(boxes.and_then(|boxes| boxes.colour.as_ref()), mode);
+        let tint = mode
+            .page()
+            .mix(colour.unwrap_or(own), BOX_TINT[mode as usize]);
+        Some(link.towards(mode.ink(), |it| is_readable(it, tint)))
+    }
+
     /// For text on `fill`, if there is one, or else on the page. Without a colour of its own, it is that of the text.
     pub(crate) fn ink_on(&self, shade: Option<&Shade>, fill: Option<&Shade>) -> Option<Colour> {
         let on_fill = Self::both(|mode| {
@@ -368,12 +387,9 @@ impl<'a> Colours<'a> {
 
     /// One that links are readable on too.
     pub(crate) fn stripes(&self, own: Option<&Shade>) -> Option<Colour> {
-        let link = shade("accent");
         Self::both(|mode| {
             let text = self.body(mode);
-            let link = self
-                .get(Some(&link), mode)
-                .map(|link| readable(link, mode.page()));
+            let link = self.link_in(mode);
             let is_clear = |back: Rgb| {
                 let mut inks = [Some(text), link].into_iter().flatten();
                 inks.all(|ink| ink.contrast(back) >= READABLE)

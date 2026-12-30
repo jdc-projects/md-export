@@ -1,4 +1,8 @@
+mod image;
+
 use std::{fs, io, path::Path, process::Output};
+
+pub use image::Image;
 
 /// All there is to know of a program that did something else than it should.
 #[must_use]

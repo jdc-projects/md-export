@@ -25,6 +25,8 @@ def box(title, data, *children):
 
 WORDS = "Some words that go on for long enough to need a second line on a page of this width. "
 teal = {"light": "#0f766e", "dark": "#5eead4"}
+red = {"light": "#cf222e", "dark": "#ff7b72"}
+on_teal = {"light": "#ffffff", "dark": "#0d1117"}
 pale = {"light": "#ccfbf1", "dark": "#134e4a"}
 
 
@@ -32,15 +34,15 @@ def figure(number, label):
     return box(None, {"look": {"border": "line"}}, line(text(number, size=2.5, colour=teal)), line(text(label, size=0.85, colour="quiet")))
 
 
-link = {"type": "link", "url": "https://example.com", "children": [text("a red link", colour="#cf222e")]}
-strong = {"type": "strong", "children": [text("bold red", colour="#cf222e")]}
+link = {"type": "link", "url": "https://example.com", "children": [text("a red link", colour=red)]}
+strong = {"type": "strong", "children": [text("bold red", colour=red)]}
 item = {"type": "listItem", "children": [line(text("Large ", size=1.6), "item"), line("After space", space=1)]}
 nodes = [
     line(text("Annual report", size=3, colour=teal), space=6),
     line(text("For everybody", size=1.4, colour="quiet")),
     {"type": "heading", "depth": 2, "children": [text("Figures "), text("new", fill=pale, size=0.5)], "data": {"newPage": True}},
     box(None, {"columns": [1, 1, 1]}, figure("42%", "Growth"), figure("1,204", "Users"), figure("9.8", "Score")),
-    line(text("GET", fill=teal, colour="#ffffff"), " ", {"type": "inlineCode", "value": "/users"}, " has ", strong, " and ", link, ".", space=2),
+    line(text("GET", fill=teal, colour=on_teal), " ", {"type": "inlineCode", "value": "/users"}, " has ", strong, " and ", link, ".", space=2),
     line(text("Donaudampfschifffahrtsgesellschaftskapitän", size=3)),
     {"type": "list", "children": [item]},
     *[line(WORDS * 5) for _ in range(5)],

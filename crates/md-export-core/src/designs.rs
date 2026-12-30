@@ -620,7 +620,7 @@ fn palette(colours: &Colours) -> Palette {
         secondary: exact("secondary"),
         accent: exact("accent"),
         text: ink("text"),
-        link: ink("accent"),
+        link: colours.link(),
         quiet: ink("quiet"),
         line: colours.line(Some(&shade("line"))),
         soft: colours.background(Some(&shade("soft"))),
