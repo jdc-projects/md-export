@@ -29,7 +29,13 @@ const mistakes = async () => {
       continue;
     const range = document.createRange();
     range.selectNodeContents(node);
-    for (const { left, right, top, height } of range.getClientRects()) {
+    const scrolls = [];
+    for (let at = node.parentElement; at; at = at.parentElement)
+      if (getComputedStyle(at).overflowX !== "visible") scrolls.push(at.getBoundingClientRect());
+    for (const { left: start, right: end, top, height } of range.getClientRects()) {
+      // Only what is not scrolled away.
+      const left = Math.max(start, ...scrolls.map((box) => box.left));
+      const right = Math.min(end, ...scrolls.map((box) => box.right));
       if (right - left < 2 || height < 2) continue;
       lines.push({
         text,
