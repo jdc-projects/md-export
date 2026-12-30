@@ -1,0 +1,23 @@
+# Without any variable, all that looks like one stays, and so does the word after a language.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+{{name}} \{{name}} [{{name}}](https://example.com/{{name}})
+
+```bash variables
+echo {{name}}
+```
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  '''<p>{{name}} {{name}} <a href="https://example.com/{{name}}">{{name}}</a></p>''',
+  '''echo</span> {{name}}</code></pre>''',
+]

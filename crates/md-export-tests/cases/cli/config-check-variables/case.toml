@@ -1,0 +1,11 @@
+# Only `--set` could still give these, so the check says it.
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = "version: 1\nvariables: { b: 2.60 }\njobs:\n  a: { files: [a.md], output: \"{{to}}.pdf\", mode: combined }\n  c: { files: [a.md], output: \"{{b}}.pdf\", title: \"{{of}}\", mode: combined }\n"
+
+[expect]
+code = 0
+stdout = ['b: "2.60"']
+stderr = ["WARN md-export.yaml: jobs.a.output: no value for {{to}}, only for: b, unless `--set` gives one\n", "WARN md-export.yaml: jobs.c.title: no value for {{of}}, only for: b, unless `--set` gives one\n"]
+stderr_lines = 2

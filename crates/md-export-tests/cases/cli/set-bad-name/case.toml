@@ -1,0 +1,11 @@
+args = ["convert", "page.md", "--set", "1=a"]
+
+[files]
+"page.md" = "Text\n"
+
+[expect]
+code = 2
+stdout = []
+stderr = ['''ERROR --set: "1" is not a name: it must begin with a letter, and have only letters, digits, `_` and `-`
+''']
+absent = ["page.pdf"]

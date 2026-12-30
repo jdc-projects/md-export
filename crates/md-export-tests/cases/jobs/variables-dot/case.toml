@@ -1,0 +1,12 @@
+# Nor can one beside a point.
+args = ["run", "a"]
+
+[files]
+"a.md" = "Text\n"
+"md-export.yaml" = "version: 1\nvariables: { dot: \".\" }\njobs:\n  a: { files: [a.md], mode: combined, output: \"out/.{{dot}}/a.pdf\" }\n"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["jobs.a.output: \"..\" cannot be the name of a file\n"]
+absent = ["out", "a.pdf"]

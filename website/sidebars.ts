@@ -27,6 +27,7 @@ export default {
         "designs",
         "fonts",
         "jobs",
+        "variables",
         "markdown",
         "safety",
         "ci",

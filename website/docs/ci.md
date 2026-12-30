@@ -55,6 +55,15 @@ needs `bash` and `curl`, and `git` for the date.
   runs.
 - **`strict: true`** in a job fails on warnings, such as a link to a heading that the document does not have.
 
+To put the version of a release in your documents, run md-export yourself with [`--set`](variables.md#the-version-from-ci):
+
+```yaml
+- uses: jdc-projects/md-export@v2.6.0
+  with:
+    run: false
+- run: md-export --set version="$GITHUB_REF_NAME"
+```
+
 ## With the container image
 
 Where Docker or Podman is, the [image](install.md#with-docker-or-podman) needs no installation. As a step in GitHub Actions:

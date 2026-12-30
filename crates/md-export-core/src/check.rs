@@ -9,7 +9,9 @@ use tracing::info_span;
 use crate::{
     Assets, Config, Directory, Error, FileError, Files, OnError, Prepared, Source, Warning,
     config::{Step, Steps},
-    designs, draw, fonts, one_line, parse, prepare, transform, with_stack,
+    designs, draw, fonts, one_line, parse, prepare, transform,
+    variables::{Given, Values},
+    with_stack,
 };
 
 /// How an enabled plugin did.
@@ -156,6 +158,7 @@ fn check_options(step: &Step, design: Option<&designs::Whole>) -> Result<Vec<War
         assets: Assets::new(),
         date,
         transforms: vec![],
+        variables: Values::new(),
     };
     draw(step, empty, vec![], design, &mut warnings)?;
     Ok(warnings)
@@ -190,6 +193,7 @@ fn convert_sample(
         transforms: is_transform.then(|| step.clone()).into_iter().collect(),
         renderers: vec![],
         design: design.cloned(),
+        variables: Given::default(),
     };
     let source = Source {
         markdown: &text,
