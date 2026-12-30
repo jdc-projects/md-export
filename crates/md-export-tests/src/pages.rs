@@ -1,4 +1,4 @@
-//! What must be true of every page: no letter is off it, on another or too pale to read.
+//! What must be true of every page: no letter is off it, on another, under something or too pale to read.
 
 use std::error::Error;
 
@@ -20,6 +20,8 @@ use hayro::{
 const SCALE: f32 = 3.0;
 /// The least that there is between a letter and what is behind it, as WCAG counts it, but for rounding.
 const CONTRAST: f64 = 4.45;
+/// How much paler a letter may be than its colour, as it is thin.
+const PALER: f64 = 0.4;
 /// How much of a letter may be on another, as some slant.
 const SHARED: f64 = 0.1;
 
@@ -114,6 +116,18 @@ fn contrast(pixels: &[u8], width: usize, area: Rect, own: f64) -> f64 {
     contrasts.fold(1.0, f64::max)
 }
 
+/// Whether nothing in a letter's place looks like it, as something else is on it.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // It is on the page.
+fn is_hidden(pixels: &[u8], width: usize, area: Rect, own: f64) -> bool {
+    let rows = area.y0 as usize..=area.y1 as usize;
+    let places =
+        rows.flat_map(|y| (area.x0 as usize..=area.x1 as usize).map(move |x| y * width + x));
+    let there = places.filter_map(|place| pixels.get(place * 4..)?.first_chunk());
+    let differences = there.map(|pixel| (light(*pixel) - own).abs());
+    // The edges of a thin letter are paler than it is.
+    differences.fold(f64::INFINITY, f64::min) > PALER
+}
+
 fn light([red, green, blue]: [u8; 3]) -> f64 {
     0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
 }
@@ -164,6 +178,9 @@ impl Letters {
             let contrast = contrast.filter(|contrast| *contrast < CONTRAST);
             let problems = [
                 (!is_there).then(|| "is off the page".into()),
+                light
+                    .is_some_and(|light| is_hidden(pixels, width, *area, light))
+                    .then(|| "is under something".into()),
                 contrast.map(|contrast| format!("has a contrast of only {contrast:.2}")),
                 self.on(index)
                     .map(|other| format!("is on {:?}", other.text)),
