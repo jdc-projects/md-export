@@ -17,6 +17,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 - Word: a document with the character U+0000 is no longer different from the other formats. Each now shows `�` for it, as CommonMark asks for.
 - A footnote whose name is used twice no longer stops the conversion if it refers to another one with a line break in the brackets.
 - Word and PDF: a link to a cell in the first row of a table without a header leads to that cell, not to the start of the table.
+- Windows: progress fits a window that is narrower than 80 columns.
 
 ## [2.6.0] - 2026-12-29
 
