@@ -40,7 +40,7 @@ The captions are then "**Figure 1.** The harbour" and "**Table 1.** Trips by rou
 
 Link to it, and write what the reference should say, with any number: `[Table 1](#trips)`. md-export puts in the right one. A link without text, `[](#trips)`, does the same, but GitHub shows nothing for it. Links with other words keep them.
 
-A caption has a name made from its text, as a heading has: `#the-harbour` for "The harbour". For a shorter one that stays when you change the text, put `<a id="trips"></a>` in the caption. If a heading or another place has the same name, the link leads to the first.
+A caption has a name made from its text, as a heading has: `#the-harbour` for "The harbour". For a shorter one that stays when you change the text, put `<a id="trips"></a>` in the caption. If a heading or another caption has that name already, `-1` comes after it, as with headings: `#the-harbour-1`. A link without text that leads to something without a number stays empty, with a warning.
 
 ## List them
 
@@ -55,7 +55,9 @@ A `figures` block becomes a list of all figures in the document, with links, and
 | `separator`  | `.`      | What comes after the number in a caption                                                              |
 | `by_chapter` | `false`  | Start again in each chapter, as in "Figure 2.1". Chapters are the largest headings, but for the title |
 
-- **In Word**, the numbers, references and lists are its own, so they stay right when you edit the file: select everything and press `F9`. That also adds the page numbers to the lists.
+- **In Word**, the numbers, references and lists are its own, so they stay right when you edit the file: select everything and press `F9`. That also adds the page numbers to the lists. Only in footnotes are they plain text.
 - **In a [combined document](../jobs.md#combined-documents)**, numbers go on from one file to the next, and links to a caption in another one, such as `other.md#trips`, work. Each list has what is in its own file.
 - **Without combining**, a link to a caption in another file keeps the text that you gave it.
+- **Figures in footnotes** come after all others.
+- **A plugin of your own** that makes captions, or tables, needs a [`priority`](../config.md#settings) above 60, as what comes later has no number.
 - **A mistake in a block** stops the conversion. With `on_error: warn`, nothing in the document is numbered.

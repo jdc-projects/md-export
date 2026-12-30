@@ -847,7 +847,7 @@ export class Writer {
       return [new Bookmark({ id: own.bookmark, children })];
     }
     const other = node.data?.label && this.#target ? this.#counts.at(this.#target) : undefined;
-    return other && field(`REF ${other.bookmark} \\h`, node.value, look);
+    return other && field(`REF ${other.bookmark} \\h \\* MERGEFORMAT`, node.value, look);
   }
 
   /** On a block of colour, the colours that links and backgrounds have elsewhere may be unreadable. */

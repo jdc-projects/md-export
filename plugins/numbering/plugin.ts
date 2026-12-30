@@ -13,7 +13,7 @@ import {
 import { readSettings } from "../shared/settings.ts";
 
 type Kind = "figure" | "table";
-type Caption = { kind: Kind; name: string; title: NewNode[] };
+type Caption = { kind: Kind; name: string; title: NewNode[]; note: string | undefined };
 type Code = Extract<NewNode, { type: "code" }>;
 type Options = { figure: string; table: string; separator: string; by_chapter: boolean };
 
@@ -30,10 +30,13 @@ const words = { figure: options.figure, table: options.table };
 const { separator, by_chapter: byChapter } = options;
 
 /** What a link may say already, such as "Table 1", which may have become wrong. */
-const isLabel = (words: string) =>
-  [options.figure, options.table].some(
-    (word) => words.startsWith(word) && /^\s*\d+(\.\d+)?$/.test(words.slice(word.length)),
-  );
+const isLabel = (said: string) => {
+  const words = said.trim().toLowerCase();
+  return [options.figure, options.table].some((word) => {
+    const start = word.toLowerCase();
+    return words.startsWith(start) && /^\s*\d+(\.\d+)?$/.test(words.slice(start.length));
+  });
+};
 
 const text = (value: string): NewNode => ({ type: "text", value });
 const label = (value = ""): NewNode => ({ type: "text", value, data: { label: true } });
@@ -44,6 +47,66 @@ const wordsIn = (node: Node | NewNode): string =>
     : "children" in node
       ? (node.children as NewNode[]).map(wordsIn).join("")
       : "";
+
+const isPlain = (node: Node | NewNode): boolean =>
+  node.type === "text" ||
+  ((node.type === "strong" || node.type === "emphasis") &&
+    (node.children as NewNode[]).every(isPlain));
+
+/** Whether a link is to say what the caption it leads to is called. */
+const isReference = (node: Node | NewNode) =>
+  node.type === "link" &&
+  !node.data?.page &&
+  !/^[a-z][a-z\d+.-]*:/i.test(node.url) &&
+  (!node.children.length ||
+    ((node.children as NewNode[]).every(isPlain) && isLabel(wordsIn(node))));
+
+/** With the looks of what it said, if that is all in one. */
+const relabelled = (children: NewNode[]): NewNode[] => {
+  const [only, ...others] = children;
+  return !others.length && (only?.type === "strong" || only?.type === "emphasis")
+    ? [withFields<NewNode>(only, { children: relabelled(only.children) })]
+    : [label(children.map(wordsIn).join(""))];
+};
+
+const hasReference = (node: Node): boolean =>
+  isReference(node) || childrenOf(node).some(hasReference);
+
+/** For a list. References stay links, for the core to say what they lead to. */
+const titleOf = (node: Node): NewNode[] => {
+  if (!hasReference(node)) return brief(node);
+  return node.type === "link" && isReference(node)
+    ? [{ type: "link", url: node.url, children: [label(wordsIn(node))] }]
+    : childrenOf(node).flatMap(titleOf);
+};
+
+const referencesIn = (node: Node): string[] =>
+  node.type === "footnoteReference"
+    ? [node.identifier]
+    : childrenOf(node)
+        .filter((child) => child.type !== "footnoteDefinition")
+        .flatMap(referencesIn);
+
+const notesIn = (node: Node): Array<Extract<Node, { type: "footnoteDefinition" }>> => [
+  ...(node.type === "footnoteDefinition" ? [node] : []),
+  ...childrenOf(node).flatMap(notesIn),
+];
+
+/** The notes that are drawn, in that order: by the first reference to each. */
+const drawnNotes = (root: Node) => {
+  const notes = new Map(
+    notesIn(root)
+      .toReversed()
+      .map((note) => [note.identifier, note]),
+  );
+  const drawn = new Set(referencesIn(root));
+  // A set also goes on to what is added on the way.
+  for (const identifier of drawn) {
+    const note = notes.get(identifier);
+    for (const other of note ? referencesIn(note) : []) drawn.add(other);
+  }
+  return drawn;
+};
 
 /** As GitHub names headings. */
 const slug = (words: string) =>
@@ -64,35 +127,40 @@ class Numbering {
   /** How often each name is there. If it is more than once, links may lead to something else. */
   #taken = new Map<string, number>();
   #captions: Caption[] = [];
+  #made = { figure: 0, table: 0 };
+  readonly #notes: Set<string>;
+  /** The one that is being numbered. */
+  #note: string | undefined;
   mistakes: Problem[] = [];
 
   constructor(root: Node) {
     for (const name of namesIn(root)) this.#taken.set(name, (this.#taken.get(name) ?? 0) + 1);
+    this.#notes = drawnNotes(root);
   }
 
   /** With numbers, and with what links and lists need of them. */
   number(node: Node): NewNode {
     if (!("children" in node)) return node;
+    if (node.type === "footnoteDefinition") {
+      if (!this.#notes.has(node.identifier)) return node;
+      this.#note = node.identifier;
+    }
     const children = childrenOf(node);
     const isCaptioned = children.some((child) => child.data?.caption);
     const kind = children.some((child) => child.type === "table") ? "table" : "figure";
-    return withFields<NewNode>(node, {
-      children: children.map((child) =>
-        isCaptioned && child.data?.caption ? this.#caption(child, kind) : this.number(child),
-      ),
-    });
+    const numbered = children.map((child) =>
+      isCaptioned && child.data?.caption ? this.#caption(child, kind) : this.number(child),
+    );
+    if (node.type === "footnoteDefinition") this.#note = undefined;
+    return withFields<NewNode>(node, { children: numbered });
   }
 
   #caption(node: Node, kind: Kind): NewNode {
-    const title = childrenOf(node).flatMap(brief);
+    const title = childrenOf(node).flatMap(titleOf);
     const first = namesIn(node).find((name) => this.#taken.get(name) === 1);
-    const own = slug(title.map(wordsIn).join(""));
-    const isFree = own !== "" && !this.#taken.has(own);
-    if (isFree) this.#taken.set(own, 1);
-    const names = [...(node.data?.names ?? []), ...(isFree ? [own] : [])];
-    const name = first ?? (isFree ? own : this.#made(kind));
-    if (!first && !isFree) names.push(name);
-    this.#captions.push({ kind, name, title });
+    const own = this.#own(slug(title.map(wordsIn).join("")), kind);
+    const names = [...(node.data?.names ?? []), own];
+    this.#captions.push({ kind, name: first ?? own, title, note: this.#note });
     const count: NewNode = {
       type: "text",
       value: words[kind] && `${words[kind]}${GAP}`,
@@ -108,11 +176,11 @@ class Numbering {
     });
   }
 
-  /** For a caption whose words make no name of their own. */
-  #made(kind: Kind) {
-    let number = this.#captions.length + 1;
-    while (this.#taken.has(`${kind}-${number}`)) number++;
-    const name = `${kind}-${number}`;
+  /** A name that nothing else has, as headings get theirs. */
+  #own(words: string, kind: Kind) {
+    this.#made[kind]++;
+    let name = words || `${kind}-${this.#made[kind]}`;
+    for (let more = 1; this.#taken.has(name); more++) name = `${words || kind}-${more}`;
     this.#taken.set(name, 1);
     return name;
   }
@@ -129,12 +197,8 @@ class Numbering {
       }
     }
     if (!("children" in node)) return [node];
-    if (node.type === "link" && !node.data?.page && !/^[a-z][a-z\d+.-]*:/i.test(node.url)) {
-      const words = wordsIn(node);
-      const isPlain = node.children.every((child) => child.type === "text");
-      if (!node.children.length || (isPlain && isLabel(words)))
-        return [withFields<NewNode>(node, { children: [label(words)] })];
-    }
+    if (node.type === "link" && isReference(node))
+      return [withFields<NewNode>(node, { children: relabelled(node.children) })];
     const children = (node.children as NewNode[]).flatMap((child) => this.refer(child));
     return [withFields<NewNode>(node, { children })];
   }
@@ -144,7 +208,10 @@ class Numbering {
     const kind = Object.hasOwn(KINDS, of) ? KINDS[of] : undefined;
     if (!kind) throw new Error("of must be figures or tables");
     const names = node.data?.names;
-    const items = this.#captions
+    const captions = Map.groupBy(this.#captions, ({ note }) => note);
+    // Notes come after all else.
+    const items = [undefined, ...this.#notes]
+      .flatMap((note) => captions.get(note) ?? [])
       .filter((caption) => caption.kind === kind)
       .map(({ name, title }): NewNode => {
         const rest = title.length ? [text(`${separator} `), ...title] : [];

@@ -122,8 +122,8 @@ and no renderer has to know a transform.
   - The core makes one of each [caption in a document](overview.md#captions), before transforms, which then replace only what the caption is of. A transform can make them too.
   - After the last transform the core leaves one in each box, first if a table is, and else last, gives it and its picture the side they are on, and makes ordinary paragraphs of all others. So a renderer only has to draw what it gets.
 - **`count`** on `text`, such as `{ "of": "figure" }`, puts the next number of that kind at its end, after what it says. `of` is up to 20 lowercase letters. With `byChapter`, numbers start again in each chapter and
-  have its number before them, as in `2.1`. Chapters are the headings that the [design would number](designs.md#numbers-of-headings) with one number. Numbers in footnotes come after all others.
-- **`label`** on `text` in a link makes it say what the text with a `count` does, such as "Figure 2", if the link leads to the caption, to what that is of, or to anything in either. If it leads elsewhere, the text stays.
+  have its number before them, as in `2.1`. Chapters are the headings that the [design would number](designs.md#numbers-of-headings) with one number. Footnotes come after all else, by the first reference to each and with the chapter of that; those that nothing refers to have no numbers. Digits at the end of the text are taken for an earlier number. All of one kind need the same `byChapter`, as Word counts by kind.
+- **`label`** on `text` in a link makes it say what the text with a `count` does, such as "Figure 2", if the link leads to the caption, to what that is of, or to anything in either. If it leads elsewhere, the text stays, and without one the core warns.
   - The core fills in both after each transform, and again at the end, so that numbers go on across the files of a [combined document](configuration.md#combined-documents). A renderer finds text that is right, and need not know either.
   - Word counts by itself: they are its fields `SEQ` and `REF`.
 - **`page`** on a link to a place in the document shows the number of the page it leads to instead of its text, where there are pages. Elsewhere it is an ordinary link, or nothing if it has no text.
@@ -468,8 +468,8 @@ list of links to the headings after it, made of [parts](#parts), so any plugin c
 A script in Bun, disabled by default. It numbers [captions](overview.md#captions), refers to them and lists them, with `count`, `label` and links to [pages](#parts), so any plugin can do the same.
 
 - **What has a table is a table**, and all else a figure. Its priority is below that of what makes tables, and above that of contents, so that a reference in a heading is in the list too.
-- **A caption gets a name** from its words, as a heading has, unless something else has it. Any other name in the caption works too.
-- **References** are links without text, or with what a reference would say, such as "Table 1", which GitHub then shows. Others keep their words.
+- **A caption gets a name** from its words, as a heading has, with a number after it if something else has it. Any other name in the caption works too.
+- **References** are links without text, or with what a reference would say, such as "Table 1", which GitHub then shows. Others keep their words. In a list they stay links of their own, so that it says what the caption says.
 - **A block of code** with the language `figures` becomes a list of all captions of a kind in its document, `figures` or `tables`, wherever it is. In a combined document it has those of its own file.
 - **One mistake leaves all** as it was with `on_error: warn`, as with contents.
 

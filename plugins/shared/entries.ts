@@ -15,11 +15,20 @@ export const brief = (node: Node): NewNode[] => {
   return ["children" in node ? withFields<NewNode>(plain, { children }) : plain];
 };
 
+/** All of it leads there, but for what is a link itself, as one cannot be in another. */
+const linked = (url: string, title: NewNode[]): NewNode[] => {
+  const at = title.findIndex((node) => node.type === "link");
+  const [before, own] = at < 0 ? [title, []] : [title.slice(0, at), title.slice(at, at + 1)];
+  const link: NewNode[] = before.length || at < 0 ? [{ type: "link", url, children: before }] : [];
+  const rest = at < 0 ? [] : title.slice(at + 1);
+  return [...link, ...own, ...(rest.length ? linked(url, rest) : [])];
+};
+
 /** A line of such a list, with the page that the place is on. */
 export const entry = (url: string, title: NewNode[]): NewNode => ({
   type: "paragraph",
   children: [
-    { type: "link", url, children: title },
+    ...linked(url, title),
     { type: "text", value: "", data: { filler: true } },
     { type: "link", url, children: [], data: { page: true } },
   ],

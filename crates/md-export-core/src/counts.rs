@@ -1,11 +1,14 @@
 //! Numbers what a transform asks for, such as captions, and names it where links lead to it.
 
-use std::collections::HashMap;
+use std::{
+    collections::{HashMap, HashSet},
+    mem,
+};
 
 use md_export_contract::{Count, Kind, Node};
 use percent_encoding::percent_decode_str;
 
-use crate::{html::is_note, numbers};
+use crate::{At, Warning, numbers};
 
 /// Can be repeated, as a later transform, or another document before it, changes the numbers.
 pub(crate) fn fill(root: &mut Node) {
@@ -17,14 +20,85 @@ pub(crate) fn fill(root: &mut Node) {
     let mut counter = Counter {
         chapters: numbers::numbers(&depths).into_iter(),
         chapter: None,
+        started: 0,
+        notes: vec![],
+        referred: HashSet::new(),
+        is_in_note: false,
         counts: HashMap::new(),
         known: HashMap::new(),
         nodes: 0,
         first: HashMap::new(),
     };
-    counter.walk(root, false);
-    counter.walk(root, true);
+    let mut notes = HashMap::new();
+    take_notes(root, &mut notes);
+    counter.visit(root);
+    // Drawn after all else, by the first reference to each. One that nothing refers to is not drawn.
+    let mut next = 0;
+    while let Some((identifier, chapter)) = counter.notes.get(next).cloned() {
+        if let Some(note) = notes.get_mut(&identifier) {
+            counter.chapter = chapter;
+            counter.is_in_note = true;
+            counter.visit(note);
+        }
+        next += 1;
+    }
+    put_back(root, &mut notes);
     name_links(root, &counter.known);
+}
+
+/// Leaves an empty note in place of each.
+fn take_notes(node: &mut Node, notes: &mut HashMap<String, Node>) {
+    for child in node.children_mut().into_iter().flatten() {
+        take_notes(child, notes);
+        if let Kind::FootnoteDefinition { identifier, .. } = &child.kind
+            && !notes.contains_key(identifier)
+        {
+            let identifier = identifier.clone();
+            let empty = Node {
+                kind: Kind::FootnoteDefinition {
+                    identifier: identifier.clone(),
+                    children: vec![],
+                },
+                position: None,
+                data: None,
+            };
+            notes.insert(identifier, mem::replace(child, empty));
+        }
+    }
+}
+
+fn put_back(node: &mut Node, notes: &mut HashMap<String, Node>) {
+    if let Kind::FootnoteDefinition { identifier, .. } = &node.kind
+        && let Some(note) = notes.remove(identifier)
+    {
+        *node = note;
+    }
+    for child in node.children_mut().into_iter().flatten() {
+        put_back(child, notes);
+    }
+}
+
+/// Says which links are left without words, as what they lead to has no number.
+pub(crate) fn check(node: &Node, warnings: &mut Vec<Warning>) {
+    if let Kind::Link { url, children, .. } = &node.kind
+        && let [
+            Node {
+                kind: Kind::Text { value },
+                data: Some(data),
+                ..
+            },
+        ] = &children[..]
+        && data.label
+        && value.is_empty()
+    {
+        warnings.push(Warning {
+            at: At::node(node),
+            message: format!("link to {url} has no words, as what it leads to has no number"),
+        });
+    }
+    for child in node.children() {
+        check(child, warnings);
+    }
 }
 
 fn has_count(node: &Node) -> bool {
@@ -32,11 +106,21 @@ fn has_count(node: &Node) -> bool {
         || node.children().iter().any(has_count)
 }
 
+/// Which one it is, and its number.
+type Chapter = (usize, String);
+
 struct Counter<I> {
     /// The numbers of the headings that are still to come.
     chapters: I,
-    chapter: Option<String>,
-    counts: HashMap<Count, usize>,
+    chapter: Option<Chapter>,
+    /// How many chapters there were so far.
+    started: usize,
+    /// Those that are referred to, in that order, each with the chapter of the first reference.
+    notes: Vec<(String, Option<Chapter>)>,
+    referred: HashSet<String>,
+    is_in_note: bool,
+    /// By chapter too, if they start again there. A note may add to one that has ended.
+    counts: HashMap<(Count, Option<usize>), usize>,
     /// What each place with a number is called.
     known: HashMap<String, String>,
     /// How many nodes there were so far, and at which one each name is first, as links lead there.
@@ -45,41 +129,30 @@ struct Counter<I> {
 }
 
 impl<I: Iterator<Item = Option<String>>> Counter<I> {
-    /// Notes are drawn after all else, and have no chapters.
-    fn walk(&mut self, node: &mut Node, are_notes: bool) {
-        for child in node.children_mut().into_iter().flatten() {
-            match (is_note(child), are_notes) {
-                (false, true) => self.walk(child, true),
-                (true, false) => {}
-                _ => {
-                    self.visit(child, are_notes);
-                }
-            }
-        }
-    }
-
     /// Gives what the node is called, if what is around it is called that too.
-    fn visit(&mut self, node: &mut Node, is_in_note: bool) -> Option<String> {
+    fn visit(&mut self, node: &mut Node) -> Option<String> {
         let start = self.nodes;
         self.nodes += 1;
         for name in node.names().iter().map(String::as_str).chain(node.id()) {
             self.first.entry(name.into()).or_insert(start);
         }
         if let Kind::Heading { .. } = node.kind
-            && !is_in_note
+            && !self.is_in_note
             && let Some(chapter) = self.chapters.next().flatten()
             && !chapter.contains('.')
         {
-            self.chapter = Some(chapter);
-            self.counts.retain(|count, _| !count.by_chapter);
+            self.started += 1;
+            self.chapter = Some((self.started, chapter));
+        }
+        if let Kind::FootnoteReference { identifier } = &node.kind
+            && self.referred.insert(identifier.clone())
+        {
+            self.notes.push((identifier.clone(), self.chapter.clone()));
         }
         let mut label = self.number(node);
         let is_figure = node.children().iter().any(Node::is_caption);
         for child in node.children_mut().into_iter().flatten() {
-            if is_note(child) {
-                continue;
-            }
-            let own = self.visit(child, is_in_note);
+            let own = self.visit(child);
             label = label.or(own);
         }
         let is_caption = node.is_caption();
@@ -97,13 +170,13 @@ impl<I: Iterator<Item = Option<String>>> Counter<I> {
         let Kind::Text { value } = &mut node.kind else {
             return None;
         };
-        let by_chapter = count.by_chapter;
-        let number = self.counts.entry(count).or_default();
+        let chapter = self.chapter.as_ref().filter(|_| count.by_chapter);
+        let started = chapter.map(|(started, _)| *started);
+        let number = self.counts.entry((count, started)).or_default();
         *number += 1;
         let words = without_number(value);
-        let chapter = self.chapter.as_ref().filter(|_| by_chapter);
         *value = match chapter {
-            Some(chapter) => format!("{words}{chapter}.{number}"),
+            Some((_, chapter)) => format!("{words}{chapter}.{number}"),
             None => format!("{words}{number}"),
         };
         Some(value.clone())

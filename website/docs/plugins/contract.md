@@ -225,7 +225,7 @@ The number of the page that a link leads to, with dots before it, as in a table 
   text, or nothing if it has none. Write a text that makes sense there too, such as "below".
 - **`"filler": true`** on a `text` draws dots up to the end of the line, and what follows them is there. Leave its `value` empty, as only formats without pages show it.
 - **`"caption": true`** on a paragraph makes it the caption of what is in the same `containerDirective`, such as a picture. Give that box no title, look, marker or columns. md-export puts the caption above a table and below anything else. Needs md-export 2.7 or later, and is an ordinary paragraph before.
-- **`"count": { "of": "figure" }`** on a `text` puts the next number of that kind at its end: "Figure " becomes "Figure 3". Add `"byChapter": true` for numbers such as 2.1. md-export counts, also across the files of a combined document. Needs md-export 2.7 or later.
+- **`"count": { "of": "figure" }`** on a `text` puts the next number of that kind at its end: "Figure " becomes "Figure 3". Add `"byChapter": true` for numbers such as 2.1. md-export counts, also across the files of a combined document. Digits at the end of the text are taken for an earlier number, and replaced. Everything of one kind needs the same `byChapter`. Needs md-export 2.7 or later.
 - **`"label": true`** on a `text` in a link makes it say what such a text says, such as "Figure 3", if the link leads to the caption or to what that is of.
 - **In Word**, page numbers show once Word updates them.
 

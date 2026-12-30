@@ -258,6 +258,7 @@ fn draw(
     let mut parts = parts;
     let mut assets = prepared.assets;
     counts::fill(&mut root);
+    counts::check(&root, warnings);
     contents::add(step, &mut root, &assets, &mut parts);
     numbers::remove(&mut root);
     if design.is_some_and(|design| design.numbered_headings) {

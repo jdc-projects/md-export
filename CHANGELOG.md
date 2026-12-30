@@ -17,11 +17,12 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 - The title of a picture that stands by itself, as in `![Boat](boat.svg "The harbour")`, is a caption in every format. In HTML it showed only when you pointed at the picture, and a PDF or image left it out. For a picture within text, all but HTML now warn that they leave it out.
 - A paragraph that starts with `: ` right after a picture, code block or table is now its caption, without the `: `.
-- The plugin `tables` has the priority 80, so that others find a table. One of yours with a priority from 0 to 80 that looks for blocks with the language `table` needs a higher one.
+- The plugin `tables` has the priority 80, so that others find a table. One of yours with a priority from 0 to 80 that looks for blocks with the language `table` needs a higher one, and so does one that makes such blocks.
 - A footnote that is left out, as nothing in the text refers to it or an earlier one has its name, gives a warning. With `--strict`, that is an error.
 
 ### Fixed
 
+- PDF: in a list of contents, the page number is at the end of the line also if a heading ends in words of the other direction, such as Arabic in an English document.
 - A link without text in Markdown is no longer lost in a document that has HTML too, before a plugin can give it a text.
 - PDF and Word: a file without a title in its front matter has its first heading as its title, as HTML does. A PDF had none, which a screen reader or a browser's tab then lacks.
 - PDF: a picture that nothing is said of, such as a logo without `alt`, is left out by screen readers, as in HTML.
