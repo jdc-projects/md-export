@@ -7,7 +7,7 @@ export const MOST_EMS = 1000; // md-export's own limit
 const MOST_LEVELS = 1000; // the PDF plugin cannot read an SVG that is much deeper
 
 /** What is only in MathJax's stylesheet, or a style: without it, lines have no width and a frame is a black box. */
-const attributesOf = (node: Part, adaptor: Adaptor) => {
+const attributesOf = (node: Part, adaptor: Adaptor): Record<string, string> => {
   const get = (name: string) => adaptor.getAttribute(node, name) ?? "";
   const [, width] = /(?:^|;)\s*stroke-width:\s*([\d.]+)/.exec(get("style")) ?? [];
   if (width) return { "stroke-width": width };
