@@ -1,4 +1,4 @@
-name: Random documents
+name: Random tests
 
 on:
   schedule:
@@ -8,11 +8,11 @@ on:
 permissions: {}
 
 concurrency:
-  group: random-documents
+  group: random-tests
 
 jobs:
   convert:
-    name: Convert random documents
+    name: Convert random documents, in random timings
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: random-documents
+          name: random-tests
           path: random.log
 
   report:
@@ -45,10 +45,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TITLE: Random documents found a mistake
+          TITLE: Random tests found a mistake
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          body="The log of [this run]($RUN) has the document, made short, and the seed that repeats it."
+          body="The log of [this run]($RUN) has the seed that repeats it, and any document, made short."
           number=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')
           if [ -n "$number" ]; then
             gh issue comment "$number" --body "$body"
