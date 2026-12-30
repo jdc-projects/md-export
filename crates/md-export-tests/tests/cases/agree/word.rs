@@ -23,6 +23,7 @@ pub(super) fn read(data: &[u8]) -> Result<Content> {
         numbers: [0; 9],
         number: String::new(),
         contents: None,
+        is_ticked: false,
     };
     walk.node(file.part(DOCUMENT)?)?;
     walk.links = notes.map_or_default(targets);
@@ -105,6 +106,8 @@ struct Walk {
     number: String,
     /// The first level of the table of contents that it is in.
     contents: Option<usize>,
+    /// Whether the box that comes next has been read.
+    is_ticked: bool,
 }
 
 impl Walk {
@@ -120,8 +123,9 @@ impl Walk {
             }
             "w:instrText" | "w:fldChar" => return self.field(node),
             "w14:checkbox" => {
-                let state = node.values("w14:checked", "w14:val");
-                self.reader.tick(state.first() == Some(&"1"));
+                if !std::mem::take(&mut self.is_ticked) {
+                    self.tick(node);
+                }
                 return Ok(());
             }
             // The number of a note, or the comma between two.
@@ -140,12 +144,7 @@ impl Walk {
                     .filter(is_mark)
                     .try_for_each(|part| self.field(part));
             }
-            "w:sdt" => {
-                self.contents = None;
-                self.children(node)?;
-                self.contents = None;
-                return Ok(());
-            }
+            "w:sdt" => return self.contents(node),
             "w:bookmarkStart" => {
                 self.reader.place(node.attribute("w:name"));
                 return Ok(());
@@ -237,6 +236,12 @@ impl Walk {
                 let number = self.number_of(number, depth);
                 self.reader.item(depth + 1, number);
             }
+            // The box of a task is before its heading, but in the same line.
+            self.is_ticked = node.named("w14:checkbox").next().is_some();
+            if self.is_ticked {
+                self.task(node)?;
+                self.tick(node);
+            }
             return Ok(Some(level.parse()?));
         }
         if let Some(level) = style.strip_prefix("TOC") {
@@ -244,22 +249,36 @@ impl Walk {
             let first = *self.contents.get_or_insert(level);
             self.reader.item(level + 1 - first, None);
         } else if style == "TaskList" {
-            let side = |name| -> Result<usize> {
-                Ok(node.values("w:ind", name).first().unwrap_or(&"0").parse()?)
-            };
-            let (left, hanging) = (side("w:left")?, side("w:hanging")?);
-            self.reader.item(left / hanging.max(1), None);
-            self.reader
-                .found
-                .items
-                .last_mut()
-                .ok_or("no item")?
-                .is_by_side = true;
+            self.task(node)?;
         } else if let Some(depth) = in_list.filter(|_| !is_label) {
             let number = self.number_of(number, depth);
             self.reader.item(depth + 1, number);
         }
         Ok(None)
+    }
+
+    /// Which can be a table of contents.
+    fn contents(&mut self, node: &Node) -> Result<()> {
+        self.contents = None;
+        self.children(node)?;
+        self.contents = None;
+        Ok(())
+    }
+
+    fn tick(&mut self, node: &Node) {
+        let state = node.values("w14:checked", "w14:val");
+        self.reader.tick(state.first() == Some(&"1"));
+    }
+
+    fn task(&mut self, node: &Node) -> Result<()> {
+        let side = |name| -> Result<usize> {
+            Ok(node.values("w:ind", name).first().unwrap_or(&"0").parse()?)
+        };
+        let (left, hanging) = (side("w:left")?, side("w:hanging")?);
+        self.reader.item(left / hanging.max(1), None);
+        let item = self.reader.found.items.last_mut().ok_or("no item")?;
+        item.is_by_side = true;
+        Ok(())
     }
 
     /// Boxes are tables of one cell for Word, but not for whoever reads them.

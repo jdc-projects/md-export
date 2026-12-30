@@ -10,6 +10,10 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 - A footnote that is left out, as nothing in the text refers to it or an earlier one has its name, gives a warning. With `--strict`, that is an error.
 
+### Fixed
+
+- Word: a link to a file whose name starts like `2:1.md` now leads there.
+
 ## [2.6.0] - 2026-12-29
 
 ### Added

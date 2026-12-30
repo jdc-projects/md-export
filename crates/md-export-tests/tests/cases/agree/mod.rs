@@ -7,6 +7,8 @@ mod word;
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use url::Url;
+
 use crate::{Result, pdf::squeeze};
 
 /// What a document, or a footnote in it, says, without how it looks.
@@ -32,6 +34,8 @@ struct Content {
     number: Option<String>,
     /// Where paragraphs and the like start.
     paragraphs: Vec<usize>,
+    /// Whether something in it has a side of its own, such as a quote.
+    has_frames: bool,
     /// Whether characters that cannot be seen change the direction of text.
     is_reordered: bool,
 }
@@ -68,6 +72,17 @@ struct Reader {
     open: Vec<(Part, usize, usize)>,
     /// What is around each note that is being read.
     around: Vec<Content>,
+}
+
+/// An address as a browser writes it, such as `https://example.com/` for `https://example.com`.
+fn as_browsers_do(address: &str) -> String {
+    let address = address.replace(is_unseen, "");
+    if address.starts_with('#') {
+        return address;
+    }
+    let base = Url::parse("https://this.example/folder/page");
+    let whole = base.and_then(|base| base.join(&address));
+    whole.map_or(address, Into::into)
 }
 
 impl Reader {
@@ -128,14 +143,8 @@ impl Reader {
 
     fn end(&mut self) -> Result<()> {
         let (mut part, from, pictures) = self.open.pop().ok_or("an end without a start")?;
-        if let Part::Link(target) = &mut part
-            && target.matches('/').count() == 3
-            && target.ends_with('/')
-        {
-            target.pop(); // `https://example.com/` is `https://example.com`
-        }
         if let Part::Link(target) = &mut part {
-            *target = target.replace(is_unseen, "");
+            *target = as_browsers_do(target);
         }
         if let Part::Note(number) = part {
             let around = self.around.pop().ok_or("a note without a start")?;
@@ -201,10 +210,11 @@ impl Content {
         note.map_or("nothing".into(), |note| note.after(0))
     }
 
-    /// Takes the depth of those further from the side than they need to be from another format.
+    /// Takes the depth from another format where it cannot be told, as there are quotes and the like.
     fn lift_items(&mut self, other: &Self) {
+        let has_frames = other.has_frames;
         for (own, other) in self.items.iter_mut().zip(&other.items) {
-            if own.is_by_side && own.depth > other.depth {
+            if own.is_by_side && has_frames {
                 own.depth = other.depth;
             }
         }
@@ -347,19 +357,21 @@ fn warnings_of_content(warnings: &str) -> Vec<String> {
     };
     let lines = warnings
         .lines()
-        .filter(|line| !line.is_empty() && !only_here(line));
+        .filter(|line| line.contains("WARN") && !only_here(line));
     lines.map(Into::into).collect()
 }
 
 fn compare_word(mut html: Content, mut word: Content, warnings: &str, found: &mut Vec<String>) {
-    let unreadable = warnings
-        .lines()
-        .filter_map(|line| Some(line.split_once(UNREADABLE)?.1));
-    let unreadable: Vec<_> = unreadable.collect();
+    let unreadable = warnings.split(UNREADABLE).skip(1);
+    // An address can have a line break.
+    let unreadable = unreadable.filter_map(|rest| rest.split("\n  WARN").next());
+    let unreadable: BTreeSet<_> = unreadable
+        .map(|address| as_browsers_do(address.trim_end()))
+        .collect();
     for links in
         std::iter::once(&mut html.links).chain(html.notes.iter_mut().map(|note| &mut note.links))
     {
-        links.retain(|link| !unreadable.contains(&&*link.target));
+        links.retain(|link| !unreadable.contains(&link.target));
     }
     let html = &html;
     word.lift_items(html);
@@ -422,7 +434,9 @@ fn compare(name: &str, html: Side, other: Side, found: &mut Vec<String>) {
     let ((here, here_whole, here_at), (there, there_whole, there_at)) = (html, other);
     let text = text_difference(here, there, name == "PDF");
     found.extend(text.map(|what| format!("{name}: {what}")));
-    if name == "PDF" && here_whole.is_reordered {
+    let is_reordered =
+        here_whole.is_reordered || here_whole.notes.iter().any(|note| note.is_reordered);
+    if name == "PDF" && is_reordered {
         return; // the letters are there, in the order in which they are drawn
     }
     let there_facts = there.facts(there_whole, there_at);

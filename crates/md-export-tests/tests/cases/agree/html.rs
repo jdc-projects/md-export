@@ -149,6 +149,7 @@ fn start(tag: &BytesStart, reader: &mut Reader, lists: &mut [Option<u32>]) -> Re
     if !PHRASING.contains(&name.as_ref()) {
         reader.paragraph();
     }
+    reader.found.has_frames |= ["blockquote", "details", "div"].contains(&name.as_ref());
     let part = match name.as_ref() {
         "li" if is_note => {
             let id = attribute(tag, "id")?.unwrap_or_default();

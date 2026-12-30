@@ -66,12 +66,12 @@ fn without_code(text: &str) -> String {
         let mut is_shown = open.is_none_or(|(_, is_shown)| is_shown);
         match open {
             Some((end, _)) if start.starts_with(end) && rest.trim().is_empty() => open = None,
-            None if marks > 2 && !rest.contains('`') => {
+            None if marks > 2 && !(mark.starts_with('`') && rest.contains('`')) => {
                 is_shown = rest.is_empty();
                 open = Some((mark, is_shown));
             }
             // One of code in code, which only a full reader of Markdown could tell from the start of other code.
-            _ if marks > 2 && !rest.contains('`') => is_shown = false,
+            _ if marks > 2 && !(mark.starts_with('`') && rest.contains('`')) => is_shown = false,
             _ => {}
         }
         found += if is_shown { line } else { "" };

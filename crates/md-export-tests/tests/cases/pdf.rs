@@ -148,6 +148,19 @@ fn page_of(pdf: &Document, name: &str) -> Result<u32> {
     Ok(number.ok_or("a place is on no page")?)
 }
 
+/// The names of all fonts.
+pub(crate) fn fonts(data: &[u8]) -> Result<BTreeSet<String>> {
+    let pdf = Document::load_mem(data)?;
+    let fonts = pdf
+        .objects
+        .values()
+        .filter_map(|object| object.as_dict().ok());
+    let names = fonts.filter_map(|font| font.get(b"BaseFont").ok()?.as_name().ok());
+    Ok(names
+        .map(|name| String::from_utf8_lossy(name).into_owned())
+        .collect())
+}
+
 /// The page of each place that links can lead to, by name.
 pub(crate) fn places(pdf: &Document) -> Result<BTreeMap<String, ObjectId>> {
     let mut found = BTreeMap::new();

@@ -217,6 +217,8 @@ fn check_formats(case: &Case, source: &Path, home: &Path) -> Result<()> {
     if found.is_empty() {
         return Ok(());
     }
+    let fonts = pdf::fonts(&pdf.data)?;
+    found.push(format!("PDF with {fonts:?} and:\n{}", pdf.warnings));
     Err(found.join("\n").into())
 }
 
