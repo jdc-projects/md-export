@@ -16,6 +16,7 @@ An exception names the single finding it covers and says why.
 | Duplication             | `jscpd`                                                                                                                            |
 | Plugin contract changes | Generated JSON Schemas, and the TypeScript types made from them, compared with the committed ones                                  |
 | Spelling                | `typos`                                                                                                                            |
+| Names of files          | `git ls-files` and a pattern: none that Windows cannot have                                                                        |
 | Documentation           | `lychee` for links within the repository; every Mermaid block renders; `rustdoc` warnings; the website builds, with no broken link |
 | Container image         | `hadolint` and `trivy`; the release also has `trivy` look for known holes in the system libraries                                  |
 | Workflows               | `actionlint`, `zizmor`                                                                                                             |
