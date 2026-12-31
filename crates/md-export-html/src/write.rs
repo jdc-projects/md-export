@@ -4,7 +4,9 @@ use std::{
     ptr,
 };
 
-use md_export_contract::{Align, COLLAPSIBLE, CONTENTS, Data, Kind, Node, Problem, Style, Width};
+use md_export_contract::{
+    Align, COLLAPSIBLE, CONTENTS, Data, Kind, Node, Problem, SUBTITLE, Style, Width,
+};
 use md_export_render::{Places, problem_at};
 
 use crate::{
@@ -307,6 +309,12 @@ impl<'a> Writer<'a> {
         let mut class = side(node.align());
         if is_formula && class.is_empty() {
             class = " class=\"formula\"";
+        }
+        if node.role() == Some(SUBTITLE) {
+            class = match node.align() {
+                Some(Align::Center) => " class=\"subtitle center\"",
+                _ => " class=\"subtitle\"",
+            };
         }
         let id = self.id(node);
         let _ = write!(self.html, "<p{class}{id}>");

@@ -25,7 +25,7 @@ const LONGEST_TIP = 260;
 const THIN_SPACE = "\u2009";
 /** At both ends of a badge, in its colour. No line breaks there. */
 const BADGE_SPACE = "\u202f";
-const textOf = (node: View): string => {
+export const textOf = (node: View): string => {
   if ("value" in node) return node.value;
   return "children" in node ? node.children.map(textOf).join("") : "";
 };

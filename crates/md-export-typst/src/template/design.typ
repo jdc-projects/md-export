@@ -58,6 +58,8 @@
   let own = of("quotes", "indent")
   if own == none { 10pt } else { own * size }
 }
+// A space that the design may set, of the size of the text around it.
+#let space-of(part, key, usual) = of(part, key, default: usual) * stretch * size
 #let data-of(node, key) = node.at("data", default: (:)).at(key, default: none)
 #let colour-of(look, key) = {
   let own = look.at(key, default: none)

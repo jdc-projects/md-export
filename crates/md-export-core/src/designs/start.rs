@@ -18,7 +18,7 @@ const EXAMPLE: &str = "For example:";
 const LONGEST: usize = 100;
 
 /// Each setting with what it is for, and a value for when the design it starts from has none.
-const SETTINGS: [(&str, &str, &str); 28] = [
+const SETTINGS: [(&str, &str, &str); 29] = [
     (
         "primary",
         "Titles, headings and the headers of tables, and what has no colour of its own below. A colour is \"#rrggbb\", the name of another, or { light: …, dark: … }",
@@ -68,7 +68,7 @@ const SETTINGS: [(&str, &str, &str); 28] = [
     ),
     (
         "header",
-        "The top of each page. Has {title}, {authors}, {date}, {page}, {pages} and {logo}",
+        "The top of each page. Has {title}, {subtitle}, {authors}, {date}, {page}, {pages} and {logo}",
         "{ left: \"{logo}\" }",
     ),
     (
@@ -101,6 +101,11 @@ const SETTINGS: [(&str, &str, &str); 28] = [
         "headings",
         "By level. Sizes are multiples of that of text",
         "{ 1: { colour: primary } }",
+    ),
+    (
+        "subtitle",
+        "The line below the title, if the document has a subtitle",
+        "{ size: 1.25, colour: quiet }",
     ),
     (
         "tables",

@@ -6,6 +6,11 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Added
+
+- [`subtitle`](https://md-export.jdc-projects.dev/front-matter/) in the front matter of a document, and in a combined job, for a line below the title in every format. Each design has a look for it, which `subtitle` in a design changes, and `{subtitle}` puts it in a header or footer.
+- For plugins: the role `subtitle` in `data`, and `subtitle` in the `design` of a request.
+
 ### Changed
 
 - `authors`, `design`, `on_error` and `plugins` in the front matter of a document give a warning, as they do nothing there. With `--strict`, that is an error. The names of authors go in `author`.
@@ -13,6 +18,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Fixed
 
+- A document with several level 1 headings, the first of which says the same as its `title`, no longer has its title twice with a cover, or with a design that puts something above the title.
 - Every format keeps the same links: those to `http:`, `https:`, `mailto:`, `tel:`, `sms:`, `ftp:`, `irc:` and `xmpp:`, and to files beside the document. Word now has `tel:`, `sms:` and the others too. A PDF or image no longer has links such as `file:` or `vscode:`, which could start a program: they become plain text with a warning, as in HTML, so `--strict` then fails.
 - Every format gives footnotes the same numbers. In HTML, a footnote that only another one refers to now comes right after that one, as in a PDF and in Word.
 - For plugins: a renderer gets footnotes at the end of the document, in the order of their numbers.

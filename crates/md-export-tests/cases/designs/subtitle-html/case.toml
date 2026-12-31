@@ -1,0 +1,34 @@
+# With a look of its own, on a cover, and in the footer.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+---
+subtitle: The first year of the crossing
+author: Ana Brown
+---
+
+# The harbour
+
+The first page.
+'''
+"md-export.yaml" = '''
+version: 1
+design: ./own
+'''
+"own/design.yaml" = '''
+version: 1
+extends: bold
+cover: true
+footer: { left: "{subtitle}" }
+subtitle: { size: 2, weight: regular, italic: true, colour: accent, above: 0.5, below: 3 }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["class=\"subtitle\"", "<em>", "The first year of the crossing"]

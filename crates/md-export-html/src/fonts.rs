@@ -89,9 +89,9 @@ fn texts(body: &str) -> [String; 4] {
             Ok(Event::Start(tag)) => {
                 let name = tag.name();
                 let has = |names: &[&str]| names.contains(&name.as_ref());
-                let is_title = tag
-                    .try_get_attribute("class")
-                    .is_ok_and(|class| class.is_some_and(|class| class.value.ends_with("title")));
+                let is_title = tag.try_get_attribute("class").is_ok_and(|class| {
+                    class.is_some_and(|class| ["title", "box-title"].contains(&&*class.value))
+                });
                 let bold = usize::from(is_title || has(&BOLD));
                 open.push(bold | (usize::from(has(&ITALIC)) << 1));
             }

@@ -6,7 +6,7 @@ use jiff::{Timestamp, tz::TimeZone};
 use md_export_contract::{
     Align, Asset, Attributes, Band, BandImage, CONTENTS, COVER, Colour, Data, DesignFile,
     HeadingAlign, Kind, Logo, Look, Manifest, Node, PageNumber, Part, Piece, Running, RunningText,
-    Slots, TITLE, Tone, Width,
+    SUBTITLE, Slots, SubtitleLook, TITLE, Tone, Weight, Width,
 };
 use serde_json::Value;
 
@@ -31,6 +31,8 @@ const BAND_SIZE: f64 = 0.85;
 const LONGEST: usize = 70;
 /// Above what is on a cover, as a multiple of the size of text.
 const COVER_SPACE: f64 = 14.0;
+/// Of the subtitle, as a multiple of the size of text.
+const SUBTITLE_SIZE: f64 = 1.25;
 const PIXELS_PER_POINT: f64 = 96.0 / 72.0;
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -45,6 +47,7 @@ pub(crate) struct Frame {
     /// Of the text on that.
     ink: Option<Colour>,
     is_centred: bool,
+    subtitle: Option<SubtitleLook<Colour>>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -73,6 +76,7 @@ impl Template {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Field {
     Title,
+    Subtitle,
     Authors,
     Date,
     Page,
@@ -80,8 +84,9 @@ enum Field {
     Logo,
 }
 
-const FIELDS: [(&str, Field); 6] = [
+const FIELDS: [(&str, Field); 7] = [
     ("title", Field::Title),
+    ("subtitle", Field::Subtitle),
     ("authors", Field::Authors),
     ("date", Field::Date),
     ("page", Field::Page),
@@ -103,7 +108,11 @@ enum Item {
 
 impl Frame {
     /// `file` has the logo by its real path.
-    pub(crate) fn read(file: &DesignFile, colours: &Colours) -> Drawn<Self> {
+    pub(crate) fn read(
+        file: &DesignFile,
+        colours: &Colours,
+        subtitle: Option<SubtitleLook<Colour>>,
+    ) -> Drawn<Self> {
         let first = file.headings.as_ref().and_then(|it| it.h1.as_ref());
         let block = first.and_then(|look| look.fill.as_ref());
         let ink = first.and_then(|look| look.colour.as_ref());
@@ -120,6 +129,7 @@ impl Frame {
             fill: colours.block(block),
             ink: block.and_then(|_| colours.ink_on(ink, block)),
             is_centred: first.and_then(|look| look.align) == Some(HeadingAlign::Center),
+            subtitle,
         })
     }
 }
@@ -245,6 +255,9 @@ fn logo(given: Option<&Logo>) -> Drawn<Option<Picture>> {
 /// What a document says of itself.
 struct Said {
     title: Option<String>,
+    subtitle: Option<String>,
+    /// The subtitle, if it goes with the title that is put before the document.
+    below_title: Option<String>,
     authors: Option<String>,
     /// Only if it says one.
     date: Option<String>,
@@ -302,8 +315,21 @@ impl Frame {
         let metadata = whole.metadata;
         let shows = Shows::of(manifest, options);
         let is_combined = !whole.parts.is_empty();
-        let first = place_of_title(whole.root).filter(|_| !is_combined);
         let given = metadata.title.as_deref().and_then(one_line);
+        let subtitle = metadata.subtitle.as_deref().and_then(one_line);
+        let is_title = |node: &Node| match &given {
+            Some(given) => one_line(&text(node, whole.assets)).as_ref() == Some(given),
+            None => subtitle.is_some(),
+        };
+        let first = place_of_title(whole.root, is_title).filter(|_| !is_combined);
+        // Where there is something before the title.
+        let own_place = || {
+            let is_free = !is_combined && first.is_none() && !(self.has_cover && given.is_some());
+            let mut children = whole.root.children().iter();
+            let own = |node: &Node| is_level_1(node) && is_title(node);
+            children.position(own).filter(|_| is_free)
+        };
+        let own_place = own_place();
         let own = || one_line(&text(&whole.root.children()[first?], whole.assets));
         let authors: Vec<_> = metadata
             .authors
@@ -312,6 +338,8 @@ impl Frame {
             .collect();
         let said = Said {
             title: given.or_else(own),
+            below_title: subtitle.clone().filter(|_| own_place.is_none()),
+            subtitle,
             variables: whole.variables.clone(),
             authors: Some(authors.join(", ")).filter(|authors| !authors.is_empty()),
             date: metadata
@@ -320,6 +348,12 @@ impl Frame {
         };
         if let Some(logo) = &self.logo {
             whole.assets.insert(LOGO.into(), logo.asset.clone());
+        }
+        self.dress(whole.root);
+        if let (Some(place), Some(text), Some(children)) =
+            (own_place, &said.subtitle, whole.root.children_mut())
+        {
+            children.insert(place + 1, self.dressed(text.clone(), false));
         }
         let front = if self.has_cover {
             self.cover(&said, whole.root, first, shows)
@@ -331,9 +365,20 @@ impl Frame {
         // Without pages, a title or cover right below says the same.
         let is_beside_title = !shows.pages && (has_front || is_combined || first.is_some());
         let is_beside_cover = !shows.pages && has_front && self.has_cover;
+        self.bands(&said, shows, is_beside_title, is_beside_cover)
+    }
+
+    /// The header and the footer.
+    fn bands(
+        &self,
+        said: &Said,
+        shows: Shows,
+        is_beside_title: bool,
+        is_beside_cover: bool,
+    ) -> [Option<Band>; 2] {
         let band = |template: &Option<Template>| {
             let template = template.as_ref()?;
-            Some(self.band(template, &said, shows, is_beside_title))
+            Some(self.band(template, said, shows, is_beside_title))
         };
         let mut header = band(&self.header);
         if let Some(header) = header.as_mut().filter(|_| is_beside_cover) {
@@ -365,13 +410,13 @@ impl Frame {
         band
     }
 
-    /// What is in one slot. `is_beside_title` leaves out the title, which is then right below or above.
+    /// What is in one slot. `is_beside_title` leaves out the title and the subtitle, which are then right below or above.
     fn fill(&self, items: &[Item], said: &Said, shows: Shows, is_beside_title: bool) -> Vec<Piece> {
         let mut pieces = Pieces::default();
         for item in items {
             match item {
                 Item::Text(text) => pieces.add_own(text),
-                Item::Field(Field::Title) if is_beside_title => pieces.add(None),
+                Item::Field(Field::Title | Field::Subtitle) if is_beside_title => pieces.add(None),
                 Item::Variable(name) => {
                     let text = said.variables.get(name).cloned();
                     // Only for a try, or with a warning.
@@ -390,6 +435,7 @@ impl Frame {
         let page = |page| shows.page_numbers.then_some(Piece::Page { page });
         match field {
             Field::Title => text(&said.title),
+            Field::Subtitle => text(&said.subtitle),
             Field::Authors => text(&said.authors),
             Field::Date => text(&said.date),
             Field::Page => page(PageNumber::Number),
@@ -412,8 +458,8 @@ impl Frame {
         first: Option<usize>,
         shows: Shows,
     ) -> Option<Vec<Node>> {
-        let title = title(said, root, first);
-        if title.is_none() && said.authors.is_none() && self.logo.is_none() {
+        let titles = self.titles(None, said, root, first).unwrap_or_default();
+        if titles.is_empty() && said.authors.is_none() && self.logo.is_none() {
             return None;
         }
         let align = self.is_centred.then_some(Align::Center);
@@ -421,15 +467,17 @@ impl Frame {
             let text = coloured(text.clone()?, Some(quiet()), Some(size));
             Some(paragraph(vec![text], align))
         };
-        let mut front: Vec<_> = [
-            self.picture(2.0).map(|logo| paragraph(vec![logo], align)),
-            title,
-            line(&said.authors, 1.2),
-            line(&said.date, 1.0),
-        ]
-        .into_iter()
-        .flatten()
-        .collect();
+        let logo = self.picture(2.0).map(|logo| paragraph(vec![logo], align));
+        let others = [line(&said.authors, 1.2), line(&said.date, 1.0)];
+        let others = others.into_iter().flatten();
+        let mut front: Vec<_> = logo.into_iter().chain(titles).chain(others).collect();
+        if front.first()?.role() == Some(SUBTITLE) {
+            let subtitle = front.remove(0); // which keeps its own role
+            let group = with_data(directive(COVER, vec![subtitle]), |data| {
+                data.marker = Some(String::new());
+            });
+            front.insert(0, group);
+        }
         let data = front.first_mut()?.data.get_or_insert_default();
         data.role = Some(COVER.into());
         if shows.pages {
@@ -443,7 +491,7 @@ impl Frame {
         Some(front)
     }
 
-    /// The title below a line of other things, if there are any.
+    /// The title below a line of other things and above the subtitle, if there are any.
     fn title_block(
         &self,
         said: &Said,
@@ -451,14 +499,24 @@ impl Frame {
         first: Option<usize>,
         shows: Shows,
     ) -> Option<Vec<Node>> {
-        let slots = self.above_title.as_ref()?;
+        let above = self.above_title.as_ref();
+        let above = above.and_then(|slots| self.line_above(slots, said, shows));
+        if above.is_none() && said.below_title.is_none() {
+            return None;
+        }
+        let mut titles = self.titles(above, said, root, first)?;
+        let data = titles.first_mut()?.data.get_or_insert_default();
+        data.role.get_or_insert_with(|| TITLE.into());
+        Some(titles)
+    }
+
+    fn line_above(&self, slots: &[Vec<Item>; 3], said: &Said, shows: Shows) -> Option<Node> {
         let slots = slots
             .each_ref()
             .map(|items| self.fill(items, said, shows, true));
         if slots.iter().all(Vec::is_empty) {
             return None;
         }
-        let title = title(said, root, first)?;
         let aligns = [None, Some(Align::Center), Some(Align::Right)];
         let has_middle = !slots[1].is_empty();
         let cells = slots.into_iter().zip(aligns);
@@ -468,14 +526,33 @@ impl Frame {
         let cells: Vec<_> = cells
             .map(|(_, (pieces, align))| paragraph(self.inline(pieces), align))
             .collect();
-        let row = with_data(directive("columns", cells), |data| {
+        Some(with_data(directive("columns", cells), |data| {
             data.columns = vec![1.0; if has_middle { 3 } else { 2 }];
-        });
-        let Some(fill) = self.fill.clone() else {
-            let row = with_data(row, |data| data.role = Some(TITLE.into()));
-            return Some(vec![row, title]);
+        }))
+    }
+
+    /// The title with what is right above and below it, on one block of colour if it has one. A document without a heading for
+    /// it, or with several, gets the title that it says it has. Without that, there is only a subtitle, if any.
+    fn titles(
+        &self,
+        above: Option<Node>,
+        said: &Said,
+        root: &Node,
+        first: Option<usize>,
+    ) -> Option<Vec<Node>> {
+        let title = title(said, root, first);
+        let fill = self.fill.clone().filter(|_| title.is_some());
+        let subtitle = said.below_title.clone();
+        let subtitle = subtitle.map(|text| self.dressed(text, fill.is_some()));
+        let Some(title) = title else {
+            return subtitle.map(|subtitle| vec![subtitle]);
         };
-        let block = with_data(directive(TITLE, vec![row, title]), |data| {
+        let is_alone = above.is_none() && subtitle.is_none();
+        let titles: Vec<_> = above.into_iter().chain([title]).chain(subtitle).collect();
+        let Some(fill) = fill.filter(|_| !is_alone) else {
+            return Some(titles);
+        };
+        let block = with_data(directive(TITLE, titles), |data| {
             data.role = Some(TITLE.into());
             data.group = true;
             data.look = Some(Look {
@@ -484,6 +561,50 @@ impl Frame {
             });
         });
         Some(vec![block])
+    }
+
+    /// Gives the subtitles of the parts of a document their look.
+    fn dress(&self, root: &mut Node) {
+        for node in root.children_mut().into_iter().flatten() {
+            let [
+                Node {
+                    kind: Kind::Text { value },
+                    ..
+                },
+            ] = node.children()
+            else {
+                continue;
+            };
+            if node.role() == Some(SUBTITLE) {
+                let file = node.file().map(Into::into);
+                let dressed = self.dressed(value.clone(), false);
+                *node = with_data(dressed, |data| data.file = file);
+            }
+        }
+    }
+
+    fn dressed(&self, text: String, is_on_block: bool) -> Node {
+        let look = self.subtitle.clone().unwrap_or_default();
+        let colour = if is_on_block {
+            self.ink.clone()
+        } else {
+            Some(look.colour.unwrap_or_else(quiet))
+        };
+        let mut inside = coloured(text, colour, Some(look.size.unwrap_or(SUBTITLE_SIZE)));
+        if look.italic == Some(true) {
+            inside = node(Kind::Emphasis {
+                children: vec![inside],
+            });
+        }
+        if look.weight == Some(Weight::Bold) {
+            inside = node(Kind::Strong {
+                children: vec![inside],
+            });
+        }
+        let align = self.is_centred.then_some(Align::Center);
+        with_data(paragraph(vec![inside], align), |data| {
+            data.role = Some(SUBTITLE.into());
+        })
     }
 
     fn picture(&self, scale: f64) -> Option<Node> {
@@ -508,6 +629,14 @@ impl Frame {
         };
         pieces.into_iter().filter_map(node).collect()
     }
+}
+
+/// One without a look, for a part of a document that is not together yet.
+pub(crate) fn subtitle(text: String) -> Node {
+    with_data(
+        paragraph(vec![node(Kind::Text { value: text })], None),
+        |data| data.role = Some(SUBTITLE.into()),
+    )
 }
 
 /// The heading that is the title, taken from the document, or else a new one.
@@ -606,18 +735,22 @@ fn clear(band: &mut Band) {
     };
 }
 
-/// Where the heading is that is the title of a document: before all but a list of contents, and the only one of its level.
-fn place_of_title(root: &Node) -> Option<usize> {
-    let is_first = |node: &Node| matches!(node.kind, Kind::Heading { depth: 1, .. });
+/// Where the heading is that is the title of a document: before all but a list of contents, and the only
+/// one of its level or the one that `is_title` knows.
+fn place_of_title(root: &Node, is_title: impl Fn(&Node) -> bool) -> Option<usize> {
     let children = root.children();
-    let count = children.iter().filter(|node| is_first(node)).count();
+    let count = children.iter().filter(|node| is_level_1(node)).count();
     let is_contents = |node: &Node| {
         let role = node.data.as_ref().and_then(|data| data.role.as_deref());
         role == Some(CONTENTS)
     };
     let mut drawn = children.iter().enumerate();
     let (place, node) = drawn.find(|(_, node)| !is_note(node) && !is_contents(node))?;
-    (count == 1 && is_first(node)).then_some(place)
+    (is_level_1(node) && (count == 1 || is_title(node))).then_some(place)
+}
+
+fn is_level_1(node: &Node) -> bool {
+    matches!(node.kind, Kind::Heading { depth: 1, .. })
 }
 
 /// As a name has it in the middle of other text.
@@ -656,7 +789,7 @@ fn after_separator(text: &str) -> &str {
 }
 
 /// Without line breaks, if it says anything.
-fn one_line(text: &str) -> Option<String> {
+pub(crate) fn one_line(text: &str) -> Option<String> {
     let words: Vec<_> = text.split_whitespace().collect();
     (!words.is_empty()).then(|| words.join(" "))
 }

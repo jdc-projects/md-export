@@ -11,6 +11,7 @@ use percent_encoding::{percent_decode_str, utf8_percent_encode};
 
 use crate::{
     Assets, At, Prepared, Warning,
+    frame::{self, one_line},
     headings::{Names, text},
     images::add,
     jobs::{file_name, folder_of, resolve},
@@ -104,14 +105,19 @@ fn place(part: &mut Part, headings: &mut Names, used: &mut BTreeSet<String>) -> 
             children.insert(0, heading(title));
         }
     }
+    let title = first.filter(|_| is_titled).unwrap_or_default();
+    if let Some(subtitle) = document.metadata.subtitle.as_deref().and_then(one_line)
+        && let Some(children) = document.root.children_mut()
+    {
+        children.insert(title + 1, frame::subtitle(subtitle));
+    }
     let mut place = Place {
         start: String::new(),
         names: HashMap::new(),
         others: HashMap::new(),
     };
     place.add(&mut document.root, &part.name, assets, headings, used);
-    let start = first.filter(|_| is_titled).unwrap_or_default();
-    let start = document.root.children()[start].id();
+    let start = document.root.children()[title].id();
     place.start = start.unwrap_or_default().into();
     place
 }

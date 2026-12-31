@@ -41,6 +41,7 @@ headings:
   4: { size: 1, colour: primary-dark }
   5: { size: 1, colour: primary-dark }
   6: { size: 0.9, colour: quiet }
+subtitle: { size: 1.4, colour: secondary, above: 0.35, below: 1.1 }
 tables:
   width: full
   lines: rows

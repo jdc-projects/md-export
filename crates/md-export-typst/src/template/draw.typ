@@ -14,7 +14,10 @@
   if data-of(node, "newPage") == true and not options.is_whole { pagebreak(weak: true) }
   let space = data-of(node, "space")
   // On low paper, a cover starts higher up, to be one page.
-  let most = if data-of(node, "role") == "cover" { calc.max(0pt, 0.3 * (options.height * 1pt - 200pt)) } else { 100000pt }
+  let most = if data-of(node, "role") == "cover" {
+    let has-subtitle = doc.root.children.any(node => data-of(node, "role") == "subtitle")
+    calc.max(0pt, if has-subtitle { 0.4 * (options.height * 1pt - 330pt) } else { 0.3 * (options.height * 1pt - 200pt) })
+  } else { 100000pt }
   if space != none { v(calc.min(space * size, most)) }
   if kind != "paragraph" { anchor(node) }
   if kind == "text" and data-of(node, "filler") == true and not options.is_whole { [ ]; way-mark(); box(width: 1fr, repeat(gap: 0.15em)[.]); [ ] }
@@ -28,6 +31,26 @@
       let picture = { anchor(node); anchor(node.children.first()); picture(node.children.first(), width: width) }
       if node.children.first().url in doc.inline and side-of(node) == none { align(center, block(picture)) } // a formula of its own
       else { aligned(node, block(picture)) }
+    }
+    else if data-of(node, "role") == "subtitle" {
+      // As close to the title as the design says, whatever that has below it.
+      v(space-of("subtitle", "above", 0.3) + around-lines(scale-of(1)) * size, weak: true)
+      let is-out = node.at("is-out", default: false)
+      let is-on-block = node.at("is-on-block", default: false)
+      let most = if is-out { width + indent } else if is-on-block { width - 0.6 * scale-of(1) * size - 8pt } else { width }
+      let scale = largest(node)
+      let line = context {
+        // As that of the title, it is smaller on small paper, but no smaller than text.
+        let own = calc.max(calc.min(scale * text.size.to-absolute(), line-width / 16), size)
+        set text(size: own / scale, ..heading-font)
+        set par(leading: 0.5em, justify: false)
+        par(fit(most, node.text, { anchor(node); inner() }, scale: scale))
+      }
+      block(width: 100%, sticky: true, below: space-of("subtitle", "below", 1) + around-lines(1) * size, pad(
+        ..if is-out { ((side): -indent) },
+        ..if is-on-block { (x: 0.3 * scale-of(1) * size + 4pt, bottom: 0.4 * size) }, // as the title has
+        aligned(node, line),
+      ))
     }
     else { aligned(node, spaced(node, par(fit(width, node.text, { anchor(node); inner() }, scale: largest(node))))) }
   }
@@ -165,13 +188,14 @@
           pad(..((side): -indent), block(width: 100%, ..room-of(look-of(it.level), scale-of(it.level)), above: 0pt, below: 0pt, on-block(look-of(it.level), it.body))))
         draw(child, width: width + indent)
       }
+      else if data-of(child, "role") == "subtitle" { draw((..child, is-out: indent > 0pt), width: width) }
       else if lead != none and before == 1 and child.type == "paragraph" {
         set text(size: lead.at("size", default: 1) * size, fill: colour(lead, "colour", default: ink))
         draw(child, width: width)
       }
       else if child.type == "part" { draw(child, width: width) }
       else { lined(draw(child, width: width)) }
-      before = if child.type == "heading" { child.depth }
+      before = if child.type == "heading" { child.depth } else if data-of(child, "role") == "subtitle" { before }
     }
   }
 }

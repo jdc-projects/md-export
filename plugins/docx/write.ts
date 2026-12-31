@@ -10,14 +10,14 @@ import { Notes } from "./notes.ts";
 import { Pictures } from "./pictures.ts";
 import { type Place, roomIn } from "./place.ts";
 import { childrenOf, type Of, type Prepared, type View } from "./prepared.ts";
-import { Boxes, CODE_PADDING, points } from "./styles.ts";
+import { Boxes, CODE_PADDING, FILL_PADDING, points } from "./styles.ts";
 import { textRuns } from "./text.ts";
 import type { Theme } from "./theme.ts";
 import { callout, drawColumns, drawGroup, drawQuote } from "./write/boxes.ts";
 import { dotsTo, indented } from "./write/lines.ts";
 import { drawList, marked } from "./write/lists.ts";
 import { drawTable } from "./write/tables.ts";
-import { inline, runsOf } from "./write/text.ts";
+import { inline, runsOf, textOf } from "./write/text.ts";
 
 export class Writer {
   readonly boxes;
@@ -61,15 +61,29 @@ export class Writer {
     this.counts = new Counts(prepared.root);
   }
 
-  blocks(nodes: View[], place: Place): Block[] {
-    return nodes.flatMap((node) => {
+  /** `next` is what comes after them. */
+  blocks(nodes: View[], place: Place, next?: View): Block[] {
+    return nodes.flatMap((node, index) => {
       const { space: before, newPage } = node.data ?? {};
-      const isLead = place === this.page && node.type === "paragraph" && this.#isAfterTitle;
-      const own = isLead ? this.#lead(node, place) : this.block(node, place);
-      if (place === this.page) this.#isAfterTitle = node.type === "heading" && node.depth === 1;
+      const isSubtitle = node.data?.role === "subtitle";
+      const isLead =
+        place === this.page && node.type === "paragraph" && !isSubtitle && this.#isAfterTitle;
+      const drawn = isLead ? this.#lead(node, place) : this.block(node, place);
+      const hasSubtitle = (nodes[index + 1] ?? next)?.data?.role === "subtitle";
+      const own = hasSubtitle ? drawn.map((block) => this.#aboveSubtitle(block)) : drawn;
+      if (place === this.page && !isSubtitle)
+        this.#isAfterTitle = node.type === "heading" && node.depth === 1;
       const blocks = before ? [space(before, this.prepared.options.font_size), ...own] : own;
       return newPage ? onNewPage(blocks) : blocks;
     });
+  }
+
+  /** Word adds up the space below a paragraph and that above the next, so the first has all of it. */
+  #aboveSubtitle(block: Block): Block {
+    if (!("paragraph" in block)) return block;
+    const { subtitle, spacing = 1 } = this.theme.design;
+    const after = points(this.page.size * (subtitle?.above ?? 0.3) * (spacing ?? 1));
+    return { ...block, paragraph: { ...block.paragraph, spacing: { after } } };
   }
 
   /** The paragraph after the title. */
@@ -227,6 +241,18 @@ export class Writer {
     const [first, ...more] = node.children;
     const children = runsOf(this, node.children, place);
     const lines = this.#lines(node, place);
+    if (node.data?.role === "subtitle") {
+      // Its look is that of the style, but for the colour of a block that it is on.
+      const isOnBlock = place !== this.page && this.theme.heading(1).fill !== undefined;
+      const color = isOnBlock ? colourIn(node, this.theme) : undefined;
+      const beside = points(FILL_PADDING);
+      const indent = isOnBlock ? { indent: { left: beside, right: beside } } : {};
+      const isText = node.children.every((child) => isPlain(child));
+      const children = isText
+        ? textRuns(textOf(node), { color })
+        : runsOf(this, node.children, place);
+      return [{ paragraph: { style: "Subtitle", children, ...lines, ...indent } }];
+    }
     if (node.data?.caption) return [{ paragraph: { style: "Caption", children, ...lines } }];
     if (first?.type !== "image" || more.length) return [{ paragraph: { children, ...lines } }];
     if (this.pictures.isInline(first.url))
@@ -314,3 +340,17 @@ const withSpace = (paragraph: IParagraphOptions): Block => ({
     children: [new TextRun({ text: " " }), ...(paragraph.children ?? [])],
   },
 });
+
+/** Whether it is only a text, in bold or italics if at all. */
+const isPlain = (node: View): boolean =>
+  node.type === "text" ||
+  ((node.type === "strong" || node.type === "emphasis") && node.children.every(isPlain));
+
+/** The first that any text in it has. */
+const colourIn = (node: View, theme: Theme): string | undefined => {
+  const own = node.data?.look?.colour;
+  if (own) return theme.colour(own);
+  return childrenOf(node)
+    .map((child) => colourIn(child, theme))
+    .find(Boolean);
+};

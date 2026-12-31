@@ -4,7 +4,8 @@ use std::ops::RangeInclusive;
 
 use md_export_contract::{
     BodyLook, BoxesLook, CaptionLook, CodeLook, Colour, Design, DesignFile, HeadingLook, LeadLook,
-    Length, Levels, Line, PageLook, Palette, QuoteLook, Shade, Spacing, TableHeader, TableLook,
+    Length, Levels, Line, PageLook, Palette, QuoteLook, Shade, Spacing, SubtitleLook, TableHeader,
+    TableLook,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -69,10 +70,13 @@ pub(super) fn resolve(file: &DesignFile) -> Drawn<Whole> {
                 align: captions.align,
             })
         })?,
+        subtitle: part(file.subtitle.as_ref(), |subtitle| {
+            subtitle_look(subtitle, colours)
+        })?,
         numbered_headings: file.numbered_headings == Some(true),
         spacing: stretch(file),
     };
-    let frame = Frame::read(file, colours)?;
+    let frame = Frame::read(file, colours, design.subtitle.clone())?;
     Ok(Whole {
         design,
         frame,
@@ -207,6 +211,17 @@ fn heading_look(
         fill: colours.block(look.fill.as_ref()),
         line_above: line(look.line_above.as_ref(), colours, &at("line_above"))?,
         line_below: line(look.line_below.as_ref(), colours, &at("line_below"))?,
+    })
+}
+
+fn subtitle_look(look: &SubtitleLook<Shade>, colours: &Colours) -> Drawn<SubtitleLook<Colour>> {
+    Ok(SubtitleLook {
+        size: within(look.size, SIZES, "subtitle.size")?,
+        weight: look.weight,
+        italic: look.italic,
+        colour: colours.ink(look.colour.as_ref()),
+        above: within(look.above, SPACES, "subtitle.above")?,
+        below: within(look.below, SPACES, "subtitle.below")?,
     })
 }
 

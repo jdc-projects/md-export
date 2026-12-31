@@ -1,0 +1,35 @@
+# The whole has that of the job, and each document its own.
+args = ["run", "all"]
+
+[files]
+"a.md" = '''
+---
+subtitle: About the first
+---
+
+# One
+
+Text
+'''
+"b.md" = '''
+---
+title: Two
+subtitle: About the second
+---
+
+More
+'''
+"md-export.yaml" = '''
+version: 1
+jobs:
+  all: { files: [a.md, b.md], output: out/all.html, mode: combined, title: Everything, subtitle: "In {{year}}", format: html, variables: { year: "2026" } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "out/all.html"
+has = ["In 2026", "About the first", "About the second"]

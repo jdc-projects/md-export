@@ -45,6 +45,7 @@ export type DesignFile = {
   page?: PageLook;
   body?: BodyLook;
   headings?: Levels;
+  subtitle?: SubtitleLook;
   tables?: TableLook;
   boxes?: BoxesLook;
   quotes?: QuoteLook;
@@ -127,8 +128,8 @@ export type Line = {
   colour?: Shade;
 };
 
-/** Text where `{title}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}` stand for what they name. The left is where
- * lines start, also if that is on the right. */
+/** Text where `{title}`, `{subtitle}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}` stand for what they name. The
+ * left is where lines start, also if that is on the right. */
 export type Slots = {
   left?: string;
   middle?: string;
@@ -207,6 +208,19 @@ export type HeadingLook = {
 
 /** Where something is on the page. */
 export type HeadingAlign = "center" | "start";
+
+/** The line below the title that `subtitle` in a document gives. Its sizes are multiples of the size of text. */
+export type SubtitleLook = {
+  size?: number;
+  weight?: Weight;
+  /** On the block of colour of a title, it has the colour of the text there instead. */
+  colour?: Shade;
+  italic?: boolean;
+  /** The space between the title and it, instead of that below the title. */
+  above?: number;
+  /** The space after it. */
+  below?: number;
+};
 
 /** Tables. */
 export type TableLook = {

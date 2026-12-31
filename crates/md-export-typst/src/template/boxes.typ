@@ -63,7 +63,10 @@
   (style: style, body: {
     if title != none and "fill" in title-style { v(-5pt) }
     if title != none { block(sticky: true, ..title-style, text(fill: title-colour, strong(fit-text(width - 20pt, title)))) }
-    for child in node.at("children", default: ()) { draw(child, width: width - 20pt) }
+    for child in node.at("children", default: ()) {
+      let is-subtitle = fill != none and data-of(child, "role") == "subtitle"
+      draw(if is-subtitle { (..child, is-on-block: true) } else { child }, width: width - 20pt)
+    }
   })
 }
 
@@ -76,12 +79,15 @@
   let drawn = block(width: 100%, ..style, body)
   if data-of(node, "group") == none or options.is_whole { return drawn }
   // Typst fails to write the PDF if a title goes on to the next page, and that has a footnote.
-  if data-of(node, "role") == "title" {
+  if data-of(node, "role") in ("title", "cover") {
     // Large letters on small paper could fill the page, so these are smaller then.
-    let at(scale) = { show heading: set text(size: scale * scale-of(1) * size); whole(drawn) }
-    let is-low(it) = measure(width: line-width + indent, it).height < 0.5 * options.height * 1pt
+    let at(scale) = { show heading: set text(size: scale * scale-of(1) * size); set text(size: calc.max(scale, 0.65) * size); whole(drawn) }
+    let has-subtitle = node.children.any(child => data-of(child, "role") == "subtitle")
+    let is-lower(it, most) = measure(width: line-width + indent, it).height < most * options.height * 1pt
     return context {
-      let scale = (1, 0.8, 0.65, 0.5, 0.35).find(scale => is-low(at(scale)))
+      let scale = (1, 0.8, 0.65, 0.5, 0.35).find(scale => is-lower(at(scale), if has-subtitle { 0.42 } else { 0.5 }))
+      // With many authors, only what is above the title may be too high for that.
+      let scale = if scale == none and is-lower(at(0.5), 0.8) { 0.5 } else { scale }
       if scale != none { at(scale) } else { drawn }
     }
   }

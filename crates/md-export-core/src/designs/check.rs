@@ -3,7 +3,7 @@
 use md_export_contract::{
     BodyLook, BoxesLook, CaptionLook, CodeLook, DESIGN, DesignFile, DesignOption, HeadingLook,
     LeadLook, Length, Levels, Line, LogoPicture, OtherColours, PageLook, QuoteLook, RunningText,
-    Shade, Slots, TableHeader, TableLook,
+    Shade, Slots, SubtitleLook, TableHeader, TableLook,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -85,6 +85,7 @@ fn check_section(at: &[&str], settings: &Table) -> Result<(), Mistake> {
             ["header" | "footer"] => read_as::<RunningText>(alone, &inner)?,
             ["above_title"] => read_as::<Slots>(alone, &inner)?,
             ["code"] => read_as::<CodeLook<Shade, Length>>(alone, &inner)?,
+            ["subtitle"] => read_as::<SubtitleLook<Shade>>(alone, &inner)?,
             ["captions"] => read_as::<CaptionLook<Shade>>(alone, &inner)?,
             [.., "line" | "bar" | "border" | "line_above" | "line_below"] => {
                 read_as::<Line<Shade, Length>>(alone, &inner)?;
