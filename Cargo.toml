@@ -48,7 +48,7 @@ rqrr = { version = "0.11", default-features = false }
 resvg = { version = "0.47", default-features = false, features = ["raster-images", "text"] } # the version that Typst uses
 rustix = "1"
 schemars = "1"
-semver = "1"
+semver = { version = "1", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
 serde-saphyr = { version = "3", default-features = false, features = ["deserialize"] }
 serde_json = { version = "1", features = ["preserve_order"] }

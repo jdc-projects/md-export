@@ -2,6 +2,7 @@
 //! a version decides how it is laid out.
 
 mod layout;
+pub(crate) mod newer;
 
 use std::{
     env, fs,
@@ -22,6 +23,8 @@ use crate::{
 };
 
 const RELEASES: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "/releases");
+/// That of the newest release, below the address of all of them.
+const SUMS: &str = "latest/download/SHA256SUMS";
 /// The install script leaves it above the folder of each version.
 const MARK: &str = "installed-by-script";
 /// The version of the script's layout, which the mark holds.
@@ -64,18 +67,16 @@ fn upgrade(is_check: bool) -> Result<(), String> {
     let program = program_folder().map_err(|error| format!("installation: {error}"))?;
     let install = Install::of(&program);
     let releases = Releases::find()?;
-    let sums = releases.get("latest/download/SHA256SUMS")?;
+    let sums = releases.get(SUMS)?;
     let sums = String::from_utf8_lossy(&sums);
     let newest = newest(&sums)?;
     if newest.cmp_precedence(&current).is_le() {
         return say(&format!("md-export {current} is up to date\n"));
     }
-    let how = install.how_to_upgrade();
     if is_check {
-        return say(&format!(
-            "md-export {newest} is available, and this is {current}; to upgrade, {how}\n"
-        ));
+        return say(&install.about(&newest, &current));
     }
+    let how = install.how_to_upgrade();
     let Install::Script(root) = install else {
         return Err(format!(
             "only a copy that the install script installed can upgrade itself; for md-export {newest}, {how}"
@@ -184,6 +185,12 @@ impl Install {
         }
     }
 
+    /// That there is a newer version, and how to get it.
+    fn about(&self, newest: &Version, current: &Version) -> String {
+        let how = self.how_to_upgrade();
+        format!("md-export {newest} is available, and this is {current}; to upgrade, {how}\n")
+    }
+
     fn how_to_upgrade(&self) -> String {
         match self {
             Self::Script(_) => "run `md-export upgrade`".into(),
@@ -271,7 +278,11 @@ impl Releases {
         Ok(Self(address.into()))
     }
 
+    fn address(&self, path: &str) -> String {
+        format!("{}/{path}", self.0)
+    }
+
     fn get(&self, path: &str) -> Result<Vec<u8>, String> {
-        fetch(&format!("{}/{path}", self.0)).map_err(|error| plain(&error))
+        fetch(&self.address(path)).map_err(|error| plain(&error))
     }
 }

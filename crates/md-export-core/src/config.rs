@@ -95,6 +95,18 @@ impl Config {
         Self::build(given, format, folder, installed, locate)
     }
 
+    /// Whether a config file leaves front ends free to look for a newer version of md-export.
+    ///
+    /// # Errors
+    /// If it is not in `format`.
+    pub fn allows_upgrade_check(text: &str, format: SettingsFormat) -> Result<bool, Error> {
+        let given = read(text, format)?;
+        // Anything else is a mistake, and more likely to mean that it should not.
+        Ok(given
+            .get("upgrade_check")
+            .is_none_or(|value| *value == true))
+    }
+
     /// What applies without a config file.
     ///
     /// # Errors

@@ -31,7 +31,7 @@ pub use archive::unpack_new as unpack;
 pub use designs::WantedDesign;
 pub use fonts::WantedFont;
 pub use lock::Lock;
-pub use network::fetch;
+pub use network::{Answer, fetch, first_answer};
 
 /// How the names of folders start that an install works in.
 const TEMPORARY: &str = ".new-";

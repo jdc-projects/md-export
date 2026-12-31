@@ -162,9 +162,25 @@ It leaves your config, trusted folders and plugins alone. Before 2.0, this comma
 `md-export upgrade --check` only says whether there is a newer version, however you installed md-export. Neither needs any
 other program.
 
+### Hear of a newer version
+
+If you convert something in a terminal and there is a newer version, md-export says so in a line at the end, with how to get it.
+
+- **It asks GitHub at most once a day**, for the address of the newest release. That tells GitHub which version of md-export asks, and
+  nothing about you or your documents beyond your internet address.
+- **It waits a second at most**, and without a network it converts all the same.
+- **It never asks** if what it prints goes anywhere but to a terminal, if `CI` is set, in the container image, or with `--quiet` or `--log-format json`.
+
+To turn it off, set `MD_EXPORT_NO_UPGRADE_CHECK=1`, or put this in [your own config](config.md#where-it-looks) or that of a project:
+
+```yaml
+version: 1
+upgrade_check: false
+```
+
 ## Remove
 
-This leaves your config and the list of folders you trust. On macOS and Linux (if you set `XDG_DATA_HOME`, the second
+This leaves your config, the list of folders you trust, and a small file in `~/.cache/md-export`, or on Windows in `%LOCALAPPDATA%\md-export\cache`. On macOS and Linux (if you set `XDG_DATA_HOME`, the second
 folder is in there instead):
 
 ```bash

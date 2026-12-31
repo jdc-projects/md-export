@@ -103,6 +103,7 @@ jobs:
     options:
       print:
         paper: "a6"  # my file
+upgrade_check: true  # default
 "#;
 
 const TOML: &str = r#"version = 1  # my file
@@ -130,6 +131,7 @@ jobs.z.mode = "zip"  # default
 jobs.z.strict = false  # default
 jobs.z.variables = {}  # default
 jobs.z.options.print.paper = "a6"  # my file
+upgrade_check = true  # default
 "#;
 
 /// The description can itself be used as a config.

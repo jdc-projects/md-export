@@ -5,7 +5,7 @@ description: Convert a Markdown file with Mermaid diagrams to a PDF with one com
 
 # Markdown to PDF with Mermaid diagrams
 
-md-export draws the diagrams itself, so there is no browser, Node or LaTeX to install, and nothing goes over the network. You only need [md-export](../install.md).
+md-export draws the diagrams itself, so there is no browser, Node or LaTeX to install, and your document stays on your computer. You only need [md-export](../install.md).
 
 Save this as `orders.md`:
 

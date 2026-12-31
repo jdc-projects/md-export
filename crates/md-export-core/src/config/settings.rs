@@ -130,6 +130,7 @@ fn defaults(programs: &BTreeMap<String, Program>) -> Table {
         ("variables".into(), Table::new().into()),
         ("plugins".into(), plugins.collect::<Table>().into()),
         ("jobs".into(), Table::new().into()),
+        ("upgrade_check".into(), true.into()),
     ])
 }
 

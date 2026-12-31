@@ -15,7 +15,7 @@ use std::{
 use md_export_core::{Directory, Error, FileError, Files, Job, JobDocument};
 use tracing::error;
 
-use crate::{Failure, report};
+use crate::{Failure, report, upgrade::newer};
 
 /// Between looks, so that it seems to happen at once.
 const PAUSE: Duration = Duration::from_millis(250);
@@ -107,6 +107,7 @@ pub(crate) fn run(convert: impl Fn() -> Result<(), Failure>) -> ! {
             now.add(before);
         }
         now.leave_out_written();
+        newer::say(); // which the first may have been too early for
         if is_first {
             report::say_waiting();
             is_first = false;

@@ -8,6 +8,7 @@ on_error: fail # or warn
 design: modern # how documents look, in every format
 picture_resolution: 300 # pixels per inch, or original
 fonts: [Inter] # from Google Fonts, for `font` options to name
+upgrade_check: false # never look for a newer md-export
 
 plugins:
   pdf:
@@ -43,6 +44,8 @@ file's directory. An unknown key is an error, and `version` is required.
   plugin that itself fails, or a renderer error, always stops the conversion.
 - **`picture_resolution`** is how many pixels a picture may have for each inch of its place, from 50 to 2400, or
   `original` for as many as its file has: [large pictures](overview.md#document-handling).
+- **`upgrade_check`** is for front ends: `false` stops them from [looking for a newer version](../operations/releases.md#news-of-a-newer-version).
+  It is the only key that also counts in the user's and the computer's config when another one applies.
 
 ## Jobs
 
@@ -202,7 +205,7 @@ change, disable or replace them. It is part of the installation, so an upgrade r
 
 Command-line flags, then the config file, then the default config, then each plugin's manifest.
 
-One config file applies: the first of these that exists. The rest are ignored, not merged.
+One config file applies: the first of these that exists. The rest are ignored, not merged, but for `upgrade_check: false`.
 
 | Order | Config | Where                                                                                             |
 | ----- | ------ | ------------------------------------------------------------------------------------------------- |

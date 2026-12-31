@@ -155,7 +155,11 @@ fn main() -> ExitCode {
     md_export_core::lead_if_asked();
     #[cfg(feature = "profile")]
     let _heap = md_export_heap::record("md-export").expect("this build can record");
-    run()
+    let code = run();
+    if code == ExitCode::SUCCESS {
+        upgrade::newer::say();
+    }
+    code
 }
 
 fn run() -> ExitCode {
@@ -168,9 +172,7 @@ fn run() -> ExitCode {
             .exit();
     }
     start_logs(cli.verbose, cli.log_format);
-    if !cli.quiet {
-        allow_messages(cli.verbose, cli.log_format);
-    }
+    allow_messages(&cli);
     let config = cli.config.as_deref();
     let mut set = cli.variables.set;
     let result = match cli.command {
@@ -223,13 +225,16 @@ fn run() -> ExitCode {
 }
 
 /// Scripts expect to hear only of what is wrong, unless they ask for JSON, which they can tell apart.
-fn allow_messages(verbose: u8, format: LogFormat) {
-    if format == LogFormat::Json {
+fn allow_messages(cli: &Cli) {
+    if cli.quiet {
+        return;
+    }
+    if cli.log_format == LogFormat::Json {
         report::allow(report::Style::Json);
     } else if stderr().is_terminal() {
         report::allow(report::Style::Text);
         let is_dumb = env::var_os("TERM").is_some_and(|name| name == "dumb");
-        if verbose == 0 && !is_dumb {
+        if cli.verbose == 0 && !is_dumb {
             progress::allow();
         }
     }
