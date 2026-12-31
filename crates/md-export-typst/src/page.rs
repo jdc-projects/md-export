@@ -148,6 +148,9 @@ impl Tree {
 }
 
 fn compile(world: &Sources, warnings: &mut Vec<Problem>) -> Result<PagedDocument, Problem> {
+    #[cfg(feature = "profile")]
+    let compiled = crate::times::record(world, || typst::compile(world));
+    #[cfg(not(feature = "profile"))]
     let compiled = typst::compile::<PagedDocument>(world);
     let found = compiled.warnings.iter();
     warnings.extend(found.map(|warning| problem(warning.message.as_str())));

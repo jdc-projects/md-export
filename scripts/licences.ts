@@ -60,20 +60,23 @@ const parse = <T>(text: string): T => {
   return JSON.parse(text);
 };
 
-const rust = parse<Rust>(
-  run(
-    "cargo-about",
-    "generate",
-    "--config",
-    ".cargo/about.toml",
-    "--locked",
-    "--workspace",
-    "--fail",
-    "--format",
-    "json",
-  ),
-);
-const crates = rust.crates.map((entry) => entry.package);
+// Not the whole workspace, as that has libraries for tests and profiling, which no release has.
+const crates = new Map<string, Crate>();
+const licences = new Map<string, { name: string; text: string; crates: Map<string, Crate> }>();
+for (const program of ["md-export", "md-export-html", "md-export-text-addon", "md-export-typst"]) {
+  const manifest = `crates/${program}/Cargo.toml`;
+  const options = ["--config", ".cargo/about.toml", "--manifest-path", manifest];
+  const rust = parse<Rust>(
+    run("cargo-about", "generate", ...options, "--locked", "--fail", "--format", "json"),
+  );
+  for (const { package: crate } of rust.crates) crates.set(crate.manifest_path, crate);
+  for (const { name, text, used_by } of rust.licenses) {
+    const key = `${name}\n${text}`;
+    const licence = licences.get(key) ?? { name, text, crates: new Map<string, Crate>() };
+    for (const { crate } of used_by) licence.crates.set(crate.manifest_path, crate);
+    licences.set(key, licence);
+  }
+}
 const title = ({ name, version, authors, repository }: Crate) =>
   `- ${name} ${version}${authors.length ? `, by ${authors.join(", ")}` : ""}${repository ? ` (${repository})` : ""}`;
 const line = "=".repeat(80);
@@ -84,8 +87,8 @@ writeFileSync(
   join(to, "rust/licences.txt"),
   [
     "The Rust libraries in md-export and its plugins, by licence. notices.txt has the files that came with them.\n",
-    ...rust.licenses.map(({ name, text, used_by }) =>
-      section([name, ...used_by.map((use) => title(use.crate))], text),
+    ...[...licences.values()].map(({ name, text, crates: users }) =>
+      section([name, ...[...users.values()].map(title)], text),
     ),
   ].join("\n"),
 );
@@ -94,7 +97,7 @@ writeFileSync(
 const isNotice = (path: string) =>
   /^(licen[cs]e|copying|copyright|notice)/i.test(basename(path)) && !/\.(rs|html)$/.test(path);
 const notices = new Map<string, string[]>();
-for (const crate of crates) {
+for (const crate of crates.values()) {
   const folder = dirname(crate.manifest_path);
   for (const path of readdirSync(folder, { recursive: true, encoding: "utf8" })
     .filter(isNotice)
@@ -120,7 +123,7 @@ cpSync(
   join(to, "rust/standard-library.html"),
 );
 
-const twoFace = crates.find((crate) => crate.name === "two-face");
+const twoFace = [...crates.values()].find((crate) => crate.name === "two-face");
 if (!twoFace) throw new Error("two-face is no longer used");
 const { git } = parse<{ git: { sha1: string } }>(
   readFileSync(join(dirname(twoFace.manifest_path), ".cargo_vcs_info.json"), "utf8"),

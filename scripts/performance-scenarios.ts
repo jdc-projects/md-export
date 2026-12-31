@@ -52,6 +52,24 @@ const book = Object.entries(FORMATS)
     args: convert(to),
   }));
 
+const pictures = Object.entries(FORMATS)
+  .filter(([to]) => to !== "png")
+  .map(([to, format]) => ({
+    name: to === "pdf" ? "pictures" : `pictures-${to}`, // the first is older
+    about: `10 pictures of 12 megapixels to ${format}`,
+    limit: 300,
+    files: () => {
+      const files: Record<string, string | Uint8Array> = {};
+      let page = "# Pictures\n";
+      for (let at = 0; at < 10; at++) {
+        files[`${at}.png`] = picture(4000, 3000, at);
+        page += `\n![A picture](${at}.png)\n`;
+      }
+      return { ...files, "page.md": page };
+    },
+    args: convert(to),
+  }));
+
 export const SCENARIOS: Scenario[] = [
   ...small,
   ...book,
@@ -77,21 +95,7 @@ export const SCENARIOS: Scenario[] = [
     files: () => ({ "page.md": drawings(200), "md-export.yaml": DRAWN }),
     args: convert("pdf"),
   },
-  {
-    name: "pictures",
-    about: "10 pictures of 12 megapixels to PDF",
-    limit: 300,
-    files: () => {
-      const files: Record<string, string | Uint8Array> = {};
-      let page = "# Pictures\n";
-      for (let at = 0; at < 10; at++) {
-        files[`${at}.png`] = picture(4000, 3000, at);
-        page += `\n![A picture](${at}.png)\n`;
-      }
-      return { ...files, "page.md": page };
-    },
-    args: convert("pdf"),
-  },
+  ...pictures,
   { name: "files", limit: 120, quick: true, ...each(100, "html") },
   { name: "files-pdf", limit: 300, ...each(100, "pdf") },
   { name: "huge", limit: 600, ...each(2000, "html") },

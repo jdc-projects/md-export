@@ -7,7 +7,7 @@ only informs: nothing fails if md-export becomes slower.
   of drawings, large pictures, thousands of short files, many files as one document, and many small jobs. `scripts/performance-scenarios.ts` has them all.
 - **As a user has it:** the whole program with its plugins, through the command line, with a configuration folder of its own.
 - **Time** is that of the middle one of up to five runs, or fewer for what takes long. **Memory** is the most that md-export and its plugins had at the same moment,
-  measured in a run of its own, as watching slows it down. Memory that programs share counts for each, and a peak of a few milliseconds can be missed. **Output** is the size of what it wrote.
+  measured in a run of its own, as watching slows it down. `performance.json` also has the most that each program had. Memory that programs share counts for each, and a peak of a few milliseconds can be missed. **Output** is the size of what it wrote.
 - **A failure is a result**, as is taking longer than the scenario's limit. The others still run.
 - **Only results of the same run can be compared**, as computers differ, and so do GitHub's from day to day. So the version before is measured
   in turn with the new one. Differences of a few percent mean nothing.
@@ -29,3 +29,25 @@ macOS and Linux only.
 | `mise run performance -- --before /opt/homebrew/bin/md-export` | Compares with another md-export                      |
 
 The results are in `target/performance`.
+
+## Why it takes so much
+
+`mise run profile` shows which functions take the time or hold the memory, in each program of a conversion. It is for developers, on macOS and Linux.
+
+| Command                                   | What it does                                                         |
+| ----------------------------------------- | -------------------------------------------------------------------- |
+| `mise run profile -- page.md -o page.pdf` | Time. The options are those of `md-export convert`                   |
+| `mise run profile -- --memory page.md`    | What was held when a program had the most, by where it was asked for |
+| `mise run profile -- pictures`            | The same for a scenario of the performance test                      |
+
+It prints the functions that took the most, by themselves and with all that they called. That and all the rest is in `target/profile`; the last line
+says how to look at it in a browser. Nothing is opened or uploaded.
+
+- **Time in every program:** [samply](https://github.com/mstange/samply). It counts only time on a processor, so not waiting.
+- **Time in our template for PDFs:** Typst's own timings, by file and line.
+- **Time in our scripts:** Bun's profile, by function. Bun itself has no names for its functions.
+- **Memory in our Rust programs:** [heapscope](https://github.com/stephenberry/heapscope). On Linux it needs `llvm-symbolizer` or `addr2line` to find names. For Bun there is
+  only its total, in the performance test.
+- **A build of its own,** in `target/profiling`: a release with the names of functions and the feature `profile`. A release has none of it, and heapscope has
+  much unsafe code and is new, so it must stay so.
+- **Memory with heapscope is what the program asked for.** The performance test measures what the system gave it, which is more, and counts what programs share.

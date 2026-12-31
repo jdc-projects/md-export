@@ -33,7 +33,8 @@ test.skipIf(process.platform === "win32")("a failure is a result, and the rest g
 
   const result: unknown = JSON.parse(readFileSync(join(to, "performance.json"), "utf8"));
   const number: unknown = expect.any(Number);
-  const measured = { runs: Array(5).fill(number), seconds: number, memory: number };
+  const programs: unknown = expect.any(Object);
+  const measured = { runs: Array(5).fill(number), seconds: number, memory: number, programs };
   expect(result).toMatchObject({
     version: "md-export 2.0.0",
     before: "md-export 1.0.0",

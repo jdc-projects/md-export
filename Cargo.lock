@@ -2712,6 +2712,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "heapscope"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "966069a5fc8b959e67842da5660e7b8f25ceaa9889bad4d703eb416a597bd45f"
+
+[[package]]
 name = "heck"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3594,6 +3600,7 @@ dependencies = [
  "jiff",
  "junction",
  "md-export-core",
+ "md-export-heap",
  "md-export-install",
  "rustix",
  "semver",
@@ -3646,11 +3653,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "md-export-heap"
+version = "2.7.0"
+dependencies = [
+ "heapscope",
+]
+
+[[package]]
 name = "md-export-html"
 version = "2.7.0"
 dependencies = [
  "base64 0.23.1",
  "md-export-contract",
+ "md-export-heap",
  "md-export-render",
  "quick-xml 0.42.0",
  "read-fonts 0.47.0",
@@ -3750,6 +3765,7 @@ dependencies = [
  "image",
  "jiff",
  "md-export-contract",
+ "md-export-heap",
  "md-export-render",
  "md-export-text",
  "pdf-extract",
@@ -3761,6 +3777,7 @@ dependencies = [
  "typst-layout",
  "typst-pdf",
  "typst-render",
+ "typst-timing",
  "unicode-segmentation",
 ]
 

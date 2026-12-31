@@ -8,6 +8,8 @@ mod options;
 mod page;
 mod pixels;
 mod sources;
+#[cfg(feature = "profile")]
+mod times;
 mod word;
 mod words;
 
@@ -16,6 +18,8 @@ use std::{fs::OpenOptions, io, process::ExitCode};
 use filedescriptor::{FileDescriptor, StdioDescriptor};
 
 fn main() -> io::Result<ExitCode> {
+    #[cfg(feature = "profile")]
+    let _heap = md_export_heap::record("md-export-typst").map_err(io::Error::other)?;
     // Typst's SVG library prints for some emoji.
     let nowhere = if cfg!(windows) { "NUL" } else { "/dev/null" };
     let nowhere = OpenOptions::new().write(true).open(nowhere)?;
