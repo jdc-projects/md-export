@@ -1,0 +1,14 @@
+# Tags without a look in code go without a word, and what is around them is one piece.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "<pre>a b <span>c</span></pre>\n\n<p><code>g<span>h</span>i</code> <kbd>c<span>d</span>e</kbd></p>\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<code>a b c</code></pre>", "<p><code>ghi</code> <kbd>cde</kbd></p>"]

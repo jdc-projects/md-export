@@ -17,4 +17,4 @@ stdout = []
 stderr = []
 
 [expect.made]
-out = [["book.txt", "root; list; listItem; paragraph; link; text On  file=parts/x.md; image file=parts/x.md; text  and H file=parts/x.md; text 2 file=parts/x.md style=['sub']; text O file=parts/x.md; listItem; paragraph; link; text Sign  file=b.md; text of a boat; heading "]]
+out = [["book.txt", "root; list marker=; listItem; paragraph; link; text On  file=parts/x.md; image file=parts/x.md; text  and H file=parts/x.md; text 2 file=parts/x.md style=['sub']; text O file=parts/x.md; listItem; paragraph; link; text Sign  file=b.md; text of a boat; heading "]]

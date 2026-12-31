@@ -1,0 +1,16 @@
+# A separator goes with what is not there, and the words after it stay.
+args = ["convert", "page.md", "-o", "page.html"]
+trust = ["."]
+
+[files]
+"page.md" = "---\ntitle: Boats\n---\n\nText"
+"md-export.yaml" = "{ version: 1, design: { extends: plain, header: { left: '{subtitle} · House {title}' } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [">House Boats<"]

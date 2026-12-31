@@ -53,5 +53,6 @@ exclude_re = [
   "replace Running<'a>::end with", # only how soon a log hears of it
   "raster.rs:.*: replace > with >= in read$", # a picture of exactly as many pixels as there can be
   "replace - with [/+] in Grid::add$", # an empty place more or less in the most that a table can have
+  "Place::Global.* in Source::lock_failure", # for a config of the computer, which a test cannot have
   " keep_last( with \\(\\))?$", # only how much memory a long log takes, or an answer that is too long and refused in the end
 ]

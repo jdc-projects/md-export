@@ -115,6 +115,10 @@ fn every_section_of_a_design_names_what_is_wrong() -> Result {
             "boxes.radius: \"big\" is not a length in mm, cm, in or pt, such as \"20mm\"",
         ),
         (
+            "code: { radius: big }",
+            "code.radius: \"big\" is not a length in mm, cm, in or pt, such as \"20mm\"",
+        ),
+        (
             "subtitle: { size: big }",
             "subtitle.size: invalid type: string \"big\", expected a number",
         ),
@@ -224,5 +228,8 @@ fn no_file_of_settings_is_larger_than_1_mb() -> Result {
     assert!(found.ends_with("larger than 1 MB"), "{found}");
     let found = said(folder, &large)?;
     assert!(found.ends_with("larger than 1 MB"), "{found}");
+    let much = format!("{{ version: 1, plugins: [{}] }}", "1,".repeat(300_000));
+    let found = said(folder, &much)?;
+    assert!(found.ends_with("too much for a config"), "{found}");
     Ok(())
 }
