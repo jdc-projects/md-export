@@ -26,7 +26,7 @@ How {{product}} did this year.
 
 | Field       | Takes                                                                                                                  | Without it                                                                                     |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `title`     | Text. Put it in quotes if it has a colon and a space in it: `title: "Tea: a guide"`                                    | The first heading                                                                              |
+| `title`     | Text. Put it in quotes if it has a colon and a space in it: `title: "Tea: a guide"`                                    | The first heading, if there is one                                                             |
 | `author`    | One name, `author: Ada`, or a list, `author: [Ada, Grace]`                                                             | No author                                                                                      |
 | `date`      | A day, `2026-01-31`, or a time too, `2026-01-31T09:30:00` or `2026-01-31T09:30:00+02:00`. A time without a zone is UTC | The time of the conversion, or [`SOURCE_DATE_EPOCH`](command-line.md#the-same-file-every-time) |
 | `lang`      | A language code, such as `en-GB`, `de` or `zh-Hans`                                                                    | English in a PDF or page, and in Word the reader's own                                         |
@@ -58,4 +58,4 @@ None of them adds text to the page by itself. The title on the page is a heading
 ## In a job
 
 - **`date` and `lang`** of a [job](jobs.md) are for documents that have none.
-- **In a [combined document](jobs.md#combined-documents)**, the title, author, date and language come from the job alone, as the documents may disagree. If one does not start with a level 1 heading, its `title` becomes that. Its `variables` still count, for its own text.
+- **In a [combined document](jobs.md#combined-documents)**, the title, author, date and language come from the job alone, as the documents may disagree. Without a `title` there, its first heading is the title. If a document does not start with a level 1 heading, its `title` becomes that. Its `variables` still count, for its own text.

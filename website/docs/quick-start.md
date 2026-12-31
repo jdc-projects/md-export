@@ -46,13 +46,22 @@ Convert it again, and the PDF has the new paper, text size and colours. The [PDF
 
 ## Turn on more
 
-Of the plugins that change a document, only Mermaid is on at first. Until you turn on the others, what they read stays as you wrote it: `$x^2$`, `> [!NOTE]` or `:tada:`. For formulas and callouts, add this under `plugins`:
+Of the plugins that change a document, only Mermaid is on at first. Until you turn on the others, what they read stays as you wrote it: `$x^2$`, `> [!NOTE]` or `:tada:`. For formulas and callouts, `md-export.yaml` becomes:
 
-```yaml
-maths:
-  enabled: true
-callouts:
-  enabled: true
+```yaml title="md-export.yaml"
+version: 1
+plugins:
+  pdf:
+    options:
+      paper: us-letter
+      font_size: 12pt
+  mermaid:
+    options:
+      theme: forest
+  maths:
+    enabled: true
+  callouts:
+    enabled: true
 ```
 
 See [all of them](plugins/index.md#turn-on-all-of-them).
@@ -71,6 +80,10 @@ plugins:
   mermaid:
     options:
       theme: forest
+  maths:
+    enabled: true
+  callouts:
+    enabled: true
 jobs:
   book:
     files: ["*.md"]

@@ -45,6 +45,16 @@ fn bad_front_matter_is_an_error() {
 }
 
 #[test]
+fn an_author_is_a_name_or_a_list_of_names() {
+    let error = parse("---\nauthor: [{ name: A }]\n---\n", &[], &mut vec![]).unwrap_err();
+    let error = error.to_string();
+    assert!(
+        error.starts_with("line 2: front matter: `author` is a name or a list of names"),
+        "{error}"
+    );
+}
+
+#[test]
 fn fields_that_do_nothing_give_a_warning() {
     let config = |field, line| {
         format!("line {line}: front matter: `{field}` is ignored, as it goes in the config")
@@ -58,6 +68,9 @@ fn fields_that_do_nothing_give_a_warning() {
             ],
         ),
         ("authors: [B]\nauthor: B", vec![]),
+        ("title: \"A\nplugins: b\"", vec![]),
+        ("{title: A, design: b}", vec![config("design", 1)]),
+        ("  \"design\": b", vec![config("design", 2)]),
         (
             "on_error: warn\nplugins:\n  pdf: {}\ndesign : modern",
             vec![

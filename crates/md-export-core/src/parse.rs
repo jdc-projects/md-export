@@ -7,7 +7,10 @@ use comrak::{
 };
 use jiff::{Timestamp, civil, tz::TimeZone};
 use md_export_contract::{Align, Kind, Node, Point, Position, Syntax};
-use serde::{Deserialize, de::DeserializeOwned};
+use serde::{
+    Deserialize,
+    de::{DeserializeOwned, IgnoredAny},
+};
 
 use crate::{
     At, Error, Warning, captions,
@@ -272,7 +275,8 @@ impl Parser<'_> {
                 match &mut self.metadata {
                     Some(metadata) => {
                         *metadata = front_matter(&unmarked(text, self.mark))?;
-                        self.warn_of_fields(text);
+                        let has_author = !metadata.authors.is_empty();
+                        self.warn_of_fields(&unmarked(text, self.mark), has_author)?;
                     }
                     // Text between two rules looks the same, and must not disappear.
                     None => _ = read_front_matter::<AnySettings>(text)?,
@@ -305,26 +309,38 @@ impl Parser<'_> {
             })
     }
 
-    /// Only of those that hardly any other tool has.
-    fn warn_of_fields(&mut self, text: &str) {
+    /// Only of what is likely a mistake, as most other fields are for other tools.
+    fn warn_of_fields(&mut self, text: &str, has_author: bool) -> Result<(), Error> {
         let line_of = |field: &str| {
             let is_it = |line: &str| {
+                let line = line.trim_start_matches([' ', '"', '\'']);
                 let rest = line.strip_prefix(field);
-                rest.is_some_and(|rest| rest.trim_start().starts_with(':'))
+                rest.is_some_and(|rest| rest.trim_start_matches([' ', '"', '\'']).starts_with(':'))
             };
-            text.lines().position(is_it).map(|index| index + 1)
+            text.lines().position(is_it).map_or(1, |index| index + 1)
         };
-        if let (Some(line), None) = (line_of("authors"), line_of("author")) {
+        let Misplaced {
+            authors,
+            design,
+            on_error,
+            plugins,
+        } = read_front_matter(text)?;
+        if authors.is_some() && !has_author {
             let message = "front matter: `authors` is ignored; write `author`, which can be a list";
-            self.warn(line, message.into());
+            self.warn(line_of("authors"), message.into());
         }
-        for field in ["design", "on_error", "plugins"] {
-            if let Some(line) = line_of(field) {
+        for (field, given) in [
+            ("design", design),
+            ("on_error", on_error),
+            ("plugins", plugins),
+        ] {
+            if given.is_some() {
                 let message =
                     format!("front matter: `{field}` is ignored, as it goes in the config");
-                self.warn(line, message);
+                self.warn(line_of(field), message);
             }
         }
+        Ok(())
     }
 
     fn warn(&mut self, line: usize, message: String) {
@@ -498,7 +514,7 @@ fn plain_text(node: Source<'_>, mark: Option<char>) -> String {
 }
 
 #[derive(Default, Deserialize)]
-#[serde(untagged)]
+#[serde(untagged, expecting = "`author` is a name or a list of names")]
 enum Authors {
     #[default]
     None,
@@ -515,6 +531,16 @@ struct FrontMatter {
     date: Option<String>,
     lang: Option<String>,
     variables: BTreeMap<String, Option<String>>,
+}
+
+/// What does nothing in front matter.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Misplaced {
+    authors: Option<IgnoredAny>,
+    design: Option<IgnoredAny>,
+    on_error: Option<IgnoredAny>,
+    plugins: Option<IgnoredAny>,
 }
 
 /// Accepts any keys, but nothing other than keys.
