@@ -12,8 +12,8 @@ R=repos/jdc-projects/md-export
 
 gh repo edit jdc-projects/md-export --delete-branch-on-merge --allow-update-branch
 gh repo edit jdc-projects/md-export --homepage https://md-export.jdc-projects.dev/ \
-  --description "Convert Markdown to PDF, Word, HTML and PNG, with Mermaid diagrams. One download, no browser or LaTeX." \
-  --add-topic cli,converter,docx,html,markdown,markdown-converter,markdown-to-docx,markdown-to-html,markdown-to-pdf,mermaid,pdf,typst
+  --description "Convert Markdown to PDF, Word, HTML and PNG, with diagrams, charts, maths and designs built in. Plugins add more, other formats too. One download, no browser or LaTeX." \
+  --add-topic cli,charts,diagrams,document-conversion,docx,html,markdown,markdown-converter,markdown-to-docx,markdown-to-html,markdown-to-pdf,math,mermaid,pdf,pdf-generation,plugins,png,rust,typst,word
 gh repo edit jdc-projects/md-export --enable-secret-scanning
 gh repo edit jdc-projects/md-export --enable-secret-scanning-push-protection
 gh api -X PUT $R/actions/permissions -F enabled=true -f allowed_actions=all -F sha_pinning_required=true

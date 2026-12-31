@@ -1,6 +1,9 @@
 # <img src="website/static/img/logo.svg" alt="" height="36" align="top"> md-export
 
-Converts Markdown, including Mermaid diagrams, to PDF, Word, HTML or PNG.
+Converts Markdown to PDF, Word, HTML or PNG, in one download without a browser or LaTeX to install.
+
+[Diagrams, charts, maths and callouts](https://md-export.jdc-projects.dev/plugins/) come with it, and so do [designs](https://md-export.jdc-projects.dev/designs/)
+for the look of every format. [Plugins](https://md-export.jdc-projects.dev/plugins/#add-one) can add more, other formats too.
 
 ```bash
 md-export convert document.md
