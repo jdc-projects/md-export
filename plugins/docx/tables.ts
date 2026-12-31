@@ -1,5 +1,5 @@
 // How wide the columns of a table are. Word would work it out, but other programs take what the file says.
-import type { View } from "./prepared.ts";
+import { childrenOf, type View } from "./prepared.ts";
 import type { Pictures } from "./pictures.ts";
 import type { Place } from "./place.ts";
 import { cellPadding, points } from "./styles.ts";
@@ -43,7 +43,7 @@ const joined = (nodes: View[], pictures: Pictures) =>
 const UNLIMITED = { width: Number.POSITIVE_INFINITY, size: 11 };
 const widestPicture = (node: View, pictures: Pictures): number => {
   if (node.type === "image") return points(pictures.sizeOf(node, UNLIMITED)?.width ?? 0);
-  const children = "children" in node ? node.children : [];
+  const children = childrenOf(node);
   return Math.max(0, ...children.map((child) => widestPicture(child, pictures)));
 };
 

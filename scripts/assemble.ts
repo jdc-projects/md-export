@@ -9,9 +9,9 @@ if (!built || !to) throw new Error("needs the folder of Cargo's output, and the 
 const root = join(import.meta.dirname, "..");
 const exe = process.platform === "win32" ? ".exe" : "";
 const libraries: Partial<Record<NodeJS.Platform, string>> = {
-  win32: "md_export_mermaid_text.dll",
-  darwin: "libmd_export_mermaid_text.dylib",
-  linux: "libmd_export_mermaid_text.so",
+  win32: "md_export_text_addon.dll",
+  darwin: "libmd_export_text_addon.dylib",
+  linux: "libmd_export_text_addon.so",
 };
 const library = libraries[process.platform];
 if (!library) throw new Error(`no add-on is built for ${process.platform}`);
@@ -127,10 +127,13 @@ for (const name of [
   "plugins/qr/md-export-plugin.yaml",
   "plugins/qr/plugin.ts",
   "plugins/qr/sample.md",
+  "plugins/shared/characters.ts",
   "plugins/shared/clock.ts",
   "plugins/shared/colours.ts",
   "plugins/shared/entries.ts",
+  "plugins/shared/files.ts",
   "plugins/shared/messages.ts",
+  "plugins/shared/pictures.ts",
   "plugins/shared/settings.ts",
   "plugins/shared/text.ts",
   "plugins/shared/utc.ts",

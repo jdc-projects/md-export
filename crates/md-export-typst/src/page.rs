@@ -8,7 +8,7 @@ use std::{
 use ::image::ImageReader;
 use jiff::{Timestamp, tz::TimeZone};
 use md_export_contract::{Asset, Drawn, ImageFormat, Kind, Node, Problem, RenderRequest};
-use md_export_render::{collect_text, inline_images, problem, title_of};
+use md_export_render::{collect_text, inline_images, problem, problem_at, title_of};
 use md_export_text::fonts::Choice;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -227,11 +227,7 @@ fn warn_of_titles(node: &Node, warnings: &mut Vec<Problem>) {
         && !title.trim().is_empty()
     {
         let message = format!("title of a picture within text is left out: {title}");
-        warnings.push(Problem {
-            line: node.position.map(|position| position.start.line),
-            file: node.file().map(Into::into),
-            ..problem(message)
-        });
+        warnings.push(problem_at(node, message));
     }
     for child in node.children() {
         warn_of_titles(child, warnings);

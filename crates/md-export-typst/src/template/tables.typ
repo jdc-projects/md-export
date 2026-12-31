@@ -1,6 +1,5 @@
 #import "design.typ": *
 
-// `width` is at most that of a line where the node is, and `is-inside` is whether it is right in an item of a list.
 #let table-line(key, usual) = {
   let own = of("tables", key)
   if own == none { usual } else { line-of(own) }

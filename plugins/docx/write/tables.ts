@@ -2,7 +2,7 @@
 import { TableCell, TableRow } from "docx";
 import { type Block, finish } from "../blocks.ts";
 import type { Place } from "../place.ts";
-import type { Of, View } from "../prepared.ts";
+import { childrenOf, type Of, type View } from "../prepared.ts";
 import { cellPadding, halves } from "../styles.ts";
 import { columnsOf, stretched } from "../tables.ts";
 import type { Writer } from "../write.ts";
@@ -17,7 +17,7 @@ export const tablePlace = (writer: Writer, place: Place) => {
 };
 
 export const drawTable = (writer: Writer, node: Of<"table">, place: Place): Block => {
-  const rows = node.children.map((row) => ("children" in row ? row.children : []));
+  const rows = node.children.map(childrenOf);
   const { columns: own, padding, size } = columnsOf(rows, place, writer.pictures);
   const look = size < place.size ? { size: halves(size) } : {};
   const { width: wide, align: usual, stripes, header } = writer.theme.design.tables ?? {};

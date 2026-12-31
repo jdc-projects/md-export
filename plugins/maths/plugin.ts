@@ -3,12 +3,13 @@ import MathJax, { type Part } from "mathjax";
 import {
   answer,
   type Asset,
-  type NewNode,
   type Problem,
   problemOf,
   readRequest,
   type Replacement,
 } from "../shared/messages.ts";
+import { forXml, hasRightToLeft } from "../shared/characters.ts";
+import { addPicture } from "../shared/pictures.ts";
 import { bounds, clean, EM, MOST_EMS, needed, viewBoxOf } from "./svg.ts";
 
 type Type = "inlineMath" | "math";
@@ -77,7 +78,7 @@ const check = ({ type, value }: { type: Type; value: string }) => {
 };
 
 /** Makes an SVG that stands alone of MathJax's, which needs its style sheet and the width of a page. */
-const finish = (svg: Part, type: Type): Asset => {
+const finish = (svg: Part, type: Type) => {
   const adaptor = MathJax.startup.adaptor;
   let scale = 1;
   if (adaptor.getAttribute(svg, "width") === "100%") {
@@ -131,14 +132,9 @@ const finish = (svg: Part, type: Type): Asset => {
   const nested = [page.left, page.top, page.right - page.left, page.bottom - page.top];
   const [x, y, w, h] = nested;
   const text = `<svg ${xmlns} width="${wide * 16}" height="${tall * 16}" ${view([box.left, box.top, size(wide), size(tall)])}><svg x="${x}" y="${y}" width="${w}" height="${h}" ${view(nested)} overflow="visible">${inner}</svg></svg>`;
-  if (/[^\t\n\r\x20-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/u.test(text))
-    throw new Error("has a character that no font can have");
+  if (forXml(text) !== text) throw new Error("has a character that no font can have");
   const depth = box.bottom / scale / EM + offset / EM;
-  return {
-    type: "image/svg+xml",
-    data: Buffer.from(text).toString("base64"),
-    inline: { height: tall, depth },
-  };
+  return { svg: text, inline: { height: tall, depth } };
 };
 
 const draw = async (node: { type: Type; value: string }) => {
@@ -155,8 +151,6 @@ const draw = async (node: { type: Type; value: string }) => {
   return finish(svg, node.type);
 };
 
-const RIGHT_TO_LEFT = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/;
-
 const replacements: Replacement[] = [];
 const assets: Record<string, Asset> = {};
 const warnings: Problem[] = [];
@@ -164,10 +158,9 @@ if (!errors.length) await setUp();
 // In order, as one can define a macro or label for those after it.
 for (const { id, node } of errors.length ? [] : nodes) {
   try {
-    assets[id] = await draw(node);
-    if (RIGHT_TO_LEFT.test(node.value))
+    const image = addPicture(assets, id, { ...(await draw(node)), alt: node.value });
+    if (hasRightToLeft(node.value))
       warnings.push({ id, message: "right-to-left text in a formula is drawn from left to right" });
-    const image: NewNode = { type: "image", url: `asset:${id}`, alt: node.value };
     replacements.push({
       id,
       nodes: [node.type === "math" ? { type: "paragraph", children: [image] } : image],

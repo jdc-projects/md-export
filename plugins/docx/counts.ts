@@ -1,9 +1,7 @@
 // What has a number, such as a caption: Word counts it itself, and has fields that say what it is called.
-import type { View } from "./prepared.ts";
+import { childrenOf, type View } from "./prepared.ts";
 
 type Counted = { text: View; bookmark: string; kind: string };
-
-const childrenOf = (node: View) => ("children" in node ? node.children : []);
 
 /** In the order of the document. */
 export class Counts {

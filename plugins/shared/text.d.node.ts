@@ -1,4 +1,4 @@
-// What ../mermaid/native/src/lib.rs exports.
+// What ../../crates/md-export-text-addon/src/lib.rs exports.
 export function width(
   text: string,
   family: string,

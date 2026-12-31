@@ -1,28 +1,23 @@
 // Makes tables of CSV and JSON files, for code blocks marked `table`.
 import { posix } from "node:path";
 import {
-  answer,
   isObject,
-  messageOf,
-  type Need,
   type NewNode,
+  PlacedError,
   type Problem,
+  problemOf,
   readRequest,
   type Replacement,
 } from "../shared/messages.ts";
+import { Files } from "../shared/files.ts";
 import { jsonMistake, pathFrom, readSettings } from "../shared/settings.ts";
 
-const { nodes, files = {} } = await readRequest<"code">();
+const request = await readRequest<"code">();
+const files = new Files(request.files);
 const MOST_COLUMNS = 100; // md-export's own limit
 const SETTINGS = { file: "text", columns: "list", separator: "text" } as const;
 
-class AtLine extends Error {
-  lineInFile;
-  constructor(line: number, message: string) {
-    super(message);
-    this.lineInFile = line;
-  }
-}
+const atLine = (line: number, message: string) => new PlacedError(message, { line });
 
 type Row = { line: number; cells: string[]; isBlank?: boolean };
 
@@ -38,12 +33,12 @@ const parseCsv = (text: string, separator: string, line: number) => {
     if (isQuoted) {
       quoted.lastIndex = at;
       const found = quoted.exec(text);
-      if (!found) throw new AtLine(line, "a quote is not closed");
+      if (!found) throw atLine(line, "a quote is not closed");
       cell = (found[1] ?? "").replaceAll('""', '"');
       at = quoted.lastIndex;
       line += cell.split("\n").length - 1;
       if (at < text.length && text[at] !== separator && text[at] !== "\n")
-        throw new AtLine(line, "there is text after a closing quote");
+        throw atLine(line, "there is text after a closing quote");
     } else {
       const from = at;
       while (at < text.length && text[at] !== separator && text[at] !== "\n") at++;
@@ -70,9 +65,9 @@ const parseCsv = (text: string, separator: string, line: number) => {
 const checkNames = ({ line, cells }: Row) => {
   const names = cells.map((name) => name.trim());
   const unnamed = names.flatMap((name, index) => (name ? [] : [index + 1]));
-  if (unnamed.length > 1) throw new AtLine(line, `columns ${unnamed.join(", ")} have no name`);
+  if (unnamed.length > 1) throw atLine(line, `columns ${unnamed.join(", ")} have no name`);
   const twice = names.find((name, index) => names.indexOf(name) !== index);
-  if (twice !== undefined) throw new AtLine(line, `two columns are called "${twice}"`);
+  if (twice !== undefined) throw atLine(line, `two columns are called "${twice}"`);
   return names;
 };
 
@@ -96,13 +91,10 @@ const fromCsv = (source: string, given: string | undefined, usual: string, path:
     !separator &&
     [";", "\t", "|", ","].some((other) => other !== usual && only.includes(other))
   )
-    throw new AtLine(
-      head.line,
-      `has one column, "${only}"; if it should have more, set \`separator\``,
-    );
+    throw atLine(head.line, `has one column, "${only}"; if it should have more, set \`separator\``);
   for (const { line, cells } of rows)
     if (cells.length !== names.length)
-      throw new AtLine(
+      throw atLine(
         line,
         `the number of cells is ${cells.length}, but ${names.length} in the first row; is \`separator\` right?`,
       );
@@ -133,7 +125,7 @@ const fromJson = (text: string, path: string): Table => {
     );
   } catch (error) {
     const { message, line } = jsonMistake(text, error);
-    throw line ? new AtLine(line, message) : new Error(`${path}: ${message}`);
+    throw line ? atLine(line, message) : new Error(`${path}: ${message}`);
   }
   const isRecord = (value: unknown): value is Record<string, unknown> =>
     isObject(value) && !Array.isArray(value) && !JSON.isRawJSON(value);
@@ -210,27 +202,26 @@ const table = (source: string, { columns, separator }: Settings, path: string): 
   };
 };
 
-const needs: Need[] = [];
 const replacements: Replacement[] = [];
 const errors: Problem[] = [];
-for (const { id, node } of nodes) {
+for (const { id, node } of request.nodes) {
   let path: string | undefined;
   try {
     const settings = readSettings(node, SETTINGS);
     path = pathFrom(node.data?.file, settings.file);
     if (!/\.(csv|tsv|json)$/i.test(path))
       throw new Error("takes files that end in .csv, .tsv or .json");
-    const file = files[path];
-    if (!file) needs.push({ path, as: "text" });
-    else if (file.error) throw new Error(`${path}: ${file.error}`);
-    else replacements.push({ id, nodes: [table(file.text ?? "", settings, path)] });
+    const text = files.read(path, "text");
+    if (typeof text === "string") replacements.push({ id, nodes: [table(text, settings, path)] });
   } catch (error) {
-    const message = messageOf(error).toWellFormed();
-    errors.push(
-      error instanceof AtLine
-        ? { id, message, file: path, line: error.lineInFile }
-        : { id, message },
-    );
+    const { message, line } = problemOf(id, error);
+    // A line is one of the file.
+    errors.push({
+      id,
+      message: message.toWellFormed(),
+      line,
+      file: line === undefined ? undefined : path,
+    });
   }
 }
-await answer(needs.length ? { contract: 1, needs } : { contract: 1, replacements, errors });
+await files.answer({ contract: 1, replacements, errors });

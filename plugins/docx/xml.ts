@@ -1,9 +1,9 @@
 // What the library has no words for.
 import { ImportedXmlComponent, type IRunPropertiesOptions, TextRun } from "docx";
-import { clean } from "./text.ts";
+import { forXml } from "../shared/characters.ts";
 
 export const escape = (text: string) =>
-  clean(text)
+  forXml(text)
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")

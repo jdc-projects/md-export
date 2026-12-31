@@ -1,7 +1,5 @@
 // The lines of lists that lead to places in the document, such as its headings.
-import { type NewNode, type Node, withFields } from "./messages.ts";
-
-export const childrenOf = (node: Node) => ("children" in node ? node.children : []);
+import { childrenOf, type NewNode, type Node, withFields } from "./messages.ts";
 
 /** What a heading or caption says, for a list, with neither its notes, its links and its looks, nor its pictures, which may be of any size. */
 export const brief = (node: Node): NewNode[] => {

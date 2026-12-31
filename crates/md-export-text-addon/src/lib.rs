@@ -1,4 +1,4 @@
-//! Measures and places the text of diagrams, for the Mermaid plugin.
+//! Measures and places the text of drawings, for plugins that Bun runs.
 #![expect(
     clippy::needless_pass_by_value,
     reason = "JavaScript gives its own copies"

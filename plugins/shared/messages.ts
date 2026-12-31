@@ -39,6 +39,14 @@ export const answer = (response: Response) => Bun.write(Bun.stdout, JSON.stringi
 
 type Place = Pick<Problem, "file" | "line">;
 
+export const childrenOf = (node: Node) => ("children" in node ? node.children : []);
+
+/** Where a node is, for a problem with it. */
+export const placeOf = ({ position, data }: Pick<Node, "position" | "data">): Place => ({
+  line: position?.start.line,
+  file: data?.file,
+});
+
 /** An error with a better place than that of the node it is about. */
 export class PlacedError extends Error {
   place;

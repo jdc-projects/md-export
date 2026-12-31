@@ -1,6 +1,6 @@
 // Where links lead, as Word takes it.
 
-import { clean } from "./text.ts";
+import { forXml } from "../shared/characters.ts";
 
 /** Longer ones do not work in Word. */
 const LONGEST = 2083;
@@ -14,7 +14,7 @@ const MAIL = new RegExp(`^mailto:([^@,:;/?#()]+@${HOST})?([?#]|$)`, "i");
 /** The address of a link to somewhere else, or an error. Others could start a program. */
 export const addressOf = (url: string) => {
   // As a browser would read it.
-  const plain = clean(url)
+  const plain = forXml(url)
     .trim()
     .replace(/[\t\n\r]/g, "");
   const scheme = /^([a-z][a-z\d+.-]*):/i.exec(plain)?.[1]?.toLowerCase();

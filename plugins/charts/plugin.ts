@@ -1,10 +1,7 @@
 // Draws Vega-Lite's charts, for code blocks marked `vega-lite`.
 import {
-  answer,
   type Asset,
   isObject,
-  type Need,
-  type NewNode,
   type Node,
   PlacedError,
   type Problem,
@@ -12,15 +9,17 @@ import {
   readRequest,
   type Replacement,
 } from "../shared/messages.ts";
+import { Files } from "../shared/files.ts";
+import { addPicture } from "../shared/pictures.ts";
 import { jsonMistake, pathFrom } from "../shared/settings.ts";
 import { label } from "../shared/text.ts";
 import { setNow } from "../shared/clock.ts";
 import { type Chart, draw } from "./vega.ts";
 
 const request = await readRequest<"code", { config: Record<string, unknown> }>();
-const { options, date, nodes, design, files = {} } = request;
+const { options, date, nodes, design } = request;
+const files = new Files(request.files);
 setNow(Date.parse(date));
-const needs = new Map<string, Need>();
 
 const parse = (text: string, first: number): Chart => {
   let chart: unknown;
@@ -39,11 +38,7 @@ const parse = (text: string, first: number): Chart => {
 const reader = (node: Node) => (url: string) => {
   if (/^[\w+.-]{2,}:|^\/\//.test(url)) throw new Error(`${url} is not a file on this computer`);
   if (url.includes("\\")) throw new Error("folders in `url` are separated by /");
-  const path = pathFrom(node.data?.file, url);
-  const file = files[path];
-  if (file?.error) throw new Error(`${path}: ${file.error}`);
-  if (!file) needs.set(path, { path, as: "text" });
-  return file?.text ?? "";
+  return files.read(pathFrom(node.data?.file, url), "text") ?? "";
 };
 
 const describe = ({ description, title }: Chart, labels: string) => {
@@ -64,19 +59,12 @@ for (const { id, node } of nodes) {
     const chart = parse(node.value, first);
     const drawn = await draw(chart, options.config, reader(node), design?.pictures);
     const labelled = label(drawn.svg);
-    const data = Buffer.from(labelled.svg).toString("base64");
-    assets[id] = { type: "image/svg+xml", data };
     const alt = describe(chart, labelled.alt);
-    const image: NewNode = { type: "image", url: `asset:${id}`, alt };
+    const image = addPicture(assets, id, { svg: labelled.svg, alt });
     replacements.push({ id, nodes: [{ type: "paragraph", children: [image] }] });
     warnings.push(...drawn.warnings.map((message): Problem => ({ id, message })));
   } catch (error) {
     errors.push(problemOf(id, error));
   }
 }
-// Without its data, a chart may have had errors of its own.
-await answer(
-  needs.size
-    ? { contract: 1, needs: [...needs.values()] }
-    : { contract: 1, replacements, assets, errors, warnings },
-);
+await files.answer({ contract: 1, replacements, assets, errors, warnings });

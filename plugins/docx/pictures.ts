@@ -3,7 +3,7 @@ import { deflateSync } from "node:zlib";
 import { ImageRun, ImportedXmlComponent, XmlComponent } from "docx";
 import type { Prepared, View } from "./prepared.ts";
 import type { Place } from "./place.ts";
-import { clean } from "./text.ts";
+import { forXml } from "../shared/characters.ts";
 
 const PIXELS_PER_POINT = 96 / 72;
 /** Of the page, so that a heading fits above. */
@@ -135,8 +135,8 @@ export class Pictures {
       transformation: { width: pixels(size.width), height: pixels(size.height) },
       altText: {
         name: `Picture ${this.#count}`,
-        description: clean(alt ?? ""),
-        ...(title && { title: clean(title) }),
+        description: forXml(alt ?? ""),
+        ...(title && { title: forXml(title) }),
       },
     };
     const depth = Math.round((lower ?? size.depth) * 2);

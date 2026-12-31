@@ -43,6 +43,8 @@ export type View =
   | ({ type: "part" | "span"; children: View[]; data?: Data | null } & Start)
   | { type: "notes"; data?: undefined };
 
+export const childrenOf = (node: View) => ("children" in node ? node.children : []);
+
 /** A node of one type. */
 export type Of<Type extends View["type"]> = Extract<View, { type: Type }>;
 

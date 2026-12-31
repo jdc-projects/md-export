@@ -3,6 +3,7 @@ import {
   answer,
   type NewNode,
   type Node,
+  placeOf,
   type Problem,
   readRequest,
   type Replacement,
@@ -47,9 +48,8 @@ const draw = (node: Node, id: string): NewNode => {
     };
   }
   if (type && title === undefined) {
-    const { position, data } = node;
     const message = `unknown type of callout [!${type}] is left as a quote`;
-    warnings.push({ id, message, line: position?.start.line, file: data?.file });
+    warnings.push({ id, message, ...placeOf(node) });
   }
   return withFields<NewNode>(node, { children: children(node.children) });
 };
