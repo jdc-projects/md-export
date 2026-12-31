@@ -9,7 +9,9 @@ use tracing::info_span;
 use crate::{
     Assets, Config, Directory, Error, FileError, Files, OnError, Prepared, Source, Warning,
     config::{Step, Steps},
-    designs, draw, fonts, one_line, parse, prepare, transform,
+    designs, draw, fonts, one_line, parse, prepare,
+    resolution::Pictures,
+    transform,
     variables::{Given, Values},
     with_stack,
 };
@@ -160,7 +162,14 @@ fn check_options(step: &Step, design: Option<&designs::Whole>) -> Result<Vec<War
         transforms: vec![],
         variables: Values::new(),
     };
-    draw(step, empty, vec![], design, &mut warnings)?;
+    draw(
+        step,
+        &Pictures::default(),
+        empty,
+        vec![],
+        design,
+        &mut warnings,
+    )?;
     Ok(warnings)
 }
 
@@ -189,6 +198,7 @@ fn convert_sample(
     let text = String::from_utf8(text).map_err(|_| failed("not UTF-8 text".into()))?;
     let is_transform = step.program.manifest.kind == PluginKind::Transform;
     let alone = Steps {
+        pictures: Pictures::default(),
         on_error: OnError::Fail,
         transforms: is_transform.then(|| step.clone()).into_iter().collect(),
         renderers: vec![],
@@ -208,6 +218,7 @@ fn convert_sample(
     fonts::check_located(renderer)?;
     draw(
         renderer,
+        &alone.pictures,
         prepared,
         vec![],
         alone.design.as_deref(),

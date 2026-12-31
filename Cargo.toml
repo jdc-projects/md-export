@@ -15,6 +15,7 @@ clap = { version = "4", features = ["derive"] }
 ctrlc = "3.5"
 comrak = { version = "1", default-features = false }
 datatest-stable = "0.3"
+fast_image_resize = { version = "6", features = ["image"] }
 filedescriptor = "0.8"
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 fontdb = "0.23" # the version that Typst uses
@@ -114,6 +115,9 @@ opt-level = 2
 
 [profile.dev.package.ecow]
 opt-level = 2
+
+[profile.dev.package.fast_image_resize]
+opt-level = 3
 
 [profile.dev.package.fdeflate]
 opt-level = 2
@@ -239,4 +243,7 @@ opt-level = 3
 opt-level = 3
 
 [profile.dev.package.zlib-rs]
+opt-level = 3
+
+[profile.dev.package.zune-jpeg]
 opt-level = 3

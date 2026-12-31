@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 base64.workspace = true
 comrak.workspace = true
+fast_image_resize.workspace = true
 gif.workspace = true
 glob.workspace = true
 html5ever.workspace = true

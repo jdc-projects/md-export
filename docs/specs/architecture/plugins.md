@@ -193,6 +193,7 @@ writing it again.
   baseline, in ems of that text. Its width follows. An image alone in a paragraph is then in the middle, as a formula of its own is.
   One that is too wide or tall for the page shrinks, and its alternative text counts in the link name of a heading.
   Without it the image sits on the baseline at its own size.
+- A renderer gets large pictures [made smaller](overview.md#document-handling), perhaps a JPEG in place of a PNG. `width` and `height` in their `data` then say how large to draw them.
 - An image URL starting `asset:` in the source Markdown is an error.
 
 ## Manifest

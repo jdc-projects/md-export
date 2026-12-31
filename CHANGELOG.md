@@ -15,6 +15,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 - `authors`, `design`, `on_error` and `plugins` in the front matter of a document give a warning, as they do nothing there. With `--strict`, that is an error. The names of authors go in `author`.
 - A document that is not in UTF-8, and an output in a folder that does not exist, are errors that say so.
+- A large picture has no more than 300 pixels for each inch of its place on an A4 page, so that documents with photos are far smaller. [`picture_resolution`](https://md-export.jdc-projects.dev/config/) in the config or a job sets another number, or `original` to keep all of them.
 - A PDF or image takes less memory and time: with many tables about half, and a long one about a third and a fifth less.
 
 ### Fixed

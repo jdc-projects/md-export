@@ -282,14 +282,14 @@ If a document becomes several formats, a transform is usually asked only once fo
 
 A request has `kind: "render"` and these, besides `contract`, `date` and `options`:
 
-| Field      | Holds                                                                                |
-| ---------- | ------------------------------------------------------------------------------------ |
-| `format`   | The format to write                                                                  |
-| `document` | The finished document, as mdast                                                      |
-| `metadata` | Its `title`, `authors` and `lang`                                                    |
-| `assets`   | Every picture, by the name after `asset:`. SVG, PNG or JPEG, and what `images` lists |
-| `parts`    | For combined documents, where each starts                                            |
-| `fonts`    | Each file of the [fonts](#fonts) that the config names, if any                       |
+| Field      | Holds                                                                                                                                                                                                                              |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `format`   | The format to write                                                                                                                                                                                                                |
+| `document` | The finished document, as mdast                                                                                                                                                                                                    |
+| `metadata` | Its `title`, `authors` and `lang`                                                                                                                                                                                                  |
+| `assets`   | Every picture, by the name after `asset:`. SVG, PNG or JPEG, and what `images` lists. Large ones have [fewer pixels](../markdown.md#images) than their files, so draw a picture as large as `width` and `height` in its `data` say |
+| `parts`    | For combined documents, where each starts                                                                                                                                                                                          |
+| `fonts`    | Each file of the [fonts](#fonts) that the config names, if any                                                                                                                                                                     |
 
 Draw the nodes of ordinary Markdown, and every word is there. They are:
 

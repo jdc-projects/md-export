@@ -95,11 +95,13 @@ pub(super) fn merge_all(
     base: Table,
     mut given: Table,
 ) -> Result<Table, Error> {
-    // It is a name or a table, which no default says.
-    let design = given.shift_remove("design");
+    // They can be of two types, and a default is only of one.
+    let of_two = ["design", "picture_resolution"].map(|name| (name, given.shift_remove(name)));
     let mut settings = merge(&defaults(programs), put_over(base, given), "")?;
-    if let Some(design) = design {
-        settings["design"] = design;
+    for (name, value) in of_two {
+        if let Some(value) = value {
+            settings[name] = value;
+        }
     }
     Ok(settings)
 }
@@ -122,6 +124,7 @@ fn defaults(programs: &BTreeMap<String, Program>) -> Table {
     Table::from_iter([
         ("version".into(), VERSION.into()),
         ("on_error".into(), "fail".into()),
+        ("picture_resolution".into(), 300.into()),
         ("design".into(), "plain".into()),
         ("fonts".into(), Value::Array(vec![])),
         ("variables".into(), Table::new().into()),

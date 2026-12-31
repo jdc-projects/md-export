@@ -33,20 +33,20 @@ of these docs.
 
 ## Settings
 
-| Setting                       | Meaning                                                                                                       |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `files`                       | What to convert, in this order. The matches of each pattern are in order of path                              |
-| `exclude`                     | What to leave out. A folder stands for everything in it                                                       |
-| `output`                      | The archive, folder or file to write                                                                          |
-| `mode`                        | `zip`, the default, puts the results in one archive; `files` in a folder; `combined` makes one document       |
-| `format`                      | As `--format`                                                                                                 |
-| `title`, `subtitle`, `author` | Those of a combined document                                                                                  |
-| `date`, `lang`                | For documents that have none in their [front matter](front-matter.md)                                         |
-| `image_root`                  | As `--image-root`                                                                                             |
-| `strict`                      | As `--strict`                                                                                                 |
-| `design`                      | A [design](designs.md) instead of the config's own                                                            |
-| `variables`                   | [Values](variables.md) for `{{name}}` in its documents, and in its `output`, `title`, `subtitle` and `author` |
-| `on_error`, `options`         | Instead of the config's own. `options` are those of each plugin, by its name                                  |
+| Setting                                     | Meaning                                                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `files`                                     | What to convert, in this order. The matches of each pattern are in order of path                              |
+| `exclude`                                   | What to leave out. A folder stands for everything in it                                                       |
+| `output`                                    | The archive, folder or file to write                                                                          |
+| `mode`                                      | `zip`, the default, puts the results in one archive; `files` in a folder; `combined` makes one document       |
+| `format`                                    | As `--format`                                                                                                 |
+| `title`, `subtitle`, `author`               | Those of a combined document                                                                                  |
+| `date`, `lang`                              | For documents that have none in their [front matter](front-matter.md)                                         |
+| `image_root`                                | As `--image-root`                                                                                             |
+| `strict`                                    | As `--strict`                                                                                                 |
+| `design`                                    | A [design](designs.md) instead of the config's own                                                            |
+| `variables`                                 | [Values](variables.md) for `{{name}}` in its documents, and in its `output`, `title`, `subtitle` and `author` |
+| `on_error`, `picture_resolution`, `options` | Instead of the config's own. `options` are those of each plugin, by its name                                  |
 
 ## Patterns
 

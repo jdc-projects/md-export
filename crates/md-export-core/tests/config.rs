@@ -67,6 +67,7 @@ fn error(text: &str) -> String {
 
 const YAML: &str = r#"version: 1  # my file
 on_error: "fail"  # default
+picture_resolution: 300  # default
 design: "plain"  # default
 fonts: []  # default
 variables: {}  # default
@@ -104,6 +105,7 @@ jobs:
 
 const TOML: &str = r#"version = 1  # my file
 on_error = "fail"  # default
+picture_resolution = 300  # default
 design = "plain"  # default
 fonts = []  # default
 variables = {}  # default
@@ -301,6 +303,8 @@ fn mistakes_name_the_key() {
     expect_errors(&[
         ("on_errors = 1", "on_errors: unknown"),
         ("on_error = 'stop'", "on_error: must be"),
+        ("picture_resolution = 'full'", "picture_resolution: must be"),
+        ("picture_resolution = 0", "picture_resolution: must be"),
         ("transforms = ['shapes']", "transforms: unknown"),
         ("plugins = 1", "plugins: expected a table, not a number"),
         (

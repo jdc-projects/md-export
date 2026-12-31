@@ -27,6 +27,7 @@ mod parse;
 mod parts;
 mod program;
 mod raster;
+mod resolution;
 mod running;
 mod series;
 mod svg;
@@ -130,6 +131,7 @@ fn convert_source(source: &Source, format: &str, steps: &Steps) -> Result<Output
         fonts::check_located(renderer)?;
         let data = draw(
             renderer,
+            &steps.pictures,
             prepared,
             vec![],
             steps.design.as_deref(),
@@ -313,6 +315,7 @@ fn transform_all(
 /// `parts` is where each document starts, if it is several combined.
 fn draw(
     step: &config::Step,
+    pictures: &resolution::Pictures,
     prepared: Prepared,
     parts: Vec<usize>,
     whole: Option<&designs::Whole>,
@@ -346,6 +349,9 @@ fn draw(
     let frame = whole.map_or(&plain, |whole| &whole.frame);
     let [header, footer] = frame.put_around(&mut document, manifest, &options);
     notes::arrange(&mut root, &mut parts);
+    info_span!("resolution").in_scope(|| {
+        pictures.limit(&mut root, [header.as_ref(), footer.as_ref()], &mut assets);
+    });
     let request = RenderRequest {
         date: prepared.date.to_string(),
         format: step.program.manifest.format.clone().unwrap_or_default(),
