@@ -43,6 +43,9 @@ export type View =
   | ({ type: "part" | "span"; children: View[]; data?: Data | null } & Start)
   | { type: "notes"; data?: undefined };
 
+/** A node of one type. */
+export type Of<Type extends View["type"]> = Extract<View, { type: Type }>;
+
 /** With the size in pixels, and files in base64. An SVG also has a bitmap. */
 export type Picture = { width: number; height: number; data: string } & (
   { type: "png" | "jpg" } | { type: "svg"; bitmap: string }
