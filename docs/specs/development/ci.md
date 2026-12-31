@@ -31,6 +31,8 @@ flowchart LR
   CodeQL to keep its alerts current.
 - **The Release workflow needs a macOS or Windows runner once** for each platform, to build an archive, test it and install it, as
   macOS runners are scarce.
+- **CI and the release start the tests with the same task and shell**, `mise run test-built`, so that what passes in a pull request passes in its release. The release gives it
+  the packed archive and an optimised build. A step that only one of them has says why.
 - **The complete release is installed in several jobs side by side**, as each kind of Linux takes a minute or more. All must pass before
   anything is signed or published. More jobs would gain little, as each downloads the whole release.
 - **Every platform is tested where it counts: in the pull request that releases**, whose archives are then

@@ -119,11 +119,18 @@ run = "bun scripts/licences.ts target/licences"
 [tasks.test]
 description = "Build md-export and its plugins, then run every test"
 depends = ["dist"]
-run = ["bun test plugins/mermaid", "cargo test --locked --workspace", "bun test website/tests"] # last, as they copy a page that `approve` may have replaced
+run = "mise run test-built"
+env = { MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export{% if os() == 'windows' %}.exe{% endif %}" }
 
-[tasks.test.env]
-CARGO_TARGET_DIR = "{{config_root}}/target"
-MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export{% if os() == 'windows' %}.exe{% endif %}"
+[tasks.test-built]
+description = "Run every test on the md-export that $MD_EXPORT_BIN names, as `test` and a release do; `--release` if it is a release build"
+usage = 'flag "--release"'
+run = [
+  "bun test plugins/mermaid",
+  "cargo test --locked {% if usage.release %}--release {% endif %}--workspace",
+  "bun test website/tests", # last, as they copy a page that `approve` may have replaced
+]
+env = { CARGO_TARGET_DIR = "{{config_root}}/target" }
 
 [tasks.test-website]
 description = "Build md-export and its plugins, then try what the website's docs say; part of `test`"
