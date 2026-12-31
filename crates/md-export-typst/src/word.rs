@@ -90,7 +90,7 @@ pub(crate) fn prepare(
         .into_iter()
         .chain(fallbacks.iter().map(String::as_str))
         .collect();
-    let world = Sources::new(&Value::Null, &request.assets, fonts);
+    let world = Sources::new(Value::Null, &request.assets, fonts);
     let page = ["line", "height"].map(|side| view[side].as_f64().unwrap_or_default());
     let mut uses = BTreeMap::new();
     find_uses(&request.document, page, &mut uses);

@@ -136,25 +136,30 @@
   }
   else if kind == "table" {
     // Drawn outside `layout`, whose function would otherwise hold `draw`, and so `doc`.
-    let cell(node, before: none) = {
+    let cell(node, column, before: none) = {
       let body = { before; anchor(node); for child in node.at("children", default: ()) { draw(child) } }
-      aligned(node, layout(area => {
+      // `layout` takes much memory, so only cells that need it have it.
+      aligned(node, if is-narrow(node, column) { body } else { layout(area => {
         set image(width: area.width)
         fit(area.width, node.text, body)
-      }))
+      }) })
     }
-    let cells(row) = {
-      let (first, ..others) = row.children
-      (cell(first, before: anchor(row)), ..others.map(cell))
-    }
+    let cells(row, widths) = row.children.enumerate().map(((index, node)) => {
+      cell(node, widths.at(index), before: if index == 0 { anchor(row) })
+    })
     let has-header = not node.at("data", default: (:)).at("headless", default: false)
     let (head, ..rows) = node.children
-    let head = cells(head)
-    let columns = head.len()
+    let columns = head.children.len()
     // A picture may take 85% of a page.
     let most = if rows.any(has-picture) { 0.1 } else { 0.4 }
-    let header() = {
-      let height = calc.max(..head.map(cell => measure(block(width: width / columns, cell)).height)) / (options.height * 1pt)
+    let header(widths) = {
+      let head = cells(head, widths)
+      let tallest(widths) = {
+        let heights = head.zip(widths).map(((cell, width)) => measure(block(width: calc.max(1pt, width - 2 * cell-inset), cell)).height)
+        calc.max(..heights) / (options.height * 1pt)
+      }
+      let height = tallest(widths)
+      if height >= most { height = tallest(shared-columns(node.children, columns, width)) }
       // Typst cuts off a header longer than a page.
       if not has-header or height > 0.9 { head } else { (table.header(repeat: height < most, ..head),) }
     }
@@ -163,14 +168,19 @@
     set par(justify: false)
     let place(body) = if side-of(node) == none and of("tables", "align") == "center" { align(center, body) } else { aligned(node, body) }
     let end = if of("tables", "lines") == "ends" { (table.hline(stroke: table-line("line", 0.75pt + line-colour(luma(200)))),) } else { () }
-    place(context table(
-      columns: if node.children.any(has-picture) { columns } else { full-columns(node.children, columns, width) },
-      ..table-look(has-header),
-      align: node.align.map(side => if side == "right" { right } else if side == "center" { center } else if side == "left" { left } else { start }),
-      ..header(),
-      ..rows.map(cells).flatten(),
-      ..end,
-    ))
+    place(context {
+      let own = if node.children.any(has-picture) { none } else { full-columns(node.children, columns, width) }
+      // Those that Typst makes narrower than their share are as wide as what is in them.
+      let widths = if own != none { own } else { (width / columns,) * columns }
+      table(
+        columns: if own != none { own.map(own => own / 1pt * 1fr) } else { columns },
+        ..table-look(has-header),
+        align: node.align.map(side => if side == "right" { right } else if side == "center" { center } else if side == "left" { left } else { start }),
+        ..header(widths),
+        ..rows.map(row => cells(row, widths)).flatten(),
+        ..end,
+      )
+    })
   }
   else if kind == "footnoteReference" {
     if node.first { draw-note(node.identifier, draw); draw-unseen(doc.leads.at(node.identifier).slice(1), draw) }

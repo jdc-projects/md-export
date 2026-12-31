@@ -97,7 +97,7 @@ pub(crate) fn render(
         "inline": inline,
         "sides": sides(&request.assets),
     });
-    let document = compile(&Sources::new(&input, &request.assets, fonts), warnings)?;
+    let document = compile(&Sources::new(input, &request.assets, fonts), warnings)?;
     match image {
         Some((scale, is_separate)) => image::draw(&document, scale, is_separate),
         None => pdf(&document, &names, date).map(Drawn::File),
