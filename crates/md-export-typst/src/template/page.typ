@@ -4,6 +4,7 @@
 #import "running.typ": *
 #import "words.typ": *
 #import "boxes.typ": *
+#import "tables.typ": cell-inset
 #import "draw.typ": draw
 
 #set document(title: doc.file_title, author: doc.authors)
@@ -68,7 +69,7 @@
 // Typst loses a line of a block that crosses a page if notes make the next page too short to keep two lines together:
 // https://github.com/typst/typst/issues/8890. Remove this once that is fixed (#132).
 #show block: set text(costs: if doc.notes.len() > 0 { (widow: 0%, orphan: 0%) } else { (:) })
-#set table(stroke: 0.5pt + line-colour(luma(200)), inset: 6pt)
+#set table(stroke: 0.5pt + line-colour(luma(200)), inset: cell-inset)
 // Close to its caption. Both are on one page, but for what is longer than that, which would leave the page before it empty.
 #show figure.where(kind: "captioned"): set block(breakable: true)
 #show figure.where(kind: "captioned"): it => {

@@ -42,7 +42,7 @@ pub(crate) struct Sources {
 }
 
 impl Sources {
-    pub(crate) fn new(data: &Value, assets: &Assets, fonts: &'static Fonts) -> Self {
+    pub(crate) fn new(data: Value, assets: &Assets, fonts: &'static Fonts) -> Self {
         let id = |name: &str| {
             let path = VirtualPath::new(name).expect("names have no unusual characters");
             RootedPath::new(VirtualRoot::Project, path).intern()
@@ -52,6 +52,7 @@ impl Sources {
             .map(|(name, asset)| (id(name), Bytes::new(drawable(asset))))
             .collect();
         files.insert(id("document.json"), Bytes::from_string(data.to_string()));
+        drop(data); // as the layout needs much memory
         Self {
             library: LazyHash::new(Library::default()),
             fonts,

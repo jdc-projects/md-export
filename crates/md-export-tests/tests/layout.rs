@@ -18,12 +18,17 @@ date: 2026-03-04
 ";
 const LOGO: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><rect width="120" height="40" fill="#c8102e"/></svg>"##;
 
-/// The PDF of a document with a logo beside it. `config` has the design and the options.
+/// A design of our users' own, whose quotes are larger than those of any of ours.
+const OWN: &str = "version: 1\nextends: formal\nquotes: { size: 2, weight: bold }\n";
+
+/// The PDF of a document with a logo and the design `./own` beside it. `config` has the design and the options.
 fn convert(document: &str, config: &str) -> Result<Vec<u8>> {
     let folder = tempfile::tempdir()?;
+    fs::create_dir(folder.path().join("own"))?;
     for (name, text) in [
         ("page.md", document),
         ("logo.svg", LOGO),
+        ("own/design.yaml", OWN),
         ("md-export.yaml", config),
     ] {
         fs::write(folder.path().join(name), text)?;
@@ -231,4 +236,64 @@ fn what_has_a_caption_can_be_longer_than_a_page() {
             wrong.iter().map(|it| format!("{design}: {it}")).collect()
         });
     }
+}
+
+/// A table on its own, in a quote and in a list, with as many columns. Its longest word has `length` wide letters.
+fn tables(columns: usize, length: usize) -> String {
+    let (wide, narrow) = ("W".repeat(length), "i".repeat(length + 3));
+    let row = |first: &str, other: &str| {
+        let others = format!(" {other} |").repeat(columns - 1);
+        format!("| {first} |{others}\n")
+    };
+    let rows = [
+        row(&narrow, "A few words"),
+        row("---", "---"),
+        row(&wide, &format!("**{wide}** and *more*")),
+        row("Id", &wide),
+    ];
+    let table = |start: &str| rows.each_ref().map(|row| format!("{start}{row}")).concat();
+    [
+        &table(""),
+        "\n",
+        &table("> "),
+        "\n- In a list\n\n",
+        &table("  "),
+        "\n",
+    ]
+    .concat()
+}
+
+/// Also where a column is narrower than others, or a word only just fits.
+#[test]
+fn words_stay_in_their_cells() {
+    let lengths = [6, 9, 14, 24];
+    let sizes = [1, 2, 4, 7].map(|columns| lengths.map(|length| tables(columns, length)).concat());
+    let document = ["paragraph after the title\n\n", &sizes.concat()].concat();
+    let kinds = DESIGNS.map(|design| ["a4", "a6"].map(|paper| format!("{design} on {paper}")));
+    let kinds = kinds.as_flattened().iter().map(String::as_str);
+    let kinds: Vec<_> = kinds.chain(["./own on a4"]).collect();
+    check_all(&kinds, |kind| {
+        let (design, paper) = kind.split_once(" on ").expect("it has both");
+        let config = format!(
+            "{{ version: 1, design: {design}, plugins: {{ pdf: {{ options: {{ paper: {paper} }} }} }} }}"
+        );
+        check(kind, &document, &config, ("paragraphafterthetitle", 0))
+    });
+}
+
+/// In a design whose tables are as wide as the page, where the first column has most of that.
+#[test]
+fn a_header_is_on_each_page_of_its_table() -> Result {
+    let columns = 11;
+    let title = "Words that go on until they fill the wide column, and more ".repeat(2);
+    let mut document = format!("|{title}{}\n", "| ab ".repeat(columns - 1));
+    let _ = writeln!(document, "{}", "| --- ".repeat(columns));
+    for _ in 0..40 {
+        let _ = writeln!(document, "{}", "| 1 ".repeat(columns));
+    }
+    let config = "{ version: 1, design: modern, plugins: { pdf: { options: { paper: presentation-16-9 } } } }";
+    let pages = Pages::read(&convert(&document, config)?)?.texts;
+    let has_header = |page: &String| page.contains("Wordsthatgoon");
+    assert!(pages.len() > 2 && pages.iter().all(has_header), "{pages:?}");
+    Ok(())
 }
