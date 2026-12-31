@@ -6,7 +6,7 @@ trust = ["."]
 [files]
 "page.md" = "```looks\n```\n"
 "md-export.yaml" = "{ version: 1, design: ./acme, plugins: { looks: { path: looks } } }"
-"acme/design.yaml" = '{ version: 1, boxes: { colour: "#aa3300" }, colours: { line: "#223344" } }'
+"acme/design.yaml" = '{ version: 1, boxes: { colour: "#aa3300", radius: 6.35mm }, code: { radius: 1.27cm }, colours: { line: "#223344", quiet: { light: "#334455", dark: "#99aabb" } } }'
 "looks/md-export-plugin.yaml" = "{ contract: 1, name: looks, kind: transform, command: [python, looks.py], match: [{ type: code, lang: looks }] }"
 "looks/looks.py" = '''
 import json, sys
@@ -33,6 +33,7 @@ def columns(*children):
 nodes = [
     box("Plain", {}, line("One")),
     columns(line("Two")),
+    line("No more space", space=0),
     columns(columns(columns(columns(line("Deep"))))),
     box(None, {"marker": "12345678"}, line("Three")),
     line(text("Four", colour="link"), " ", {"type": "link", "url": "#here", "children": [text("five")], "data": {"page": True}}, names=["here"]),
@@ -58,5 +59,9 @@ has = [
   '<span aria-hidden="true">12345678</span>',
   '<span style="color:var(--link)">Four</span> <a href="#here">five</a></p>',
   '<p><span id="there"></span><a href="https://e.com/a.png">A</a></p>',
+  '--quiet:light-dark(#334455,#99aabb);',
+  'radius:36pt',
+  'radius:18pt',
   '--line:light-dark(#223344,#344353);',
 ]
+absent = ["height:0"]

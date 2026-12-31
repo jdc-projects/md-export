@@ -1,0 +1,15 @@
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "<figure>\n\n![a](i.svg \"Left out\")\n\n<figcaption>Kept</figcaption>\n</figure>\n"
+"i.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
+
+[expect]
+code = 0
+stdout = []
+stderr = ["title or caption is left out, as there is another for the same: Left out"]
+stderr_lines = 1
+
+[html]
+file = "page.html"
+has = ["<figcaption>Kept</figcaption>"]

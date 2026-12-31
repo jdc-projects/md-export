@@ -32,4 +32,11 @@ stderr = []
 
 [html]
 file = "out/all.html"
-has = ["In 2026", "About the first", "About the second"]
+has = [
+  '''<h1 id="title-page">Everything</h1>
+<p class="subtitle"><span style="color:var(--quiet);font-size:1.25em">In 2026</span></p>''',
+  '''<h1 id="one">One</h1>
+<p class="subtitle"><span style="color:var(--quiet);font-size:1.25em">About the first</span></p>''',
+  '''<h1 id="two">Two</h1>
+<p class="subtitle"><span style="color:var(--quiet);font-size:1.25em">About the second</span></p>''',
+]

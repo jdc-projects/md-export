@@ -135,9 +135,9 @@ impl Rgb {
         tint.towards(WHITE, |it| is_readable(text, it))
     }
 
-    /// Black or white, whichever is clearer on it.
+    /// White, or black where that would not be readable.
     fn opposite(self) -> Self {
-        if self.contrast(WHITE) >= READABLE || self.contrast(WHITE) >= self.contrast(BLACK) {
+        if self.contrast(WHITE) >= READABLE {
             WHITE
         } else {
             BLACK

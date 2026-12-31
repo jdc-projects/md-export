@@ -131,6 +131,13 @@ fn a_design_and_the_one_it_extends_can_move_together() -> Result {
     let child = fs::read_to_string(folder.join("moved/looks/child/design.yaml"))?;
     assert!(child.contains("extends: \"../../base\"\n"), "{child}");
     assert!(child.contains("has one, which this has too"), "{child}");
+
+    // One for every project stays where it is.
+    let base = "./moved/base";
+    succeed(folder, &["designs", "new", "own", "--from", base])?;
+    let own = fs::read_to_string(folder.join("settings/md-export/designs/own/design.yaml"))?;
+    let extends = own.lines().find(|line| line.starts_with("extends: "));
+    assert!(!extends.ok_or("extends nothing")?.contains(".."), "{own}");
     Ok(())
 }
 

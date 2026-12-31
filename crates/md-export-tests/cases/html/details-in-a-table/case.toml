@@ -1,0 +1,13 @@
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "<table><tr><td><details><summary>a</summary>b</details></td><td>c<br></td></tr></table>\n\n<p>d<br></p>\n\nx <iframe> y </b> z </iframe> w\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = ["a <details>"]
+
+[html]
+file = "page.html"
+has = ["<p>d</p>", "<p>x w</p>"]

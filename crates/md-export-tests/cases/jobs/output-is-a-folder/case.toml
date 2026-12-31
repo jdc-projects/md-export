@@ -1,0 +1,14 @@
+# What it made until then is gone again.
+args = ["run", "all"]
+
+[files]
+"a/a.md" = "A"
+"b/b.md" = "B"
+"out/b/b.html/c" = ""
+"md-export.yaml" = "{ version: 1, jobs: { all: { files: ['?/*.md'], output: out, mode: files, format: html } } }"
+
+[expect]
+code = 1
+stdout = []
+stderr = ["ERROR out/b/b.html: "]
+absent = ["out/a"]

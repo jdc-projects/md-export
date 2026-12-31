@@ -20,6 +20,7 @@ fn folder() -> TempDir {
     fs::write(folder.path().join("outside.png"), PNG).unwrap();
     fs::write(docs.join("a b/in.png"), PNG).unwrap();
     fs::write(docs.join("in.bmp"), b"BM").unwrap();
+    fs::write(docs.join("sound.webp"), b"RIFF\x04\0\0\0WAVE").unwrap();
     folder
 }
 
@@ -82,6 +83,7 @@ fn what_cannot_be_drawn_becomes_a_link() {
         r"/\\server/a.png",
         "%5C%3F%3F%5CUNC%5Cserver%5Cshare%5Ca.png",
         "in.bmp",
+        "sound.webp",
     ] {
         let (tree, assets, warnings) = load(folder.path(), &format!("![alt]({url})")).unwrap();
         assert!(tree.contains(r#""type":"link""#), "{url}: {tree}");
@@ -163,6 +165,8 @@ fn svgs_lose_what_they_would_load() {
         r#"<image href="http://bad.example/a.png"/>"#,
         r#"<image xlink:href="bad.png"/>"#,
         r#"<use href="bad.svg#a"/>"#,
+        r#"<g xml:base="http://bad.example/"/>"#,
+        r#"<style>a::after{content:"\"";fill:url(bad)}</style>"#,
         r#"<rect fill="URL( 'http://bad.example' )"/>"#,
         r#"<rect style="fill:url(bad.svg#g)"/>"#,
         "<style>@import 'bad.css'; rect{}</style>",
@@ -404,6 +408,8 @@ fn damaged_and_huge_images_are_errors() {
     wide[6..10].fill(0xff);
     let mut empty = gif_with([0; 4]);
     let size = empty.windows(4).position(|at| at == [4, 0, 2, 0]).unwrap();
+    let mut narrow = empty.clone();
+    narrow[size..size + 2].fill(0);
     empty[size..size + 4].fill(0);
     let half = |data: &[u8]| data[..data.len() / 2].to_vec();
     for (data, expected) in [
@@ -412,6 +418,7 @@ fn damaged_and_huge_images_are_errors() {
         (b"GIF89a".to_vec(), "damaged: "),
         (b"RIFF\x04\0\0\0WEBP".to_vec(), "damaged: "),
         (empty, "damaged: it has no pixels"),
+        (narrow, "damaged: it has no pixels"),
         (wide, "too large, at 65535 by 65535 pixels"),
     ] {
         for takes in [&[][..], &[ImageFormat::Gif, ImageFormat::WebP]] {

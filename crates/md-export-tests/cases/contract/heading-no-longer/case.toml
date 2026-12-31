@@ -1,0 +1,23 @@
+# Links to a heading lead to what a plugin made of it.
+args = ["convert", "page.md", "-o", "page.html"]
+trust = ["."]
+
+[files]
+"page.md" = "# Title\n\n[a](#title)\n"
+"md-export.yaml" = "{ version: 1, plugins: { plain: { path: plain } } }"
+"plain/md-export-plugin.yaml" = "{ contract: 1, name: plain, kind: transform, command: [node, plugin.mjs], match: [{ type: heading }] }"
+"plain/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { nodes } = JSON.parse(readFileSync(0, "utf8"));
+const plain = ({ depth, ...node }) => ({ ...node, type: "paragraph" });
+console.log(JSON.stringify({ contract: 1, replacements: nodes.map(({ id, node }) => ({ id, nodes: [plain(node)] })) }));
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ['<p id="title">Title</p>', '<a href="#title">a</a>']

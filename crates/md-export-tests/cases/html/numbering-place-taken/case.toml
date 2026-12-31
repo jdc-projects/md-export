@@ -1,0 +1,15 @@
+# Links lead to the first place with a name, which here has no number.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "<a id=\"t\"></a>First\n\n| a |\n|-|\n| b |\n\n: <a id=\"t\"></a>Table\n\n[](#t)\n"
+"md-export.yaml" = "{ version: 1, plugins: { numbering: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = ["link to #t has no words, as what it leads to has no number"]
+
+[html]
+file = "page.html"
+has = ['<a href="#t"></a></p>']

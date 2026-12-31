@@ -19,12 +19,22 @@ exclude_re = [
   "in <impl TreeSink for Tree>::get_template_contents", # nothing calls it, as no template gets to the tree
   "Node::role .* with Some\\(\"\"\\)", # nobody knows such a role, which is the same as none
   "Config::needed_fonts .* with Vec::leak", # it is only asked whether there are any
-  "replace > with >= in (Colours<'a>::named|Designs::layers|settle)$", # a limit that nothing real gets to
+  "replace > with (>=|==) in (Colours<'a>::named|Designs::layers|settle)$", # a limit that nothing real gets to
   "<impl Visitor<'de> for YamlVisitor>::(expecting|visit_unit)", # nobody sees the first, and the second is the same
-  "replace has_count -> bool with true", # only saves work, as do the next three
+  "replace has_count -> bool with true", # only saves work, as do the next six
   "replace Job::changes -> bool with true",
-  "replace (< with <=|\\+ with -) in Pattern::walk",
+  "replace (< with <=|\\+ with [-*]) in Pattern::walk",
+  "replace && with \\|\\| in read_filled",
+  "Running<'a>::is_outdated( -> bool with true|$)",
+  "Answers::(has_room -> bool with true|get$)",
   "replace - with / in html_kind",
+  "replace < with <= in Program::ask", # a moment more or less
+  "impl fmt::Debug",
+  "\\* with \\+ in settle$|\\+ with \\* in settle$", # for the parser to move something further in than it could be written
+  "replace > with >= in Grid::end_row", # an empty place more, which every short row gets later anyway
+  "replace && with \\|\\| in Feeder<'w>::own_tag", # what is hidden is read as text, so no other tag ends in it
+  "is_missing\\(&error\\) with true in discover", # a folder that is there and cannot be read, from which nothing can start
+  "replace \\|\\| with && in path_from", # only between two drives on Windows
   "replace end with", # `lead` does it itself where this does not work
   "in <impl Drop for Group>::drop", # `lead` does it too, which Linux wakes if a plugin has stopped it
   "in keep_last$", # only how much memory a long log takes

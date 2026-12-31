@@ -1,0 +1,8 @@
+args = ["convert", "page.md"]
+files = { "page.md" = "---\nlang: en-abcdefghi\n---\n" }
+
+[expect]
+code = 1
+stdout = []
+stderr = ["\"en-abcdefghi\" is not a language such as en-GB"]
+stderr_lines = 1

@@ -2,7 +2,7 @@
 args = ["convert", "page.md", "-o", "page.html"]
 
 [files]
-"page.md" = "```contents\n```\n\n# On $a^2$\n"
+"page.md" = "```contents\n```\n\n# On $a^2$\n\n# H<sub>2</sub>O\n"
 "md-export.yaml" = "{ version: 1, plugins: { contents: { enabled: true }, maths: { enabled: true } } }"
 
 [expect]
@@ -12,4 +12,4 @@ stderr = []
 
 [html]
 file = "page.html"
-has = ['<li><a href="#on-a2">On <img src=']
+has = ['<li><a href="#on-a2">On <img src=', 'H<sub>2</sub>O</a>']
