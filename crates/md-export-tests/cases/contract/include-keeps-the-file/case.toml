@@ -1,13 +1,13 @@
-# A caption is from the file that its picture is from.
+# A caption is from the file that its picture is from, and an entry of a list from that of its heading.
 args = ["convert", "page.md", "-o", "-", "--format", "txt"]
 trust = ["."]
 
 [files]
-"page.md" = "```include\nfile: parts/a.md\n```\n"
-"parts/a.md" = "![Boat](i.svg \"Cap\")\n"
+"page.md" = "```contents\n```\n\n```include\nfile: parts/a.md\n```\n"
+"parts/a.md" = "# Head\n\n![Boat](i.svg \"Cap\")\n"
 "parts/i.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
-"md-export.yaml" = "{ version: 1, plugins: { includes: { enabled: true }, tree: { path: tree } } }"
-"tree/md-export-plugin.yaml" = "{ contract: 1, name: tree, kind: renderer, format: txt, draws: [box, captions], command: [python, tree.py] }"
+"md-export.yaml" = "{ version: 1, plugins: { contents: { enabled: true }, includes: { enabled: true }, tree: { path: tree } } }"
+"tree/md-export-plugin.yaml" = "{ contract: 1, name: tree, kind: renderer, format: txt, draws: [box, captions, contents], command: [python, tree.py] }"
 "tree/tree.py" = '''
 import base64, json, sys
 

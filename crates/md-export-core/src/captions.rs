@@ -188,10 +188,7 @@ fn paragraph(value: String, picture: &Node) -> Node {
     let new = |kind| Node {
         kind,
         position: picture.position,
-        data: picture.file().map(|file| Data {
-            file: Some(file.into()),
-            ..Data::default()
-        }),
+        data: picture.source(),
     };
     new(Kind::Paragraph {
         children: vec![new(Kind::Text { value })],

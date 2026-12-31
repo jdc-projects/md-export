@@ -2,14 +2,14 @@
 args = ["convert", "page.md", "-o", "page.html"]
 
 [files]
-"page.md" = "<table><tr><td><figure><img src='i.svg' alt='p'><figcaption>Cap</figcaption></figure></td><td>b</td></tr><tr><td>c</td></tr></table>\n"
+"page.md" = "<table><tr><td><figure><img src='i.svg' alt='p'><figcaption>Cap</figcaption></figure></td><td>b</td></tr><tr><td>c</td></tr></table>\n\n<table><tr><td>a</td><td rowspan=2>b</td></tr><tr><td>c</td></tr><tr><td>d</td><td>e</td></tr></table>\n"
 "i.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
 
 [expect]
 code = 0
 stdout = []
-stderr = []
+stderr = ["merged cells of a table become single ones"]
 
 [html]
 file = "page.html"
-has = ["alt=\"p\"/><br/>\nCap</td><td>b</td></tr>", "<tr><td>c</td><td></td></tr>"]
+has = ["alt=\"p\"/><br/>\nCap</td><td>b</td></tr>", "<tr><td>c</td><td></td></tr>", "<tr><td>d</td><td>e</td></tr>"]

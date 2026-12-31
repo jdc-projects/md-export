@@ -1,5 +1,5 @@
 # The design's colour is for boxes, not for columns. A marker can have eight characters, and columns can be in each other four
-# times.
+# times. What takes the place of a remote picture has its name.
 args = ["convert", "page.md", "-o", "page.html"]
 trust = ["."]
 
@@ -36,6 +36,7 @@ nodes = [
     columns(columns(columns(columns(line("Deep"))))),
     box(None, {"marker": "12345678"}, line("Three")),
     line(text("Four", colour="link"), " ", {"type": "link", "url": "#here", "children": [text("five")], "data": {"page": True}}, names=["here"]),
+    line({"type": "image", "url": "https://e.com/a.png", "alt": "A", "data": {"names": ["there"]}}),
 ]
 request = json.load(sys.stdin.buffer)
 replacements = [{"id": node["id"], "nodes": nodes} for node in request["nodes"]]
@@ -45,7 +46,7 @@ print(json.dumps({"contract": 1, "replacements": replacements}))
 [expect]
 code = 0
 stdout = []
-stderr = []
+stderr = ["remote image is not fetched: https://e.com/a.png"]
 
 [html]
 file = "page.html"
@@ -56,5 +57,6 @@ has = [
 <div><p>Two</p>''',
   '<span aria-hidden="true">12345678</span>',
   '<span style="color:var(--link)">Four</span> <a href="#here">five</a></p>',
+  '<p><span id="there"></span><a href="https://e.com/a.png">A</a></p>',
   '--line:light-dark(#223344,#344353);',
 ]

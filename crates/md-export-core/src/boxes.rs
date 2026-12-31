@@ -346,15 +346,11 @@ fn without_parts(node: &mut Node, has_boxes: bool) {
 
 /// A quote that starts with the title, or only what is in it if it would have no box.
 pub(crate) fn without_part(mut node: Node) -> Vec<Node> {
-    let (position, file) = (node.position, node.file().map(Into::into));
+    let (position, source) = (node.position, node.source());
     let new = |kind| Node {
         kind,
         position,
-        data: Some(Data {
-            file: file.clone(),
-            ..Data::default()
-        })
-        .filter(|data| *data != Data::default()),
+        data: source.clone(),
     };
     let mut nodes = vec![];
     if let Kind::ContainerDirective {

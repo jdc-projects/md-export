@@ -522,16 +522,13 @@ impl Node {
         self.data.as_ref()?.file.as_deref()
     }
 
-    /// What another node in its place keeps of its data.
+    /// The data of one that is made from it, and so is from the same file.
     #[must_use]
     pub fn source(&self) -> Option<Data> {
-        let data = Data {
-            file: self.file().map(Into::into),
-            names: self.names().to_vec(),
-            end_names: self.end_names().to_vec(),
+        self.file().map(|file| Data {
+            file: Some(file.into()),
             ..Data::default()
-        };
-        (data != Data::default()).then_some(data)
+        })
     }
 
     #[must_use]
