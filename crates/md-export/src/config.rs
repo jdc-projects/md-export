@@ -85,7 +85,12 @@ impl Source {
             (Place::User, user_folder()),
             (Place::Global, global_folder()),
         ];
-        let Some((place, path)) = choose(named, folders)? else {
+        Self::at(choose(named, folders)?)
+    }
+
+    /// The file at that place, if there is one.
+    fn at(found: Option<(Place, PathBuf)>) -> Result<Self, Failure> {
+        let Some((place, path)) = found else {
             return Ok(Self {
                 name: String::new(),
                 text: None,
@@ -273,6 +278,29 @@ impl Source {
         found.map_err(|error| self.failure(&error))
     }
 
+    /// Whether this, the user's own or the computer's says not to look for a newer version. One of those that cannot be read
+    /// may say so.
+    pub(crate) fn forbids_upgrade_check(&self) -> bool {
+        !self.allows_upgrade_check() || Self::is_upgrade_check_off_elsewhere()
+    }
+
+    fn is_upgrade_check_off_elsewhere() -> bool {
+        let others = [
+            (Place::User, user_folder()),
+            (Place::Global, global_folder()),
+        ];
+        others.into_iter().any(|place| {
+            let source = choose(None, [place]).and_then(Self::at);
+            !source.is_ok_and(|source| source.allows_upgrade_check())
+        })
+    }
+
+    fn allows_upgrade_check(&self) -> bool {
+        self.text.as_ref().is_none_or(|(text, format, _)| {
+            Config::allows_upgrade_check(text, *format).unwrap_or(false)
+        })
+    }
+
     /// Where the paths in jobs start. A config for every project means the current directory.
     pub(crate) fn base(&self) -> PathBuf {
         let folder = match self.text {
@@ -394,7 +422,7 @@ pub(crate) fn without_prefix(path: PathBuf) -> PathBuf {
 /// The first config there is, looking in `folders` in order. They are never merged.
 fn choose(
     named: Option<(Place, PathBuf)>,
-    folders: [(Place, Option<PathBuf>); 3],
+    folders: impl IntoIterator<Item = (Place, Option<PathBuf>)>,
 ) -> Result<Option<(Place, PathBuf)>, Failure> {
     if named.is_some() {
         return Ok(named);
@@ -429,6 +457,15 @@ pub(crate) fn global_folder() -> Option<PathBuf> {
         Some("/etc".into())
     };
     Some(settings?.join("md-export"))
+}
+
+/// Where to keep what can be found out again.
+pub(crate) fn cache_folder() -> Option<PathBuf> {
+    if cfg!(windows) {
+        return data_folder("cache");
+    }
+    let cache = folder_in("XDG_CACHE_HOME").or_else(|| Some(home_folder()?.join(".cache")));
+    Some(cache?.join("md-export"))
 }
 
 /// Where what was installed for every config is: `plugins` or `fonts`. Not in the folder of the install script, which puts
@@ -518,7 +555,13 @@ pub(crate) fn check(named: Option<&Path>) -> Result<(), Failure> {
     });
     let design = design.unwrap_or_default();
     let settings = config.describe(&source.name);
-    let text = format!("# Config file: {file}\n{design}{settings}");
+    let is_off = source.allows_upgrade_check() && Source::is_upgrade_check_off_elsewhere();
+    let off = if is_off {
+        "# `upgrade_check` is off, as your own config or the computer's says\n"
+    } else {
+        ""
+    };
+    let text = format!("# Config file: {file}\n{design}{off}{settings}");
     let written = io::stdout().lock().write_all(text.as_bytes());
     written.map_err(|error| Failure::Document(format!("stdout: {error}")))
 }

@@ -16,6 +16,9 @@ use std::{
 use portable_pty::{Child, CommandBuilder, ExitStatus, MasterPty, PtySize, native_pty_system};
 use tempfile::TempDir;
 
+#[path = "terminal/newer.rs"]
+mod newer;
+
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
 /// Only a failure takes this long.
@@ -120,6 +123,10 @@ fn start_in(
     program.env("TERM", kind);
     program.env("HOME", folder);
     program.env("XDG_CONFIG_HOME", folder);
+    program.env_remove("MD_EXPORT_CONFIG");
+    if program.get_env(newer::RELEASES).is_none() {
+        program.env(newer::OFF, "1");
+    }
     let mut output = pair.master.try_clone_reader()?;
     let size = [ROWS, columns].map(NonZero::new);
     let [Some(rows), Some(wide)] = size else {

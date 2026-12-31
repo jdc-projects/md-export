@@ -2,7 +2,8 @@ use std::{env, fs, io::Read, time::Duration};
 
 use reqwest::{
     Certificate, StatusCode, Url,
-    blocking::{Client, ClientBuilder},
+    blocking::{Client, ClientBuilder, Response},
+    header::LOCATION,
     redirect::Policy,
 };
 
@@ -13,6 +14,8 @@ const CERTIFICATES: &str = "MD_EXPORT_CERTIFICATES";
 /// Any user name will do with a token on GitHub and GitLab. This is the one that GitHub suggests.
 pub(crate) const USER: &str = "x-access-token";
 const LARGEST_DOWNLOAD: u64 = 1 << 30;
+/// Of the files of a release.
+const LARGEST_LIST: u64 = 1 << 20;
 
 /// The variable with the token for a host's private repositories, named as Terraform names its own.
 pub(crate) fn token_variable(host: &str) -> String {
@@ -65,6 +68,39 @@ pub fn fetch(url: &str) -> Result<Vec<u8>, String> {
     fs::read(path).map_err(|error| format!("cannot read {url}: {error}"))
 }
 
+/// What an address says at once.
+pub enum Answer {
+    /// What is elsewhere, at this address.
+    Elsewhere(String),
+    Found(Vec<u8>),
+}
+
+/// Asks once, without any token, and follows no redirect.
+///
+/// # Errors
+/// If there is nothing, or no answer.
+pub fn first_answer(url: &str) -> Result<Answer, String> {
+    if url.starts_with("file:") {
+        return fetch(url).map(Answer::Found);
+    }
+    let request = Request {
+        token: None,
+        redirects: Policy::none(),
+        most: LARGEST_LIST,
+    };
+    let answer = send(url, request)?;
+    let to = answer.headers().get(LOCATION);
+    if let Some(to) = to.and_then(|to| to.to_str().ok())
+        && answer.status().is_redirection()
+    {
+        return Ok(Answer::Elsewhere(to.into()));
+    }
+    match received(url, answer, LARGEST_LIST)? {
+        (StatusCode::OK, data) => Ok(Answer::Found(data)),
+        (status, _) => Err(refused(url, status)),
+    }
+}
+
 fn get(url: &str, token: Option<String>) -> Result<Vec<u8>, String> {
     let request = Request {
         token,
@@ -90,19 +126,22 @@ pub(crate) struct Request {
 
 /// Gives what there is at the address, unless the answer is not OK, and then nothing of it.
 pub(crate) fn ask(url: &str, request: Request) -> Result<(StatusCode, Vec<u8>), String> {
-    let Request {
-        token,
-        redirects,
-        most,
-    } = request;
+    let most = request.most;
+    received(url, send(url, request)?, most)
+}
+
+fn send(url: &str, request: Request) -> Result<Response, String> {
     let failed = |error: &reqwest::Error| format!("cannot download {url}: {}", causes(error));
-    let client = set_up(Client::builder(), certificates()?).redirect(redirects);
+    let client = set_up(Client::builder(), certificates()?).redirect(request.redirects);
     let client = client.build().map_err(|error| failed(&error))?;
-    let mut request = client.get(url);
-    if let Some(token) = token {
-        request = request.basic_auth(USER, Some(token));
+    let mut sent = client.get(url);
+    if let Some(token) = request.token {
+        sent = sent.basic_auth(USER, Some(token));
     }
-    let answer = request.send().map_err(|error| failed(&error))?;
+    sent.send().map_err(|error| failed(&error))
+}
+
+fn received(url: &str, answer: Response, most: u64) -> Result<(StatusCode, Vec<u8>), String> {
     let status = answer.status();
     let mut data = vec![];
     if status != StatusCode::OK {

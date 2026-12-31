@@ -20,20 +20,20 @@ images it refers to. Transforms and renderers are separate programs that follow 
 
 A Cargo workspace, `plugins/` and `designs/`:
 
-| Part                   | Responsibility                                                                                                                               |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `md-export-contract`   | Document tree, manifest, plugin messages, and their JSON Schemas and TypeScript types; no other logic                                        |
-| `md-export-core`       | Pipeline, parsing, config, designs, jobs and running plugins                                                                                 |
-| `md-export-install`    | Installing plugins and designs from Git repositories, and fonts from Google Fonts. It has all code that uses the network, also for `upgrade` |
-| `md-export`            | CLI: arguments, files, finding the config, terminal output and exit codes only                                                               |
-| `md-export-text`       | The embedded fonts, and measuring and placing text, for our plugins                                                                          |
-| `md-export-text-addon` | The measuring and placing of `md-export-text`, for plugins that Bun runs                                                                     |
-| `md-export-render`     | What our renderers share: their messages, where links lead, and the colours of code                                                          |
-| `md-export-html`       | The HTML renderer                                                                                                                            |
-| `md-export-typst`      | The PDF and PNG renderers, which share the layout, and what the Word renderer needs before it writes                                         |
-| `plugins/`             | The default config, each of our manifests, and the plugins in TypeScript                                                                     |
-| `designs/`             | Our designs, each a `design.yaml`                                                                                                            |
-| `md-export-tests`      | Black-box tests of the binary; depends on none of the others                                                                                 |
+| Part                   | Responsibility                                                                                                                                                                    |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `md-export-contract`   | Document tree, manifest, plugin messages, and their JSON Schemas and TypeScript types; no other logic                                                                             |
+| `md-export-core`       | Pipeline, parsing, config, designs, jobs and running plugins                                                                                                                      |
+| `md-export-install`    | Installing plugins and designs from Git repositories, and fonts from Google Fonts. It has all code that uses the network, also for [upgrades](../operations/releases.md#upgrades) |
+| `md-export`            | CLI: arguments, files, finding the config, terminal output and exit codes only                                                                                                    |
+| `md-export-text`       | The embedded fonts, and measuring and placing text, for our plugins                                                                                                               |
+| `md-export-text-addon` | The measuring and placing of `md-export-text`, for plugins that Bun runs                                                                                                          |
+| `md-export-render`     | What our renderers share: their messages, where links lead, and the colours of code                                                                                               |
+| `md-export-html`       | The HTML renderer                                                                                                                                                                 |
+| `md-export-typst`      | The PDF and PNG renderers, which share the layout, and what the Word renderer needs before it writes                                                                              |
+| `plugins/`             | The default config, each of our manifests, and the plugins in TypeScript                                                                                                          |
+| `designs/`             | Our designs, each a `design.yaml`                                                                                                                                                 |
+| `md-export-tests`      | Black-box tests of the binary; depends on none of the others                                                                                                                      |
 
 The core takes a document, a config, a date and a way to load files, and returns bytes and warnings.
 It never prints, exits or reads arguments. It uses the environment only to pass it on to plugins, and the clock only

@@ -48,8 +48,8 @@
 ## Upgrades
 
 `md-export upgrade` installs the newest full release as the [install script](../architecture/overview.md#install-scripts)
-would, but starts no program except md-export. Only this and
-[installing what a config uses](../architecture/configuration.md#plugins-from-git) use the network.
+would, but starts no program except md-export. Only this,
+[installing what a config uses](../architecture/configuration.md#plugins-from-git) and [news of a newer version](#news-of-a-newer-version) use the network.
 
 - **The version** comes from that release's `SHA256SUMS`. A copy that is as new or newer, such as a pre-release, is up to date.
 - **Only the install script's own copies change**, which it knows by their mark. For Homebrew and Scoop, known by the
@@ -61,6 +61,19 @@ would, but starts no program except md-export. Only this and
 - **If anything fails**, the old version stays in use, and the new one is removed. It shares the scripts' lock, so only one runs. Ctrl-C waits while files are put in place.
 - **1.1.0** instead runs the newest release's install script, which must therefore go on updating.
 - **What cannot change or start an upgrade** is in the [safety rules](../architecture/configuration.md#safety).
+
+### News of a newer version
+
+`convert`, `run` and md-export without a command say in one line at the end that there is a newer version, and how to get it. It is only information, so nothing fails because of it.
+
+- **Only for people:** standard output and standard error are a terminal. Not with `--quiet` or `--log-format json`, if `CI` is set, or in our container image. `--watch` says it before it first waits.
+- **It asks once a day**, for `SHA256SUMS` of the newest release as `upgrade` does, but follows no redirect: where GitHub leads has the version in it, so that is a single
+  request. It sends what every request of md-export does, its own name and version, and no token.
+- **A run asks while it works**, and at the end waits until a second after it asked. Most conversions are done sooner than the fifth of a second that GitHub takes, so without
+  that they would never hear. It only asks once the config is read and there is a document to convert. A run that fails, or is stopped, does not wait. It still counts as the day's, as does one without a network.
+- **The answer is kept** in `$XDG_CACHE_HOME/md-export/newest-version.json`, by default in `~/.cache`; on Windows, `%LOCALAPPDATA%\md-export\cache`. Runs for the rest of the day use that. If it cannot be written, nothing asks.
+- **A package manager** gets a version after GitHub, so copies from one say it an hour after they first knew of it.
+- **`MD_EXPORT_NO_UPGRADE_CHECK`** turns it off, and so does [`upgrade_check: false`](../architecture/configuration.md) in the config that applies, the user's or the computer's. If the user's or the computer's cannot be read, or has anything but `true` there, that counts as `false`. `config check` says if one of those turns it off for another config.
 
 ## GitHub action
 

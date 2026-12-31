@@ -28,6 +28,7 @@ use crate::{
     parallel::{Processors, lock},
     progress::{At, Progress},
     report::{Made, Outputs, Report},
+    upgrade::newer,
     watch::{self, Noted, paths},
 };
 
@@ -157,6 +158,9 @@ impl<'a> Run<'a> {
         let running: Vec<_> = jobs.iter().map(|job| Running::new(job, setting)).collect();
         let files = running.iter().flat_map(|running| &running.documents);
         let files = files.map(Vec::len).sum();
+        if files > 0 {
+            newer::look(setting.source);
+        }
         let progress = Progress::start(Some(files));
         let tasks = running.iter().flat_map(|running| {
             let documents = running.documents.iter().flatten().enumerate();

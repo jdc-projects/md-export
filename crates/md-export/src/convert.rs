@@ -16,6 +16,7 @@ use crate::{
     outputs::{check_outputs, write_all},
     progress::{At, Progress},
     report::{Made, Outputs, Report},
+    upgrade::newer,
     watch::{self, Noted},
 };
 
@@ -113,6 +114,7 @@ fn convert_once(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
     };
     let markdown = read(&args.input).map_err(|error| document(&error))?;
     let files = files(args.image_root.as_deref(), base)?;
+    newer::look(&config);
 
     let progress = Progress::start(None);
     let at = At::file(&shown(Path::new(&name)));

@@ -28,6 +28,11 @@ pub(crate) fn allow(style: Style) {
     let _ = STYLE.set(style);
 }
 
+/// Whether somebody reads what it says as it runs.
+pub(crate) fn is_for_people() -> bool {
+    matches!(STYLE.get(), Some(Style::Text))
+}
+
 /// Says that `--watch` goes on.
 pub(crate) fn say_waiting() {
     if let Some(Style::Text) = STYLE.get() {

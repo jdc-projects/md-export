@@ -181,7 +181,12 @@ const commit = Bun.which("git")
 const date = commit?.success && { SOURCE_DATE_EPOCH: commit.stdout.toString().trim() };
 const { success } = Bun.spawnSync([resolve(to, `md-export${exe}`), "run", "website"], {
   cwd: root,
-  env: { ...process.env, ...date, MD_EXPORT_CONFIG: "md-export.yaml" },
+  env: {
+    ...process.env,
+    ...date,
+    MD_EXPORT_CONFIG: "md-export.yaml",
+    MD_EXPORT_NO_UPGRADE_CHECK: "1",
+  },
   stdio: ["ignore", "inherit", "inherit"],
 });
 if (!success) throw new Error("the new md-export could not convert its own docs");
