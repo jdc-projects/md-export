@@ -13,6 +13,7 @@ import { footerPlace, otherStyles, points, stylesOf } from "./styles.ts";
 import { isRightToLeft, textRuns } from "./text.ts";
 import { Theme } from "./theme.ts";
 import { Writer } from "./write.ts";
+import { drawBand } from "./write/running.ts";
 import { escape } from "./xml.ts";
 
 const input = await Bun.stdin.text();
@@ -101,9 +102,11 @@ const write = async (prepared: Prepared) => {
           // A first page of its own, with nothing around it.
           titlePage: role === "cover" || undefined,
         },
-        headers: header ? { default: new Header({ children: writer.band(header, "top") }) } : {},
+        headers: header
+          ? { default: new Header({ children: drawBand(writer, header, "top") }) }
+          : {},
         footers: footer
-          ? { default: new Footer({ children: writer.band(footer, "bottom") }) }
+          ? { default: new Footer({ children: drawBand(writer, footer, "bottom") }) }
           : options.page_numbers
             ? { default: pageNumbers() }
             : {},
