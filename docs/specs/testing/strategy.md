@@ -85,6 +85,18 @@ results. A change to these specs alone builds nothing, so what it breaks shows i
 
 Rust unit and integration tests are for what is awkward to cover through the binary: logic with many
 combinations, such as matching, replacing and contract validation, and use of the core as a library.
-Mutation tests cover matching, replacing and contract validation only, on the lines a pull request
-changes. Nothing measures coverage for each change, as a percentage does not say which gap matters. After large changes, a look
+Nothing measures coverage for each change, as a percentage does not say which gap matters. After large changes, a look
 at what no test runs, in Rust and in the plugins, finds errors that nobody tried.
+
+## Mutation tests
+
+`cargo-mutants` changes the code in one place, such as `>` to `>=`, and looks whether a test fails. If none does, a test is missing.
+
+- **Each pull request:** matching, replacing and contract validation only, on the lines that it changes. A gap stops it.
+- **Each week:** a quarter of the core, the contract and the command-line program, so all of it in four weeks, by all tests that
+  run the program or use the core. A gap stops nothing, but is in an issue, with the file, the line and the change.
+- **For each gap** we write a test through the command line or the contract. If nobody can notice the change,
+  `.cargo/mutants-weekly.toml` leaves it out by name, with the reason.
+- **There is no percentage to reach.**
+- **By hand:** `mise run mutation-weekly 3/400` tries about nine changes. `cargo-mutants` has no build for a Mac, so install it there with
+  `cargo install`.

@@ -13,6 +13,7 @@ cargo-deny = "0.22.3"
 "github:EmbarkStudios/cargo-about" = { version = "0.9.3", os = ["linux", "macos/arm64", "windows"] } # not built for others
 "aqua:bnjbvr/cargo-machete" = "0.10.1"
 "github:sourcefrog/cargo-mutants" = { version = "27.1.0", os = ["linux/x64"] } # not built for others
+cargo-nextest = "0.9.154" # for the weekly mutation tests, as it stops at the first test that fails
 hadolint = "2.17.0"
 gitleaks = "8.30.1"
 jscpd = "5.4.4"
@@ -227,6 +228,18 @@ run = "cargo doc --locked --workspace --no-deps --document-private-items"
 [tasks.mutation]
 description = "Check that tests notice changes to the lines in $MUTATION_DIFF"
 run = "cargo mutants --in-place --in-diff \"$MUTATION_DIFF\""
+
+[tasks.mutation-weekly]
+description = "Look for changes to the core and the program that no test notices, in one part of all: target/mutants.out"
+depends = ["dist"]
+usage = 'arg "<part>" help="Such as 3/24, where the first is 0"'
+# The program with a change is in target/debug, so what belongs beside it goes there too.
+run = """
+for part in designs docs.html plugins runtimes; do ln -sfn "../dist/$part" "target/debug/$part"; done
+cargo nextest run --locked --package md-export-contract --package md-export-core --package md-export --package md-export-tests
+cargo mutants --in-place --config .cargo/mutants-weekly.toml --output target --baseline skip --timeout 900 --shard {{usage.part}} --sharding round-robin
+"""
+env = { CARGO_TARGET_DIR = "{{config_root}}/target", MD_EXPORT_BIN = "{{config_root}}/target/debug/md-export" }
 
 [tasks.unused]
 run = "cargo-machete"

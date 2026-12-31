@@ -1,0 +1,11 @@
+# All of the core and the program, a part of it each week: see docs/specs/testing/strategy.md.
+examine_globs = ["crates/md-export-core/**", "crates/md-export-contract/**", "crates/md-export/**"]
+exclude_globs = ["**/build.rs"]
+test_package = ["md-export-contract", "md-export-core", "md-export", "md-export-tests"] # the last runs the program
+test_tool = "nextest"
+additional_cargo_args = ["--locked"]
+profile = "dev"
+# Changes that make no difference to anybody, each with its reason.
+exclude_re = [
+  "in lead_if_asked$", # it could start itself without end, each time out of reach of what would stop it
+]
