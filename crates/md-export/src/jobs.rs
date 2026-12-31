@@ -23,7 +23,7 @@ use tracing::{Span, error, info_span, warn};
 use crate::{
     Failure,
     config::{Source, shown},
-    convert::{creation_date, failed, warn_of, warn_of_others},
+    convert::{creation_date, failed, read as read_text, warn_of, warn_of_others},
     outputs::{check_outputs, each_file, write_all},
     parallel::{Processors, lock},
     progress::{At, Progress},
@@ -585,8 +585,8 @@ impl Input {
     ) -> Result<Self, Failure> {
         let path = &document.path;
         let name = name_of(document);
-        let markdown = fs::read_to_string(path)
-            .map_err(|error| Failure::Document(format!("{name}: {error}")))?;
+        let markdown =
+            read_text(path).map_err(|error| Failure::Document(format!("{name}: {error}")))?;
         let beside = path.parent().unwrap_or(Path::new(""));
         let root = job.image_root.as_ref();
         let root = root.map(|root| source.base().join(root));

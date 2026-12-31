@@ -236,6 +236,23 @@ test.each(["html", "pdf", "png", "docx", "mermaid", "callouts", "charts", "maths
   },
 );
 
+test("the page on front matter lists every field that is read", () => {
+  const code = read(repository, "crates/md-export-core/src/parse.rs");
+  const [, fields = ""] = /^struct FrontMatter \{\n([\s\S]*?)^\}/m.exec(code) ?? [];
+  const names = [...fields.matchAll(/^ {4}(\w+):/gm)].map(([, name]) => name);
+  expect(names).toContain("title");
+  const [table = ""] = /^## Fields\n[\s\S]*?^## /m.exec(read(docs, "front-matter.md")) ?? [];
+  expect([...table.matchAll(/^\| `(\w+)` /gm)].map(([, name]) => name)).toEqual(names);
+});
+
+test("the config that turns on all plugins names each that is off", () => {
+  const [config] = files("plugins/index.md");
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page's own file
+  const { plugins } = Bun.YAML.parse(config?.text ?? "") as { plugins: object };
+  const off = run(["plugins", "list"]).output.matchAll(/^(\w+) .* no /gm);
+  expect(Object.keys(plugins)).toEqual([...off].map(([, name = ""]) => name).toSorted());
+});
+
 /** The help of a command, then that of each command inside it. */
 const help = (...command: string[]): Array<{ command: string; text: string }> => {
   const { output } = run([...command, "--help"]);

@@ -60,7 +60,7 @@ If several places have the same name, the first of these wins:
 
 1. `--set` on the command line
 2. `variables` of the job
-3. `variables` in the document's [front matter](markdown.md#front-matter)
+3. `variables` in the document's [front matter](front-matter.md)
 4. `variables` in the config
 
 A name begins with a letter, and has only letters, digits, `_` and `-`. A value is text, a number, or `true` or `false`. Put a value that begins with `{{` in quotes, as YAML gives braces a meaning of their own. In TOML, put numbers in quotes too, as `2.60` would become `2.6`.

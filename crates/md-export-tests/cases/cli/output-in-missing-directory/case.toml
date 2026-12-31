@@ -1,0 +1,10 @@
+args = ["convert", "page.md", "--output", "out/page.pdf"]
+
+[files]
+"page.md" = "Text"
+
+[expect]
+code = 1
+stdout = []
+stderr = ["page.pdf: there is no directory out\n"]
+absent = ["out"]

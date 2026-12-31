@@ -38,4 +38,4 @@ standard, as some of it is up to you, and a link in the header of a table is not
 
 - **Describe each picture** in its square brackets. One without a description is left out when read aloud, and if it is all there is in a link, so is what the link is for.
 - **Start with a heading of level 1**, and leave out no level below it.
-- **Say the language** in the [front matter](../markdown.md#front-matter), if it is not English.
+- **Say the language** in the [front matter](../front-matter.md), if it is not English.

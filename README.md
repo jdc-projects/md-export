@@ -1,6 +1,4 @@
-<img src="website/static/img/logo.svg" alt="" width="96" align="right">
-
-# md-export
+# <img src="website/static/img/logo.svg" alt="" height="36" align="top"> md-export
 
 Converts Markdown, including Mermaid diagrams, to PDF, Word, HTML or PNG.
 

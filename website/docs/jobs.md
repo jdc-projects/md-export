@@ -41,7 +41,7 @@ of these docs.
 | `mode`                | `zip`, the default, puts the results in one archive; `files` in a folder; `combined` makes one document |
 | `format`              | As `--format`                                                                                           |
 | `title`, `author`     | Those of a combined document                                                                            |
-| `date`, `lang`        | For documents that have none in their [front matter](markdown.md#front-matter)                          |
+| `date`, `lang`        | For documents that have none in their [front matter](front-matter.md)                                   |
 | `image_root`          | As `--image-root`                                                                                       |
 | `strict`              | As `--strict`                                                                                           |
 | `design`              | A [design](designs.md) instead of the config's own                                                      |

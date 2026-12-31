@@ -82,7 +82,7 @@ When several documents or jobs fail, the exit code is that of the first.
 ## The same file every time
 
 A PDF holds the time it was made. Fix that, and the same input gives exactly the same bytes on one platform, and the same
-appearance on all of them. Either give the document a `date` in its [front matter](markdown.md#front-matter), or set
+appearance on all of them. Either give the document a `date` in its [front matter](front-matter.md), or set
 [`SOURCE_DATE_EPOCH`](https://reproducible-builds.org/docs/source-date-epoch/):
 
 ```bash
@@ -91,11 +91,12 @@ SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) md-export convert notes.md
 
 ## Environment variables
 
-| Variable                     | Meaning                                                                                                                         |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `MD_EXPORT_CONFIG`           | The [config file](config.md#where-it-looks), if there is no `--config`. A relative path needs [trust](safety.md) to add plugins |
-| `MD_EXPORT_TOKEN_github_com` | An access token for [plugins and designs in private repositories](plugins/index.md#from-git) there                              |
-| `MD_EXPORT_CERTIFICATES`     | A PEM file of more certificates to accept when installing plugins, designs and fonts, such as those of a company's proxy        |
-| `BROWSER`                    | The program that `md-export docs` opens the docs with: a name or full path, without arguments                                   |
-| `MD_EXPORT_GOOGLE_FONTS`     | An `https://` address to install [fonts](fonts.md#from-google-fonts) from instead, such as a mirror                             |
-| `SOURCE_DATE_EPOCH`          | The date of documents that have none, in seconds since 1970, UTC                                                                |
+| Variable                     | Meaning                                                                                                                                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `MD_EXPORT_CONFIG`           | The [config file](config.md#where-it-looks), if there is no `--config`. A relative path needs [trust](safety.md) to add plugins                                                                  |
+| `MD_EXPORT_TOKEN_github_com` | An access token for [plugins and designs in private repositories](plugins/index.md#from-git) there                                                                                               |
+| `MD_EXPORT_CERTIFICATES`     | A PEM file of more certificates to accept when installing plugins, designs and fonts, such as those of a company's proxy                                                                         |
+| `HTTPS_PROXY`, `NO_PROXY`    | The proxy for installing, updating and upgrading, and the hosts that need none. `ALL_PROXY` works too, and so do the names in small letters. Without them, the proxy of macOS or Windows applies |
+| `BROWSER`                    | The program that `md-export docs` opens the docs with: a name or full path, without arguments                                                                                                    |
+| `MD_EXPORT_GOOGLE_FONTS`     | An `https://` address to install [fonts](fonts.md#from-google-fonts) from instead, such as a mirror                                                                                              |
+| `SOURCE_DATE_EPOCH`          | The date of documents that have none, in seconds since 1970, UTC                                                                                                                                 |

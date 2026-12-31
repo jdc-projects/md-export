@@ -11,6 +11,8 @@ The [exit code](command-line.md#warnings-and-errors) says what kind of problem i
 **`md-export: command not found`**, or "not recognized" on Windows: open a new terminal. If it stays, the folder is not on
 your `PATH`. The install script prints the line to add.
 
+**It cannot download, behind a company's proxy:** set `HTTPS_PROXY`, and perhaps `MD_EXPORT_CERTIFICATES`. See [environment variables](command-line.md#environment-variables).
+
 **macOS says that it cannot check the program for malware.** The programs are not signed by Apple. The
 [install command](install.md#with-one-command) avoids this. For an archive from a browser, see
 [installing by hand](install.md#by-hand).
@@ -32,6 +34,16 @@ broken diagram instead, set `on_error: warn` in the [config](config.md#settings)
 
 **Characters in a PDF come out as boxes, or there is a warning about fonts:** no font that comes with md-export has them. Name
 one that does in your config, such as `fonts: [Noto Sans JP]`. See [other languages](fonts.md#other-languages).
+
+**A formula, callout, chart or emoji name stays as text:** its plugin is off until you [turn it on](plugins/index.md#turn-on-all-of-them).
+
+**`not text in UTF-8`:** the document has another encoding, such as UTF-16 or that of an older Windows program. Save it again as UTF-8, which most editors offer in "Save as".
+
+**`there is no directory`:** `convert` does not make the folder of its output, so make it first. A [job](jobs.md) makes its own.
+
+**A link to another document leads nowhere:** `convert` keeps it as it is, to the Markdown file. Convert both in one [job](jobs.md#results), and it leads to the result.
+
+**Code has no colours:** name its language after the backticks. [Not every language](markdown.md#colours-of-code) has them.
 
 **`cannot write .epub`:** only PDF, Word, HTML and PNG come with md-export. Another format needs a [plugin](plugins/index.md).
 

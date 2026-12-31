@@ -44,6 +44,28 @@ plugins:
 Convert it again, and the PDF has the new paper, text size and colours. The [PDF](plugins/pdf.md) and
 [Mermaid](plugins/mermaid.md) pages list every option.
 
+## Turn on more
+
+Of the plugins that change a document, only Mermaid is on at first. Until you turn on the others, what they read stays as you wrote it: `$x^2$`, `> [!NOTE]` or `:tada:`. For formulas and callouts, `md-export.yaml` becomes:
+
+```yaml title="md-export.yaml"
+version: 1
+plugins:
+  pdf:
+    options:
+      paper: us-letter
+      font_size: 12pt
+  mermaid:
+    options:
+      theme: forest
+  maths:
+    enabled: true
+  callouts:
+    enabled: true
+```
+
+See [all of them](plugins/index.md#turn-on-all-of-them).
+
 ## Convert many files
 
 Add a job to the end of `md-export.yaml`, which is now:
@@ -58,6 +80,10 @@ plugins:
   mermaid:
     options:
       theme: forest
+  maths:
+    enabled: true
+  callouts:
+    enabled: true
 jobs:
   book:
     files: ["*.md"]
