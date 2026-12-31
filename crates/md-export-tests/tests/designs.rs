@@ -235,6 +235,8 @@ fn a_preview_has_the_changes_asked_for() -> Result {
         assert_eq!(wrong.status.code(), Some(2), "{change}");
         assert!(described(&wrong).contains(message), "{}", described(&wrong));
     }
+    let own = "{ version: 1, plugins: { nope: { enabled: true } } }";
+    fs::write(folder.join("md-export.yaml"), own)?; // of which it only takes the fonts
     let output = run(folder, &["designs", "preview", "bold", "-o", "-"])?;
     assert!(output.stdout.starts_with(b"%PDF-") && output.stdout.ends_with(b"%%EOF"));
     Ok(())

@@ -291,12 +291,10 @@ impl Source {
     }
 
     /// One with `text` in place of the config, but for the fonts that this names.
-    pub(crate) fn with_text(self, text: String) -> Self {
-        Self {
-            name: "preview".into(),
-            text: Some((text, SettingsFormat::Yaml, Place::Named)),
-            ..self
-        }
+    pub(crate) fn with_text(mut self, text: String) -> Self {
+        self.name = "preview".into();
+        self.text = Some((text, SettingsFormat::Yaml, Place::Named));
+        self
     }
 
     pub(crate) fn failure(&self, error: &Error) -> Failure {

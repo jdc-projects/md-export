@@ -428,10 +428,16 @@ fn check_stopped(status: &ExitStatus, shown: &Shown) {
 fn ctrl_c_ends_waiting_for_changes() -> Result {
     let folder = folder()?;
     let args = ["convert", "a.md", "-o", "a.html", "--watch"];
-    let (status, shown) = start(folder.path(), 80, &args)?
-        .interrupt_at("Waiting")?
-        .end()?;
+    let waiting = start(folder.path(), 80, &args)?;
+    waiting.wait_for(|line| line.starts_with("Waiting"))?;
+    thread::sleep(Duration::from_millis(1500));
+    let (status, shown) = waiting.interrupt_at("Waiting")?.end()?;
     check_stopped(&status, &shown);
+    assert!(
+        !shown.had("Converting"),
+        "nothing goes on: {:?}",
+        shown.last
+    );
     let lines = timeless(&shown.now);
     let expected = "Converted a.md to a.html in T s";
     assert_eq!(lines.first().map(String::as_str), Some(expected));

@@ -1,8 +1,8 @@
-# The number is right. What is wrong is the other one.
+# The numbers are right. What is wrong is the other one.
 args = ["config", "check"]
 
 [files]
-"md-export.yaml" = "version: 1\nvariables: { a: 2.60, b: { c: d } }\n"
+"md-export.yaml" = "version: 1\nvariables: { a: 2.60, aa: 2026, b: { c: d } }\n"
 
 [expect]
 code = 2

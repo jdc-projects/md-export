@@ -16,7 +16,6 @@ const MARK: &str = ": ";
 /// there already.
 pub(crate) fn find(node: &mut Node, source: &[&str], warnings: &mut Vec<Warning>) {
     let has_caption = is_figure(node);
-    let is_around_blocks = holds_blocks(&node.kind);
     let Some(children) = node.children_mut() else {
         return;
     };
@@ -24,10 +23,6 @@ pub(crate) fn find(node: &mut Node, source: &[&str], warnings: &mut Vec<Warning>
     let mut is_from_line = false;
     for mut child in mem::take(children) {
         find(&mut child, source, warnings);
-        if !is_around_blocks {
-            found.push(child);
-            continue;
-        }
         let is_below = !is_from_line && found.last().is_some_and(can_have_caption);
         if is_below && take_mark(&mut child, source) {
             let mut inside = vec![found.pop().expect("it was just there")];
@@ -53,17 +48,6 @@ pub(crate) fn find(node: &mut Node, source: &[&str], warnings: &mut Vec<Warning>
         }
     }
     *children = found;
-}
-
-fn holds_blocks(kind: &Kind) -> bool {
-    matches!(
-        kind,
-        Kind::Root { .. }
-            | Kind::Blockquote { .. }
-            | Kind::ListItem { .. }
-            | Kind::FootnoteDefinition { .. }
-            | Kind::ContainerDirective { .. }
-    )
 }
 
 /// A box with nothing of its own to draw, with `inside` and its caption. Without either, only the other.

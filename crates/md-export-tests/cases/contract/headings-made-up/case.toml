@@ -23,7 +23,7 @@ def bare(node):
 
 request = json.load(sys.stdin.buffer)
 nodes = [item["node"] for item in request["nodes"]]
-answer = [[heading("Setup", data={"id": "setup"}), heading("Last", data={"id": "invented", "names": ["quoted"]})]]
+answer = [[{"type": "paragraph", "children": [], "data": {"id": "setup"}}, heading("Setup", data={"id": "setup"}), heading("Last", data={"id": "invented", "names": ["quoted"]})]]
 replacements = [{"id": item["id"], "nodes": new} for item, new in zip(request["nodes"], answer)]
 print(json.dumps({"contract": 1, "replacements": replacements}))
 '''

@@ -10,13 +10,13 @@ exclude_re = [
   "in lead_if_asked$", # it could start itself without end, each time out of reach of what would stop it
   "replace > with >= in (read_file|parse_manifest)$", # a file of exactly 1 MB
   "<impl Write for Above>::write ", # nothing calls it, only `write_all`
-  "in <impl TreeSink for Tree>::create_(comment|pi)", # nothing calls these, as no comment gets to the tree
+  "<impl TreeSink for Tree>::create_(comment|pi)", # nothing calls these, as no comment gets to the tree
   "(CurDir|ParentDir) in without_dots$", # only a path on Windows still has one there
   "in windows::", # as for `exclude_globs`
   "in without_prefix$", # only paths on Windows start so
   "match guard cfg!",
   "replace is_image ", # only in our container image, which has tests of its own
-  "in <impl TreeSink for Tree>::get_template_contents", # nothing calls it, as no template gets to the tree
+  "<impl TreeSink for Tree>::get_template_contents", # nothing calls it, as no template gets to the tree
   "Node::role .* with Some\\(\"\"\\)", # nobody knows such a role, which is the same as none
   "Config::needed_fonts .* with Vec::leak", # it is only asked whether there are any
   "replace > with (>=|==) in (Colours<'a>::named|Designs::layers|settle)$", # a limit that nothing real gets to
@@ -36,6 +36,9 @@ exclude_re = [
   "is_missing\\(&error\\) with true in discover", # a folder that is there and cannot be read, from which nothing can start
   "replace \\|\\| with && in path_from", # only between two drives on Windows
   "replace end with", # `lead` does it itself where this does not work
-  "in <impl Drop for Group>::drop", # `lead` does it too, which Linux wakes if a plugin has stopped it
+  "<impl Drop for Group>::drop", # `lead` does it too, which Linux wakes if a plugin has stopped it
+  "replace < with <= in without_number", # for words that end as `3.`, which the next time takes for a chapter anyway
+  "raster.rs:.*: replace > with >= in read$", # a picture of exactly as many pixels as there can be
+  "replace - with [/+] in Grid::add$", # an empty place more or less in the most that a table can have
   "in keep_last$", # only how much memory a long log takes
 ]

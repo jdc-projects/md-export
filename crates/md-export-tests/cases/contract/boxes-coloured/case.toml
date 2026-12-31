@@ -33,6 +33,7 @@ def columns(*children):
 nodes = [
     box("Plain", {}, line("One")),
     columns(line("Two")),
+    box(None, {"columns": [1] * 12}, line("Of twelve")),
     line("No more space", space=0),
     columns(columns(columns(columns(line("Deep"))))),
     box(None, {"marker": "12345678"}, line("Three")),

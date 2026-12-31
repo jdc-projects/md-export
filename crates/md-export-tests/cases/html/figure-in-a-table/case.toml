@@ -9,6 +9,7 @@ args = ["convert", "page.md", "-o", "page.html"]
 code = 0
 stdout = []
 stderr = ["merged cells of a table become single ones"]
+stderr_lines = 1
 
 [html]
 file = "page.html"

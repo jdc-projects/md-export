@@ -101,6 +101,10 @@ fn files_outside_the_root_are_refused() {
     let folder = folder();
     let outside = folder.path().join("outside.png");
     let outside = outside.to_str().unwrap().replace('\\', "/"); // a backslash is an escape
+    for name in ["12:30.png", "a%20b:c.png", "Z:/c.png"] {
+        let error = load(folder.path(), &format!("![]({name})"));
+        assert!(error.is_err(), "{name} is no address, but not there");
+    }
     for (url, cause) in [
         ("../outside.png", "outside the image root"),
         ("a%20b/../../outside.png", "outside the image root"),

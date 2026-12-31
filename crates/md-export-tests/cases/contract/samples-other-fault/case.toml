@@ -22,7 +22,8 @@ console.log(JSON.stringify({ contract: 1, errors: nodes?.length ? [{ option: "si
 "paper/plugin.mjs" = '''
 import { readFileSync } from "node:fs";
 const { document } = JSON.parse(readFileSync(0, "utf8"));
-console.log(JSON.stringify({ contract: 1, ...(document.children.length ? { errors: [{ message: "out of ink" }] } : { output: "eA==" }) }));
+console.log(JSON.stringify({ contract: 1, output: "eA==" }));
+if (document.children.length) process.exit(4);
 '''
 
 [expect]
@@ -30,5 +31,5 @@ code = 3
 stdout = ["paper: ok"]
 stderr = [
   "md-export.yaml: plugins.fussy.options.size: too big\n",
-  "good: sample.md: paper: out of ink\n",
+  "good: sample.md: paper: failed (exit status: 4)\n",
 ]

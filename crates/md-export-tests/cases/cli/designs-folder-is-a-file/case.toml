@@ -1,0 +1,7 @@
+args = ["designs", "list"]
+
+[expect]
+code = 2
+stdout = []
+stderr = ["USER/designs: "]
+stderr_lines = 1
