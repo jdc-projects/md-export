@@ -9,6 +9,7 @@ use super::{Table, read, wrong};
 use crate::{
     Error, SettingsFormat,
     designs::{Designs, NamedDesign},
+    files::Listener,
     git::LocateDesign,
     variables::{self, Values},
 };
@@ -50,6 +51,7 @@ impl Installed {
                 installed: root.join("designs"),
                 own: None,
                 git: LocateDesign::default(),
+                listener: Listener::default(),
             },
             design: None,
             variables: Values::new(),
@@ -82,6 +84,13 @@ impl Installed {
     #[must_use]
     pub fn with_git_designs(mut self, locate: LocateDesign) -> Self {
         self.designs.git = locate;
+        self
+    }
+
+    /// Tells of each file of a design or plugin that is read, or looked for.
+    #[must_use]
+    pub fn with_listener(mut self, listener: Listener) -> Self {
+        self.designs.listener = listener;
         self
     }
 

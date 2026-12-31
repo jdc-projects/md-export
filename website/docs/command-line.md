@@ -47,6 +47,17 @@ Converted 14 files in 7 jobs in 3.9 s, in out/
 
 Scripts and logs only get warnings and errors, and `--quiet` does the same in a terminal. All of this goes to standard error, never into a document on standard output.
 
+## Convert while you write
+
+```bash
+md-export convert report.md -o report.html --watch
+md-export run handbook --watch
+```
+
+With `--watch`, md-export converts again whenever you save the document, or anything that it uses: pictures, [included files](plugins/includes.md), the [config](config.md) and the [design](designs.md). For a [job](jobs.md), that includes files that are new or gone, and all of the job runs again. A mistake does not end it: the last good output stays until you have put it right. Ctrl-C ends it.
+
+A PDF viewer or browser may need to load the file again to show the change. A change to the manifest or script of a [plugin](plugins/index.md) counts too, but for its other files, start md-export again.
+
 ## Read these docs offline
 
 ```bash

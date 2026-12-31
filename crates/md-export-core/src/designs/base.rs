@@ -11,6 +11,7 @@ use super::{Designs, PLAIN, is_path, names, taken};
 use crate::{
     Error,
     config::{kind, wrong},
+    files::Listener,
     format::join,
     git::GitSource,
     parts::is_relative,
@@ -78,7 +79,7 @@ impl Designs {
     pub(super) fn locate(&self, base: &Base, around: &Place) -> Result<Place, String> {
         match base {
             Base::Named(name) if is_path(name) || Path::new(name).is_absolute() => {
-                locate_path(name, around)
+                locate_path(name, around, &self.listener)
             }
             Base::Named(name) if around.repository.is_some() => self.locate_ours(name),
             Base::Named(name) => self.locate_name(name).map(Place::new),
@@ -107,6 +108,9 @@ impl Designs {
 
     fn locate_name(&self, name: &str) -> Result<PathBuf, String> {
         let in_own = |own: &PathBuf| own.join(name);
+        if let Some(own) = self.own.as_ref().map(in_own) {
+            self.listener.tell(&own); // as it may come
+        }
         let is_in = |own: &[String]| own.iter().any(|own| own == name);
         // Some computers do not tell `Modern` from `modern`.
         if let Some(ours) = self.ours_like(name) {
@@ -134,7 +138,7 @@ impl Designs {
     }
 }
 
-fn locate_path(path: &str, around: &Place) -> Result<Place, String> {
+fn locate_path(path: &str, around: &Place, listener: &Listener) -> Result<Place, String> {
     let folder = around.folder.join(path);
     let shown = folder.display();
     if let Some(repository) = &around.repository {
@@ -149,6 +153,7 @@ fn locate_path(path: &str, around: &Place) -> Result<Place, String> {
             return Err(format!("{path}: no such directory in the repository"));
         }
     }
+    listener.tell(&folder); // as it may come
     if !folder.is_dir() {
         return Err(format!("{shown}: no such directory"));
     }

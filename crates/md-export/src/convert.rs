@@ -16,6 +16,7 @@ use crate::{
     outputs::{check_outputs, write_all},
     progress::{At, Progress},
     report::{Made, Outputs, Report},
+    watch::{self, Noted},
 };
 
 /// Of a page's number, so up to a million pages.
@@ -49,9 +50,40 @@ pub(crate) struct Args {
     /// Fail if there is any warning
     #[arg(long)]
     strict: bool,
+
+    /// Convert again whenever the document, or anything that it uses, changes, until Ctrl-C
+    #[arg(long)]
+    watch: bool,
 }
 
 pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
+    if !args.watch {
+        return convert_once(args, config);
+    }
+    if is_dash(&args.input) || args.output.as_deref().is_some_and(is_dash) {
+        return Err(Failure::Usage(
+            "--watch needs files, not stdin or stdout".into(),
+        ));
+    }
+    // What a pipe has can be read only once. A file may still come.
+    if args.input.exists() && !args.input.is_file() {
+        let message = format!(
+            "--watch needs a file, which {} is not",
+            args.input.display()
+        );
+        return Err(Failure::Usage(message));
+    }
+    watch::run(|| {
+        // Also if something else fails before it is read. The folder may still have to be made.
+        watch::note(&args.input);
+        if let Some(folder) = args.output.as_deref().and_then(Path::parent) {
+            watch::note(folder);
+        }
+        convert_once(args, config)
+    })
+}
+
+fn convert_once(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
     let from_stdin = is_dash(&args.input);
     let name = if from_stdin {
         "stdin".into()
@@ -80,9 +112,7 @@ pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
         _ => Path::new("."),
     };
     let markdown = read(&args.input).map_err(|error| document(&error))?;
-    let root = args.image_root.as_deref().unwrap_or(base);
-    let files = Directory::new(root, base)
-        .map_err(|error| Failure::Usage(format!("image root {}: {error}", root.display())))?;
+    let files = files(args.image_root.as_deref(), base)?;
 
     let progress = Progress::start(None);
     let at = At::file(&shown(Path::new(&name)));
@@ -113,6 +143,14 @@ pub(crate) fn run(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
     });
     report.say(1, 1);
     Ok(())
+}
+
+/// What the document can use.
+fn files(root: Option<&Path>, base: &Path) -> Result<Noted, Failure> {
+    let root = root.unwrap_or(base);
+    watch::note(root);
+    let files = Directory::new(root, base).map(Noted);
+    files.map_err(|error| Failure::Usage(format!("image root {}: {error}", root.display())))
 }
 
 /// Where it is now, and how many warnings there were.
@@ -232,6 +270,7 @@ pub(crate) fn read(input: &Path) -> io::Result<String> {
     if is_dash(input) {
         io::stdin().read_to_end(&mut data)?;
     } else {
+        watch::note(input);
         data = fs::read(input)?;
     }
     String::from_utf8(data).map_err(|_| {
@@ -315,7 +354,10 @@ impl<'a> Written<'a> {
 
     pub(crate) fn finish(self) -> io::Result<()> {
         match self {
-            Self::Beside(file, output) => file.persist(output)?,
+            Self::Beside(file, output) => {
+                file.persist(&output)?;
+                watch::note_written(&output);
+            }
             Self::Device(output, data) => fs::write(output, data)?,
         }
         Ok(())
@@ -341,7 +383,7 @@ impl Earlier {
                     kept.display()
                 );
             }
-            Some(Ok(())) => {}
+            Some(Ok(())) => watch::note_written(&self.output),
             None => drop(fs::remove_file(&self.output)),
         }
     }

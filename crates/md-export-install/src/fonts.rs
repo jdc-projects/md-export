@@ -64,6 +64,7 @@ impl Installs {
         locked: &LockedFont,
     ) -> Result<Option<Vec<FontFile>>, String> {
         let folder = self.font_version(family, locked);
+        self.listener.tell(&folder);
         if !folder.join(LICENCE).is_file() {
             return Ok(None);
         }

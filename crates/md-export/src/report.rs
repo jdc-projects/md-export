@@ -28,6 +28,13 @@ pub(crate) fn allow(style: Style) {
     let _ = STYLE.set(style);
 }
 
+/// Says that `--watch` goes on.
+pub(crate) fn say_waiting() {
+    if let Some(Style::Text) = STYLE.get() {
+        let _ = Above.write_all(b"Waiting for changes; Ctrl-C ends it\n");
+    }
+}
+
 /// What a job, or `convert`, made.
 pub(crate) struct Made {
     /// The job, or nothing.

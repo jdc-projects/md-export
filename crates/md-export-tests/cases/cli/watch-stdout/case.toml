@@ -1,0 +1,9 @@
+args = ["convert", "page.md", "-o", "-", "--watch"]
+
+[files]
+"page.md" = "A"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["--watch needs files"]

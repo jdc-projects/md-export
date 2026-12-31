@@ -8,8 +8,8 @@ use std::{
 };
 
 use md_export_core::{
-    Allowed, Config, Error, FontFile, GitFolder, GitPlugin, GitSource, Installed, LocateDesign,
-    SettingsFormat, design_needs, fonts, git_plugins,
+    Allowed, Config, Error, FontFile, GitFolder, GitPlugin, GitSource, Installed, Listener,
+    LocateDesign, SettingsFormat, design_needs, fonts, git_plugins,
 };
 use md_export_install::{Installs, Lock};
 use serde_json::Value;
@@ -18,7 +18,7 @@ use tracing::warn;
 use crate::{
     Failure,
     convert::{new_file, write},
-    trust,
+    trust, watch,
 };
 
 const DISCOVERED: [&str; 3] = ["md-export.yaml", "md-export.yml", "md-export.toml"];
@@ -366,6 +366,7 @@ fn installs(path: &Path, trusted: BTreeSet<String>) -> Result<Installs, Failure>
         fonts: folder("fonts")?,
         lock,
         trusted,
+        listener: Listener::new(watch::note),
     })
 }
 
@@ -375,7 +376,9 @@ fn installed() -> Result<Installed, Failure> {
     let folder = folder.map_err(|error| Failure::Usage(format!("installation: {error}")))?;
     let installed = Installed::read(&folder);
     let installed = installed.map_err(|error| Failure::Usage(error.to_string()))?;
-    Ok(installed.with_designs(designs_folder()))
+    Ok(installed
+        .with_designs(designs_folder())
+        .with_listener(Listener::new(watch::note)))
 }
 
 /// The one that holds the real program, following any link to it.
@@ -457,6 +460,7 @@ pub(crate) fn folder_in(variable: &str) -> Option<PathBuf> {
 fn discover(folder: &Path) -> Result<Option<PathBuf>, Failure> {
     let mut found = vec![];
     for path in DISCOVERED.map(|name| folder.join(name)) {
+        watch::note(&path);
         // Not `metadata`, for which a link to nothing would be missing.
         match fs::symlink_metadata(&path) {
             Ok(_) => found.push(path),
@@ -485,6 +489,7 @@ pub(crate) fn shown(path: &Path) -> String {
 
 /// Only a file the user named may be a device or pipe, as reading one can wait for ever.
 pub(crate) fn read(path: &Path, place: Place) -> io::Result<String> {
+    watch::note(path);
     if place != Place::Named && !fs::metadata(path)?.is_file() {
         return Err(io::Error::other("not an ordinary file"));
     }

@@ -1,6 +1,7 @@
 use std::{
-    fs, io,
+    fmt, fs, io,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
 /// How a document reaches the files it names.
@@ -42,16 +43,46 @@ impl Directory {
     }
 }
 
+impl Directory {
+    /// Where the file at `path` is or would be, unless that is on another computer.
+    #[must_use]
+    pub fn place(&self, path: &str) -> Option<PathBuf> {
+        (!is_network(path)).then(|| self.base.join(path))
+    }
+}
+
+/// Hears of each file of a design or plugin before it is read, or looked for.
+#[derive(Clone, Default)]
+pub struct Listener(Option<Arc<Hear>>);
+
+type Hear = dyn Fn(&Path) + Send + Sync;
+
+impl Listener {
+    pub fn new(hear: impl Fn(&Path) + Send + Sync + 'static) -> Self {
+        Self(Some(Arc::new(hear)))
+    }
+
+    pub fn tell(&self, path: &Path) {
+        if let Some(hear) = &self.0 {
+            hear(path);
+        }
+    }
+}
+
+impl fmt::Debug for Listener {
+    fn fmt(&self, to: &mut fmt::Formatter<'_>) -> fmt::Result {
+        to.write_str("Listener")
+    }
+}
+
 impl Files for Directory {
     fn read(&self, path: &str) -> Result<Vec<u8>, FileError> {
-        if is_network(path) {
-            return Err(FileError::Outside);
-        }
+        let place = self.place(path).ok_or(FileError::Outside)?;
         let error = |error: io::Error| match error.kind() {
             io::ErrorKind::NotFound | io::ErrorKind::NotADirectory => FileError::Missing,
             _ => FileError::Unreadable(error),
         };
-        let path = self.base.join(path).canonicalize().map_err(error)?;
+        let path = place.canonicalize().map_err(error)?;
         if !path.starts_with(&self.root) {
             return Err(FileError::Outside);
         }

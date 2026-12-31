@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use super::look::Drawn;
 use crate::{
     config::{Table, put_over},
+    files::Listener,
     parts::is_relative,
 };
 
@@ -35,7 +36,7 @@ pub(super) fn lay(mut lower: Table, upper: Table) -> Table {
 }
 
 /// Gives the file of a logo its whole path, as another design or a config may take it from this one. It must be in `folder`.
-pub(super) fn place_logo(settings: &mut Table, folder: &Path) -> Drawn<()> {
+pub(super) fn place_logo(settings: &mut Table, folder: &Path, listener: &Listener) -> Drawn<()> {
     let file = match settings.get_mut("logo") {
         Some(Value::Object(logo)) => logo.get_mut("file"),
         // So that another design can change the rest of it.
@@ -58,7 +59,9 @@ pub(super) fn place_logo(settings: &mut Table, folder: &Path) -> Drawn<()> {
         return Err(format!("{file}: outside the folder"));
     }
     let missing = |_| format!("{file}: not found");
-    let path = here.join(&*file).canonicalize().map_err(missing)?;
+    let path = here.join(&*file);
+    listener.tell(&path);
+    let path = path.canonicalize().map_err(missing)?;
     let here = here.canonicalize().map_err(missing)?;
     if !path.starts_with(here) {
         return Err(format!("{file}: outside the folder"));

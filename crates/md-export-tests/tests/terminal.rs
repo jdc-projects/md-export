@@ -141,8 +141,13 @@ fn start_as(mut program: CommandBuilder, folder: &Path, columns: u16) -> Result<
 
 impl Terminal {
     /// Presses Ctrl-C, once progress shows.
-    fn interrupt(mut self) -> Result<Self> {
-        self.wait_for(|line| line.starts_with("Converting"))?;
+    fn interrupt(self) -> Result<Self> {
+        self.interrupt_at("Converting")
+    }
+
+    /// Presses Ctrl-C, once its last line has started so.
+    fn interrupt_at(mut self, start: &str) -> Result<Self> {
+        self.wait_for(|line| line.starts_with(start))?;
         self.keys.write_all(b"\x03")?;
         self.keys.flush()?;
         Ok(self)
@@ -386,17 +391,37 @@ fn a_failure_leaves_no_progress() -> Result {
     Ok(())
 }
 
-#[test]
-fn ctrl_c_leaves_no_progress_and_no_plugin() -> Result {
-    let folder = folder()?;
-    let args = ["convert", "c.md", "--config", "config.yaml"];
-    let (status, shown) = start(folder.path(), 80, &args)?.interrupt()?.end()?;
-    // The shell must know that this is why it ended.
+/// The shell must know that Ctrl-C is why it ended.
+fn check_stopped(status: &ExitStatus, shown: &Shown) {
     if cfg!(windows) {
         assert_eq!(status.exit_code(), 0xC000_013A, "{:?}", shown.now);
     } else {
         assert!(status.signal().is_some(), "{status:?}: {:?}", shown.now);
     }
+}
+
+#[test]
+fn ctrl_c_ends_waiting_for_changes() -> Result {
+    let folder = folder()?;
+    let args = ["convert", "a.md", "-o", "a.html", "--watch"];
+    let (status, shown) = start(folder.path(), 80, &args)?
+        .interrupt_at("Waiting")?
+        .end()?;
+    check_stopped(&status, &shown);
+    let lines = timeless(&shown.now);
+    let expected = "Converted a.md to a.html in T s";
+    assert_eq!(lines.first().map(String::as_str), Some(expected));
+    let files = fs::read_dir(folder.path())?.count();
+    assert_eq!(files, 7, "only the page is new");
+    Ok(())
+}
+
+#[test]
+fn ctrl_c_leaves_no_progress_and_no_plugin() -> Result {
+    let folder = folder()?;
+    let args = ["convert", "c.md", "--config", "config.yaml"];
+    let (status, shown) = start(folder.path(), 80, &args)?.interrupt()?.end()?;
+    check_stopped(&status, &shown);
     // Terminals show the keys themselves.
     let left = shown.now.concat().replace("^C", "");
     assert_eq!(left.trim(), "", "{:?}", shown.last);

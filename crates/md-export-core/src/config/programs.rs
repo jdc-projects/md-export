@@ -97,7 +97,12 @@ pub(super) fn find_programs(
 }
 
 fn find_program(name: &str, folder: &Path, installed: &Installed) -> Result<Program, Error> {
-    let found = Program::find(name, folder, &installed.runtimes);
+    let found = Program::find(
+        name,
+        folder,
+        &installed.runtimes,
+        &installed.designs.listener,
+    );
     found.map_err(|message| Error::Plugin {
         name: name.into(),
         message,

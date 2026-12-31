@@ -20,6 +20,7 @@ use serde_json::Value;
 use crate::{
     Error, SettingsFormat,
     config::{Table, wrong},
+    files::Listener,
     fonts,
     format::{check_filled, join},
     frame::Frame,
@@ -67,6 +68,7 @@ pub(crate) struct Designs {
     pub(crate) own: Option<PathBuf>,
     /// Of those from Git repositories.
     pub(crate) git: LocateDesign,
+    pub(crate) listener: Listener,
 }
 
 /// A design that a config can name.
@@ -119,7 +121,8 @@ impl Designs {
         check_offered(&changes, &offered, &base.to_string(), key)?;
         check(&changes).map_err(|(at, message)| wrong(&join_all(key, &at), message))?;
         let mut changes = changes;
-        place_logo(&mut changes, folder).map_err(|message| wrong(&join(key, "logo"), message))?;
+        place_logo(&mut changes, folder, &self.listener)
+            .map_err(|message| wrong(&join(key, "logo"), message))?;
         let settings = lay(settings, changes);
         let file: DesignFile =
             serde_json::from_value(settings.into()).map_err(|error| fail(error.to_string()))?;
@@ -134,6 +137,7 @@ impl Designs {
     fn layers(&self, place: &Place, seen: &mut Vec<PathBuf>) -> Result<Layers, String> {
         let folder = &place.folder;
         let path = folder.join(FILE);
+        self.listener.tell(&path);
         let fail = |message: &dyn Display| format!("{}: {message}", path.display());
         let real = folder.canonicalize().map_err(|error| fail(&error))?;
         if seen.contains(&real) {
@@ -146,7 +150,8 @@ impl Designs {
         }
         seen.push(real);
         let mut own = read_file(&path).map_err(|message| fail(&message))?;
-        place_logo(&mut own, folder).map_err(|message| fail(&format!("logo: {message}")))?;
+        place_logo(&mut own, folder, &self.listener)
+            .map_err(|message| fail(&format!("logo: {message}")))?;
         let base = own.get("extends");
         let base = base.map(|base| Base::read(base, "extends")).transpose();
         let base = base.map_err(|error| fail(&error))?;
@@ -316,6 +321,7 @@ mod tests {
             installed: Path::new(env!("CARGO_MANIFEST_DIR")).join("../../designs"),
             own: None,
             git: LocateDesign::default(),
+            listener: Listener::default(),
         }
     }
 

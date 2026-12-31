@@ -56,6 +56,7 @@ Options:
       --set <NAME=VALUE>         The value of a variable, which wins over any other; can be given more than once
       --image-root <DIRECTORY>   Directory that images may come from; the document's own by default
       --strict                   Fail if there is any warning
+      --watch                    Convert again whenever the document, or anything that it uses, changes, until Ctrl-C
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
   -q, --quiet                    Show only warnings and errors: neither progress nor what was converted
@@ -75,6 +76,7 @@ Arguments:
 
 Options:
       --design <NAME>            How it looks: the name of a design, or the directory of one. Replaces those in the config
+      --watch                    Run again whenever its documents, or anything that they use, change, until Ctrl-C
       --set <NAME=VALUE>         The value of a variable, which wins over any other; can be given more than once
       --config <FILE>            Config file; by default the one `MD_EXPORT_CONFIG` names, or else the first `md-export.yaml`, `.yml` or `.toml` in the current directory, the user's config directory or the computer's
   -v, --verbose...               Show how long each stage takes; twice for more detail
