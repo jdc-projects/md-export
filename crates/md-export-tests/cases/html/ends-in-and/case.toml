@@ -1,0 +1,18 @@
+# What could still become a character, such as `&T` with `&Tab;`, is text at the end of a file, as is `<`.
+args = ["run", "all"]
+
+[files]
+"a.md" = "<div>AT&T"
+"b.md" = "<!-- a --> R&D"
+"c.md" = "<div>1 <"
+"d.md" = "<div>&#65"
+"md-export.yaml" = "{ version: 1, jobs: { all: { files: ['*.md'], output: out/book.html, mode: combined } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "out/book.html"
+has = ["<p>AT&amp;T</p>", "<p>R&amp;D</p>", "<p>1 &lt;</p>", "<p>A</p>"]

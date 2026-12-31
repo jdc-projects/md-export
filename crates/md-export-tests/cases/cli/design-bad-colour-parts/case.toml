@@ -1,0 +1,13 @@
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "Text"
+"md-export.yaml" = "{ version: 1, design: ./acme }"
+"acme/design.yaml" = "{ version: 1, colours: { quiet: { light: '#000000', dark: '#ffffff', dim: '#777777' } } }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["a colour in two parts needs `light` and `dark`, and nothing else"]
+stderr_lines = 1
+absent = ["page.html"]

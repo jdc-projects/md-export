@@ -1,0 +1,36 @@
+# A caption is from the file that its picture is from, and an entry of a list from that of its heading.
+args = ["convert", "page.md", "-o", "-", "--format", "txt"]
+trust = ["."]
+
+[files]
+"page.md" = "```contents\n```\n\n```include\nfile: parts/a.md\n```\n"
+"parts/a.md" = "# Head\n\n![Boat](i.svg \"Cap\")\n\n```mark\n```\n"
+"parts/i.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
+"md-export.yaml" = "{ version: 1, plugins: { contents: { enabled: true }, includes: { enabled: true }, mark: { path: mark }, tree: { path: tree } } }"
+"mark/md-export-plugin.yaml" = "{ contract: 1, name: mark, kind: transform, command: [node, plugin.mjs], match: [{ type: code, lang: mark }] }"
+"mark/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { nodes } = JSON.parse(readFileSync(0, "utf8"));
+const marked = { type: "containerDirective", name: "a", attributes: {}, children: [], data: { marker: "*", group: true } };
+console.log(JSON.stringify({ contract: 1, replacements: nodes.map(({ id }) => ({ id, nodes: [marked] })) }));
+'''
+"tree/md-export-plugin.yaml" = "{ contract: 1, name: tree, kind: renderer, format: txt, draws: [box, captions, contents], command: [python, tree.py] }"
+"tree/tree.py" = '''
+import base64, json, sys
+
+
+def lines(node):
+    names = [node.get("value"), node.get("data", {}).get("file")]
+    yield " ".join([node["type"], *filter(None, names)])
+    for child in node.get("children", []):
+        yield from lines(child)
+
+
+text = "; ".join(lines(json.load(sys.stdin.buffer)["document"]))
+print(json.dumps({"contract": 1, "output": base64.b64encode(text.encode()).decode()}))
+'''
+
+[expect]
+code = 0
+stdout = ["; paragraph parts/a.md; text Cap parts/a.md"]
+stderr = []

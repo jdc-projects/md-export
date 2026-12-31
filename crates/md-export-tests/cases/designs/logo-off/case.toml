@@ -1,0 +1,17 @@
+# A design can go without the logo of the one that it extends.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "Text\n"
+"md-export.yaml" = "{ version: 1, design: { extends: ./house, logo: false } }"
+"house/design.yaml" = "{ version: 1, logo: i.svg, header: { left: '{logo}' } }"
+"house/i.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<body>\n<main>\n<p>Text</p>"]

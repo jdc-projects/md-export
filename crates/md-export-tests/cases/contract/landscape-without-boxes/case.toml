@@ -1,0 +1,23 @@
+# Where a format has no boxes, what is in one is on the page on its side itself.
+args = ["convert", "page.md", "-o", "-", "--format", "txt"]
+trust = ["."]
+shared = ["tree.py"]
+
+[files]
+"page.md" = "```wide\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { wide: { path: wide }, tree: { path: . } } }"
+"md-export-plugin.yaml" = "{ contract: 1, name: tree, kind: renderer, format: txt, draws: [], command: [python, tree.py] }"
+"wide/md-export-plugin.yaml" = "{ contract: 1, name: wide, kind: transform, command: [python, wide.py], match: [{ type: code, lang: wide }] }"
+"wide/wide.py" = '''
+import json, sys
+
+line = {"type": "paragraph", "children": [{"type": "text", "value": "one"}]}
+box = {"type": "containerDirective", "name": "b", "attributes": {}, "data": {"marker": "*", "landscape": True}, "children": [line]}
+request = json.load(sys.stdin.buffer)
+print(json.dumps({"contract": 1, "replacements": [{"id": node["id"], "nodes": [box]} for node in request["nodes"]]}))
+'''
+
+[expect]
+code = 0
+stdout = ["root; paragraph landscape=True; text one"]
+stderr = []

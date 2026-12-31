@@ -1,0 +1,42 @@
+# What a node has by where it is, such as its names, is said once: of the group around a box with a marker, not of the box too.
+args = ["convert", "page.md", "-o", "-", "--format", "txt"]
+trust = ["."]
+shared = ["tree.py"]
+
+[files]
+"page.md" = "```looks\nflow\n```\n\n- ```looks\n  item\n  ```\n\n```include\nfile: parts/a.md\n```\n"
+"parts/a.md" = "```looks\npart\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { includes: { enabled: true }, looks: { path: looks }, tree: { path: . } } }"
+"looks/md-export-plugin.yaml" = "{ contract: 1, name: looks, kind: transform, command: [python, looks.py], match: [{ type: code, lang: looks }] }"
+"looks/looks.py" = '''
+import json, sys
+
+def line(value, **data):
+    return {"type": "paragraph", "children": [{"type": "text", "value": value}], "data": data}
+
+def box(name, data, *children):
+    return {"type": "containerDirective", "name": name, "attributes": {}, "data": data, "children": children}
+
+picture = {"type": "image", "url": "https://e.com/a.png", "title": "Cap", "alt": "Boat"}
+nodes = {
+    "flow": [
+        box("warning", {"marker": "*", "names": ["a"], "newPage": True, "landscape": True, "space": 2, "group": True}, line("one", space=3)),
+        box("b", {"columns": [1, 2], "landscape": True}, line("two")),
+        {"type": "paragraph", "children": [{"type": "text", "value": "", "data": {"names": ["c"]}}, {"type": "text", "value": "six"}]},
+        box("d", {"marker": "-"}, line("seven", space=2)),
+    ],
+    "item": [line("three", space=1), line("four", space=1)],
+    "part": [box("c", {"marker": "+", "group": True}, line("five")), {"type": "paragraph", "children": [picture]}],
+}
+request = json.load(sys.stdin.buffer)
+replacements = [{"id": node["id"], "nodes": nodes[node["node"]["value"]]} for node in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+"md-export-plugin.yaml" = "{ contract: 1, name: tree, kind: renderer, format: txt, draws: [box, columns], command: [python, tree.py] }"
+
+[expect]
+code = 0
+stdout = [
+  "root; containerDirective names=['a'] landscape=True space=2.0 marker=; containerDirective marker=*; paragraph; text one; containerDirective landscape=True; paragraph; text two; paragraph newPage=True; text six names=['c']; containerDirective marker=-; paragraph; text seven; list; listItem; paragraph; text three; paragraph space=1.0; text four; containerDirective file=parts/a.md marker=; containerDirective file=parts/a.md marker=+; paragraph file=parts/a.md; text five file=parts/a.md; paragraph file=parts/a.md; link file=parts/a.md; text Boat file=parts/a.md; paragraph file=parts/a.md; text Cap file=parts/a.md",
+]
+stderr = ["remote image is not fetched: https://e.com/a.png"]

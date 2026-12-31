@@ -105,7 +105,7 @@ mod tests {
         ] {
             let main = Rgb::from_number(main);
             let series = fill(vec![main], vec![]);
-            assert!(series.len() >= 7, "{series:?}");
+            assert!((7..=MOST).contains(&series.len()), "{series:?}");
             for (place, colour) in series.iter().enumerate() {
                 let is_apart = |other: &Rgb| distance(*colour, *other) >= APART;
                 assert!(series[..place].iter().all(is_apart), "{colour:?}");
@@ -118,6 +118,18 @@ mod tests {
         for colour in OTHERS.into_iter().chain(MORE) {
             let contrast = Rgb::from_number(colour).contrast(Rgb::from_number(0xff_ff_ff));
             assert!(contrast >= 3.0, "{colour:06x}: {contrast}");
+        }
+    }
+
+    /// A number that was copied wrongly would hardly show anywhere else.
+    #[test]
+    fn everybody_sees_white_as_white() {
+        for row in SIGHTS.iter().flatten().chain(&CONES) {
+            assert!((row.iter().sum::<f64>() - 1.0).abs() < 1e-5, "{row:?}");
+        }
+        let white = OKLAB.map(|row| row.iter().sum::<f64>());
+        for (part, expected) in white.into_iter().zip([1.0, 0.0, 0.0]) {
+            assert!((part - expected).abs() < 1e-5, "{white:?}");
         }
     }
 }

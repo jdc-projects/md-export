@@ -1,7 +1,9 @@
 use std::{fs, path::Path};
 
+use jiff::Timestamp;
 use md_export_core::{
-    Allowed, Config, Error, GitPlugin, GitSource, Installed, SettingsFormat, check, git_plugins,
+    Allowed, Config, Directory, Error, GitPlugin, GitSource, Installed, SettingsFormat, check,
+    convert, git_plugins,
 };
 use tempfile::TempDir;
 
@@ -713,6 +715,22 @@ fn an_untrusted_config_only_uses_what_is_installed() {
     // Who may add that one depends on where it is from, not on the config.
     let error = parse("other = { git = 'x', ref = 'y', path = 'z' }").unwrap_err();
     assert_eq!(error.to_string(), "plugins.other.git: not installed");
+}
+
+/// The command always looks for them first. Others that use the core may not.
+#[test]
+fn a_font_that_nobody_looked_for_is_an_error() {
+    let folder = TempDir::new().unwrap();
+    let plugin = folder.path().join("print");
+    fs::create_dir(&plugin).unwrap();
+    let manifest = "{ contract: 1, name: print, kind: renderer, format: txt, command: [node, x] }";
+    fs::write(plugin.join("md-export-plugin.yaml"), manifest).unwrap();
+    let text = "fonts = ['Inter']\nplugins.print.path = 'print'";
+    let config = parse_in(folder.path(), text).unwrap();
+    let files = Directory::new(folder.path(), folder.path()).unwrap();
+    let made = convert("Text", "txt", Timestamp::UNIX_EPOCH, &files, &config);
+    let error = made.err().unwrap().to_string();
+    assert_eq!(error, "fonts: Inter: not installed");
 }
 
 #[test]

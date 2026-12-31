@@ -346,7 +346,7 @@ fn only_one_runs_at_a_time_and_leaves_nothing_when_stopped() -> Result {
     fs::remove_file(&archive)?;
     assert!(Command::new("mkfifo").arg(&archive).status()?.success());
     let before = files(&computer.root())?;
-    assert!(!stop(&computer, ".new")?.success());
+    assert_eq!(stop(&computer, ".new")?.code(), Some(128 + 15)); // as a shell says that it was asked to end
     assert_eq!(files(&computer.root())?, before);
     fs::remove_file(&archive)?;
 

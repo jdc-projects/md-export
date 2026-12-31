@@ -235,16 +235,14 @@ fn erase_when_stopped() {
 }
 
 /// Ends as Ctrl-C does, which the shell must know.
-#[cfg(unix)]
 fn stop() {
-    use signal_hook::{consts::SIGINT, low_level::emulate_default_handler};
-    let _ = emulate_default_handler(SIGINT);
-}
-
-#[cfg(not(unix))]
-fn stop() {
-    const STATUS_CONTROL_C_EXIT: u32 = 0xC000_013A;
-    std::process::exit(STATUS_CONTROL_C_EXIT.cast_signed());
+    #[cfg(unix)]
+    let _ = signal_hook::low_level::emulate_default_handler(signal_hook::consts::SIGINT);
+    #[cfg(not(unix))]
+    {
+        const STATUS_CONTROL_C_EXIT: u32 = 0xC000_013A;
+        std::process::exit(STATUS_CONTROL_C_EXIT.cast_signed());
+    }
 }
 
 /// Where warnings and errors go: above the line, which comes back after them.

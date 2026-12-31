@@ -1,0 +1,8 @@
+args = ["trust", "add", "example.com/acme/plugins"]
+files = { "example.com/acme/plugins/a.md" = "" }
+
+[expect]
+code = 2
+stdout = []
+stderr = ["a directory and a web address; use ./example.com/acme/plugins or https://example.com/acme/plugins"]
+stderr_lines = 1

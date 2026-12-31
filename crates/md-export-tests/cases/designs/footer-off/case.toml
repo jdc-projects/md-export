@@ -1,0 +1,19 @@
+# A design can do without the footer of the one that it extends.
+args = ["convert", "page.md", "-o", "page.pdf"]
+
+[files]
+"page.md" = "Text"
+"md-export.yaml" = "{ version: 1, design: ./acme }"
+"base/design.yaml" = "{ version: 1, footer: { left: Below } }"
+"acme/design.yaml" = "{ version: 1, extends: ../base, footer: false }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Text"]
+look = false

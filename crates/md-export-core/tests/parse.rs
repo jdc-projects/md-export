@@ -549,6 +549,7 @@ fn what_html_makes_has_its_place_in_the_source() {
         [start.line, start.column, end.line, end.column]
     };
     let blocks = document.root.children();
+    assert_eq!(place(&blocks[0]), [1, 1, 1, 2]);
     assert_eq!(place(&blocks[1]), [4, 3, 4, 8]);
     assert_eq!(place(&blocks[1].children()[0]), [4, 7, 4, 8]);
     assert_eq!(place(&blocks[2]), [4, 16, 5, 1]);
@@ -581,11 +582,24 @@ fn too_much_html_is_an_error_or_soon_read() {
             String::from("<table>") + &part(20_000, "<tr><td colspan=90>a<td>b"),
             "more than 500000 empty cells",
         ),
+        (
+            String::from("<table>") + &part(90, "<td>a") + &part(6_000, "<tr><td>b"),
+            "more than 500000 empty cells",
+        ),
+        (
+            String::from("<table>") + &part(90, "<td rowspan=0>a") + &part(6_000, "<tr><td>b"),
+            "more than 500000 empty cells",
+        ),
     ] {
         let start: String = html.chars().take(40).collect();
         let found = parse(&html, &[], &mut vec![]).unwrap_err().to_string();
         assert!(found.contains(error), "{start}: {found}");
     }
+    // The deepest there may be, and a large table without an empty cell.
+    parse(&(part(198, "<div>") + "a"), &[], &mut vec![]).unwrap();
+    let row = String::from("<tr>") + &part(100, "<td>a");
+    let table = String::from("<table>") + &part(2_600, &row);
+    parse(&table, &[], &mut vec![]).unwrap();
     // Each would take minutes, or all memory, if the time grew with the square of the length.
     for html in [
         part(20_000, "<b title=a><i>b\n\n"),

@@ -1,0 +1,14 @@
+# While it reads a document, md-export has a character that no text may have in place of some others. This one has it.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "---\nvariables: { name: Ann }\n---\n\n\uFDD0 \\{{name}} {{name}}\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<p>\uFDD0 {{name}} Ann</p>"]

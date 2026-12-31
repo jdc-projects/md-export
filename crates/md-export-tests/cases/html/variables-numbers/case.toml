@@ -1,0 +1,13 @@
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "---\nvariables: { year: 2026, is_new: true }\n---\n\n{{year}} {{is_new}}\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<p>2026 true</p>"]

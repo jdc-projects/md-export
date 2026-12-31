@@ -1,0 +1,68 @@
+# The design's colour is for boxes, not for columns. A marker can have eight characters, and columns can be in each other four
+# times. What takes the place of a remote picture has its name.
+args = ["convert", "page.md", "-o", "page.html"]
+trust = ["."]
+
+[files]
+"page.md" = "```looks\n```\n"
+"md-export.yaml" = "{ version: 1, design: ./acme, plugins: { looks: { path: looks } } }"
+"acme/design.yaml" = '{ version: 1, boxes: { colour: "#aa3300", radius: 6.35mm }, code: { radius: 1.27cm }, colours: { line: "#223344", quiet: { light: "#334455", dark: "#99aabb" } } }'
+"looks/md-export-plugin.yaml" = "{ contract: 1, name: looks, kind: transform, command: [python, looks.py], match: [{ type: code, lang: looks }] }"
+"looks/looks.py" = '''
+import json, sys
+
+
+def text(value, **look):
+    return {"type": "text", "value": value, **({"data": {"look": look}} if look else {})}
+
+
+def line(*children, **data):
+    children = [text(child) if isinstance(child, str) else child for child in children]
+    return {"type": "paragraph", "children": children, "data": data}
+
+
+def box(title, data, *children):
+    attributes = {"title": title} if title else {}
+    return {"type": "containerDirective", "name": "card", "attributes": attributes, "data": data, "children": children}
+
+
+def columns(*children):
+    return box(None, {"columns": [1]}, *children)
+
+
+nodes = [
+    box("Plain", {}, line("One")),
+    columns(line("Two")),
+    box(None, {"columns": [1] * 12}, line("Of twelve")),
+    line("No more space", space=0),
+    columns(columns(columns(columns(line("Deep"))))),
+    box(None, {"marker": "12345678"}, line("Three")),
+    line(text("Four", colour="link"), " ", {"type": "link", "url": "#here", "children": [text("five")], "data": {"page": True}}, names=["here"]),
+    line({"type": "image", "url": "https://e.com/a.png", "alt": "A", "data": {"names": ["there"]}}),
+]
+request = json.load(sys.stdin.buffer)
+replacements = [{"id": node["id"], "nodes": nodes} for node in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = ["remote image is not fetched: https://e.com/a.png"]
+
+[html]
+file = "page.html"
+has = [
+  '''<div class="box" style="--colour:light-dark(#aa3300,#ad3b0a);--title:light-dark(#aa3300,#c26e4a)">
+<p class="box-title">Plain</p>''',
+  '''<div class="columns" style="--columns:minmax(0,1fr)">
+<div><p>Two</p>''',
+  '<span aria-hidden="true">12345678</span>',
+  '<span style="color:var(--link)">Four</span> <a href="#here">five</a></p>',
+  '<p><span id="there"></span><a href="https://e.com/a.png">A</a></p>',
+  '--quiet:light-dark(#334455,#99aabb);',
+  'radius:36pt',
+  'radius:18pt',
+  '--line:light-dark(#223344,#344353);',
+]
+absent = ["height:0"]

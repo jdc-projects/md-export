@@ -1,0 +1,15 @@
+# The words of a tag that is left out stay in their line. A line does not start with a space.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "<div>a <font>b</font> c<br> d</div>\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = ["HTML is left out: <font>\n"]
+stderr_lines = 1
+
+[html]
+file = "page.html"
+has = ["<p>a b c<br/>\nd</p>"]

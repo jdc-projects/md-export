@@ -18,3 +18,4 @@ stderr = []
 [html]
 file = "page.html"
 has = ["<body>\n<main>\n<p>Text</p>\n</main>\n</body>"]
+absent = ["header.band{"]

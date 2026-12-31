@@ -216,17 +216,16 @@ fn check_root(root: &Path) -> Result<(), String> {
     layout::check_way(root)
 }
 
-#[cfg(unix)]
-fn is_same_owner(one: &Path, other: &Path) -> bool {
-    use std::os::unix::fs::MetadataExt;
-    let owner = |path| fs::metadata(path).map(|file| file.uid()).ok();
-    owner(one) == owner(other)
-}
-
 /// Windows keeps no such trap: an administrator's files are the user's there too.
-#[cfg(not(unix))]
-fn is_same_owner(_: &Path, _: &Path) -> bool {
-    true
+fn is_same_owner(one: &Path, other: &Path) -> bool {
+    #[cfg(unix)]
+    let owner = |path| {
+        let file = fs::metadata(path).ok()?;
+        Some(std::os::unix::fs::MetadataExt::uid(&file))
+    };
+    #[cfg(not(unix))]
+    let owner = |_: &Path| Some(0);
+    owner(one) == owner(other)
 }
 
 /// The version that a release's checksums are of.

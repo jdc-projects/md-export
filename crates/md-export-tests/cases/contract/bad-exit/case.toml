@@ -8,12 +8,12 @@ trust = ["."]
 contract: 1
 name: bad
 kind: transform
-command: [node, -e, "console.error(\"no server\"); process.exitCode = 4"]
+command: [node, -e, "console.error(\"\\x1b[31mno\\tserver\\x07\"); process.exitCode = 4"]
 match: [{ type: code, lang: x }]
 '''
 
 [expect]
 code = 3
 stdout = []
-stderr = ["ERROR page.md: bad: failed (exit ", " 4): no server"]
+stderr = ["ERROR page.md: bad: failed (exit ", " 4): [31mno\tserver\n"]
 stderr_lines = 1

@@ -1,0 +1,13 @@
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "Text"
+"md-export.yaml" = "{ version: 1, design: ./acme }"
+"acme/design.yaml" = "{ version: 1, colours: { quiet: line, line: quiet } }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["design.yaml: quiet: a colour that is made from itself"]
+stderr_lines = 1
+absent = ["page.html"]

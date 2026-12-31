@@ -32,6 +32,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 - In a PDF, the header of a narrow table no longer fills page after page, with the text below it off the page.
 - A chart whose title has half a character, such as `\ud800`, no longer stops the conversion, nor does a link in a Word file to a long address with emoji that cannot be read.
 - A document with `<br>` between two blocks no longer fails with captions that have numbers, or with another plugin that gets the whole document.
+- HTML at the very end of a file keeps all of its text. `R&D` as the last word, without a line break after it, became `R`.
 - For plugins: a renderer gets footnotes at the end of the document, in the order of their numbers.
 
 ## [2.7.0] - 2026-12-30

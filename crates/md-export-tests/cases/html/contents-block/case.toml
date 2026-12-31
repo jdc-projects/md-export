@@ -18,7 +18,7 @@ depth: 2
 
 #### Skips two levels
 
-## Same
+## Same<br>line
 
 ### Too deep
 
@@ -38,13 +38,13 @@ has = ['''
 <ul class="unmarked" role="list">
 <li><a href="#first-section-with-a-link">First <em>section</em> with a link</a>
 </li>
-<li><a href="#same">Same</a>
+<li><a href="#sameline">Same line</a>
 <ul class="unmarked" role="list">
 <li><a href="#too-deep">Too deep</a>
 </li>
 </ul>
 </li>
-<li><a href="#same-1">Same</a>
+<li><a href="#same">Same</a>
 </li>
 </ul>
 </nav>

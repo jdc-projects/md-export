@@ -1,0 +1,15 @@
+# There is one for them if the design has none for backgrounds.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "| a |\n| - |\n| b |\n"
+"md-export.yaml" = "{ version: 1, design: { extends: plain, table_style: striped } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["tbody tr:nth-child(even){background:light-dark(#f2f4f6,#1b212a)}"]

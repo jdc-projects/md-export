@@ -126,8 +126,7 @@ pub(crate) fn settle_all(node: &mut Node) {
     if let Some(own) = node.children_mut() {
         *own = children;
     }
-    let is_code = matches!(node.kind, Kind::Code { .. });
-    if !is_code && !node.end_names().is_empty() {
+    if !node.end_names().is_empty() {
         let data = node.data.take().map(|mut data| {
             waiting.append(&mut data.end_names);
             data

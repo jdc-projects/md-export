@@ -787,6 +787,24 @@ fn a_config_folder_it_cannot_write_to_is_known_first() -> Result {
     Ok(())
 }
 
+/// As in a container that has the project, but not what it uses.
+#[cfg(unix)]
+#[test]
+fn what_the_lock_file_has_already_needs_no_other_one() -> Result {
+    use std::os::unix::fs::PermissionsExt;
+    let computer = Computer::trusting()?;
+    computer.config("someone/shout", "main")?;
+    computer.succeeds(&INSTALL)?;
+    fs::remove_dir_all(computer.store())?;
+    let set = |mode| fs::set_permissions(computer.project(), fs::Permissions::from_mode(mode));
+    set(0o555)?;
+    let result = computer.succeeds(&INSTALL);
+    set(0o755)?;
+    result?;
+    computer.converts()?;
+    Ok(())
+}
+
 #[test]
 fn a_lock_file_holds_only_what_the_config_does() -> Result {
     let computer = Computer::trusting()?;

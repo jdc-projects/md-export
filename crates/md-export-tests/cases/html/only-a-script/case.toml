@@ -1,0 +1,14 @@
+# Nothing is made for what is left out, not even an empty paragraph.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "<script>a</script>\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = ["HTML is left out, with what is in it: <script>"]
+
+[html]
+file = "page.html"
+has = ["<main>\n</main>"]

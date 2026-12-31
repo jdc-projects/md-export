@@ -108,12 +108,14 @@ fn the_systems_own_command_is_next() -> Result {
     let (folder, _) = with_browser("xdg-open")?;
     let mut command = command(&["docs"])?;
     let path = format!("{}:{}", folder.path().display(), env::var("PATH")?);
-    command.env("PATH", path).env("BROWSER", "/there/is/none");
-    let (_, warning) = page_and_warning(&mut command)?;
-    assert_eq!(
-        warning,
-        "  WARN cannot open a browser; the docs are in this file:\n"
-    );
+    command.env("PATH", path);
+    for browser in ["/there/is/none", "/bin/false"] {
+        let (_, warning) = page_and_warning(command.env("BROWSER", browser))?;
+        assert_eq!(
+            warning,
+            "  WARN cannot open a browser; the docs are in this file:\n"
+        );
+    }
     assert!(!folder.path().join("opened").exists(), "there is no screen");
     let (page, warning) = page_and_warning(command.env("DISPLAY", ":0"))?;
     assert_eq!(warning, "");

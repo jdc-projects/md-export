@@ -180,11 +180,7 @@ impl Source {
 
     /// Fails if the lock file cannot be written, which is better known before a download than after it.
     pub(crate) fn check_lock_file(&self) -> Result<(), Failure> {
-        let folder = match self.folder.as_path() {
-            here if here == Path::new("") => Path::new("."),
-            folder => folder,
-        };
-        let made = new_file(folder);
+        let made = new_file(&self.folder);
         made.map(drop).map_err(|error| self.lock_failure(&error))
     }
 
@@ -291,12 +287,10 @@ impl Source {
     }
 
     /// One with `text` in place of the config, but for the fonts that this names.
-    pub(crate) fn with_text(self, text: String) -> Self {
-        Self {
-            name: "preview".into(),
-            text: Some((text, SettingsFormat::Yaml, Place::Named)),
-            ..self
-        }
+    pub(crate) fn with_text(mut self, text: String) -> Self {
+        self.name = "preview".into();
+        self.text = Some((text, SettingsFormat::Yaml, Place::Named));
+        self
     }
 
     pub(crate) fn failure(&self, error: &Error) -> Failure {

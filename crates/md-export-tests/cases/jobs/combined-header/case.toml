@@ -1,0 +1,16 @@
+# Without pages, the title of the whole is not said again above what it is made of.
+args = ["run", "all"]
+
+[files]
+"a.md" = "---\nlang: en-GB\ndate: 2026-02-01\n---\n\nOne\n"
+"b.md" = "Two\n"
+"md-export.yaml" = "{ version: 1, design: { extends: plain, header: { left: '{title}', middle: '{authors} or  Acme', right: 'Acme, {authors} · v2' } }, jobs: { all: { files: [a.md, b.md], output: all.html, mode: combined, title: Everything } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "all.html"
+has = ['<header class="band"><span></span><span>Acme</span><span>Acme · v2</span></header>']

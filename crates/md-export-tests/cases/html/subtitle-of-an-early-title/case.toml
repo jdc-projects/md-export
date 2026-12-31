@@ -1,0 +1,14 @@
+# The subtitle is below the heading that is the title, not below other text that says the same.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "---\ntitle: T\nsubtitle: Sub\n---\n\nT\n\n# Other\n\n# T\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<p>T</p>\n<h1 id=\"other\">Other</h1>\n<h1 id=\"t\">T</h1>\n<p class=\"subtitle\">"]

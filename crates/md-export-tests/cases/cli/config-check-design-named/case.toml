@@ -1,0 +1,9 @@
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = "{ version: 1, design: bold }"
+
+[expect]
+code = 0
+stdout = ["# Design: in ", "bold\nversion: 1"]
+stderr = []

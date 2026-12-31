@@ -1,0 +1,13 @@
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "Text"
+"md-export.yaml" = "{ version: 1, fonts: [Inter] }"
+"md-export.lock/a" = ""
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.lock: "]
+stderr_lines = 1
+absent = ["page.pdf"]

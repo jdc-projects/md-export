@@ -1,0 +1,14 @@
+# Only the core sees its own word. The others after the language are for whoever reads the code.
+args = ["convert", "page.md", "-o", "-", "--format", "txt"]
+trust = ["."]
+shared = ["tree.py"]
+
+[files]
+"page.md" = "---\nvariables: { a: b }\n---\n\n```js variables more words\n{{a}}\n```\n\n```js variables\n{{a}}\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { tree: { path: . } } }"
+"md-export-plugin.yaml" = "{ contract: 1, name: tree, kind: renderer, format: txt, draws: [], command: [python, tree.py] }"
+
+[expect]
+code = 0
+stdout = ["root; code b more words; code b"]
+stderr = []

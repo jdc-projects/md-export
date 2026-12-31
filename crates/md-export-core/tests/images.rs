@@ -1,5 +1,6 @@
 use std::{fs, io::Cursor, path::Path};
 
+use base64::{Engine, prelude::BASE64_STANDARD};
 use md_export_contract::{Asset, ImageFormat};
 use md_export_core::{Assets, Directory, load_images, parse};
 use tempfile::TempDir;
@@ -19,6 +20,7 @@ fn folder() -> TempDir {
     fs::write(folder.path().join("outside.png"), PNG).unwrap();
     fs::write(docs.join("a b/in.png"), PNG).unwrap();
     fs::write(docs.join("in.bmp"), b"BM").unwrap();
+    fs::write(docs.join("sound.webp"), b"RIFF\x04\0\0\0WAVE").unwrap();
     folder
 }
 
@@ -81,6 +83,7 @@ fn what_cannot_be_drawn_becomes_a_link() {
         r"/\\server/a.png",
         "%5C%3F%3F%5CUNC%5Cserver%5Cshare%5Ca.png",
         "in.bmp",
+        "sound.webp",
     ] {
         let (tree, assets, warnings) = load(folder.path(), &format!("![alt]({url})")).unwrap();
         assert!(tree.contains(r#""type":"link""#), "{url}: {tree}");
@@ -98,6 +101,10 @@ fn files_outside_the_root_are_refused() {
     let folder = folder();
     let outside = folder.path().join("outside.png");
     let outside = outside.to_str().unwrap().replace('\\', "/"); // a backslash is an escape
+    for name in ["12:30.png", "a%20b:c.png", "Z:/c.png"] {
+        let error = load(folder.path(), &format!("![]({name})"));
+        assert!(error.is_err(), "{name} is no address, but not there");
+    }
     for (url, cause) in [
         ("../outside.png", "outside the image root"),
         ("a%20b/../../outside.png", "outside the image root"),
@@ -143,7 +150,7 @@ fn svgs_keep_what_is_inside_them() {
         "<use href=\"#a\"/>",
         "<a href=\"https://keep.me\"><path/></a>",
         "<rect fill=\"url(&quot;#g&quot;)\"/>",
-        "<style>/* url(a) @import */rect{fill:url(\"#g\")}</style>",
+        "<style>/* url(a) @import url(a)*/rect{fill:url(\"#g\")}</style>",
         "<style>@font-face{src:url(\"data:font/woff2;base64,AAAA\")}</style>",
         "<g aria-label=\"call url(x) now\"/>",
         "<image href=\"data:image/png;base64,AAAA\"/>",
@@ -162,6 +169,8 @@ fn svgs_lose_what_they_would_load() {
         r#"<image href="http://bad.example/a.png"/>"#,
         r#"<image xlink:href="bad.png"/>"#,
         r#"<use href="bad.svg#a"/>"#,
+        r#"<g xml:base="http://bad.example/"/>"#,
+        r#"<style>a::after{content:"\"";fill:url(bad)}</style>"#,
         r#"<rect fill="URL( 'http://bad.example' )"/>"#,
         r#"<rect style="fill:url(bad.svg#g)"/>"#,
         "<style>@import 'bad.css'; rect{}</style>",
@@ -181,6 +190,18 @@ fn svgs_lose_what_they_would_load() {
 }
 
 #[test]
+fn pictures_in_each_other_end_somewhere() {
+    let within = |depth: usize| {
+        (0..depth).fold("<svg><path/></svg>".to_owned(), |inner, _| {
+            let data = BASE64_STANDARD.encode(inner);
+            format!(r#"<svg><image href="data:image/svg+xml;base64,{data}"/></svg>"#)
+        })
+    };
+    assert_eq!(svg(&within(4)).unwrap().1, 0);
+    assert_eq!(svg(&within(5)).unwrap().1, 1);
+}
+
+#[test]
 fn broken_and_hostile_svgs_are_errors() {
     let folder = folder();
     let entity = r#"<!DOCTYPE svg [<!ENTITY a "b">]><svg>&a;</svg>"#;
@@ -189,6 +210,19 @@ fn broken_and_hostile_svgs_are_errors() {
         let error = load(folder.path(), "![a](a.svg)").unwrap_err();
         assert!(error.starts_with("line 1: image a.svg: "), "{error}");
     }
+}
+
+#[test]
+fn an_svg_may_say_what_kind_of_document_it_is() {
+    let folder = folder();
+    let public =
+        r#"<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://bad.example/svg11.dtd">"#;
+    let text = format!(r#"{public}<svg xmlns="http://www.w3.org/2000/svg"><path/></svg>"#);
+    fs::write(folder.path().join("docs/a.svg"), text).unwrap();
+    let (_, assets, warnings) = load(folder.path(), "![a](a.svg)").unwrap();
+    let data = String::from_utf8(assets["image1"].data.clone()).unwrap();
+    assert!(data.contains("<path/>") && !data.contains("bad"), "{data}");
+    assert!(warnings.is_empty(), "{warnings:?}");
 }
 
 #[test]
@@ -263,7 +297,10 @@ fn gif_and_webp_become_png() {
         (webp(&opaque, None, None), &opaque),
         (webp(&clear, None, None), &clear),
     ] {
-        assert_eq!(&pixels(&asset(&[], &data).unwrap()), expected);
+        let made = asset(&[], &data).unwrap();
+        assert_eq!(&pixels(&made), expected);
+        // The kind of colours that a PNG says it has: with transparency only if it needs that.
+        assert_eq!(made.data[25], if *expected == opaque { 2 } else { 6 });
     }
     // As a camera was held.
     let turned = pixels(&asset(&[], &webp(&opaque, Some(6), None)).unwrap());
@@ -378,6 +415,8 @@ fn damaged_and_huge_images_are_errors() {
     wide[6..10].fill(0xff);
     let mut empty = gif_with([0; 4]);
     let size = empty.windows(4).position(|at| at == [4, 0, 2, 0]).unwrap();
+    let mut narrow = empty.clone();
+    narrow[size..size + 2].fill(0);
     empty[size..size + 4].fill(0);
     let half = |data: &[u8]| data[..data.len() / 2].to_vec();
     for (data, expected) in [
@@ -386,6 +425,7 @@ fn damaged_and_huge_images_are_errors() {
         (b"GIF89a".to_vec(), "damaged: "),
         (b"RIFF\x04\0\0\0WEBP".to_vec(), "damaged: "),
         (empty, "damaged: it has no pixels"),
+        (narrow, "damaged: it has no pixels"),
         (wide, "too large, at 65535 by 65535 pixels"),
     ] {
         for takes in [&[][..], &[ImageFormat::Gif, ImageFormat::WebP]] {
@@ -415,6 +455,12 @@ fn an_svg_says_both_of_its_sides() {
             r#"viewBox="0,0,200,40" width="188.9764" height="37.7953""#,
         ),
         ("width='10rem' height='2em'", r#"width="160" height="32""#),
+        ("width='3pt' height='3pc'", r#"width="4" height="48""#),
+        (
+            "width='25.4mm' height='101.6q'",
+            r#"width="96" height="96""#,
+        ),
+        ("width='3px' height='2ex'", r#"width="3" height="16""#),
         (
             "width='50%' height='4' viewBox='0-1e+1 2 1'",
             r#"viewBox="0-1e+1 2 1" width="8" height="4""#,

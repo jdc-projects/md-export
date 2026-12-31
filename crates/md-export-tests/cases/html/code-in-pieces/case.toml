@@ -1,0 +1,14 @@
+# Code is one piece, whatever other elements are in it.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "<p><code>one<span> two</span> three</code> <kbd>Ctrl<span>+C</span></kbd></p>\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<p><code>one two three</code> <kbd>Ctrl+C</kbd></p>"]

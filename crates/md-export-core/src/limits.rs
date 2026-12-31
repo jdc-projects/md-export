@@ -58,7 +58,7 @@ fn visit<'a>(
         let message = format!("table with more than {COLUMNS} columns");
         return Err((At::node(node), message));
     }
-    let is_deeper = deepest.reference.is_none_or(|(deepest, _)| depth > deepest);
+    let is_deeper = deepest.reference.is_none_or(|(deepest, _)| deepest < depth);
     if matches!(node.kind, Kind::FootnoteReference { .. }) && is_deeper {
         deepest.reference = Some((depth, node));
     }

@@ -1,0 +1,14 @@
+# The end of something that never started hides nothing.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "<div>a</script>b</div>\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<p>ab</p>"]

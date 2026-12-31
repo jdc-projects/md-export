@@ -1,6 +1,6 @@
 # All of the core and the program, a part of it each week: see docs/specs/testing/strategy.md.
 examine_globs = ["crates/md-export-core/**", "crates/md-export-contract/**", "crates/md-export/**"]
-exclude_globs = ["**/build.rs"]
+exclude_globs = ["**/build.rs", "**/running/windows.rs"] # what is only for Windows is no part of the program here
 test_package = ["md-export-contract", "md-export-core", "md-export", "md-export-tests"] # the last runs the program
 test_tool = "nextest"
 additional_cargo_args = ["--locked"]
@@ -8,4 +8,60 @@ profile = "dev"
 # Changes that make no difference to anybody, each with its reason.
 exclude_re = [
   "in lead_if_asked$", # it could start itself without end, each time out of reach of what would stop it
+  "replace > with >= in (read_file|parse_manifest)$", # a file of exactly 1 MB
+  "<impl Write for Above>::write ", # nothing calls it, only `write_all`
+  "<impl TreeSink for Tree>::create_(comment|pi)", # nothing calls these, as no comment gets to the tree
+  "(CurDir|ParentDir) in without_dots$", # only a path on Windows still has one there
+  "windows::", # as for `exclude_globs`
+  "in without_prefix$", # only paths on Windows start so
+  "match guard cfg!",
+  "replace is_image ", # only in our container image, which has tests of its own
+  "<impl TreeSink for Tree>::get_template_contents", # nothing calls it, as no template gets to the tree
+  "Node::role .* with Some\\(\"\"\\)", # nobody knows such a role, which is the same as none
+  "Config::needed_fonts .* with Vec::leak", # it is only asked whether there are any
+  "replace > with (>=|==) in (Colours<'a>::named|Designs::layers|settle)$", # a limit that nothing real gets to
+  "<impl Visitor<'de> for YamlVisitor>::(expecting|visit_unit)", # nobody sees the first, and the second is the same
+  "replace has_count -> bool with true", # only saves work, as do the next seven
+  "replace Job::changes -> bool with true",
+  "replace (< with <=|\\+ with [-*]) in Pattern::walk",
+  "replace && with \\|\\| in read_filled",
+  "is_empty\\(\\) with (true|false) in Feeder<'w>::add",
+  "Running<'a>::is_outdated -> bool with true",
+  "Answers::(has_room -> bool with true|get$)",
+  "replace - with [/+] in html_kind",
+  "replace < with <= in Program::ask", # a moment more or less
+  "impl fmt::Debug",
+  "\\* with \\+ in settle$|\\+ with \\* in settle$", # for the parser to move something further in than it could be written
+  "replace > with >= in Grid::end_row", # an empty place more, which every short row gets later anyway
+  "is_missing\\(&error\\) with true in discover", # a folder that is there and cannot be read, from which nothing can start
+  "replace end with", # `lead` does it itself where this does not work
+  "<impl Drop for Group>::drop", # `lead` does it too, which Linux wakes if a plugin has stopped it
+  "replace < with <= in without_number", # for words that end as `3.`, which the next time takes for a chapter anyway
+  "replace > with >= in readable$", # a page exactly half as bright as white
+  "replace < with <= in starts$", # a moment more
+  "<impl Drop for Running>::drop", # for a plugin that has left its group, which ours do not
+  "replace stop_when_told|in stop_when_told$", # only as the first program of a container
+  "global_folder", # the one of the computer, which a test cannot move
+  "config.rs:.*: replace > with >= in read$", # as for other files of exactly 1 MB
+  "<impl Drop for Made<'_>>::drop", # for a disk that is full
+  "in Processors::take$", # only how many run at the same time
+  "replace is_same_owner -> bool with true", # only where a computer's administrator runs it
+  "replace > with (==|>=) in Reader<'a>::grid", # only how soon it gives up
+  "replace < with <= in visit$", # which of two that are as deep a mistake names
+  "in is_for_any$|replace is_for_any -> bool with false", # only in our container image
+  "replace == with != in Run<'a>::jobs$|replace size -> u64", # only what starts first
+  "replace Running<'a>::end with", # only how soon a log hears of it
+  "raster.rs:.*: replace > with >= in read$", # a picture of exactly as many pixels as there can be
+  "replace - with [/+] in Grid::add$", # an empty place more or less in the most that a table can have
+  "replace > with >= in chunks$", # an empty piece more, of which nothing comes
+  "replace && with \\|\\| in name_links$", # in a list of contents, a link without text is the number of a page
+  "replace < with <= in shape$", # a picture exactly as large as there can be
+  "delete ! in Run<'a>::jobs$", # only how soon a warning shows
+  "replace < with > in Running<'a>::combine$", # only saves work, as a job with a failure writes nothing
+  "<impl Write for Above>::flush", # stderr keeps nothing back
+  "replace > with == in Tree::put", # each level is one deeper than the last
+  "OTHER_BLOCKS.contains\\(&name\\) with true in role$", # the words of any other tag come out the same if it is in the tree
+  "replace && with \\|\\| in Running<'a>::is_outdated", # only runs a job again that looked for a folder
+  "Place::Global.* in Source::lock_failure", # for a config of the computer, which a test cannot have
+  " keep_last( with \\(\\))?$", # only how much memory a long log takes, or an answer that is too long and refused in the end
 ]

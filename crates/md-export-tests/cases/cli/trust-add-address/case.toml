@@ -1,0 +1,6 @@
+args = ["trust", "add", "example.com/acme/plugins"]
+
+[expect]
+code = 0
+stdout = ["Trusted: example.com/acme/plugins\n"]
+stderr = []

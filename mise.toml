@@ -239,7 +239,7 @@ run = "cargo mutants --in-place --in-diff \"$MUTATION_DIFF\""
 [tasks.mutation-weekly]
 description = "Look for changes to the core and the program that no test notices, in one part of all: target/mutants.out"
 depends = ["dist"]
-usage = 'arg "<part>" help="Such as 3/24, where the first is 0"'
+usage = 'arg "<part>" help="Such as 3/48, where the first is 0"'
 # The program with a change is in target/debug, so what belongs beside it goes there too.
 run = """
 for part in designs docs.html plugins runtimes; do ln -sfn "../dist/$part" "target/debug/$part"; done

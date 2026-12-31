@@ -161,3 +161,20 @@ fn messages_are_in_the_order_of_the_files() -> Result {
     }
     Ok(())
 }
+
+/// Only Linux has such names.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_name_that_is_not_unicode_is_an_error() -> Result {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+    let folder = tempfile::tempdir()?;
+    let folder = folder.path();
+    let config = "{ version: 1, jobs: { a: { files: ['*.md'], output: a.zip } } }";
+    fs::write(folder.join("md-export.yaml"), config)?;
+    fs::write(folder.join(OsStr::from_bytes(b"a\xff.md")), "A")?;
+    let output = run(folder, &["run", "a"])?;
+    let stderr = String::from_utf8(output.stderr)?;
+    assert_eq!(output.status.code(), Some(2), "{stderr}");
+    assert!(stderr.contains("its name is not Unicode"), "{stderr}");
+    Ok(())
+}

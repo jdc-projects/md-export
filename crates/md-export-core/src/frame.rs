@@ -880,3 +880,25 @@ fn coloured(value: String, colour: Option<Colour>, size: Option<f64>) -> Node {
         });
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_name_ends_after_a_word() {
+        let cut = |text: String| match cut(Piece::Text { text }) {
+            Piece::Text { text } => text,
+            _ => unreachable!("it stays text"),
+        };
+        let word = |length: usize| "x".repeat(length);
+        assert_eq!(cut(word(LONGEST)), word(LONGEST));
+        assert_eq!(cut(word(LONGEST + 1)), word(LONGEST) + "\u{2026}");
+        let two = |first: usize| format!("{} {}", word(first), word(LONGEST));
+        let half = LONGEST / 2;
+        assert_eq!(cut(two(half + 1)), word(half + 1) + "\u{2026}");
+        // Too little would be left.
+        let whole = format!("{} {}\u{2026}", word(half), word(LONGEST - half - 1));
+        assert_eq!(cut(two(half)), whole);
+    }
+}

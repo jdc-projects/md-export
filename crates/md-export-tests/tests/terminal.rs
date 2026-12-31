@@ -96,7 +96,16 @@ fn binary() -> Result<OsString> {
     Ok(env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set: use `mise run test`")?)
 }
 
-fn start_as(mut program: CommandBuilder, folder: &Path, columns: u16) -> Result<Terminal> {
+fn start_as(program: CommandBuilder, folder: &Path, columns: u16) -> Result<Terminal> {
+    start_in(program, folder, columns, "xterm")
+}
+
+fn start_in(
+    mut program: CommandBuilder,
+    folder: &Path,
+    columns: u16,
+    kind: &str,
+) -> Result<Terminal> {
     let size = PtySize {
         rows: ROWS,
         cols: columns,
@@ -108,7 +117,7 @@ fn start_as(mut program: CommandBuilder, folder: &Path, columns: u16) -> Result<
         keys.write_all(b"\x1b[1;1R")?; // it asks where the cursor is, and waits for the answer
     }
     program.cwd(folder);
-    program.env("TERM", "xterm");
+    program.env("TERM", kind);
     program.env("HOME", folder);
     program.env("XDG_CONFIG_HOME", folder);
     let mut output = pair.master.try_clone_reader()?;
@@ -313,8 +322,8 @@ fn long_work_shows_how_far_it_is() -> Result {
     Ok(())
 }
 
-#[test]
-fn nothing_is_left_of_a_longer_name() -> Result {
+/// Converts two files, of which the second is still there when the name of the first has gone.
+fn converts_both(first: &str, second: &str) -> Result {
     let folder = tempfile::tempdir()?;
     let slower = SLOW.replace('x', "slower");
     for (name, text) in [
@@ -324,22 +333,31 @@ fn nothing_is_left_of_a_longer_name() -> Result {
             "config.yaml",
             CONFIG.split("  book:").next().unwrap_or_default(),
         ),
-        ("a-long-plain-ascii-name-of-a-document.md", SLOW),
-        (
-            "z\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}.md",
-            &slower,
-        ),
+        (first, SLOW),
+        (second, &slower),
     ] {
         fs::write(folder.path().join(name), text)?;
     }
     let terminal = start(folder.path(), 80, &["--config", "config.yaml"])?;
-    terminal.wait_for(|line| {
-        line.ends_with("1 of 2  z\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}.md")
-    })?;
+    let end = second.chars().rev().take(4).collect::<Vec<_>>();
+    let end: String = end.into_iter().rev().collect();
+    terminal.wait_for(|line| line.contains("1 of 2  ") && line.ends_with(&end))?;
     fs::write(folder.path().join("go"), "")?;
     let (_, shown) = terminal.end()?;
     assert_eq!(timeless(&shown.now), ["Converted 2 files in T s, in out/"]);
     Ok(())
+}
+
+#[test]
+fn nothing_is_left_of_a_longer_name() -> Result {
+    let second = format!("z{}.md", "\u{e9}".repeat(8));
+    converts_both("a-long-plain-ascii-name-of-a-document.md", &second)
+}
+
+/// A line that is too long would go on in the next, of which something would be left.
+#[test]
+fn wide_characters_have_room() -> Result {
+    converts_both("a.md", &format!("{}.md", "\u{540d}".repeat(40)))
 }
 
 #[test]
@@ -391,6 +409,21 @@ fn a_failure_leaves_no_progress() -> Result {
     Ok(())
 }
 
+/// Who asks for more gets lines that stay, and some terminals cannot take a line back.
+#[test]
+fn some_get_no_progress() -> Result {
+    let folder = folder()?;
+    for (more, term) in [(Some("-v"), "xterm"), (None, "dumb")] {
+        let mut program = CommandBuilder::new(binary()?);
+        program.args(["convert", "c.md", "--config", "config.yaml"]);
+        program.args(more);
+        let (status, shown) = start_in(program, folder.path(), 80, term)?.end()?;
+        assert!(status.success(), "{:?}", shown.now);
+        assert!(!shown.had("Converting"), "{:?}", shown.last);
+    }
+    Ok(())
+}
+
 /// The shell must know that Ctrl-C is why it ended.
 fn check_stopped(status: &ExitStatus, shown: &Shown) {
     if cfg!(windows) {
@@ -404,10 +437,16 @@ fn check_stopped(status: &ExitStatus, shown: &Shown) {
 fn ctrl_c_ends_waiting_for_changes() -> Result {
     let folder = folder()?;
     let args = ["convert", "a.md", "-o", "a.html", "--watch"];
-    let (status, shown) = start(folder.path(), 80, &args)?
-        .interrupt_at("Waiting")?
-        .end()?;
+    let waiting = start(folder.path(), 80, &args)?;
+    waiting.wait_for(|line| line.starts_with("Waiting"))?;
+    thread::sleep(Duration::from_millis(1500));
+    let (status, shown) = waiting.interrupt_at("Waiting")?.end()?;
     check_stopped(&status, &shown);
+    assert!(
+        !shown.had("Converting"),
+        "nothing goes on: {:?}",
+        shown.last
+    );
     let lines = timeless(&shown.now);
     let expected = "Converted a.md to a.html in T s";
     assert_eq!(lines.first().map(String::as_str), Some(expected));

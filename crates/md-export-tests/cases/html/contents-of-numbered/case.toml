@@ -1,0 +1,16 @@
+# An entry has the number of its heading, though it says what a picture shows, which the heading itself does not.
+args = ["convert", "page.md", "-o", "page.html", "--design", "formal"]
+
+[files]
+"page.md" = "```contents\n```\n\n# Title\n\n## Sign ![of a boat](i.svg)\n"
+"i.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
+"md-export.yaml" = "{ version: 1, plugins: { contents: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ['<a href="#sign-">1 Sign of a boat</a>']

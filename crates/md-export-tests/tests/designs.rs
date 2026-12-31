@@ -131,6 +131,20 @@ fn a_design_and_the_one_it_extends_can_move_together() -> Result {
     let child = fs::read_to_string(folder.join("moved/looks/child/design.yaml"))?;
     assert!(child.contains("extends: \"../../base\"\n"), "{child}");
     assert!(child.contains("has one, which this has too"), "{child}");
+
+    // One for every project stays where it is.
+    let base = "./moved/base";
+    succeed(folder, &["designs", "new", "own", "--from", base])?;
+    let only_here = "It extends own, which is only on this computer";
+    let said = succeed(folder, &["designs", "new", "./of-own", "--from", "own"])?;
+    assert!(said.contains(only_here), "{said}");
+    let said = succeed(folder, &["designs", "new", "./of-path", "--from", base])?;
+    assert!(!said.contains("only on this computer"), "{said}");
+    let said = succeed(folder, &["designs", "new", "./of-ours", "--from", "bold"])?;
+    assert!(!said.contains("only on this computer"), "{said}");
+    let own = fs::read_to_string(folder.join("settings/md-export/designs/own/design.yaml"))?;
+    let extends = own.lines().find(|line| line.starts_with("extends: "));
+    assert!(!extends.ok_or("extends nothing")?.contains(".."), "{own}");
     Ok(())
 }
 
@@ -150,7 +164,7 @@ fn a_new_design_has_a_name_that_a_config_can_use() -> Result {
         );
     }
     assert!(!folder.join("settings").exists());
-    for name in ["Größe", "acme-2026", "名前"] {
+    for name in ["Größe", "acme-2026", "名前", "comx", "com10"] {
         succeed(folder, &["designs", "new", name])?;
         succeed(folder, &["designs", "check", name])?;
     }
@@ -228,6 +242,8 @@ fn a_preview_has_the_changes_asked_for() -> Result {
         assert_eq!(wrong.status.code(), Some(2), "{change}");
         assert!(described(&wrong).contains(message), "{}", described(&wrong));
     }
+    let own = "{ version: 1, plugins: { nope: { enabled: true } } }";
+    fs::write(folder.join("md-export.yaml"), own)?; // of which it only takes the fonts
     let output = run(folder, &["designs", "preview", "bold", "-o", "-"])?;
     assert!(output.stdout.starts_with(b"%PDF-") && output.stdout.ends_with(b"%%EOF"));
     Ok(())

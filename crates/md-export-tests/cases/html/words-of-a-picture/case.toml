@@ -1,0 +1,16 @@
+# A link stands for a picture that is not fetched, with its words, of which formulas are some. A long address is cut in the warning.
+args = ["convert", "page.md", "-o", "page.html"]
+trust = ["."]
+
+[files]
+"page.md" = "![Area $a$](https://e.com/a.png)\n\n![Long\nname](https://e.com/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png)\n"
+"md-export.yaml" = "{ version: 1, plugins: { maths: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = ["not fetched: https://e.com/a.png\n", "not fetched: https://e.com/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb…\n"]
+
+[html]
+file = "page.html"
+has = ['<a href="https://e.com/a.png">Area a</a>', ">Long name</a>"]

@@ -1,0 +1,14 @@
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "Text\n"
+"md-export.yaml" = "{ version: 1, design: { extends: plain, header: { left: '{authors}', size: 0.7, line: { width: 1pt }, bar: { width: 2pt } } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["header.band{font-size:0.7em;color:var(--quiet);font-weight:normal}"]
