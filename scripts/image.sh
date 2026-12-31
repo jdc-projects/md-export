@@ -13,7 +13,7 @@ address=https://github.com/jdc-projects/md-export
 label=org.opencontainers.image
 $engine build --file "$scripts/../image/Dockerfile" --tag "$name" \
   --label "$label.title=md-export" \
-  --label "$label.description=Converts Markdown to PDF, Word, HTML or PNG" \
+  --label "$label.description=Convert Markdown to PDF, Word, HTML or PNG, with diagrams, charts and maths" \
   --label "$label.source=$address" \
   --label "$label.documentation=https://md-export.jdc-projects.dev/install/#with-docker-or-podman" \
   --label "$label.licenses=MIT OR Apache-2.0" \

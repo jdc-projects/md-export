@@ -66,7 +66,7 @@ assert(!sitemap.includes("/search/"), "the page to search on is not one to find"
 for (const folder of ["assets/js", "assets/css", "img"])
   for (const file of readdirSync(join(root, "build", folder)))
     assert(!blocked(`/${folder}/${file}`), `search engines can load ${folder}/${file}`);
-assert.match(read("build", "index.html"), /<title[^>]*>Markdown to PDF, Word and HTML[^<]*</);
+assert.match(read("build", "index.html"), /<title[^>]*>Markdown to PDF, Word, HTML and PNG[^<]*</);
 
 for (const [docs, prefix] of versions) {
   const expected = pages(docs, prefix);

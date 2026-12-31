@@ -9,7 +9,7 @@ function source(target: string, indent: number) {
 process.stdout
   .write(`# Written by md-export's release workflow. Change scripts/homebrew.ts there instead.
 class MdExport < Formula
-  desc "Convert Markdown to PDF, Word, HTML or PNG, with Mermaid diagrams"
+  desc "Convert Markdown to PDF, Word, HTML or PNG, with diagrams, charts and maths"
   homepage "https://md-export.jdc-projects.dev/"
   license any_of: ["MIT", "Apache-2.0"]
 
