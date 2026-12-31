@@ -13,8 +13,8 @@ pub use design::{
     BodyLook, BoxesLook, CaptionLook, CodeBorder, CodeLook, DESIGN, Design, DesignFile,
     DesignOption, Extends, HeadingAlign, HeadingLook, InGit, LeadLook, Length, Levels, Line, Logo,
     LogoPicture, Named, OtherColours, PageLook, Paint, Palette, PictureColours, QuoteLook, Running,
-    RunningText, Shade, Slots, Spacing, TableHeader, TableLines, TableLook, TableWidth, TextAlign,
-    Weight,
+    RunningText, Shade, Slots, Spacing, SubtitleLook, TableHeader, TableLines, TableLook,
+    TableWidth, TextAlign, Weight,
 };
 pub use look::{Colour, Look, Tone};
 pub use manifest::{Download, FromDesign, Manifest, Part, PluginKind, Runtime, platform};
@@ -178,6 +178,10 @@ pub const COVER: &str = "cover";
 /// The `role` of the first node of a title with something above it, which may be a box around both. If the first node has this
 /// role or `cover`, the title of a combined document is there already.
 pub const TITLE: &str = "title";
+
+/// The `role` of the paragraph that is the subtitle, right after the title. Its text has its look already, and `subtitle` in the
+/// design says how far it is from what is around it.
+pub const SUBTITLE: &str = "subtitle";
 
 #[expect(clippy::trivially_copy_pass_by_ref, reason = "what serde asks for")]
 fn is_false(value: &bool) -> bool {

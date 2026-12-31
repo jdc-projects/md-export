@@ -46,6 +46,7 @@ headings:
   4: { size: 1, colour: text, above: 0.9, below: 0.4 }
   5: { size: 1, weight: regular, italic: true, colour: text, above: 0.9, below: 0.4 }
   6: { size: 1, weight: regular, colour: quiet, above: 0.9, below: 0.4 }
+subtitle: { size: 1.15, colour: quiet, above: 0.35, below: 0.8 }
 tables:
   width: full
   lines: none

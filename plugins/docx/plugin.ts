@@ -82,7 +82,7 @@ const write = async (prepared: Prepared) => {
   const title = (isCombined && !hasTitle && metadata.title?.trim()) || undefined;
   const front = title ? [new Paragraph({ style: "Title", children: textRuns(title) })] : [];
   const body = nodes.flatMap((node, index) => {
-    const blocks = writer.blocks([node], writer.page);
+    const blocks = writer.blocks([node], writer.page, nodes[index + 1]);
     if (node.type !== "part") return blocks;
     blocks.push(...writer.end());
     return index || front.length ? onNewPage(blocks) : blocks;

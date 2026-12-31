@@ -142,6 +142,7 @@ A design that extends another changes only what it sets. One that extends itself
 | `page`        | `paper` and `margin`, for formats with pages                                                                                                                                                  |
 | `body`        | `size`, `line_height`, `space` between paragraphs, `align` (`start` or `justify`), `indent` from where headings start, and `lead`, a paragraph right after the title: its `size` and `colour` |
 | `headings`    | By level, from 1 to 6: `size`, `weight` (`regular` or `bold`), `italic`, `colour`, `align` (`start` or `center`), `letter_spacing`, `above`, `below`, `fill`, `line_above`, `line_below`      |
+| `subtitle`    | `size`, `weight`, `italic`, `colour`, `above` and `below`. On the title's block of colour it has the colour of the title                                                                      |
 | `tables`      | `width` (`auto` or `full`), `align`, `lines` (`all`, `rows`, `ends` or `none`), `line`, `header` with `fill`, `colour` and `line`, and `stripes`                                              |
 | `boxes`       | `colour` of notes and plain boxes, `bar`, `border`, `tint`, `title_fill` and `radius`                                                                                                         |
 | `quotes`      | `size`, `weight`, `italic`, `colour`, `bar` and `indent`                                                                                                                                      |
@@ -209,7 +210,7 @@ cover: true
 - **Header and footer** have a text for `left`, `middle` and `right`, where left is where lines start. They can also have a `size`, `weight` and
   `colour`, a `line` between them and the page, and a `bar` at the edge of the paper. What they do not set is that of the design.
 - **`{{name}}`** is the value of a [variable](configuration.md#variables), the document's own ones included. With an empty one, it is a field with nothing to say.
-- **Fields** are `{title}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}`. Another one is an error. The title is that of the front matter or job, or
+- **Fields** are `{title}`, `{subtitle}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}`. Another one is an error. The title is that of the front matter or job, or
   the heading that is the title. The date is only there if the front matter or job has one, in words for English and else as `2026-12-28`.
 - **A field with nothing to say** takes the text beside it along, up to a separator such as `·`. So `{title} · {authors}` is only the title if there are no
   authors. A long name is cut in a header, never on the page.

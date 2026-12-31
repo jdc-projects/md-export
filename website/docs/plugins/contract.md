@@ -229,10 +229,12 @@ The number of the page that a link leads to, with dots before it, as in a table 
 - **`"label": true`** on a `text` in a link makes it say what such a text says, such as "Figure 3", if the link leads to the caption or to what that is of.
 - **In Word**, page numbers show once Word updates them.
 
-A `role` in `data` is a hint that a format can do more with. There are three. `contents` on a list of links to headings makes it a table of contents of Word's own, and a `nav` in HTML.
+A `role` in `data` is a hint that a format can do more with. There are four. `contents` on a list of links to headings makes it a table of contents of Word's own, and a `nav` in HTML.
 `captions` on a list of links to all captions of one kind does the same for those in Word.
 With `collapsible`, a reader of the HTML can open and close the box, and `"open": true` in its `attributes`
 has it start open. What always shows is its `title`, or its first node if the `data` of that has `"directiveLabel": true`.
+
+With `subtitle`, a paragraph right after the title is as far from it as the design says, and has Word's style for one. md-export makes it from the [front matter](../front-matter.md), with its look in the text.
 
 Boxes named `note`, `tip`, `important`, `warning`, `caution` and `details`, without a `look` or `marker`, look like [callouts](callouts.md) and `<details>`.
 

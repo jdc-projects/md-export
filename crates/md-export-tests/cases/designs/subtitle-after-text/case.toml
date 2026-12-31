@@ -1,0 +1,25 @@
+# Something is before the title, so the subtitle is in the document.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+---
+subtitle: The first year
+---
+
+Before it
+
+# The harbour
+
+The first paragraph.
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<h1 id=\"the-harbour\">The harbour</h1>\n<p class=\"subtitle\">"]
+absent = ["title-page"]

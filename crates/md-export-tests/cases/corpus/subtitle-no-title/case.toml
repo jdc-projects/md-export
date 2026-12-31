@@ -1,0 +1,26 @@
+# No heading can be the title, so the one that the document says it has is above the subtitle.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+---
+title: The harbour
+subtitle: The first year
+---
+
+The first paragraph.
+
+# One
+
+# Two
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["The harbour", "The first year"]

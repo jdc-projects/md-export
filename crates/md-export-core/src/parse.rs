@@ -28,6 +28,7 @@ pub struct Document {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Metadata {
     pub title: Option<String>,
+    pub subtitle: Option<String>,
     pub authors: Vec<String>,
     pub date: Option<Timestamp>,
     pub lang: Option<String>,
@@ -506,6 +507,7 @@ enum Authors {
 #[serde(default)]
 struct FrontMatter {
     title: Option<String>,
+    subtitle: Option<String>,
     author: Authors,
     date: Option<String>,
     lang: Option<String>,
@@ -564,6 +566,7 @@ fn front_matter(text: &str) -> Result<Metadata, Error> {
         .map(|lang| language(&lang).ok_or_else(|| error(not_a_language(&lang))));
     Ok(Metadata {
         title: front.title,
+        subtitle: front.subtitle,
         authors: match front.author {
             Authors::None => vec![],
             Authors::One(author) => vec![author],

@@ -1,6 +1,6 @@
 ---
 search_title: Front matter for Markdown documents
-description: Every field that md-export reads at the top of a Markdown document, such as its title, author, date and language.
+description: Every field that md-export reads at the top of a Markdown document, such as its title, subtitle, author, date and language.
 ---
 
 # Front matter
@@ -10,6 +10,7 @@ Lines in YAML at the top of a document, between two `---`, describe it. All fiel
 ```md title="report.md"
 ---
 title: Annual report
+subtitle: What we did, and what comes next
 author: [Ada Lovelace, Grace Hopper]
 date: 2026-01-31
 lang: en-GB
@@ -27,6 +28,7 @@ How {{product}} did this year.
 | Field       | Takes                                                                                                                  | Without it                                                                                     |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `title`     | Text. Put it in quotes if it has a colon and a space in it: `title: "Tea: a guide"`                                    | The first heading, if there is one                                                             |
+| `subtitle`  | Text, for a line below the title                                                                                       | No subtitle                                                                                    |
 | `author`    | One name, `author: Ada`, or a list, `author: [Ada, Grace]`                                                             | No author                                                                                      |
 | `date`      | A day, `2026-01-31`, or a time too, `2026-01-31T09:30:00` or `2026-01-31T09:30:00+02:00`. A time without a zone is UTC | The time of the conversion, or [`SOURCE_DATE_EPOCH`](command-line.md#the-same-file-every-time) |
 | `lang`      | A language code, such as `en-GB`, `de` or `zh-Hans`                                                                    | English in a PDF or page, and in Word the reader's own                                         |
@@ -36,16 +38,18 @@ A date in another form, such as `31 January 2026`, or a language by its name, su
 
 ## Where they show
 
-None of them adds text to the page by itself. The title on the page is a heading that you write.
+The subtitle is on the page, below the title. None of the others adds text to the page by itself, and the title there is a heading that you write.
 
-| Field    | PDF                                                                                                 | Word                                   | HTML                                                               | PNG                                 |
-| -------- | --------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------ | ----------------------------------- |
-| `title`  | The name of the window or tab, and in the properties                                                | In the properties                      | The name of the tab, and in search results                         | Nowhere                             |
-| `author` | In the properties                                                                                   | In the properties                      | In `<meta name="author">`                                          | Nowhere                             |
-| `date`   | In the properties, as when it was made                                                              | In the properties, as when it was made | In `<meta name="dcterms.created">`                                 | Nowhere                             |
-| `lang`   | How screen readers say it, where words break in justified text, and the title of a list of contents | What Word checks the spelling in       | How screen readers say it, and where words break in justified text | As in a PDF, but for screen readers |
+| Field      | PDF                                                                                                 | Word                                   | HTML                                                               | PNG                                 |
+| ---------- | --------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------ | ----------------------------------- |
+| `title`    | The name of the window or tab, and in the properties                                                | In the properties                      | The name of the tab, and in search results                         | Nowhere                             |
+| `subtitle` | On the page                                                                                         | On the page                            | On the page                                                        | On the page                         |
+| `author`   | In the properties                                                                                   | In the properties                      | In `<meta name="author">`                                          | Nowhere                             |
+| `date`     | In the properties, as when it was made                                                              | In the properties, as when it was made | In `<meta name="dcterms.created">`                                 | Nowhere                             |
+| `lang`     | How screen readers say it, where words break in justified text, and the title of a list of contents | What Word checks the spelling in       | How screen readers say it, and where words break in justified text | As in a PDF, but for screen readers |
 
 - **To show the title, authors or date** on the page, use the header, footer or cover of a [design](designs.md#logo-header-footer-and-cover). A date is in words there if the document is in English, and else like `2026-01-31`.
+- **The subtitle** is below the level 1 heading that is the title, and moves to the cover with it. That is the one with the words of `title`, or else the first. If there is none, `title` is put above the subtitle. Each design has a [look](designs.md#settings) for it. It is no heading, so it is not in a list of contents.
 - **A language that is written from the right**, such as `ar` or `he`, turns the whole document round.
 - **Set `lang` if the document is not in English**, so that screen readers can say it.
 
@@ -58,4 +62,4 @@ None of them adds text to the page by itself. The title on the page is a heading
 ## In a job
 
 - **`date` and `lang`** of a [job](jobs.md) are for documents that have none.
-- **In a [combined document](jobs.md#combined-documents)**, the title, author, date and language come from the job alone, as the documents may disagree. Without a `title` there, its first heading is the title. If a document does not start with a level 1 heading, its `title` becomes that. Its `variables` still count, for its own text.
+- **In a [combined document](jobs.md#combined-documents)**, the title, subtitle, author, date and language come from the job alone, as the documents may disagree. The `subtitle` of a document is then below its own title. Without a `title` there, its first heading is the title. If a document does not start with a level 1 heading, its `title` becomes that. Its `variables` still count, for its own text.

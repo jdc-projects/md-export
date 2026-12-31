@@ -1,0 +1,26 @@
+# It is the first of several, so it is there once.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+---
+title: The harbour
+subtitle: The first year
+---
+
+# The harbour
+
+The first paragraph.
+
+# Appendix
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<h1 id=\"the-harbour\">The harbour</h1>\n<p class=\"subtitle\">"]
+absent = ["title-page"]

@@ -103,6 +103,10 @@ h6 {
   font-weight: bold;
   line-height: 1.2;
 }
+/* As close to the title as the design says, whatever that has below it. */
+:is(h1, .title):has(+ .subtitle) {
+  margin-bottom: 0;
+}
 p,
 ul,
 ol,
@@ -113,6 +117,10 @@ blockquote,
 figure,
 details {
   margin: 0 0 1em;
+}
+.subtitle {
+  margin: 0.3em 0 1em;
+  line-height: 1.3;
 }
 figcaption {
   color: var(--quiet);

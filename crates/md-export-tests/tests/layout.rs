@@ -11,6 +11,7 @@ const PAPERS: [&str; 4] = ["a4", "a5", "a6", "presentation-16-9"];
 
 const FRONT: &str = "---
 title: Quarterly review of the harbour ferries and of the new terminal building
+subtitle: What went well in the first three months, and what did not
 author: [Ann Longname-Smith, Bob Longername, Carla Longestname, Dmitri Other]
 date: 2026-03-04
 ---

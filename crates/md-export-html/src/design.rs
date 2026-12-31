@@ -146,7 +146,7 @@ pub(crate) fn rules(
     // Not that of a box around it.
     Rule::new(&mut css, ".box").put("--title", Some("var(--colour)"));
     Rule::new(&mut css, ".box-title").put("color", Some("var(--title)"));
-    Rule::new(&mut css, ":is(h1,h2,h3,h4,h5,h6),.title").put("font-family", heading_font);
+    Rule::new(&mut css, ":is(h1,h2,h3,h4,h5,h6),.title,.subtitle").put("font-family", heading_font);
     Rule::new(&mut css, "code,kbd").put("font-family", code_font);
     if let Some(levels) = &design.headings {
         headings(&mut css, levels);
@@ -166,6 +166,7 @@ pub(crate) fn rules(
     if let Some(look) = &design.captions {
         caption(&mut css, look);
     }
+    subtitle(&mut css, design);
     if let Some(factor) = design.spacing {
         stretch(&mut css, design, factor);
     }
@@ -187,6 +188,25 @@ fn headings(css: &mut String, levels: &Levels<Colour, f64>) {
     }
 }
 
+fn subtitle(css: &mut String, design: &Design) {
+    if let Some(look) = &design.subtitle {
+        let factor = design.spacing.unwrap_or(1.0);
+        let space = |space: Option<f64>| space.map(|space| em(space * factor));
+        Rule::new(css, ".subtitle")
+            .put("margin-top", space(look.above))
+            .put("margin-bottom", space(look.below));
+    }
+    let title = design
+        .headings
+        .as_ref()
+        .and_then(|levels| levels.h1.as_ref());
+    if let Some(title) = title.filter(|look| look.fill.is_some()) {
+        // As the title has.
+        let beside = format!("calc({} + 4pt)", em(0.3 * title.size.unwrap_or(2.0)));
+        Rule::new(css, ".group>.subtitle").put("padding-inline", Some(beside));
+    }
+}
+
 fn caption(css: &mut String, look: &CaptionLook<Colour>) {
     Rule::new(css, "figcaption").letters(look.size, look.weight, look.italic, look.colour.as_ref());
 }
@@ -205,7 +225,7 @@ fn body(css: &mut String, body: Option<&BodyLook<Colour, f64>>) {
         // A narrow screen has no room for it.
         let _ = writeln!(
             css,
-            "@media print,(min-width:44rem){{:is(main,.part)>:not(h1,h2,.title,.part){{margin-inline-start:{}}}}}",
+            "@media print,(min-width:44rem){{:is(main,.part)>:not(h1,h2,.title,.subtitle,.part){{margin-inline-start:{}}}}}",
             em(indent)
         );
         // Code runs from left to right there too, so its start is on the other side.
@@ -216,10 +236,13 @@ fn body(css: &mut String, body: Option<&BodyLook<Colour, f64>>) {
         );
     }
     if let Some(lead) = &body.lead {
-        Rule::new(css, ":is(main,.part)>h1+p")
-            .put("font-size", lead.size.map(em))
-            .put("line-height", lead.size.map(|_| "1.45"))
-            .put("color", lead.colour.as_ref().map(colour));
+        Rule::new(
+            css,
+            ":is(main,.part)>:is(h1+p:not(.subtitle),h1+.subtitle+p)",
+        )
+        .put("font-size", lead.size.map(em))
+        .put("line-height", lead.size.map(|_| "1.45"))
+        .put("color", lead.colour.as_ref().map(colour));
     }
 }
 

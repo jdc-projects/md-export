@@ -1,0 +1,30 @@
+# Its characters are data in every format, and it is on one line.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+---
+title: Another title
+subtitle: "The *first* year of {{ship}} & co <b>, and   what\n comes next"
+variables: { ship: Alma }
+---
+
+# The harbour
+
+The first paragraph.
+
+## Ferries
+
+Text
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["The harbour", "The *first* year of Alma & co <b>, and what comes next"]
+absent = ["Another title"]

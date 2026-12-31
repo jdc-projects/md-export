@@ -68,6 +68,7 @@ pub struct Job {
     design: Option<Chosen>,
     /// Those of a combined document.
     title: Option<String>,
+    subtitle: Option<String>,
     authors: Vec<String>,
     variables: Values,
     /// All that hold for it, whatever a document says.
@@ -100,6 +101,7 @@ fn defaults() -> Table {
         ("mode".into(), "zip".into()),
         ("format".into(), none()),
         ("title".into(), none()),
+        ("subtitle".into(), none()),
         ("author".into(), none()),
         ("image_root".into(), none()),
         ("lang".into(), none()),
@@ -288,6 +290,7 @@ impl Job {
             strict: table["strict"] == true,
             format,
             title: settings.only_combined(mode, "title", settings.text("title")?)?,
+            subtitle: settings.only_combined(mode, "subtitle", settings.text("subtitle")?)?,
             authors: settings.only_combined(mode, "author", settings.authors()?)?,
             files,
             exclude: settings.patterns("exclude")?,
@@ -322,17 +325,25 @@ impl Job {
     /// If a variable has no value, or one that does not fit.
     pub fn check_variables(&self) -> Result<(), Error> {
         self.output()?;
-        self.title_and_authors().map(drop)
+        self.said().map(drop)
     }
 
-    /// Those of a combined document.
-    fn title_and_authors(&self) -> Result<(Option<String>, Vec<String>), Error> {
+    /// What a combined document says of itself.
+    fn said(&self) -> Result<Metadata, Error> {
         let fill = |setting: &str, text: &String| {
             variables::fill_text(text, &self.values).map_err(|it| self.wrong(setting, it))
         };
         let title = self.title.as_ref().map(|title| fill("title", title));
+        let subtitle = self.subtitle.as_ref().map(|text| fill("subtitle", text));
         let authors = self.authors.iter().map(|author| fill("author", author));
-        Ok((title.transpose()?, authors.collect::<Result<_, _>>()?))
+        Ok(Metadata {
+            title: title.transpose()?,
+            subtitle: subtitle.transpose()?,
+            authors: authors.collect::<Result<_, _>>()?,
+            variables: Values::new(),
+            lang: self.lang.clone(),
+            date: self.date,
+        })
     }
 
     fn wrong(&self, setting: &str, message: String) -> Error {
@@ -491,16 +502,9 @@ impl Job {
             let steps = self.steps(config);
             let renderer = steps.renderer(&self.format)?;
             let (root, assets, starts) = combine(parts, &mut warnings);
-            let (title, authors) = self.title_and_authors()?;
+            let metadata = self.said()?;
             check_design_text(&steps, &self.values, &mut warnings)
                 .map_err(|error| self.own(error))?;
-            let metadata = Metadata {
-                title,
-                authors,
-                variables: Values::new(),
-                lang: self.lang.clone(),
-                date: self.date,
-            };
             let whole = Prepared {
                 document: Document { root, metadata },
                 assets,

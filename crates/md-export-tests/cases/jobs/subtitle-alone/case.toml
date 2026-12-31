@@ -1,0 +1,24 @@
+# Without a title, it is still before the list of contents.
+args = ["run", "all"]
+
+[files]
+"a.md" = '''
+# One
+
+Text
+'''
+"md-export.yaml" = '''
+version: 1
+jobs:
+  all: { files: [a.md], output: out/all.pdf, mode: combined, subtitle: Before the contents, format: pdf }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "out/all.pdf"
+pages = 2
+text = ["Before the contents", "Contents"]

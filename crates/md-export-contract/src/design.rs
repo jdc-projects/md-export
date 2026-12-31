@@ -57,6 +57,7 @@ pub struct DesignFile {
     pub page: Option<PageLook<Length>>,
     pub body: Option<BodyLook<Shade, Length>>,
     pub headings: Option<Levels<Shade, Length>>,
+    pub subtitle: Option<SubtitleLook<Shade>>,
     pub tables: Option<TableLook<Shade, Length>>,
     pub boxes: Option<BoxesLook<Shade, Length>>,
     pub quotes: Option<QuoteLook<Shade, Length>>,
@@ -190,8 +191,8 @@ impl TryFrom<Value> for Running {
     }
 }
 
-/// Text where `{title}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}` stand for what they name. The left is where
-/// lines start, also if that is on the right.
+/// Text where `{title}`, `{subtitle}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}` stand for what they name. The
+/// left is where lines start, also if that is on the right.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Slots {
@@ -523,6 +524,40 @@ impl<C, L> Levels<C, L> {
     }
 }
 
+/// The line below the title that `subtitle` in a document gives. Its sizes are multiples of the size of text.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SubtitleLook<C> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub weight: Option<Weight>,
+    /// On the block of colour of a title, it has the colour of the text there instead.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub colour: Option<C>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub italic: Option<bool>,
+    /// The space between the title and it, instead of that below the title.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub above: Option<f64>,
+    /// The space after it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub below: Option<f64>,
+}
+
+impl<C> Default for SubtitleLook<C> {
+    fn default() -> Self {
+        Self {
+            size: None,
+            weight: None,
+            italic: None,
+            colour: None,
+            above: None,
+            below: None,
+        }
+    }
+}
+
 /// Tables.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -727,6 +762,8 @@ pub struct Design {
     pub code: Option<CodeLook<Colour, f64>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub captions: Option<CaptionLook<Colour>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subtitle: Option<SubtitleLook<Colour>>,
     /// Whether headings have numbers. The core puts them there, so this is only to know.
     #[serde(default, skip_serializing_if = "is_false")]
     pub numbered_headings: bool,

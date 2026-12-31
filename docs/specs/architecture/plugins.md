@@ -129,7 +129,7 @@ and no renderer has to know a transform.
 - **`page`** on a link to a place in the document shows the number of the page it leads to instead of its text, where there are pages. Elsewhere it is an ordinary link, or nothing if it has no text.
 - **`filler`** on `text` is dots that push what follows to the end of the line, where there are pages. Its own text, usually none, is for where there are not.
 - **`role`** is a hint, and a document must be right without it. One that is not known means nothing. With `contents`, a list of links to headings is a table of contents of Word's own, and a `nav` in HTML. With `captions`, a list of links to all captions of one kind is one of Word's own. With `collapsible`, HTML lets a reader open and close the box, and `attributes.open`
-  says whether it is open at first. The core gives `cover` to the first node of a cover, and `title` to that of a title with something above it. A renderer then draws no title of its own for a combined document.
+  says whether it is open at first. The core gives `cover` to the first node of a cover, and `title` to that of a title with something above or below it, and `subtitle` to the paragraph that is the [subtitle](overview.md#subtitle). A renderer then draws no title of its own for a combined document.
 - **A colour** is `#rrggbb`, or `{ "light": "#0969da", "dark": "#6cb6ff" }` for one on a light page and one on a dark one, or a name of the document's own: `text`, `quiet`, `link` or `line`.
   Paper is always light.
 - **The core checks them.** A wrong value is an error that names the plugin, so no renderer has to check any. A look or marker on a node that cannot have it means nothing, as a plugin may

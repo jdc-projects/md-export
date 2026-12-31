@@ -266,7 +266,8 @@ fn read_filled(
             warnings,
         };
         let metadata = &mut document.metadata;
-        for text in metadata.title.iter_mut().chain(&mut metadata.authors) {
+        let titles = metadata.title.iter_mut().chain(&mut metadata.subtitle);
+        for text in titles.chain(&mut metadata.authors) {
             filler.metadata(text)?;
         }
         filler.fill(&mut document.root)?;
@@ -341,8 +342,9 @@ fn draw(
         variables: &prepared.variables,
     };
     let manifest = &step.program.manifest;
-    let put = |whole: &designs::Whole| whole.frame.put_around(&mut document, manifest, &options);
-    let [header, footer] = whole.map_or_default(put);
+    let plain = frame::Frame::default(); // a subtitle needs no design
+    let frame = whole.map_or(&plain, |whole| &whole.frame);
+    let [header, footer] = frame.put_around(&mut document, manifest, &options);
     notes::arrange(&mut root, &mut parts);
     let request = RenderRequest {
         date: prepared.date.to_string(),

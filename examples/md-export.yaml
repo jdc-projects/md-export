@@ -51,16 +51,19 @@ jobs:
     output: out/handbook/handbook.pdf
     mode: combined
     title: The {{bakery}} handbook
+    subtitle: For everybody who starts here
     author: The bakery team
   handbook-html:
     files: [handbook/welcome.md, handbook/first-week.md, handbook/baking.md]
     output: out/handbook/handbook.html
     mode: combined
     title: The {{bakery}} handbook
+    subtitle: For everybody who starts here
     author: The bakery team
   handbook-word:
     files: [handbook/welcome.md, handbook/first-week.md, handbook/baking.md]
     output: out/handbook/handbook.docx
     mode: combined
     title: The {{bakery}} handbook
+    subtitle: For everybody who starts here
     author: The bakery team

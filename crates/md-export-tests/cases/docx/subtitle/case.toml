@@ -1,0 +1,23 @@
+# The space between is that of the design, not that below the title.
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[files]
+"page.md" = '''
+---
+subtitle: The first year
+---
+
+# The harbour
+
+Text
+'''
+"md-export.yaml" = "{ version: 1, design: modern }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = ['<w:pStyle w:val="Heading1"/><w:spacing w:after="74"/>', '<w:pStyle w:val="Subtitle"/>']

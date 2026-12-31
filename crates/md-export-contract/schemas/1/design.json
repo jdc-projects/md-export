@@ -176,6 +176,13 @@
         }
       ]
     },
+    "subtitle": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SubtitleLook"
+        }
+      ]
+    },
     "tables": {
       "anyOf": [
         {
@@ -504,7 +511,7 @@
           "type": "string"
         }
       },
-      "description": "Text where `{title}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}` stand for what they name. The left is where\nlines start, also if that is on the right."
+      "description": "Text where `{title}`, `{subtitle}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}` stand for what they name. The\nleft is where lines start, also if that is on the right."
     },
     "OtherColours": {
       "type": "object",
@@ -769,6 +776,45 @@
         }
       ],
       "description": "Where something is on the page."
+    },
+    "SubtitleLook": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": {
+          "type": "number",
+          "format": "double"
+        },
+        "weight": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Weight"
+            }
+          ]
+        },
+        "colour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shade"
+            }
+          ],
+          "description": "On the block of colour of a title, it has the colour of the text there instead."
+        },
+        "italic": {
+          "type": "boolean"
+        },
+        "above": {
+          "type": "number",
+          "format": "double",
+          "description": "The space between the title and it, instead of that below the title."
+        },
+        "below": {
+          "type": "number",
+          "format": "double",
+          "description": "The space after it."
+        }
+      },
+      "description": "The line below the title that `subtitle` in a document gives. Its sizes are multiples of the size of text."
     },
     "TableLook": {
       "type": "object",

@@ -88,7 +88,7 @@ const QUOTE_INDENT = 12;
 export const quoteIndent = (size: number, { design: { quotes } }: Theme) =>
   typeof quotes?.indent === "number" ? quotes.indent * size : QUOTE_INDENT;
 /** Beside a heading on a block of colour. */
-const FILL_PADDING = 6;
+export const FILL_PADDING = 6;
 /** Word has no line further from the text, in points. */
 export const FURTHEST = 31;
 const LEFT = "left" as const;
@@ -333,6 +333,26 @@ const codeStyle = (options: Options, theme: Theme) => {
   };
 };
 
+/** What is above it is up to the title, as Word adds up the spaces of both. */
+const subtitleStyle = (size: number, theme: Theme) => {
+  const { subtitle = {} } = theme.design;
+  const after = points(size * (subtitle?.below ?? 1) * (theme.design.spacing ?? 1));
+  const centred = theme.heading(1).align === "center";
+  return {
+    paragraph: {
+      ...startOf(theme),
+      ...(centred && { alignment: "center" as const }),
+      ...(theme.isOut(1) && { indent: { left: points(-theme.indent) } }),
+      keepNext: true,
+      spacing: { after, line: 264 },
+    },
+    run: {
+      ...headingFont(theme),
+      ...lettersOf({ colour: "quiet", ...subtitle }, size * (subtitle?.size ?? 1.25), theme),
+    },
+  };
+};
+
 /** Each is based on Normal. */
 const paragraphStyles = (
   options: Options,
@@ -363,6 +383,14 @@ const paragraphStyles = (
           },
         ]
       : []),
+    {
+      id: "Subtitle",
+      name: "Subtitle",
+      uiPriority: 11,
+      quickFormat: true,
+      next: "Normal",
+      ...subtitleStyle(size, theme),
+    },
     { id: "ListBullet", name: "List Bullet", uiPriority: 99, paragraph: bullets },
     { id: "ListNumber", name: "List Number", uiPriority: 99, paragraph: bullets },
     {

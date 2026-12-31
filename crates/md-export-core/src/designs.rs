@@ -344,6 +344,9 @@ mod tests {
         if let Some(quotes) = &design.quotes {
             pairs.push(("quote", quotes.colour.as_ref(), None));
         }
+        if let Some(subtitle) = &design.subtitle {
+            pairs.push(("subtitle", subtitle.colour.as_ref(), None));
+        }
         if let Some(captions) = &design.captions {
             pairs.push(("caption", captions.colour.as_ref(), None));
         }

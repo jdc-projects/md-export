@@ -1,5 +1,6 @@
 ---
 title: The first year of the harbour ferry
+subtitle: Who used it, how often it was on time, and what comes next
 author: The planning team
 date: 2026-03-16
 ---

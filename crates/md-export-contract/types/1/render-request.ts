@@ -289,6 +289,7 @@ export type Design = {
   quotes?: QuoteLook | null;
   code?: CodeLook | null;
   captions?: CaptionLook | null;
+  subtitle?: SubtitleLook | null;
   /** Whether headings have numbers. The core puts them there, so this is only to know. */
   numbered_headings?: boolean;
   /** What to multiply all spaces in the text by: those above and below headings, those between paragraphs, and what the
@@ -491,6 +492,19 @@ export type CaptionLook = {
   italic?: boolean | null;
   /** Where they are, with the pictures that have one, unless the document says. That of a table is where the table is. */
   align?: HeadingAlign | null;
+};
+
+/** The line below the title that `subtitle` in a document gives. Its sizes are multiples of the size of text. */
+export type SubtitleLook = {
+  size?: number | null;
+  weight?: Weight | null;
+  /** On the block of colour of a title, it has the colour of the text there instead. */
+  colour?: Colour | null;
+  italic?: boolean | null;
+  /** The space between the title and it, instead of that below the title. */
+  above?: number | null;
+  /** The space after it. */
+  below?: number | null;
 };
 
 /** A header or footer. It is not on a first page whose first node has the role `cover`. */

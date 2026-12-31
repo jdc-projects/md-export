@@ -100,7 +100,7 @@
 #let (before, rest) = {
   let children = doc.root.at("children", default: ())
   // A cover comes before the title of the contents, and may have the contents start on a new page.
-  let at = if is-combined and first-role in ("cover", "title") { children.position(node => data-of(node, "role") == "contents") }
+  let at = if is-combined and first-role in ("cover", "title", "subtitle") { children.position(node => data-of(node, "role") == "contents") }
   if at == none { ((), children) } else { (children.slice(0, at), children.slice(at)) }
 }
 #if is-combined {

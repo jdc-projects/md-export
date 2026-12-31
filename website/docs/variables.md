@@ -26,7 +26,7 @@ Download it from [our site](https://example.com/{{version}}/), and run:
 
 ## One document for each customer
 
-A [job](jobs.md) can have values of its own, and use them in its `output`, `title` and `author`:
+A [job](jobs.md) can have values of its own, and use them in its `output`, `title`, `subtitle` and `author`:
 
 ```yaml title="offers.yaml"
 version: 1
@@ -67,9 +67,9 @@ A name begins with a letter, and has only letters, digits, `_` and `-`. A value 
 
 ## Where they work
 
-- **In a document**, in all text, links and pictures, HTML included but for the sizes of pictures, and in the `title` and `author` of its front matter. Files that it [includes](plugins/includes.md) have its values too.
+- **In a document**, in all text, links and pictures, HTML included but for the sizes of pictures, and in the `title`, `subtitle` and `author` of its front matter. Files that it [includes](plugins/includes.md) have its values too.
 - **In code and diagrams**, only if the word `variables` is after the language, as in the first example, since code often has `{{…}}` of its own. Never in code within a sentence, or in formulas.
-- **In a job's** `output`, `title` and `author`, and in the header, footer and `above_title` of a [design](designs.md). A document's own values do not count for a job's settings.
+- **In a job's** `output`, `title`, `subtitle` and `author`, and in the header, footer and `above_title` of a [design](designs.md). A document's own values do not count for a job's settings.
 
 Good to know:
 

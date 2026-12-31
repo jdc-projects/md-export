@@ -1150,6 +1150,16 @@
             }
           ]
         },
+        "subtitle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SubtitleLook"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "numbered_headings": {
           "type": "boolean",
           "description": "Whether headings have numbers. The core puts them there, so this is only to know."
@@ -2056,6 +2066,63 @@
         }
       },
       "description": "Captions of pictures, code and tables."
+    },
+    "SubtitleLook": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "weight": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Weight"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "colour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Colour"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "On the block of colour of a title, it has the colour of the text there instead."
+        },
+        "italic": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "above": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "The space between the title and it, instead of that below the title."
+        },
+        "below": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "The space after it."
+        }
+      },
+      "description": "The line below the title that `subtitle` in a document gives. Its sizes are multiples of the size of text."
     }
   }
 }

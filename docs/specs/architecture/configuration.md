@@ -57,20 +57,20 @@ jobs:
         paper: a5
 ```
 
-| Setting               | Meaning                                                                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `files`               | What to convert, in this order, with the matches of each pattern in order of path. A file that comes twice counts once          |
-| `exclude`             | What to leave out. A directory stands for everything in it                                                                      |
-| `output`              | The archive, which ends in `.zip`, the directory, or the one file                                                               |
-| `mode`                | `zip` puts the outputs in one archive; `files` writes them to a directory; `combined` [makes one document](#combined-documents) |
-| `format`              | As `--format`; by default the extension of a combined `output`, or else PDF                                                     |
-| `title`, `author`     | Those of a combined document                                                                                                    |
-| `image_root`          | As `--image-root`                                                                                                               |
-| `strict`              | As `--strict`                                                                                                                   |
-| `date`, `lang`        | For documents whose front matter has none                                                                                       |
-| `design`              | Instead of the config's own                                                                                                     |
-| `variables`           | [Values](#variables) that win over those of the config and of documents                                                         |
-| `on_error`, `options` | Instead of the config's own; `options` are those of each plugin, by its name                                                    |
+| Setting                       | Meaning                                                                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `files`                       | What to convert, in this order, with the matches of each pattern in order of path. A file that comes twice counts once          |
+| `exclude`                     | What to leave out. A directory stands for everything in it                                                                      |
+| `output`                      | The archive, which ends in `.zip`, the directory, or the one file                                                               |
+| `mode`                        | `zip` puts the outputs in one archive; `files` writes them to a directory; `combined` [makes one document](#combined-documents) |
+| `format`                      | As `--format`; by default the extension of a combined `output`, or else PDF                                                     |
+| `title`, `subtitle`, `author` | Those of a combined document                                                                                                    |
+| `image_root`                  | As `--image-root`                                                                                                               |
+| `strict`                      | As `--strict`                                                                                                                   |
+| `date`, `lang`                | For documents whose front matter has none                                                                                       |
+| `design`                      | Instead of the config's own                                                                                                     |
+| `variables`                   | [Values](#variables) that win over those of the config and of documents                                                         |
+| `on_error`, `options`         | Instead of the config's own; `options` are those of each plugin, by its name                                                    |
 
 - **Patterns:** within a name, `*` matches anything, `?` one character and `[a-z]` one of those. `**` matches any
   directories. Names that start with a dot need one in the pattern, and linked directories are not searched. One that
@@ -100,7 +100,7 @@ jobs:
 - **Links** to another document in the job lead to its first heading, or to the heading or
   [place](overview.md#html-in-markdown) they name. One to a place that does not exist becomes plain text, with a warning.
 - **Headings, places and footnotes** that have the same name in two documents stay apart.
-- **`title`, `author`, `date` and `lang`** of the whole come from the job alone, as the documents may disagree.
+- **`title`, `subtitle`, `author`, `date` and `lang`** of the whole come from the job alone, as the documents may disagree. The `subtitle` of a document is below its own title.
 - A renderer that cannot do this [says so](plugins.md#manifest), and using it is a config error.
 
 ## Variables
@@ -114,7 +114,7 @@ variables:
 `{{product}}` in a document is then "Harbour". It is part of the core, as it also works where no plugin gets to.
 
 - **Values come from**, the strongest first: `--set name=value`, the job, `variables` in the document's front matter, and the config.
-- **They work** in the text, addresses, titles, descriptions and place names of a document, its `title` and `author`, and files that become part of it. Also in a job's `output`, `title` and `author`, and what a [design](designs.md#around-the-document) puts around a document. A document's own values do not count for a job's settings, so that it cannot choose where it is written.
+- **They work** in the text, addresses, titles, descriptions and place names of a document, its `title`, `subtitle` and `author`, and files that become part of it. Also in a job's `output`, `title`, `subtitle` and `author`, and what a [design](designs.md#around-the-document) puts around a document. A document's own values do not count for a job's settings, so that it cannot choose where it is written.
 - **In a block of code** only with the word `variables` after the language, or in its place, which no plugin then sees. Never in code within text, or in formulas, where braces mean something else.
 - **A value is only ever text**: it is put in after Markdown and HTML are read, and before any plugin runs. In an address it is encoded as its place there needs; one at the start may be an address itself. In a block of code it is as it is. Plugins that go by text, such as callouts, take it for text of the document.
 - **Names** begin with a letter, and have only letters, digits, `_` and `-`. Any other `{{…}}`, and `${{…}}`, stays.

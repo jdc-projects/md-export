@@ -142,7 +142,7 @@ design:
   With `{ file: logo.svg, alt: Acme, height: 12mm }`, you also say what it is to those who cannot see it, and how tall it is.
 - **`header` and `footer`** have a `left`, `middle` and `right`. What you leave out stays as in the design, `""` leaves a side empty, and `false` takes away the whole. Without a footer, a PDF has the page numbers of its own that it has without a design, unless `page_numbers` is `false`.
 - **`{{name}}`** is the value of a [variable](variables.md).
-- **In braces** you can use `{title}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}`. The first three come from the [front matter](front-matter.md) or job. If a document
+- **In braces** you can use `{title}`, `{subtitle}`, `{authors}`, `{date}`, `{page}`, `{pages}` and `{logo}`. The first four come from the [front matter](front-matter.md) or job. If a document
   does not have one, the text next to it goes too, so no lone dot or dash stays behind.
 - **They can also have** a `size`, `weight` and `colour`, a `line` like `{ width: 1pt, colour: primary }`, and a `bar` at the edge of the paper.
 - **`cover`** puts the logo, title, authors and date on a page of their own, before all others.
@@ -278,6 +278,7 @@ heading_font: Inter
 | `page`        | `paper` and `margin`, as for a [PDF](plugins/pdf.md)                                                                                                                                                              |
 | `body`        | `size`, `line_height`, `space` between paragraphs, `align` (`start` or `justify`), `indent`, which sets all but the largest headings in, and `lead`, the `size` and `colour` of a paragraph right after the title |
 | `headings`    | For each level from `1`, the title, to `6`: `size`, `weight` (`regular` or `bold`), `italic`, `colour`, `align` (`start` or `center`), `letter_spacing`, `above`, `below`, `fill`, `line_above` and `line_below`  |
+| `subtitle`    | `size`, `weight`, `italic`, `colour`, and the space `above` and `below`, for the [subtitle](front-matter.md) of a document. On a block of colour, it has the colour of the title                                  |
 | `tables`      | `width` (`auto` or `full`), `align` (`start` or `center`), `lines` (`all`, `rows`, `ends` or `none`), `line`, `stripes`, and `header`, with `fill`, `colour` and `line`                                           |
 | `boxes`       | `colour`, `bar`, the width of the one at the side, `border`, `tint`, `title_fill` and `radius`, for [callouts](plugins/callouts.md) and other boxes                                                               |
 | `quotes`      | `size`, `weight`, `italic`, `colour`, `bar` and `indent`                                                                                                                                                          |

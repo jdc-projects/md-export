@@ -15,7 +15,7 @@ A footnote that nothing in the text refers to is left out, with a warning. One t
 
 ## Front matter
 
-Lines at the top of a document can give its title, author, date, language and more. See [front matter](front-matter.md).
+Lines at the top of a document can give its title, subtitle, author, date, language and more. See [front matter](front-matter.md).
 
 ## Images
 
