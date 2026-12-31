@@ -104,7 +104,7 @@ export default {
     colorMode: { respectPrefersColorScheme: true },
     navbar: {
       title: "md-export",
-      logo: { alt: "", src: "img/logo.svg" },
+      logo: { alt: "md-export logo", src: "img/logo.svg" },
       items: [
         { type: "docSidebar", sidebarId: "docs", label: "Docs", position: "left" },
         { to: "/changelog/", label: "Changelog", position: "left" },

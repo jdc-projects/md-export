@@ -1,7 +1,7 @@
-// Checks what the build wrote for AI agents, as its plugin only logs its errors, what it tells search engines, and that the pictures are there.
+// Checks what the build wrote for AI agents, as its plugin only logs its errors, what it tells search engines, and that the pictures are there and have a text.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 const root = import.meta.dirname;
 const site = "https://md-export.jdc-projects.dev/";
@@ -41,6 +41,13 @@ for (const folder of ["changelog/", ...versions.map(([, prefix]) => prefix)])
       `${folder} names ${picture}`,
     );
     assert(existsSync(join(root, "build", picture)), `${picture} is there`);
+  }
+
+for (const file of readdirSync(join(root, "build"), { recursive: true, withFileTypes: true }))
+  if (file.isFile() && file.name.endsWith(".html")) {
+    const page = relative(root, join(file.parentPath, file.name));
+    for (const [picture] of read(page).matchAll(/<img\b[^>]*>/g))
+      assert.match(picture, / alt=("[^"]+"|[^\s">]+)/, `each picture in ${page} has a text`);
   }
 
 // Search engines get the latest release's docs, and none that say much the same.
