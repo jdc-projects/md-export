@@ -8,7 +8,7 @@ import type { RenderResponse } from "../../crates/md-export-contract/types/1/ren
 import { setNow } from "../shared/clock.ts";
 import { finish, onNewPage } from "./blocks.ts";
 import { embeddedIn, fontTable } from "./fonts.ts";
-import { type Options, prepare, type Prepared } from "./prepared.ts";
+import { childrenOf, type Options, prepare, type Prepared } from "./prepared.ts";
 import { footerPlace, otherStyles, points, stylesOf } from "./styles.ts";
 import { isRightToLeft, textRuns } from "./text.ts";
 import { Theme } from "./theme.ts";
@@ -75,7 +75,7 @@ const write = async (prepared: Prepared) => {
   const name = Bun.hash(input).toString(36);
   const isReversed = metadata.lang !== null && isRightToLeft(metadata.lang);
   const writer = new Writer(prepared, theme, name, isReversed);
-  const nodes = "children" in root ? root.children : [];
+  const nodes = childrenOf(root);
   const isCombined = Boolean(parts?.length);
   const role = nodes[0]?.data?.role;
   const hasTitle = role === "cover" || role === "title";

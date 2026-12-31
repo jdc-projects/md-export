@@ -9,7 +9,7 @@ import { Lists } from "./lists.ts";
 import { Notes } from "./notes.ts";
 import { Pictures } from "./pictures.ts";
 import { type Place, roomIn } from "./place.ts";
-import type { Of, Prepared, View } from "./prepared.ts";
+import { childrenOf, type Of, type Prepared, type View } from "./prepared.ts";
 import { Boxes, CODE_PADDING, points } from "./styles.ts";
 import { textRuns } from "./text.ts";
 import type { Theme } from "./theme.ts";
@@ -120,7 +120,7 @@ export class Writer {
   /** The part of the document that has the list right in it, as Word's own cannot be in other blocks. */
   #around(list: View) {
     const { root } = this.prepared;
-    const all = "children" in root ? root.children : [];
+    const all = childrenOf(root);
     const parts = all.flatMap((node) => (node.type === "part" ? [node.children] : []));
     const part = parts.find((nodes) => nodes.includes(list));
     if (part) return { nodes: part, isPart: true, depth: undefined };

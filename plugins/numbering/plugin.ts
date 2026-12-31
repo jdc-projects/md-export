@@ -1,10 +1,12 @@
 // Numbers captions, writes "Figure 1" in links to them that have no text, and lists them. The core gives the numbers.
-import { brief, childrenOf, entry, onlyNames } from "../shared/entries.ts";
+import { brief, entry, onlyNames } from "../shared/entries.ts";
 import {
   answer,
+  childrenOf,
   messageOf,
   type NewNode,
   type Node,
+  placeOf,
   type Problem,
   readRequest,
   type Replacement,
@@ -191,8 +193,7 @@ class Numbering {
       try {
         return this.#list(node);
       } catch (error) {
-        const place = { line: node.position?.start.line, file: node.data?.file };
-        this.mistakes.push({ message: messageOf(error), ...place });
+        this.mistakes.push({ message: messageOf(error), ...placeOf(node) });
         return [node];
       }
     }
@@ -222,11 +223,7 @@ class Numbering {
       const data = { marker: "", role: "captions", names };
       return [{ type: "list", ordered: false, spread: false, data, children: items }];
     }
-    warnings.push({
-      message: `there are no ${of} with a caption to list`,
-      line: node.position?.start.line,
-      file: node.data?.file,
-    });
+    warnings.push({ message: `there are no ${of} with a caption to list`, ...placeOf(node) });
     return onlyNames(names);
   }
 }

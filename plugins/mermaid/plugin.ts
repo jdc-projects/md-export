@@ -2,11 +2,11 @@
 import {
   answer,
   type Asset,
-  type NewNode,
   type Problem,
   readRequest,
   type Replacement,
 } from "../shared/messages.ts";
+import { addPicture } from "../shared/pictures.ts";
 import { label } from "../shared/text.ts";
 import { draw, type Found, type Options, setUp } from "./host.ts";
 
@@ -46,9 +46,7 @@ for (const { id, node } of errors.length ? [] : nodes) {
     errors.push(problem(drawing.error));
     continue;
   }
-  const { svg, alt } = label(drawing.svg);
-  assets[id] = { type: "image/svg+xml", data: Buffer.from(svg).toString("base64") };
-  const image: NewNode = { type: "image", url: `asset:${id}`, alt };
+  const image = addPicture(assets, id, label(drawing.svg));
   replacements.push({ id, nodes: [{ type: "paragraph", children: [image] }] });
 
   const fresh = drawing.warnings.filter(({ message }) => !seen.has(message));

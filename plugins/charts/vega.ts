@@ -3,6 +3,7 @@ import "../shared/clock.ts"; // first, as Vega keeps the clock that it finds
 import type { Loader, LoggerInterface, Scene, View } from "vega";
 import { expressionInterpreter } from "vega-interpreter";
 import type { TopLevelSpec } from "vega-lite";
+import { forXml } from "../shared/characters.ts";
 import { mix } from "../shared/colours.ts";
 import { isObject, messageOf, type PictureColours } from "../shared/messages.ts";
 import { width } from "../shared/text.ts";
@@ -193,7 +194,7 @@ export const draw = async (
   if (errors.length) throw new Error(errors[0]);
   const drawn = await view.toSVG();
   // Data may have characters that no SVG can.
-  const svg = drawn.toWellFormed().replace(/[\0-\x08\v\f\x0e-\x1f\ufffe\uffff]/g, "\ufffd");
+  const svg = forXml(drawn, "\ufffd");
   view.finalize();
   if (errors.length) throw new Error(errors[0]);
   return { svg, warnings: [...warnings] };

@@ -2,7 +2,7 @@
 import { TableCell, TableRow } from "docx";
 import { type Block, finish } from "../blocks.ts";
 import { type Place, roomIn } from "../place.ts";
-import type { Of, View } from "../prepared.ts";
+import { childrenOf, type Of, type View } from "../prepared.ts";
 import {
   barOf,
   cellLook,
@@ -64,7 +64,7 @@ export const drawQuote = (
       isOpen: index < node.children.length - 1,
       paragraph: {
         style: "Quote",
-        children: runsOf(writer, "children" in child ? child.children : [], inside),
+        children: runsOf(writer, childrenOf(child), inside),
         alignment: writer.side(child.data?.align),
         ...((place.indent || room < wanted) && { indent }),
         ...dotsTo(child, place),

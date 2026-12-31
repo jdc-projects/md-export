@@ -7,6 +7,7 @@
 #import "notes.typ": *
 #import "tables.typ": *
 
+// `width` is at most that of a line where the node is, and `is-inside` is whether it is right in an item of a list.
 #let draw(node, width: line-width, is-inside: false) = {
   let kind = node.type
   let inner(narrower: 0pt) = for child in node.at("children", default: ()) { draw(child, width: width - narrower) }

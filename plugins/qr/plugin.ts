@@ -10,6 +10,7 @@ import {
   readRequest,
   type Replacement,
 } from "../shared/messages.ts";
+import { addPicture } from "../shared/pictures.ts";
 import { readSettings } from "../shared/settings.ts";
 
 const { nodes, design } = await readRequest<"code">();
@@ -108,9 +109,7 @@ const draw = (id: string, node: Extract<Node, { type: "code" }>): NewNode => {
   }
   const pixels = (wide / 25.4) * 96;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pixels}" height="${pixels}" viewBox="0 0 ${count} ${count}"><path fill="#ffffff" d="M0 0h${count}v${count}H0z"/><path fill="${dark()}" shape-rendering="crispEdges" d="${pathOf(data)}"/></svg>`;
-  const name = `qr-${id}`;
-  assets[name] = { type: "image/svg+xml", data: Buffer.from(svg).toString("base64") };
-  const image: NewNode = { type: "image", url: `asset:${name}`, alt: `QR code: ${text}` };
+  const image = addPicture(assets, `qr-${id}`, { svg, alt: `QR code: ${text}` });
   return {
     type: "paragraph",
     children: [isLink ? { type: "link", url: text, children: [image] } : image],

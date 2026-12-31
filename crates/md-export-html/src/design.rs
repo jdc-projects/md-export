@@ -87,7 +87,7 @@ fn em(size: f64) -> String {
     format!("calc({size}*var(--em))")
 }
 
-fn line(line: &Line<Colour, f64>, usual: &str) -> String {
+pub(crate) fn line(line: &Line<Colour, f64>, usual: &str) -> String {
     let own = line.colour.as_ref().map(colour);
     format!(
         "{}pt solid {}",

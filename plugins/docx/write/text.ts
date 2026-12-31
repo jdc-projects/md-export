@@ -8,13 +8,14 @@ import {
   TextRun,
 } from "docx";
 import type { Style } from "../../../crates/md-export-contract/types/1/render-request.ts";
+import { forXml, hasRightToLeft } from "../../shared/characters.ts";
 import { numberIn } from "../counts.ts";
 import { addressOf } from "../links.ts";
 import { coloured, isKeyAt, styled, stylesOf } from "../look.ts";
 import type { Look, Place } from "../place.ts";
 import type { Of, View } from "../prepared.ts";
 import { codeSize, halves, linkLook, shade } from "../styles.ts";
-import { clean, runsLeft, textRuns } from "../text.ts";
+import { textRuns } from "../text.ts";
 import type { Writer } from "../write.ts";
 import { field } from "../xml.ts";
 
@@ -97,8 +98,16 @@ const drawText = (
     ...coloured(node, writer.theme),
   };
   const { fill } = node.data?.look ?? {};
-  const pad = (beside: string | undefined) =>
-    fill ? [new TextRun({ ...all, text: BADGE_SPACE, rightToLeft: runsLeft(beside) })] : [];
+  const pad = (beside = "") =>
+    fill
+      ? [
+          new TextRun({
+            ...all,
+            text: BADGE_SPACE,
+            rightToLeft: hasRightToLeft(beside) || undefined,
+          }),
+        ]
+      : [];
   const runs = counted(writer, node, all) ?? textRuns(node.value, all);
   return [...pad(node.value[0]), ...runs, ...pad(node.value.at(-1))];
 };
@@ -172,7 +181,7 @@ const drawLink = (writer: Writer, node: Of<"link">, place: Place, look: Look): P
   writer.target = null;
   if (link === undefined)
     return [new InternalHyperlink({ anchor: writer.bookmark(node.target ?? ""), children })];
-  const tip = clean(node.title ?? "");
+  const tip = forXml(node.title ?? "");
   const tooltip = tip && tip.length <= LONGEST_TIP ? tip : undefined;
   return [new ExternalHyperlink({ link, children, tooltip })];
 };

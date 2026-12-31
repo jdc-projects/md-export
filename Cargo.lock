@@ -3638,16 +3638,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "md-export-mermaid-text"
-version = "2.7.0"
-dependencies = [
- "md-export-text",
- "napi",
- "napi-build",
- "napi-derive",
-]
-
-[[package]]
 name = "md-export-render"
 version = "2.7.0"
 dependencies = [
@@ -3695,6 +3685,16 @@ dependencies = [
  "typst",
  "unicode-bidi",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "md-export-text-addon"
+version = "2.7.0"
+dependencies = [
+ "md-export-text",
+ "napi",
+ "napi-build",
+ "napi-derive",
 ]
 
 [[package]]

@@ -8,7 +8,7 @@ import {
   type Table,
 } from "docx";
 import type { Block } from "./blocks.ts";
-import type { View } from "./prepared.ts";
+import { childrenOf, type View } from "./prepared.ts";
 import type { Counts } from "./counts.ts";
 import { fieldEnd, fieldStart, xml } from "./xml.ts";
 
@@ -41,8 +41,6 @@ const made = (element: FileChild | ImportedXmlComponent): Block => ({ made: elem
 const start = (id: number, name: string) =>
   made(xml(`<w:bookmarkStart w:id="${id}" w:name="${name}"/>`));
 const end = (id: number) => made(xml(`<w:bookmarkEnd w:id="${id}"/>`));
-
-const childrenOf = (node: View) => ("children" in node ? node.children : []);
 
 /** The headings, and the list itself, in the order of the document. */
 const placesIn = (nodes: View[], list: List): Array<Heading | List> =>

@@ -4,6 +4,7 @@ import {
   messageOf,
   type NewNode,
   type Node,
+  placeOf,
   type Problem,
   readRequest,
   type Replacement,
@@ -60,11 +61,7 @@ const contents = (node: Extract<Node, { type: "code" }>, after: Heading[]): NewN
     const list = listOf(entries);
     return [{ ...list, data: { ...list.data, role: "contents", names } }];
   }
-  warnings.push({
-    message: "no heading comes after this list of contents",
-    line: node.position?.start.line,
-    file: node.data?.file,
-  });
+  warnings.push({ message: "no heading comes after this list of contents", ...placeOf(node) });
   return onlyNames(names);
 };
 
@@ -78,8 +75,7 @@ const walk = (node: Node, after: Heading[]): NewNode[] => {
     try {
       return contents(node, after.toReversed());
     } catch (error) {
-      const place = { line: node.position?.start.line, file: node.data?.file };
-      mistakes.push({ message: messageOf(error), ...place });
+      mistakes.push({ message: messageOf(error), ...placeOf(node) });
       return [node];
     }
   }

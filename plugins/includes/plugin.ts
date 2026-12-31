@@ -1,29 +1,27 @@
 // Puts other files in the place of code blocks marked `include`.
 import { posix } from "node:path";
 import {
-  answer,
+  childrenOf,
   messageOf,
-  type Need,
   type NewNode,
   type Node,
   PlacedError,
+  placeOf,
   type Problem,
   problemOf,
   readRequest,
   type Replacement,
   withFields,
 } from "../shared/messages.ts";
+import { Files } from "../shared/files.ts";
 import { pathFrom, readSettings } from "../shared/settings.ts";
 
-const {
-  nodes,
-  options,
-  files = {},
-} = await readRequest<"code", { languages: Record<string, unknown> }>();
+const request = await readRequest<"code", { languages: Record<string, unknown> }>();
+const { nodes, options } = request;
+const files = new Files(request.files);
 const SETTINGS = { file: "text", lang: "text", lines: "text", section: "text" } as const;
 const MOST_LEVELS = 9; // md-export gives a plugin files 10 times at most
 const MOST_SIZE = 20_000_000; // in characters, roughly; files that each include another twice grow fast
-const needs = new Map<string, Need>();
 let size = 0;
 
 const isLanguage = (value: unknown): value is string =>
@@ -120,16 +118,12 @@ const include = (node: Extract<Node, { type: "code" }>, within: string[]): NewNo
   if (within.includes(path)) throw new Error(`${path} includes itself`);
   if (within.length >= MOST_LEVELS) throw new Error(`is more than ${MOST_LEVELS} files deep`);
 
-  const file = files[path];
-  if (isMarkdown && file?.mdast)
-    return childrenOf(file.mdast).flatMap((child) => walk(child, [...within, path]));
-  const text = isMarkdown ? undefined : file?.text;
-  if (typeof text !== "string") {
-    if (file?.error) throw new Error(`${path}: ${file.error}`); // text can be there even if it is not good Markdown
-    const as = isMarkdown ? "mdast" : "text";
-    needs.set(`${as} ${path}`, { path, as });
-    return [];
+  if (isMarkdown) {
+    const root = files.read(path, "mdast");
+    return root ? childrenOf(root).flatMap((child) => walk(child, [...within, path])) : [];
   }
+  const text = files.read(path, "text");
+  if (typeof text !== "string") return [];
   const { first, value } = choose(text, settings, path);
   grow(value.length);
   // Errors in the code are then in its own file. The line is that above it, where a block has its language.
@@ -145,8 +139,6 @@ const include = (node: Extract<Node, { type: "code" }>, within: string[]): NewNo
   ];
 };
 
-const childrenOf = (node: Node) => ("children" in node ? node.children : []);
-
 const grow = (by: number) => {
   size += by;
   if (size > MOST_SIZE) throw new Error("brings in more than 20 million characters");
@@ -160,10 +152,7 @@ const walk = (node: Node, within: string[]): NewNode[] => {
     } catch (error) {
       // The first place that found it is where the mistake is.
       if (error instanceof PlacedError) throw error;
-      throw new PlacedError(messageOf(error), {
-        line: node.position?.start.line,
-        file: node.data?.file,
-      });
+      throw new PlacedError(messageOf(error), placeOf(node));
     }
   }
   if (!("children" in node)) return [node];
@@ -181,6 +170,4 @@ for (const { id, node } of nodes) {
     errors.push(problemOf(id, error));
   }
 }
-await answer(
-  needs.size ? { contract: 1, needs: [...needs.values()] } : { contract: 1, replacements, errors },
-);
+await files.answer({ contract: 1, replacements, errors });
