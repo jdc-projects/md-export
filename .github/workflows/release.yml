@@ -235,11 +235,12 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then bin=$(cygpath -m "$bin.exe"); fi
           "$bin" --version
           echo "MD_EXPORT_BIN=$bin" >> "$GITHUB_ENV"
-      - run: bun test plugins/mermaid
-      - run: cargo test --locked --release --workspace
+      # As in CI, but for what is only here: the archive as it is packed, and the optimised build that is in it. What is only in CI
+      # looks at pages in containers, and does not depend on how md-export was built.
+      - run: mise run test-built --release
         if: runner.os != 'Windows'
-      # Without a terminal, Git's Bash has all that it starts ignore Ctrl-C, which a test presses.
-      - run: cargo test --locked --release --workspace
+      # The shell that CI has there. Without a terminal, Git's Bash has all that it starts ignore Ctrl-C, which a test presses.
+      - run: mise run test-built --release
         if: runner.os == 'Windows'
         shell: pwsh
       - name: Make a release of this archive alone
