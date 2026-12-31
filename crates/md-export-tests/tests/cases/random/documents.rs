@@ -61,6 +61,8 @@ fn inlines() -> impl Strategy<Value = Vec<Inline>> {
             "https://example.com/a?b=c&d",
             "#first",
             "mailto:a@example.com",
+            "tel:+441234567890",
+            "file:///a",
         ];
         prop_oneof![
             (select(vec!["**", "_", "~~"]), inner.clone())

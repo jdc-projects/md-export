@@ -24,7 +24,9 @@ const UNSAFE: [&str; 10] = [
 pub(crate) const PHRASING: [&str; 13] = [
     "a", "strong", "em", "del", "code", "span", "img", "br", "sup", "input", "sub", "kbd", "mark",
 ];
-const SAFE_LINKS: [&str; 5] = ["http:", "https:", "mailto:", "tel:", "ftp:"];
+pub(crate) const SAFE_LINKS: [&str; 8] = [
+    "http:", "https:", "mailto:", "tel:", "sms:", "ftp:", "irc:", "xmpp:",
+];
 /// For a page that brings a font, which must be in the page itself.
 const FONT_POLICY: &str = "; font-src data:";
 const POLICY: &str = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
@@ -216,7 +218,10 @@ impl Found {
             return Ok(());
         }
         // Browsers leave out control characters, as in `java&#10;script:`.
-        let address = address.replace(|character: char| character <= ' ', "");
+        let address = address
+            .trim_start_matches(|character: char| character <= ' ')
+            .replace(|character: char| character < ' ', "")
+            .to_ascii_lowercase();
         let scheme = address.split_once(':').map_or("", |(scheme, _)| scheme);
         let is_scheme = scheme.starts_with(|first: char| first.is_ascii_alphabetic())
             && scheme

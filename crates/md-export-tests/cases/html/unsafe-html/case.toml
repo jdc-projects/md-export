@@ -38,8 +38,8 @@ stderr = [
   "HTML is left out: <link>",
   "HTML is left out: <form>",
   "HTML is left out, with what is in it: <style>",
-  "link that a browser may run or not know: javascript:",
-  "not know: data:",
+  "link that may run code or start a program: javascript:",
+  "program: data:",
   "remote image is not fetched: https://example.com/a.png",
   "remote image is not fetched: //example.com/a.png",
 ]

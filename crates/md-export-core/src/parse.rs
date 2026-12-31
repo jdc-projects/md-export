@@ -15,7 +15,7 @@ use serde::{
 use crate::{
     At, Error, Warning, captions,
     format::braces_hint,
-    html, limits,
+    html, limits, notes,
     variables::{Values, check_name},
 };
 
@@ -111,17 +111,8 @@ fn warn_of_notes(root: &Node, warnings: &mut Vec<Warning>) {
     for (name, note) in &all {
         notes.entry(*name).or_insert(*note);
     }
-    let mut shown = BTreeSet::new();
-    let mut pending = vec![];
-    find_references(root, &mut pending);
-    while let Some(name) = pending.pop() {
-        if let Some(note) = notes.get(name)
-            && shown.insert(name)
-        {
-            let inside = note.children().iter();
-            inside.for_each(|child| find_references(child, &mut pending));
-        }
-    }
+    let shown = notes::order(root);
+    let shown: BTreeSet<_> = shown.iter().map(String::as_str).collect();
     for (name, note) in all {
         let reason = if !shown.contains(name) {
             "nothing in the text refers to it"
@@ -150,18 +141,6 @@ fn find_notes<'a>(node: &'a Node, found: &mut Vec<(&'a str, &'a Node)>) {
 fn name_of_note(name: &str) -> String {
     let words: Vec<_> = name.split_whitespace().collect();
     words.join(" ").to_lowercase()
-}
-
-/// Those in the text, not in the footnotes in it.
-fn find_references<'a>(node: &'a Node, found: &mut Vec<&'a str>) {
-    match &node.kind {
-        Kind::FootnoteReference { identifier } => found.push(identifier),
-        Kind::FootnoteDefinition { .. } => {}
-        _ => node
-            .children()
-            .iter()
-            .for_each(|child| find_references(child, found)),
-    }
 }
 
 /// Turns what no renderer knows into code.

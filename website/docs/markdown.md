@@ -11,7 +11,7 @@ once you [turn on their plugins](plugins/index.md#turn-on-all-of-them).
 
 Save documents as UTF-8, as nearly every editor does. Any other encoding is an error.
 
-A footnote that nothing in the text refers to is left out, with a warning.
+A footnote that nothing in the text refers to is left out, with a warning. One that only another footnote refers to comes right after that one.
 
 ## Front matter
 
@@ -71,6 +71,8 @@ A link to a heading works as on GitHub: `[Images](#images)`. So does one to a pl
 A link to another file, such as `setup.md`, stays as it is, and md-export does not look whether that file is there. In a [job](jobs.md#results), a link from one of its documents to another leads to what that becomes.
 
 If two places have the same name, the link leads to the first. One that leads nowhere becomes plain text, with a warning.
+
+Links to elsewhere can start with `http:`, `https:`, `mailto:`, `tel:`, `sms:`, `ftp:`, `irc:` or `xmpp:`, or be a path such as `notes/today.md`. Any other, such as `file:` or `javascript:`, becomes plain text with a warning, as it could run code or start a program.
 
 ## HTML
 

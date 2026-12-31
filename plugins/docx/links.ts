@@ -4,24 +4,22 @@ import { forXml } from "../shared/characters.ts";
 
 /** Longer ones do not work in Word. */
 const LONGEST = 2083;
-const SCHEMES = ["http", "https", "mailto"];
 
 /** Word calls a file broken that has other names of computers, or several email addresses. */
 const HOST = String.raw`(\[[\da-f:.]+\]|[\w-]+(\.[\w-]+)*\.?)`;
 const WEB = new RegExp(`^${HOST}$`, "i");
 const MAIL = new RegExp(`^mailto:([^@,:;/?#()]+@${HOST})?([?#]|$)`, "i");
 
-/** The address of a link to somewhere else, or an error. Others could start a program. */
+/** The address of a link to somewhere else, or an error. */
 export const addressOf = (url: string) => {
   // As a browser would read it.
   const plain = forXml(url)
     .trim()
     .replace(/[\t\n\r]/g, "");
   const scheme = /^([a-z][a-z\d+.-]*):/i.exec(plain)?.[1]?.toLowerCase();
-  if (scheme && !SCHEMES.includes(scheme))
-    throw new Error(`link that is neither to the web nor to an email address: ${scheme}:`);
   if (/^[\\/]{2}/.test(plain)) throw new Error("link to another computer without https: in front");
-  const web = scheme?.startsWith("http") ? URL.parse(plain) : undefined;
+  const hasHost = /^(https?|ftp):|^[^/?#]*:\/\//i.test(plain);
+  const web = hasHost ? URL.parse(plain) : undefined;
   if (web === null || (web && !WEB.test(web.hostname)))
     throw new Error(`link to an address that cannot be read: ${plain.slice(0, 100)}`);
   const address = encoded(web?.href ?? plain);
@@ -44,7 +42,9 @@ const encoded = (url: string) => {
         .replace(/%(?![\da-f]{2})/gi, "%25")
         .replace(/[^\w\-.~:/?[\]@!$&'()*+,;=%]/gu, encodeURIComponent)
         .replace(/[[\]]/g, (bracket, at: number) =>
-          /^https?:\/\/[^/]*$/.test(part.slice(0, at)) ? bracket : encodeURIComponent(bracket),
+          /^[a-z][a-z\d+.-]*:\/\/[^/]*$/i.test(part.slice(0, at))
+            ? bracket
+            : encodeURIComponent(bracket),
         ),
     )
     .join("#");

@@ -1,0 +1,35 @@
+# The same are kept in every format, which the check of all pages of the corpus sees.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+[web](https://example.com/a) [plain web](HTTP://example.com/) [mail](mailto:a@example.com?subject=Hello%20you)
+[telephone](tel:+441234567890) [message](sms:+441234567890?body=Hi) [files](ftp://example.com/a.txt)
+[chat](irc://example.com/room) [talk](xmpp:a@example.com) [beside](notes/a.md) [colon](a/b:c)
+
+[page](file:///etc/passwd) [editor](vscode://file/a) [script](javascript:alert(1)) [capitals](JavaScript:alert(1))
+[tab](<java&#9;script:alert(1)>) [break](<java&#10;script:alert(1)>) [space](<&#32;vbscript:x>) [wide space](<&#160;data:text/html,x>)
+[control](<java&#1;script:alert(1)>) [encoded](java%73cript:alert) [own](my-app:open)
+[mark](<&#65279;javascript:alert(1)>) [soft](<java&#173;script:alert(1)>) [narrow](<&#8203;file:///a>)
+
+[path](<my notes: today.md>) [other host](<ftp://[::1]/a>) [no slashes](ftp:example.com/a)
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "link that may run code or start a program: file:",
+  "program: vscode:",
+  "program: javascript:",
+  "program: vbscript:",
+  "program: data:",
+  "program: my-app:",
+]
+stderr_lines = 13
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["telephone", "capitals", "encoded"]
+look = false

@@ -14,11 +14,6 @@ use crate::{
     page::Ids,
 };
 
-/// Others could run code, or start a program.
-const SCHEMES: [&str; 8] = [
-    "http", "https", "mailto", "tel", "sms", "ftp", "irc", "xmpp",
-];
-
 pub(crate) fn escape(text: &str) -> String {
     let mut escaped = String::with_capacity(text.len());
     for character in text.chars() {
@@ -402,12 +397,6 @@ impl<'a> Writer<'a> {
             Ok(None) => escape(url),
             Err(message) => return self.without_link(node, message),
         };
-        if let Some(scheme) = scheme(url)
-            && !SCHEMES.contains(&scheme.as_str())
-        {
-            let message = format!("link that a browser may run or not know: {scheme}:");
-            return self.without_link(node, message);
-        }
         let _ = write!(self.html, "<a href=\"{target}\"");
         self.title(title);
         self.put(">");
@@ -601,21 +590,6 @@ fn size(data: &Data) -> Option<String> {
         (_, None, Some(height)) => Some(format!("height:{height}px;object-fit:contain")),
         (_, None, None) => None,
     }
-}
-
-/// What comes before the colon of an address, read as a browser does.
-fn scheme(url: &str) -> Option<String> {
-    let url: String = url
-        .trim_start_matches(|character: char| character <= ' ')
-        .chars()
-        .filter(|character| !matches!(character, '\t' | '\n' | '\r'))
-        .collect();
-    let (scheme, _) = url.split_once(':')?;
-    let is_scheme = scheme.starts_with(|first: char| first.is_ascii_alphabetic())
-        && scheme
-            .chars()
-            .all(|character| character.is_ascii_alphanumeric() || "+-.".contains(character));
-    is_scheme.then(|| scheme.to_ascii_lowercase())
 }
 
 fn checkbox(item: &Node) -> &'static str {

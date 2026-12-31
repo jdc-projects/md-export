@@ -94,19 +94,25 @@ const notesIn = (node: Node): Array<Extract<Node, { type: "footnoteDefinition" }
   ...childrenOf(node).flatMap(notesIn),
 ];
 
-/** The notes that are drawn, in that order: by the first reference to each. */
+/** The notes that are drawn, in that order: each that the text refers to, then those that only it leads to. */
 const drawnNotes = (root: Node) => {
   const notes = new Map(
     notesIn(root)
       .toReversed()
       .map((note) => [note.identifier, note]),
   );
-  const drawn = new Set(referencesIn(root));
-  // A set also goes on to what is added on the way.
-  for (const identifier of drawn) {
-    const note = notes.get(identifier);
-    for (const other of note ? referencesIn(note) : []) drawn.add(other);
-  }
+  const drawn = new Set<string>();
+  const seen = new Set<string>();
+  const draw = (from: Node) => {
+    const found = [...new Set(referencesIn(from))].filter((name) => !seen.has(name));
+    for (const name of found) seen.add(name);
+    for (const name of found) {
+      drawn.add(name);
+      const note = notes.get(name);
+      if (note) draw(note);
+    }
+  };
+  draw(root);
   return drawn;
 };
 

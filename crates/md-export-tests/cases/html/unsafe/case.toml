@@ -26,7 +26,7 @@ author: '"><script>alert(1)</script>'
 [expect]
 code = 0
 stdout = []
-stderr = ["link that a browser may run or not know: javascript:", "not know: data:", "not know: vbscript:", "not know: file:", "not know: notes:"]
+stderr = ["link that may run code or start a program: javascript:", "program: data:", "program: vbscript:", "program: file:", "program: notes:"]
 
 [html]
 file = "page.html"

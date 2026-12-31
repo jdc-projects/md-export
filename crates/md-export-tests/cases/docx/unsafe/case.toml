@@ -27,7 +27,7 @@ author: '"><script>alert(1)</script>'
 [expect]
 code = 0
 stdout = []
-stderr = ["neither to the web nor to an email address: javascript:", "address: data:", "address: file:", "address: notes:"]
+stderr = ["link that may run code or start a program: javascript:", "program: data:", "program: vbscript:", "program: file:", "program: notes:"]
 
 [docx]
 file = "page.docx"

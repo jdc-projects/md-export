@@ -1,14 +1,11 @@
 //! Numbers what a transform asks for, such as captions, and names it where links lead to it.
 
-use std::{
-    collections::{HashMap, HashSet},
-    mem,
-};
+use std::{collections::HashMap, mem};
 
 use md_export_contract::{Count, Kind, Node};
 use percent_encoding::percent_decode_str;
 
-use crate::{At, Warning, numbers};
+use crate::{At, Warning, notes, numbers};
 
 /// Can be repeated, as a later transform, or another document before it, changes the numbers.
 pub(crate) fn fill(root: &mut Node) {
@@ -21,26 +18,24 @@ pub(crate) fn fill(root: &mut Node) {
         chapters: numbers::numbers(&depths).into_iter(),
         chapter: None,
         started: 0,
-        notes: vec![],
-        referred: HashSet::new(),
+        notes: HashMap::new(),
         is_in_note: false,
         counts: HashMap::new(),
         known: HashMap::new(),
         nodes: 0,
         first: HashMap::new(),
     };
+    let order = notes::order(root);
     let mut notes = HashMap::new();
     take_notes(root, &mut notes);
     counter.visit(root);
-    // Drawn after all else, by the first reference to each. One that nothing refers to is not drawn.
-    let mut next = 0;
-    while let Some((identifier, chapter)) = counter.notes.get(next).cloned() {
-        if let Some(note) = notes.get_mut(&identifier) {
-            counter.chapter = chapter;
+    // Drawn after all else. One that nothing refers to is not drawn.
+    for name in order {
+        if let Some(note) = notes.get_mut(&name) {
+            counter.chapter = counter.notes.get(&name).cloned().flatten();
             counter.is_in_note = true;
             counter.visit(note);
         }
-        next += 1;
     }
     put_back(root, &mut notes);
     name_links(root, &counter.known);
@@ -49,19 +44,25 @@ pub(crate) fn fill(root: &mut Node) {
 /// Leaves an empty note in place of each.
 fn take_notes(node: &mut Node, notes: &mut HashMap<String, Node>) {
     for child in node.children_mut().into_iter().flatten() {
+        let Kind::FootnoteDefinition { identifier, .. } = &child.kind else {
+            take_notes(child, notes);
+            continue;
+        };
+        let identifier = identifier.clone();
+        let is_first = !notes.contains_key(&identifier);
+        let empty = Node {
+            kind: Kind::FootnoteDefinition {
+                identifier: identifier.clone(),
+                children: vec![],
+            },
+            position: None,
+            data: None,
+        };
+        if is_first {
+            notes.insert(identifier.clone(), empty.clone()); // before those in it
+        }
         take_notes(child, notes);
-        if let Kind::FootnoteDefinition { identifier, .. } = &child.kind
-            && !notes.contains_key(identifier)
-        {
-            let identifier = identifier.clone();
-            let empty = Node {
-                kind: Kind::FootnoteDefinition {
-                    identifier: identifier.clone(),
-                    children: vec![],
-                },
-                position: None,
-                data: None,
-            };
+        if is_first {
             notes.insert(identifier, mem::replace(child, empty));
         }
     }
@@ -115,9 +116,8 @@ struct Counter<I> {
     chapter: Option<Chapter>,
     /// How many chapters there were so far.
     started: usize,
-    /// Those that are referred to, in that order, each with the chapter of the first reference.
-    notes: Vec<(String, Option<Chapter>)>,
-    referred: HashSet<String>,
+    /// Those that are referred to, each with the chapter of the first reference.
+    notes: HashMap<String, Option<Chapter>>,
     is_in_note: bool,
     /// By chapter too, if they start again there. A note may add to one that has ended.
     counts: HashMap<(Count, Option<usize>), usize>,
@@ -144,10 +144,9 @@ impl<I: Iterator<Item = Option<String>>> Counter<I> {
             self.started += 1;
             self.chapter = Some((self.started, chapter));
         }
-        if let Kind::FootnoteReference { identifier } = &node.kind
-            && self.referred.insert(identifier.clone())
-        {
-            self.notes.push((identifier.clone(), self.chapter.clone()));
+        if let Kind::FootnoteReference { identifier } = &node.kind {
+            let chapter = self.notes.entry(identifier.clone());
+            chapter.or_insert_with(|| self.chapter.clone());
         }
         let mut label = self.number(node);
         let is_figure = node.children().iter().any(Node::is_caption);

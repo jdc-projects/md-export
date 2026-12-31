@@ -1,0 +1,62 @@
+# Each note is followed by those that only it leads to, and has the same number in every format, which the check of all
+# pages of the corpus sees.
+args = ["convert", "page.md"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { numbering: { enabled: true } } }"
+"a.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><rect width='20' height='20'/></svg>"
+"page.md" = '''
+| Table[^table] |
+| --- |
+| Cell[^cell] |
+
+One[^a], two[^b] and one again[^a].
+
+![First](a.svg "In the text")
+
+[^b]: Second note, which leads to itself[^b], to the first[^a] and to one that both lead to[^both].
+
+    ![Fourth](a.svg "In the second")
+
+[^inner]: Inner note, which leads back[^a] and further[^last].
+
+    ![Second](a.svg "In the inner")
+
+[^a]: First note, which leads to another[^inner] and one more[^both].
+[^last]: Last of the inner ones.
+[^both]: Of both.
+
+    ![Third](a.svg "In that of both")
+
+[^cell]: Of the cell.
+
+    [^cell]: Never drawn
+
+[^table]: Of the table, which leads to a note[^under].
+[^under]: Under the table.
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = ["footnote is left out, as there is one of the same name before it"]
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = [
+  "Figure\u00a01. In the text",
+  "1 Of the table",
+  "2 Under the table",
+  "3 Of the cell",
+  "4 First note",
+  "5 Inner note",
+  "Figure\u00a02. In the inner",
+  "6 Last of the inner ones",
+  "7 Of both",
+  "Figure\u00a03. In that of both",
+  "8 Second note",
+  "Figure\u00a04. In the second",
+]
+absent = ["Never drawn"]
+look = false

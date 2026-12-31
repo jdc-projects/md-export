@@ -29,7 +29,7 @@ struct Content {
     pictures: Vec<(String, usize)>,
     /// The number of each note that the text refers to, and where.
     references: Vec<(String, usize)>,
-    /// Sorted by text, as each format has its own order for a note in a note.
+    /// By number.
     notes: Vec<Content>,
     /// That of a note.
     number: Option<String>,
@@ -96,7 +96,7 @@ fn as_browsers_do(address: &str) -> String {
     percent_decode_str(&whole).decode_utf8_lossy().into_owned()
 }
 
-/// The links that a format warns of, by how they start.
+/// The links that Word alone does without, by how they start.
 struct Refused(Vec<String>);
 
 impl Refused {
@@ -225,7 +225,10 @@ impl Reader {
     }
 
     fn finish(mut self) -> Content {
-        self.found.notes.sort_by(|a, b| a.text.cmp(&b.text));
+        self.found.notes.sort_by_key(|note| {
+            let number = note.number.as_ref();
+            number.and_then(|number| number.parse::<usize>().ok())
+        });
         self.found
     }
 }
@@ -264,11 +267,11 @@ impl Content {
     fn references_in(&self, whole: &Self) -> Vec<String> {
         let references = self.references.iter();
         references
-            .map(|(number, at)| format!("the note {} at {at}", whole.note(number)))
+            .map(|(number, at)| format!("the note {number}, {}, at {at}", whole.note(number)))
             .collect()
     }
 
-    /// The note with a number, by how it starts, as each format counts a note in a note in its own order.
+    /// How the note with a number starts.
     fn note(&self, number: &str) -> String {
         let is_own = |note: &&Self| note.number.as_deref() == Some(number);
         let note = self.notes.iter().find(is_own);
@@ -355,14 +358,9 @@ const OF_FONTS: [&str; 2] = [
     "drawn as boxes, as no font has them",
 ];
 
-/// Warnings about a link that only one format does without, and what they leave out of its address.
-const REFUSED: [(&str, &str); 4] = [
+/// Warnings about a link that only Word does without, and what they leave out of its address.
+const REFUSED: [(&str, &str); 2] = [
     ("link to an address that cannot be read: ", ""),
-    (
-        "link that is neither to the web nor to an email address: ",
-        "",
-    ),
-    ("link that a browser may run or not know: ", ""),
     ("link to an email address that cannot be read: ", "mailto:"),
 ];
 
@@ -395,9 +393,7 @@ pub(crate) fn leave_out_meant(case: &str, found: &mut Vec<String>) {
 /// Each difference between the formats.
 pub(crate) fn differences(files: &Files) -> Result<Vec<String>> {
     let mut found = vec![];
-    let refused = Refused::by(files.html.1);
-    let mut word = word::read(files.word.0)?;
-    refused.take_from(&mut word);
+    let word = word::read(files.word.0)?;
     compare_word(html::read(files.html.0)?, word, files.word.1, &mut found);
     // A PDF may have another letter, or none, for a shape that no font has, which it warns of.
     let warned = files.pdf.1.lines();
@@ -408,7 +404,6 @@ pub(crate) fn differences(files: &Files) -> Result<Vec<String>> {
     html.leave_out_decoration();
     let mut pdf = pdf::read(files.pdf.0, &is_unknown)?;
     pdf.content.replace(&is_unknown);
-    refused.take_from(&mut pdf.content);
     compare_pdf(&html, &pdf, &mut found);
 
     let here = warnings_of_content(files.html.1);
@@ -450,7 +445,7 @@ fn compare_word(mut html: Content, mut word: Content, warnings: &str, found: &mu
     let inner = html.notes.iter().flat_map(|note| note.references_in(html));
     let note_of = |reference: &str| {
         reference
-            .rsplit_once(" at ")
+            .rsplit_once(", at ")
             .map(|(note, _)| note.to_owned())
     };
     let inner: BTreeSet<_> = inner.map(|reference| note_of(&reference)).collect();

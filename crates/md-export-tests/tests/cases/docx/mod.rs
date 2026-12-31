@@ -12,12 +12,11 @@ use std::{
 
 use serde::Deserialize;
 
-use crate::{Result, made, pdf::squeeze};
+use crate::{Result, html::SAFE_LINKS, made, pdf::squeeze};
 pub(crate) use tree::Node;
 
 pub(crate) const DOCUMENT: &str = "word/document.xml";
 pub(crate) const NOTES: &str = "word/footnotes.xml";
-const SAFE_LINKS: [&str; 3] = ["http:", "https:", "mailto:"];
 /// The only ones: others can run programs or read files.
 const FIELDS: [&str; 6] = ["PAGE", "NUMPAGES", "NOTEREF ", "TOC ", "REF label_", "SEQ "];
 /// Word's own limit.

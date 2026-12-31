@@ -9,6 +9,6 @@ One two.[^1]
 [^1]: Note
 '''
 found = [
-  'PDF: references: the note "Note" at 7',
-  'Word: references: the note "Note" at 7',
+  'PDF: references: the note 1, "Note", at 7',
+  'Word: references: the note 1, "Note", at 7',
 ]
