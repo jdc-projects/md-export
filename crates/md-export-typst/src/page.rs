@@ -31,7 +31,7 @@ use crate::{
     options::{Options, band, texts_of},
     sources::Sources,
     word,
-    words::{LONG_WORD, place_text, placed},
+    words::{LONG_WORD, has_sizes, place_text, placed},
 };
 
 pub(crate) type Assets = BTreeMap<String, Asset>;
@@ -82,6 +82,7 @@ pub(crate) fn render(
     place_text(&mut root);
     notes.values_mut().for_each(place_text);
     let input = json!({
+        "has_sizes": has_sizes(&root) || notes.values().any(has_sizes),
         "root": root,
         "notes": notes,
         "leads": leads,

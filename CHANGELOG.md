@@ -15,7 +15,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 - `authors`, `design`, `on_error` and `plugins` in the front matter of a document give a warning, as they do nothing there. With `--strict`, that is an error. The names of authors go in `author`.
 - A document that is not in UTF-8, and an output in a folder that does not exist, are errors that say so.
-- A PDF or image with many tables takes about half the memory and time.
+- A PDF or image takes less memory and time: with many tables about half, and a long one about a third and a fifth less.
 
 ### Fixed
 
