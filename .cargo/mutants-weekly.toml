@@ -59,6 +59,9 @@ exclude_re = [
   "delete ! in Run<'a>::jobs$", # only how soon a warning shows
   "replace < with > in Running<'a>::combine$", # only saves work, as a job with a failure writes nothing
   "<impl Write for Above>::flush", # stderr keeps nothing back
+  "replace > with == in Tree::put", # each level is one deeper than the last
+  "OTHER_BLOCKS.contains\\(&name\\) with true in role$", # the words of any other tag come out the same if it is in the tree
+  "replace && with \\|\\| in Running<'a>::is_outdated", # only runs a job again that looked for a folder
   "Place::Global.* in Source::lock_failure", # for a config of the computer, which a test cannot have
   " keep_last( with \\(\\))?$", # only how much memory a long log takes, or an answer that is too long and refused in the end
 ]
