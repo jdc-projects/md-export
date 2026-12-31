@@ -1,3 +1,6 @@
+[env]
+CLIPPY_CONF_DIR = { value = ".cargo", relative = true }
+
 # Windows does not come with the C runtime, and gives the main thread 1 MB of stack unless told: 8 MB is what others give.
 [target.'cfg(all(windows, target_env = "msvc"))']
 rustflags = ["-C", "target-feature=+crt-static", "-C", "link-arg=/STACK:8388608"]

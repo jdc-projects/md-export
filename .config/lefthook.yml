@@ -10,7 +10,7 @@ pre-commit:
       glob: "*.{md,yml,yaml,json,js,mjs,ts,mts,cts,tsx}"
       run: npx --no-install prettier --check {staged_files}
     - name: typos
-      run: typos --force-exclude {staged_files}
+      run: typos --config .config/typos.toml --force-exclude {staged_files}
     - name: gitleaks
       run: gitleaks git --staged --redact --no-banner --log-level warn
 

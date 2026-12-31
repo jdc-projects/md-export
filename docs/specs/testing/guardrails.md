@@ -7,7 +7,7 @@ An exception names the single finding it covers and says why.
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Tests                   | Every suite in the [strategy](strategy.md)                                                                                         |
 | Formatting              | `rustfmt`; Prettier (Markdown, YAML, JSON, TypeScript)                                                                             |
-| Lint, complexity        | Clippy, with `pedantic`, `too_many_lines` and `excessive_nesting` (limits in `clippy.toml`)                                        |
+| Lint, complexity        | Clippy, with `pedantic`, `too_many_lines` and `excessive_nesting` (limits in `.cargo/clippy.toml`)                                 |
 | Types in TypeScript     | `tsc`, with `strict`; `oxlint` for the ways around it, [below](#typescript)                                                        |
 | Shell scripts           | `shellcheck`; `PSScriptAnalyzer` for `install.ps1`, in CI only                                                                     |
 | Unsafe code             | Forbidden in every crate but `md-export-text-addon`, whose bindings generate it                                                    |

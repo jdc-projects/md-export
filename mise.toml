@@ -225,10 +225,10 @@ run = "cargo mutants --in-place --in-diff \"$MUTATION_DIFF\""
 run = "cargo-machete"
 
 [tasks.duplicates]
-run = "jscpd ."
+run = "jscpd --config .config/jscpd.json ."
 
 [tasks.typos]
-run = "typos --hidden --exclude .git/"
+run = "typos --config .config/typos.toml --hidden --exclude .git/"
 
 [tasks.names]
 description = "Refuse names of files that Windows cannot have"

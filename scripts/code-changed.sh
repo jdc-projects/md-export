@@ -9,7 +9,7 @@ changed=documentation
 files=$(git -c core.quotePath=false diff --no-renames --ignore-submodules=none --name-only "$1" HEAD)
 while IFS= read -r file; do
   case $file in
-    docs/*.md | README.md | SECURITY.md | AGENTS.md | CHANGELOG.md | plugins/README.md | crates/md-export-tests/README.md) ;;
+    docs/*.md | README.md | .github/SECURITY.md | AGENTS.md | CHANGELOG.md | plugins/README.md | crates/md-export-tests/README.md) ;;
     website/docs/install.md) changed=code ;; # the install script's tests run its commands, on each system
     website/docs/* | website/tests/* | website/sidebars.ts | website/design/* | website/static/img/logo.svg | examples/*) [ "$changed" = code ] || changed=website ;;
     website/*) ;; # the static gates build it
