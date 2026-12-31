@@ -74,7 +74,11 @@ export const bar = (color: string, width: number, height: number, top: number) =
   });
 };
 
+const sha1 = (data: string) => new Bun.CryptoHasher("sha1").update(data).digest("hex");
+
 export class Pictures {
+  /** In base64, by the small text that the library has in place of each. */
+  readonly files = new Map<string, string>();
   readonly #prepared;
   #count = 0;
   constructor(prepared: Prepared) {
@@ -131,7 +135,6 @@ export class Pictures {
     this.#count++;
     const pixels = (length: number) => Math.max(1, length * PIXELS_PER_POINT);
     const shared = {
-      data: Buffer.from(picture.data, "base64"),
       transformation: { width: pixels(size.width), height: pixels(size.height) },
       altText: {
         name: `Picture ${this.#count}`,
@@ -140,8 +143,19 @@ export class Pictures {
       },
     };
     const depth = Math.round((lower ?? size.depth) * 2);
-    if (picture.type !== "svg") return new LoweredRun({ type: picture.type, ...shared }, depth);
-    const fallback = { type: "png", data: Buffer.from(picture.bitmap, "base64") } as const;
-    return new LoweredRun({ type: "svg", ...shared, fallback }, depth);
+    if (picture.type !== "svg") {
+      const data = this.#standIn(picture.data);
+      return new LoweredRun({ type: picture.type, data, ...shared }, depth);
+    }
+    const data = Buffer.from(picture.data, "base64");
+    const fallback = { type: "png", data: this.#standIn(picture.bitmap) } as const;
+    return new LoweredRun({ type: "svg", data, ...shared, fallback }, depth);
+  }
+
+  /** What the library gets for a picture. It would be slow with a large one, as it compresses and hashes each. */
+  #standIn(data: string) {
+    const own = sha1(data);
+    this.files.set(own, data);
+    return Buffer.from(own);
   }
 }

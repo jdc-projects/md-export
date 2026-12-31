@@ -4,6 +4,7 @@ import type {
   Data,
   Design,
   Inline,
+  RenderRequest,
   Node,
 } from "../../crates/md-export-contract/types/1/render-request.ts";
 import type {
@@ -92,10 +93,18 @@ export type Prepared = {
 
 const PROGRAM = `../shared/md-export-typst${process.platform === "win32" ? ".exe" : ""}`;
 
-/** The document and any warnings, or what is wrong. */
-export const prepare = async (
-  request: string,
-): Promise<{ prepared?: Prepared; warnings: Problem[]; errors: Problem[] }> => {
+type Answer = { prepared?: Prepared; warnings: Problem[]; errors: Problem[] };
+
+/** The request, a name that no other has, and what comes of it: the document and any warnings, or what is wrong. */
+export const read = async () => {
+  const text = await Bun.stdin.text();
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- md-export made it, by the contract
+  const request = JSON.parse(text) as RenderRequest;
+  const id = Bun.hash(text).toString(36);
+  return { request, id, answer: prepare(text, request.assets) };
+};
+
+const prepare = async (request: string, assets: RenderRequest["assets"]): Promise<Answer> => {
   const child = Bun.spawn([`${import.meta.dir}/${PROGRAM}`], {
     stdin: new Blob([request]),
     stdout: "pipe",
@@ -109,5 +118,11 @@ export const prepare = async (
   if (!output) return { warnings, errors };
   const json = Buffer.from(output, "base64").toString();
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- and this, in crates/md-export-typst/src/word.rs
-  return { prepared: JSON.parse(json) as Prepared, warnings, errors };
+  const prepared = JSON.parse(json) as Prepared;
+  // It only sends those back that Word needs in another form.
+  for (const [name, { data }] of Object.entries(assets)) {
+    const picture = prepared.pictures[`asset:${name}`];
+    if (picture) picture.data ??= data;
+  }
+  return { prepared, warnings, errors };
 };

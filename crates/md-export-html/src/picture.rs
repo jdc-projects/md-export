@@ -1,25 +1,32 @@
-use std::fmt::Write;
+use std::{
+    collections::{BTreeMap, HashMap},
+    fmt::Write,
+};
 
 use base64::{Engine, prelude::BASE64_STANDARD};
 use md_export_contract::{Asset, ImageFormat};
-use quick_xml::{Reader, events::Event};
+use quick_xml::{Reader, escape::unescape, events::Event};
+
+use crate::write::escape;
 
 /// Our plugins measure text in Arimo. Those here are as wide, and most computers have one.
 const FONTS: &str = "<style>@font-face{font-family:Arimo;src:local(\"Arimo\"),local(\"Arial\"),local(\"Liberation Sans\"),local(\"Helvetica\")}@font-face{font-family:Arimo;font-weight:bold;src:local(\"Arimo Bold\"),local(\"Arial Bold\"),local(\"Liberation Sans Bold\"),local(\"Helvetica Bold\")}</style>";
 
-/// The attributes of an `img` that shows the image. As an image, an SVG runs and loads nothing, whatever it holds.
-pub(crate) fn attributes(asset: &Asset) -> String {
-    let (kind, data) = match asset.format {
-        ImageFormat::Png => ("png", BASE64_STANDARD.encode(&asset.data)),
-        ImageFormat::Jpeg => ("jpeg", BASE64_STANDARD.encode(&asset.data)),
-        ImageFormat::Gif => ("gif", BASE64_STANDARD.encode(&asset.data)),
-        ImageFormat::WebP => ("webp", BASE64_STANDARD.encode(&asset.data)),
-        ImageFormat::Svg => {
-            let svg = with_font(&String::from_utf8_lossy(&asset.data));
-            ("svg+xml", BASE64_STANDARD.encode(svg))
-        }
-    };
-    let mut attributes = format!("src=\"data:image/{kind};base64,{data}\"");
+/// Where a picture goes. No text has this, as its `<` is escaped.
+const MARK: &str = "<img src=\"asset:";
+
+/// The attributes of an `img` for each picture, by its address. [`fill`] puts it there.
+pub(crate) fn all(assets: &BTreeMap<String, Asset>) -> HashMap<String, String> {
+    let all = assets.iter().map(|(name, asset)| {
+        let url = format!("asset:{name}");
+        let attributes = attributes(&url, asset);
+        (url, attributes)
+    });
+    all.collect()
+}
+
+fn attributes(url: &str, asset: &Asset) -> String {
+    let mut attributes = format!("src=\"{}\"", escape(url));
     if let Some(inline) = asset.inline {
         let _ = write!(
             attributes,
@@ -28,6 +35,39 @@ pub(crate) fn attributes(asset: &Asset) -> String {
         );
     }
     attributes
+}
+
+/// Adds `html` to the page, with its pictures. They can be large, so they are nowhere else before.
+pub(crate) fn fill(page: &mut String, html: &str, assets: &BTreeMap<String, Asset>) {
+    let mut rest = html;
+    while let Some((before, after)) = rest.split_once(MARK) {
+        page.push_str(before);
+        let (name, after) = after.split_once('"').unwrap_or((after, ""));
+        page.push_str("<img src=\"");
+        if let Some(asset) = assets.get(&*unescape(name).unwrap_or_default()) {
+            put(page, asset);
+        }
+        page.push('"');
+        rest = after;
+    }
+    page.push_str(rest);
+}
+
+/// As an image, an SVG runs and loads nothing, whatever it holds.
+fn put(page: &mut String, asset: &Asset) {
+    let kind = match asset.format {
+        ImageFormat::Png => "png",
+        ImageFormat::Jpeg => "jpeg",
+        ImageFormat::Gif => "gif",
+        ImageFormat::WebP => "webp",
+        ImageFormat::Svg => {
+            page.push_str("data:image/svg+xml;base64,");
+            let svg = with_font(&String::from_utf8_lossy(&asset.data));
+            return BASE64_STANDARD.encode_string(svg, page);
+        }
+    };
+    let _ = write!(page, "data:image/{kind};base64,");
+    BASE64_STANDARD.encode_string(&asset.data, page);
 }
 
 /// The SVG with a font for its text.

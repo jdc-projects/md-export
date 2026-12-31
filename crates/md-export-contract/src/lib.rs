@@ -26,18 +26,38 @@ pub use messages::{
 pub use schemas::schemas;
 
 mod packed {
-    use base64::{Engine, prelude::BASE64_STANDARD};
-    use serde::{Deserialize, Deserializer, Serializer, de::Error};
+    use std::fmt;
+
+    use base64::{Engine, display::Base64Display, prelude::BASE64_STANDARD};
+    use serde::{
+        Deserializer, Serializer,
+        de::{Error, Visitor},
+    };
 
     pub(crate) fn serialize<S: Serializer>(data: &[u8], serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(&BASE64_STANDARD.encode(data))
+        // Piece by piece, as a picture can be large.
+        serializer.collect_str(&Base64Display::new(data, &BASE64_STANDARD))
     }
 
     pub(crate) fn deserialize<'de, D: Deserializer<'de>>(
         deserializer: D,
     ) -> Result<Vec<u8>, D::Error> {
-        let text = String::deserialize(deserializer)?;
-        BASE64_STANDARD.decode(text).map_err(D::Error::custom)
+        deserializer.deserialize_str(Packed)
+    }
+
+    /// Reads the text where it is, without a copy.
+    struct Packed;
+
+    impl Visitor<'_> for Packed {
+        type Value = Vec<u8>;
+
+        fn expecting(&self, to: &mut fmt::Formatter<'_>) -> fmt::Result {
+            to.write_str("base64")
+        }
+
+        fn visit_str<E: Error>(self, text: &str) -> Result<Vec<u8>, E> {
+            BASE64_STANDARD.decode(text).map_err(E::custom)
+        }
     }
 }
 

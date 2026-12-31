@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 
 use typst::{
     World,
-    comemo::Track,
+    comemo::{Track, evict},
     diag::{LoadError, LoadedWithin},
     foundations::Bytes,
     loading::{LoadSource, Loaded},
@@ -32,7 +32,7 @@ use typst::{
 use crate::{
     fonts::{choose_fonts, other_fonts},
     options::Options,
-    page::Tree,
+    page::{Assets, Tree},
     sources::Sources,
     words::expand_tabs,
 };
@@ -90,7 +90,7 @@ pub(crate) fn prepare(
         .into_iter()
         .chain(fallbacks.iter().map(String::as_str))
         .collect();
-    let world = Sources::new(Value::Null, &request.assets, fonts);
+    let world = Sources::new(Value::Null, Assets::new(), fonts);
     let page = ["line", "height"].map(|side| view[side].as_f64().unwrap_or_default());
     let mut uses = BTreeMap::new();
     find_uses(&request.document, page, &mut uses);
@@ -99,6 +99,7 @@ pub(crate) fn prepare(
         let name = format!("asset:{name}");
         let uses = uses.get(&*name).map_or(&[][..], Vec::as_slice);
         let picture = picture(asset, &world, &families, uses)?;
+        evict(0); // or Typst keeps the pixels of each
         Ok((name, picture))
     });
     let pictures: Result<BTreeMap<_, _>, Problem> = pictures.collect();
@@ -226,7 +227,7 @@ fn shown(piece: &Piece, is_dark: bool) -> Value {
     })
 }
 
-/// The picture's size in pixels, and its files as Word takes them.
+/// The picture's size in pixels, and its files as Word takes them if it does not take the one that the plugin has.
 fn picture(
     asset: &Asset,
     world: &Sources,
@@ -253,8 +254,6 @@ fn picture(
         view["data"] = BASE64_STANDARD
             .encode(turned(&picture, asset.format)?)
             .into();
-    } else {
-        view["data"] = BASE64_STANDARD.encode(&asset.data).into();
     }
     Ok(view)
 }

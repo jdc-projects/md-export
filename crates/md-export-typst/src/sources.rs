@@ -42,14 +42,14 @@ pub(crate) struct Sources {
 }
 
 impl Sources {
-    pub(crate) fn new(data: Value, assets: &Assets, fonts: &'static Fonts) -> Self {
+    pub(crate) fn new(data: Value, assets: Assets, fonts: &'static Fonts) -> Self {
         let id = |name: &str| {
             let path = VirtualPath::new(name).expect("names have no unusual characters");
             RootedPath::new(VirtualRoot::Project, path).intern()
         };
         let mut files: HashMap<_, _> = assets
-            .iter()
-            .map(|(name, asset)| (id(name), Bytes::new(drawable(asset))))
+            .into_iter()
+            .map(|(name, asset)| (id(&name), Bytes::new(drawable(asset))))
             .collect();
         files.insert(id("document.json"), Bytes::from_string(data.to_string()));
         drop(data); // as the layout needs much memory
@@ -64,11 +64,11 @@ impl Sources {
 
 /// The file. If it is an SVG, without what joins characters to one emoji, as the library that draws it would leave boxes for
 /// every emoji on such a line. That does not happen to those with the font for emoji by name, as from Mermaid.
-fn drawable(asset: &Asset) -> Vec<u8> {
+fn drawable(asset: Asset) -> Vec<u8> {
     let svg = str::from_utf8(&asset.data).ok();
     let svg = svg.filter(|svg| asset.format == ImageFormat::Svg && !svg.contains(EMOJI));
     let Some(svg) = svg.filter(|svg| svg.contains([AS_EMOJI, JOINER])) else {
-        return asset.data.clone();
+        return asset.data;
     };
     let mut kept = String::with_capacity(svg.len());
     let mut rest = svg.chars().peekable();

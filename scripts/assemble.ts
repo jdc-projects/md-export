@@ -75,6 +75,7 @@ for (const name of [
   "plugins/contents/md-export-plugin.yaml",
   "plugins/contents/plugin.ts",
   "plugins/contents/sample.md",
+  "plugins/docx/archive.ts",
   "plugins/docx/blocks.ts",
   "plugins/docx/contents.ts",
   "plugins/docx/counts.ts",

@@ -3,7 +3,7 @@
 use std::{
     collections::HashMap,
     fs,
-    io::{Read, Write},
+    io::{self, BufWriter, Read, Write},
     path::{Path, PathBuf},
     process::{ChildStdin, Command, ExitStatus, Stdio},
     sync::{
@@ -17,7 +17,7 @@ use std::{
 use md_export_contract::{
     CONTRACT, Manifest, Match, Message, RenderRequest, RenderResponse, Request, Response, Runtime,
 };
-use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde::{Deserialize, de::DeserializeOwned};
 use tracing::debug;
 
 use crate::{SettingsFormat, Transform, format::check_filled, running::Running};
@@ -242,18 +242,11 @@ impl Program {
 
     /// `used` is how much of its time limit is already gone.
     /// The answer, and how many bytes it was.
-    fn ask<T: Serialize, R: DeserializeOwned>(
+    fn ask<R: DeserializeOwned>(
         &self,
-        kind: &str,
-        request: &T,
+        write: impl FnOnce(&mut BufWriter<ChildStdin>) -> io::Result<()> + Send + 'static,
         used: Duration,
     ) -> Result<(R, usize), String> {
-        let message = Message {
-            contract: CONTRACT,
-            kind,
-            request,
-        };
-        let input = serde_json::to_vec(&message).map_err(|error| error.to_string())?;
         let command = self.command();
         let program = command.get_program().to_string_lossy().into_owned();
         let mut running =
@@ -262,7 +255,12 @@ impl Program {
         let output = Pipe::read(pipes.stdout, LARGEST_ANSWER);
         let log = Pipe::read(pipes.stderr, LARGEST_LOG);
         if let Some(stdin) = pipes.stdin {
-            send(stdin, input);
+            // A plugin that stops before reading it all says why itself.
+            thread::spawn(move || {
+                let mut stdin = BufWriter::with_capacity(1 << 16, stdin);
+                write(&mut stdin)?;
+                stdin.flush()
+            });
         }
         let status = self.wait(&mut running, used);
         drop(running);
@@ -299,8 +297,12 @@ impl Program {
         }
     }
 
-    pub(crate) fn render(&self, request: &RenderRequest) -> Result<RenderResponse, String> {
-        let answer = self.ask("render", request, Duration::ZERO);
+    /// Lets go of the request once it is sent, as it can have large pictures.
+    pub(crate) fn render(&self, request: RenderRequest) -> Result<RenderResponse, String> {
+        let write = move |to: &mut BufWriter<_>| {
+            Ok(serde_json::to_writer(to, &message("render", &request))?)
+        };
+        let answer = self.ask(write, Duration::ZERO);
         answer.map(|(answer, _)| answer)
     }
 }
@@ -349,9 +351,12 @@ fn keep_last(data: &mut Vec<u8>, most: usize) {
     }
 }
 
-/// A plugin that stops before reading it all says why itself.
-fn send(mut stdin: ChildStdin, input: Vec<u8>) {
-    thread::spawn(move || stdin.write_all(&input));
+const fn message<'a, T>(kind: &'a str, request: &'a T) -> Message<'a, &'a T> {
+    Message {
+        contract: CONTRACT,
+        kind,
+        request,
+    }
 }
 
 fn read_answer<R: DeserializeOwned>(output: &[u8]) -> Result<R, String> {
@@ -396,7 +401,11 @@ impl Transform for Program {
 
     fn run(&self, request: &Request, used: Duration) -> Result<Response, String> {
         let key = serde_json::to_vec(request).map_err(|error| error.to_string())?;
-        let ask = || self.ask("transform", request, used);
+        let ask = || {
+            let input = serde_json::to_vec(&message("transform", request));
+            let input = input.map_err(|error| error.to_string())?;
+            self.ask(move |to| to.write_all(&input), used)
+        };
         self.answers.get(key, ask)
     }
 }

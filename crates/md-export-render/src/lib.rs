@@ -5,7 +5,7 @@ mod links;
 
 use std::{
     collections::HashMap,
-    io::{self, Read, Write},
+    io::{self, BufWriter, Read, Write},
     panic,
     process::ExitCode,
     thread,
@@ -20,18 +20,18 @@ pub use links::{Places, collect_text, title_of};
 
 const STACK: usize = 32 << 20;
 
-/// Draws a document, or says why it cannot. Any warnings go in the list.
-pub type Render = fn(&RenderRequest, &mut Vec<Problem>) -> Result<Drawn, Problem>;
+/// Draws a document, or says why it cannot. Any warnings go in the list. It may take what it needs out of the request.
+pub type Render = fn(&mut RenderRequest, &mut Vec<Problem>) -> Result<Drawn, Problem>;
 
 /// Reads a render request from stdin, and writes the answer to `out`.
 ///
 /// # Errors
 ///
 /// If the request cannot be read, or the answer written.
-pub fn answer(render: Render, mut out: impl Write) -> io::Result<ExitCode> {
+pub fn answer(render: Render, out: impl Write) -> io::Result<ExitCode> {
     let mut text = String::new();
     io::stdin().read_to_string(&mut text)?;
-    let request: RenderRequest = serde_json::from_str(&text)?;
+    let mut request: RenderRequest = serde_json::from_str(&text)?;
     drop(text);
     // In one line, as the core shows it.
     panic::set_hook(Box::new(|panic| {
@@ -44,7 +44,7 @@ pub fn answer(render: Render, mut out: impl Write) -> io::Result<ExitCode> {
             contract: CONTRACT,
             ..RenderResponse::default()
         };
-        match render(&request, &mut warnings) {
+        match render(&mut request, &mut warnings) {
             Ok(Drawn::File(output)) => response.output = output,
             Ok(Drawn::Pages(pages)) => response.pages = pages.into_iter().map(Page).collect(),
             Err(error) => response.errors.push(error),
@@ -55,7 +55,9 @@ pub fn answer(render: Render, mut out: impl Write) -> io::Result<ExitCode> {
     let Ok(response) = thread::Builder::new().stack_size(STACK).spawn(work)?.join() else {
         return Ok(ExitCode::FAILURE);
     };
-    out.write_all(&serde_json::to_vec(&response)?)?;
+    let mut out = BufWriter::new(out);
+    serde_json::to_writer(&mut out, &response)?;
+    out.flush()?;
     Ok(ExitCode::SUCCESS)
 }
 

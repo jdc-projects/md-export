@@ -17,5 +17,8 @@ use std::{io, process::ExitCode};
 fn main() -> io::Result<ExitCode> {
     #[cfg(feature = "profile")]
     let _heap = md_export_heap::record("md-export-html").map_err(io::Error::other)?;
-    md_export_render::answer(page::render, io::stdout())
+    md_export_render::answer(
+        |request, warnings| page::render(request, warnings),
+        io::stdout(),
+    )
 }

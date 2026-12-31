@@ -3,6 +3,7 @@
 use std::{
     collections::{BTreeMap, HashMap},
     io::Cursor,
+    mem,
 };
 
 use ::image::ImageReader;
@@ -38,16 +39,11 @@ pub(crate) type Assets = BTreeMap<String, Asset>;
 
 /// Draws the document as a PDF or an image.
 pub(crate) fn render(
-    request: &RenderRequest,
+    request: &mut RenderRequest,
     warnings: &mut Vec<Problem>,
 ) -> Result<Drawn, Problem> {
     let date = request.date.parse().map_err(|_| problem("bad date"))?;
-    let mut options =
-        Options::deserialize(&request.options).map_err(|error| problem(error.to_string()))?;
-    if is_only_named(&options.font, &request.fonts) {
-        // There is nothing to draw, as only the options are checked.
-        options.font = DEFAULT_FONT.into();
-    }
+    let options = options_of(request)?;
     let image = match request.format.as_str() {
         "docx" => return word::prepare(request, &options, warnings).map(Drawn::File),
         "png" => {
@@ -98,11 +94,24 @@ pub(crate) fn render(
         "inline": inline,
         "sides": sides(&request.assets),
     });
-    let document = compile(&Sources::new(input, &request.assets, fonts), warnings)?;
+    let document = compile(
+        &Sources::new(input, mem::take(&mut request.assets), fonts),
+        warnings,
+    )?;
     match image {
         Some((scale, is_separate)) => image::draw(&document, scale, is_separate),
         None => pdf(&document, &names, date).map(Drawn::File),
     }
+}
+
+fn options_of(request: &RenderRequest) -> Result<Options, Problem> {
+    let mut options =
+        Options::deserialize(&request.options).map_err(|error| problem(error.to_string()))?;
+    if is_only_named(&options.font, &request.fonts) {
+        // There is nothing to draw, as only the options are checked.
+        options.font = DEFAULT_FONT.into();
+    }
+    Ok(options)
 }
 
 /// The width and height together, in pixels, of each image that is not an SVG, by address.
