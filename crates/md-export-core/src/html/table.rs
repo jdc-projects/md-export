@@ -28,10 +28,9 @@ impl<'a> Reader<'a> {
         let mut parts: Vec<_> = table.children.iter().map(|id| &elements[*id]).collect();
         // A browser puts them in this order.
         parts.sort_by_key(|part| match part.name() {
-            "caption" => 0,
-            "thead" => 1,
-            "tfoot" => 3,
-            _ => 2,
+            "thead" => 0,
+            "tfoot" => 2,
+            _ => 1,
         });
         let mut rows = vec![];
         let mut around = vec![];

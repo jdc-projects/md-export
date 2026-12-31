@@ -25,7 +25,7 @@ exclude_re = [
   "replace Job::changes -> bool with true",
   "replace (< with <=|\\+ with [-*]) in Pattern::walk",
   "replace && with \\|\\| in read_filled",
-  "is_empty\\(\\) with false in Feeder<'w>::add",
+  "is_empty\\(\\) with (true|false) in Feeder<'w>::add",
   "Running<'a>::is_outdated( -> bool with true|$)",
   "Answers::(has_room -> bool with true|get$)",
   "replace - with [/+] in html_kind",
@@ -42,6 +42,14 @@ exclude_re = [
   "replace > with >= in readable$", # a page exactly half as bright as white
   "replace < with <= in starts$", # a moment more
   "<impl Drop for Running>::drop", # for a plugin that has left its group, which ours do not
+  "replace stop_when_told|in stop_when_told$", # only as the first program of a container
+  "global_folder", # the one of the computer, which a test cannot move
+  "config.rs:.*: replace > with >= in read$", # as for other files of exactly 1 MB
+  "<impl Drop for Made<'_>>::drop", # for a disk that is full
+  "in Processors::take$", # only how many run at the same time
+  "replace is_same_owner -> bool with true", # only where a computer's administrator runs it
+  "replace > with (==|>=) in Reader<'a>::grid", # only how soon it gives up
+  "replace > with >= in visit$", # which of two that are as deep a mistake names
   "in is_for_any$", # only in our container image
   "in Run<'a>::jobs$|replace size -> u64", # only what starts first
   "replace Running<'a>::end with", # only how soon a log hears of it

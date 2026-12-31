@@ -1,0 +1,15 @@
+# One warning is enough.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "a\n\n<script>\nb\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = ["HTML is left out, with what is in it: <script>"]
+stderr_lines = 1
+
+[html]
+file = "page.html"
+has = ["<p>a</p>\n</main>"]

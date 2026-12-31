@@ -297,7 +297,10 @@ fn gif_and_webp_become_png() {
         (webp(&opaque, None, None), &opaque),
         (webp(&clear, None, None), &clear),
     ] {
-        assert_eq!(&pixels(&asset(&[], &data).unwrap()), expected);
+        let made = asset(&[], &data).unwrap();
+        assert_eq!(&pixels(&made), expected);
+        // The kind of colours that a PNG says it has: with transparency only if it needs that.
+        assert_eq!(made.data[25], if *expected == opaque { 2 } else { 6 });
     }
     // As a camera was held.
     let turned = pixels(&asset(&[], &webp(&opaque, Some(6), None)).unwrap());

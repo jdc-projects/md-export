@@ -1,0 +1,13 @@
+# There is no config that could be named.
+args = ["convert", "page.md", "--design", "./acme"]
+
+[files]
+"page.md" = "Text"
+"acme/design.yaml" = "{ version: 1, fonts: [Inter] }"
+
+[expect]
+code = 2
+stdout = []
+stderr = [" ERROR fonts: Inter: not installed; run `md-export install` with a config that has this design\n"]
+stderr_lines = 1
+absent = ["page.pdf"]

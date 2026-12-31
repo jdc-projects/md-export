@@ -119,6 +119,18 @@ fn every_section_of_a_design_names_what_is_wrong() -> Result {
             "subtitle.size: invalid type: string \"big\", expected a number",
         ),
         (
+            "quotes: { indent: big }",
+            "quotes.indent: invalid type: string \"big\", expected a number",
+        ),
+        (
+            "above_title: { left: 3 }",
+            "above_title.left: invalid type: integer `3`, expected a string",
+        ),
+        (
+            "logo: ''",
+            "logo: must be a file, a table with `file`, or false",
+        ),
+        (
             "captions: { size: big }",
             "captions.size: invalid type: string \"big\", expected a number",
         ),

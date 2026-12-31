@@ -1,0 +1,15 @@
+# One that is neither an option nor in the design is the plugin's.
+args = ["convert", "page.md", "-o", "page.txt"]
+trust = ["."]
+
+[files]
+"page.md" = "Text\n"
+"md-export.yaml" = "{ version: 1, design: modern, plugins: { own: { path: own } } }"
+"own/md-export-plugin.yaml" = "{ contract: 1, name: own, kind: renderer, format: txt, command: [node, plugin.mjs] }"
+"own/plugin.mjs" = 'console.log(JSON.stringify({ contract: 1, errors: [{ option: "mystery", message: "is odd" }] }));'
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.yaml: plugins.own.options.mystery: is odd"]
+stderr_lines = 1
