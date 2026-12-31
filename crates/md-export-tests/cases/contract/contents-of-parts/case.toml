@@ -6,7 +6,7 @@ shared = ["tree.py"]
 [files]
 "a.md" = "```include\nfile: parts/x.md\n```\n"
 "parts/x.md" = "# On $a$ and H<sub>2</sub>O"
-"b.md" = "# Sign ![of a boat](i.svg)"
+"b.md" = "# Sign<br>of ![of a boat](i.svg)"
 "i.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
 "md-export.yaml" = "{ version: 1, plugins: { includes: { enabled: true }, maths: { enabled: true }, tree: { path: . } }, jobs: { book: { files: [a.md, b.md], output: out/book.txt, mode: combined } } }"
 "md-export-plugin.yaml" = "{ contract: 1, name: tree, kind: renderer, format: txt, draws: [contents], command: [python, tree.py] }"
@@ -17,4 +17,4 @@ stdout = []
 stderr = []
 
 [expect.made]
-out = [["book.txt", "root; list marker=; listItem; paragraph; link; text On  file=parts/x.md; image file=parts/x.md; text  and H file=parts/x.md; text 2 file=parts/x.md style=['sub']; text O file=parts/x.md; listItem; paragraph; link; text Sign  file=b.md; text of a boat; heading "]]
+out = [["book.txt", "root; list marker=; listItem; paragraph; link; text On  file=parts/x.md; image file=parts/x.md; text  and H file=parts/x.md; text 2 file=parts/x.md style=['sub']; text O file=parts/x.md; listItem; paragraph; link; text Sign file=b.md; text  ; text of  file=b.md; text of a boat; heading "]]

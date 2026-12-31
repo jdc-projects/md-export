@@ -1,0 +1,14 @@
+# Nothing is made for it, not even an empty paragraph.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "<!-- a -->\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<main>\n</main>"]

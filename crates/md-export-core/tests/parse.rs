@@ -586,6 +586,10 @@ fn too_much_html_is_an_error_or_soon_read() {
             String::from("<table>") + &part(90, "<td>a") + &part(6_000, "<tr><td>b"),
             "more than 500000 empty cells",
         ),
+        (
+            String::from("<table>") + &part(90, "<td rowspan=0>a") + &part(6_000, "<tr><td>b"),
+            "more than 500000 empty cells",
+        ),
     ] {
         let start: String = html.chars().take(40).collect();
         let found = parse(&html, &[], &mut vec![]).unwrap_err().to_string();

@@ -48,7 +48,7 @@ exclude_re = [
   "replace is_same_owner -> bool with true", # only where a computer's administrator runs it
   "replace > with (==|>=) in Reader<'a>::grid", # only how soon it gives up
   "replace < with <= in visit$", # which of two that are as deep a mistake names
-  "in is_for_any$", # only in our container image
+  "in is_for_any$|replace is_for_any -> bool with false", # only in our container image
   "replace == with != in Run<'a>::jobs$|replace size -> u64", # only what starts first
   "replace Running<'a>::end with", # only how soon a log hears of it
   "raster.rs:.*: replace > with >= in read$", # a picture of exactly as many pixels as there can be

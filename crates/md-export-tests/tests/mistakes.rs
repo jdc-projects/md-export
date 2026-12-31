@@ -114,6 +114,7 @@ fn every_section_of_a_design_names_what_is_wrong() -> Result {
             "boxes: { radius: big }",
             "boxes.radius: \"big\" is not a length in mm, cm, in or pt, such as \"20mm\"",
         ),
+        ("header: true", "header: must be a table, or false"),
         (
             "code: { radius: big }",
             "code.radius: \"big\" is not a length in mm, cm, in or pt, such as \"20mm\"",

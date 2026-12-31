@@ -222,8 +222,6 @@ fn settle_group(node: &mut Node) {
             let mut inside = mem::replace(node, around);
             inside.data = Some(Data {
                 names: vec![],
-                new_page: false,
-                landscape: None,
                 space: None,
                 group: false,
                 ..own

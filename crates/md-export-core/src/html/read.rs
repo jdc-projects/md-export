@@ -571,10 +571,7 @@ impl<'a> Reader<'a> {
 
     pub(super) fn within_strong<T>(&mut self, read: impl FnOnce(&mut Self) -> T) -> T {
         let before = self.open.len();
-        let style = Kind::Strong { children: vec![] };
-        if self.open.iter().all(|open| open.name() != style.name()) {
-            self.open.push(style);
-        }
+        self.open.push(Kind::Strong { children: vec![] });
         let result = read(self);
         self.open.truncate(before);
         result

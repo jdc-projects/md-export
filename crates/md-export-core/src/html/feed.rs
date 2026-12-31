@@ -293,12 +293,11 @@ impl<'w> Feeder<'w> {
                 start = end;
             }
         }
-        if start != end {
-            piece.is_over.set(true);
-            reader.end();
-            if !piece.has_token.get() && self.hidden.borrow().is_none() {
-                self.warn(start, "HTML that does not end is left out".into());
-            }
+        // It may still hold text, such as `&T`, which could be the start of `&Tab;`.
+        piece.is_over.set(true);
+        reader.end();
+        if start != end && !piece.has_token.get() && self.hidden.borrow().is_none() {
+            self.warn(start, "HTML that does not end is left out".into());
         }
         Ok(())
     }
