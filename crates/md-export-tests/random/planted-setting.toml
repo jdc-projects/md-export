@@ -1,0 +1,5 @@
+# One that only shows with one setting is found, and made short.
+documents = "sensible"
+settings = "right"
+rounds = 200
+planted = ["<header", 40]

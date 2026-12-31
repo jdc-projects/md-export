@@ -158,7 +158,7 @@ raw_args = true
 run = "bun scripts/profile.ts"
 
 [tasks.test-random]
-description = "Convert many random documents, and jobs in many timings, with a new seed, which takes about half an hour; `MD_EXPORT_RANDOM` is how many times as many documents as in `test`, and how many timings"
+description = "Convert many random documents, and jobs in many timings, with a new seed, which takes an hour or more; `MD_EXPORT_RANDOM` is how many times as many documents as in `test`, and how many timings"
 depends = ["dist"]
 run = [
   "rm -rf target/word-files && mkdir -p target/word-files",

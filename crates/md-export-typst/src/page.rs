@@ -100,7 +100,7 @@ pub(crate) fn render(
     )?;
     match image {
         Some((scale, is_separate)) => image::draw(&document, scale, is_separate),
-        None => pdf(&document, &names, date).map(Drawn::File),
+        None => pdf(&document, &names, date, warnings).map(Drawn::File),
     }
 }
 
@@ -172,8 +172,9 @@ fn pdf(
     document: &PagedDocument,
     names: &[(String, String)],
     date: Timestamp,
+    warnings: &mut Vec<Problem>,
 ) -> Result<Vec<u8>, Problem> {
-    let options = PdfOptions {
+    let mut options = PdfOptions {
         creator: Smart::Custom(Some("md-export".into())),
         timestamp: datetime(date).map(typst_pdf::Timestamp::new_utc),
         tagged: true,
@@ -187,8 +188,20 @@ fn pdf(
     });
     let places: Vec<_> = places.collect();
     let links = LateLinkResolver::new(None, &**introspector);
-    typst_pdf::pdf_in_bundle(document, &options, &places, links.track())
-        .map_err(|errors| failure(&errors))
+    let write = |options: &PdfOptions| {
+        typst_pdf::pdf_in_bundle(document, options, &places, links.track())
+            .map_err(|errors| failure(&errors))
+    };
+    // Typst can lay out some documents but not tag them, such as one with a note in a heading that is longer than a page and in
+    // a list or another block. It has several messages for that.
+    write(&options).or_else(|error| {
+        options.tagged = false;
+        let written = write(&options).map_err(|_| error)?;
+        warnings.push(problem(
+            "the PDF has no tags for screen readers, as Typst cannot make them for this document, such as for a very long heading",
+        ));
+        Ok(written)
+    })
 }
 
 fn failure(errors: &[SourceDiagnostic]) -> Problem {

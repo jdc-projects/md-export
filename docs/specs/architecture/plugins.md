@@ -325,7 +325,8 @@ Lengths are in `mm`, `cm`, `in` or `pt`.
 - **The file's title** is that of the metadata, or else the first heading with text, as in HTML and Word. Without either it has none.
 - **It has what PDF/UA-1 asks for**, the standard for accessible PDFs, such as tags, with two exceptions: links in the header of a table
   where that is there again on another page, and letters that no font has. It does not say that it follows the standard, as that also
-  depends on the document: its levels of headings, and what it says of pictures.
+  depends on the document: its levels of headings, and what it says of pictures. A document that Typst cannot tag, such as one with a footnote in
+  a heading that is longer than a page and in a list, becomes a PDF without tags, with a warning.
 - **A picture without an alternative text is decoration**, which screen readers leave out.
 
 **For what `font` lacks**, the embedded fonts come first, then the config's `fonts` in order, then this computer's, with a warning.

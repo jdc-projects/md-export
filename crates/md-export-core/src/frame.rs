@@ -513,6 +513,11 @@ impl Frame {
     }
 
     fn line_above(&self, slots: &[Vec<Item>; 3], said: &Said, shows: Shows) -> Option<Node> {
+        // Text has no number of its page.
+        let shows = Shows {
+            page_numbers: false,
+            ..shows
+        };
         let slots = slots
             .each_ref()
             .map(|items| self.fill(items, said, shows, true));
