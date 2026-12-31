@@ -157,11 +157,9 @@ const chooseColumns = (columns: unknown[] | undefined, names: string[]) =>
 
 const words = (value: string): NewNode[] => (value ? [{ type: "text", value }] : []);
 
-// Text cut off in the middle of a character would not be valid JSON.
 const cell = (text: string): NewNode => ({
   type: "tableCell",
   children: text
-    .toWellFormed()
     .trim()
     .split("\n")
     .flatMap((value, index): NewNode[] =>
@@ -218,7 +216,7 @@ for (const { id, node } of request.nodes) {
     // A line is one of the file.
     errors.push({
       id,
-      message: message.toWellFormed(),
+      message,
       line,
       file: line === undefined ? undefined : path,
     });

@@ -24,6 +24,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 - Every format gives footnotes the same numbers. In HTML, a footnote that only another one refers to now comes right after that one, as in a PDF and in Word.
 - In a PDF, the header of a table is on each of its pages also if one column is much wider than others.
 - In a PDF, the header of a narrow table no longer fills page after page, with the text below it off the page.
+- A chart whose title has half a character, such as `\ud800`, no longer stops the conversion, nor does a link in a Word file to a long address with emoji that cannot be read.
 - For plugins: a renderer gets footnotes at the end of the document, in the order of their numbers.
 
 ## [2.7.0] - 2026-12-30

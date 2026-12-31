@@ -6,6 +6,7 @@ import type {
 } from "../../crates/md-export-contract/types/1/render-request.ts";
 import type { RenderResponse } from "../../crates/md-export-contract/types/1/render-response.ts";
 import { setNow } from "../shared/clock.ts";
+import { answer } from "../shared/messages.ts";
 import { finish, onNewPage } from "./blocks.ts";
 import { embeddedIn, fontTable } from "./fonts.ts";
 import { childrenOf, type Options, prepare, type Prepared } from "./prepared.ts";
@@ -135,4 +136,4 @@ const response: RenderResponse = {
   errors,
   warnings: [...warnings, ...(written?.warnings ?? [])],
 };
-await Bun.write(Bun.stdout, JSON.stringify(response));
+await answer(response);
