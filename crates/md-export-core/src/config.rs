@@ -22,6 +22,7 @@ use crate::{
     fonts,
     format::join,
     jobs::{self, Job},
+    resolution,
     variables::{self, Given, Values},
 };
 
@@ -125,6 +126,7 @@ impl Config {
             .read(&settings["design"], "design", design_folder)?;
 
         let on_error = read_on_error(&settings["on_error"], "on_error")?;
+        let resolution = resolution::read(&settings["picture_resolution"], "picture_resolution")?;
         let fonts = fonts::names(&settings["fonts"])?;
         let variables = Given {
             config: variables::read(&settings["variables"], "variables")?,
@@ -145,7 +147,7 @@ impl Config {
             steps: Steps {
                 design: design.map(Arc::new),
                 variables,
-                ..Steps::new(on_error, steps)?
+                ..Steps::new(on_error, resolution, steps)?
             },
             jobs: vec![],
         };

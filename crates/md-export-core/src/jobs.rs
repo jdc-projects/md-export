@@ -29,6 +29,7 @@ use crate::{
     parts::{UNSAFE, is_relative},
     prepare,
     program::Program,
+    resolution::{self, Resolution},
     variables::{self, Given, Values},
     with_stack,
 };
@@ -64,6 +65,7 @@ pub struct Job {
     /// The options it sets, by plugin.
     options: Table,
     on_error: Option<OnError>,
+    resolution: Option<Resolution>,
     /// Instead of the config's own.
     design: Option<Chosen>,
     /// Those of a combined document.
@@ -108,6 +110,7 @@ fn defaults() -> Table {
         ("date".into(), none()),
         ("strict".into(), false.into()),
         ("on_error".into(), none()),
+        ("picture_resolution".into(), none()),
         ("design".into(), none()),
         ("variables".into(), Table::new().into()),
         ("options".into(), Table::new().into()),
@@ -169,6 +172,12 @@ impl Settings<'_> {
     fn on_error(&self) -> Result<Option<OnError>, Error> {
         let value = self.table.get("on_error");
         let read = value.map(|value| read_on_error(value, &self.key("on_error")));
+        read.transpose()
+    }
+
+    fn resolution(&self) -> Result<Option<Resolution>, Error> {
+        let value = self.table.get("picture_resolution");
+        let read = value.map(|value| resolution::read(value, &self.key("picture_resolution")));
         read.transpose()
     }
 
@@ -298,6 +307,7 @@ impl Job {
             lang: settings.lang()?,
             options: as_table(&table["options"], "")?.clone(),
             on_error: settings.on_error()?,
+            resolution: settings.resolution()?,
             design: match table.get("design") {
                 Some(given) => {
                     let design = config.read_design(given, &settings.key("design"), folder)?;
@@ -361,6 +371,9 @@ impl Job {
         let mut steps = config.steps.clone();
         if let Some(on_error) = self.on_error {
             steps.on_error = on_error;
+        }
+        if let Some(resolution) = self.resolution {
+            steps.pictures.resolution = resolution;
         }
         steps.variables.job.clone_from(&self.variables);
         if let Some(Chosen(design)) = &self.design {
@@ -513,8 +526,16 @@ impl Job {
                 variables: self.values.clone(),
             };
             let whole_design = steps.design.as_deref();
-            let drawn = fonts::check_located(renderer)
-                .and_then(|()| draw(renderer, whole, starts, whole_design, &mut warnings));
+            let drawn = fonts::check_located(renderer).and_then(|()| {
+                draw(
+                    renderer,
+                    &steps.pictures,
+                    whole,
+                    starts,
+                    whole_design,
+                    &mut warnings,
+                )
+            });
             Ok(Output {
                 data: drawn.map_err(|error| self.own(error))?,
                 warnings,

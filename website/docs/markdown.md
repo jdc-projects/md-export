@@ -23,7 +23,8 @@ Lines at the top of a document can give its title, subtitle, author, date, langu
 - **Images on the web are never fetched.** A link takes their place, with a warning. The same goes for other types of file, such
   as TIFF.
 - **GIF and WebP images that move** do so in HTML. A PDF, Word file or image shows their first picture.
-- **For photos in a small PDF or Word file, use JPEG.** WebP images become PNG in a PDF or Word file, which takes more space.
+- **A large picture gets smaller in the file**, to 300 pixels for each inch of an A4 page, which is as sharp as print. It looks the same and stays as large on the page, and a photo from a phone takes far less space. For more or fewer pixels, or on larger paper, set `picture_resolution` in the [config](config.md#settings) to another number, or to `original` to keep the file as it is.
+- **For photos in a small PDF or Word file, use JPEG.** WebP images become PNG in a PDF or Word file, which can take more space.
 - An image is as large as in a browser, unless it has to shrink to fit the page.
 - What an SVG would load from elsewhere is removed, with a warning.
 

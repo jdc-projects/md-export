@@ -16,7 +16,13 @@ use super::{
     programs::{is_added, plugins},
     wrong,
 };
-use crate::{Error, OnError, designs, format::join, program::Program, variables::Given};
+use crate::{
+    Error, OnError, designs,
+    format::join,
+    program::Program,
+    resolution::{Pictures, Resolution},
+    variables::Given,
+};
 
 const LONGEST_TIMEOUT: Duration = Duration::from_hours(24);
 
@@ -24,6 +30,7 @@ const LONGEST_TIMEOUT: Duration = Duration::from_hours(24);
 #[derive(Clone, Debug)]
 pub(crate) struct Steps {
     pub(crate) on_error: OnError,
+    pub(crate) pictures: Pictures,
     /// In the order they run.
     pub(crate) transforms: Vec<Step>,
     /// Those with the highest priority first.
@@ -37,7 +44,11 @@ impl Steps {
         self.design.as_ref()?.look()
     }
 
-    pub(super) fn new(on_error: OnError, mut steps: Vec<Step>) -> Result<Self, Error> {
+    pub(super) fn new(
+        on_error: OnError,
+        resolution: Resolution,
+        mut steps: Vec<Step>,
+    ) -> Result<Self, Error> {
         steps.sort_by_key(|step| Reverse(step.priority)); // those with the same one stay in order of name
         let (transforms, renderers): (Vec<_>, _) = steps
             .into_iter()
@@ -46,6 +57,7 @@ impl Steps {
         check_priorities(&renderers)?;
         Ok(Self {
             on_error,
+            pictures: Pictures::new(resolution),
             transforms,
             renderers,
             design: None,

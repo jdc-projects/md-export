@@ -6,6 +6,7 @@ One YAML or TOML file covers styling, behaviour and plugins. Everything has a de
 version: 1
 on_error: fail # or warn
 design: modern # how documents look, in every format
+picture_resolution: 300 # pixels per inch, or original
 fonts: [Inter] # from Google Fonts, for `font` options to name
 
 plugins:
@@ -40,6 +41,8 @@ file's directory. An unknown key is an error, and `version` is required.
 - **`design`** is a name, a folder, or a table that changes one: [designs](designs.md).
 - **`on_error`** covers errors a transform reports for a node: `warn` keeps that node unchanged. A
   plugin that itself fails, or a renderer error, always stops the conversion.
+- **`picture_resolution`** is how many pixels a picture may have for each inch of its place, from 50 to 2400, or
+  `original` for as many as its file has: [large pictures](overview.md#document-handling).
 
 ## Jobs
 
@@ -57,20 +60,20 @@ jobs:
         paper: a5
 ```
 
-| Setting                       | Meaning                                                                                                                         |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `files`                       | What to convert, in this order, with the matches of each pattern in order of path. A file that comes twice counts once          |
-| `exclude`                     | What to leave out. A directory stands for everything in it                                                                      |
-| `output`                      | The archive, which ends in `.zip`, the directory, or the one file                                                               |
-| `mode`                        | `zip` puts the outputs in one archive; `files` writes them to a directory; `combined` [makes one document](#combined-documents) |
-| `format`                      | As `--format`; by default the extension of a combined `output`, or else PDF                                                     |
-| `title`, `subtitle`, `author` | Those of a combined document                                                                                                    |
-| `image_root`                  | As `--image-root`                                                                                                               |
-| `strict`                      | As `--strict`                                                                                                                   |
-| `date`, `lang`                | For documents whose front matter has none                                                                                       |
-| `design`                      | Instead of the config's own                                                                                                     |
-| `variables`                   | [Values](#variables) that win over those of the config and of documents                                                         |
-| `on_error`, `options`         | Instead of the config's own; `options` are those of each plugin, by its name                                                    |
+| Setting                                     | Meaning                                                                                                                         |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `files`                                     | What to convert, in this order, with the matches of each pattern in order of path. A file that comes twice counts once          |
+| `exclude`                                   | What to leave out. A directory stands for everything in it                                                                      |
+| `output`                                    | The archive, which ends in `.zip`, the directory, or the one file                                                               |
+| `mode`                                      | `zip` puts the outputs in one archive; `files` writes them to a directory; `combined` [makes one document](#combined-documents) |
+| `format`                                    | As `--format`; by default the extension of a combined `output`, or else PDF                                                     |
+| `title`, `subtitle`, `author`               | Those of a combined document                                                                                                    |
+| `image_root`                                | As `--image-root`                                                                                                               |
+| `strict`                                    | As `--strict`                                                                                                                   |
+| `date`, `lang`                              | For documents whose front matter has none                                                                                       |
+| `design`                                    | Instead of the config's own                                                                                                     |
+| `variables`                                 | [Values](#variables) that win over those of the config and of documents                                                         |
+| `on_error`, `picture_resolution`, `options` | Instead of the config's own; `options` are those of each plugin, by its name                                                    |
 
 - **Patterns:** within a name, `*` matches anything, `?` one character and `[a-z]` one of those. `**` matches any
   directories. Names that start with a dot need one in the pattern, and linked directories are not searched. One that
