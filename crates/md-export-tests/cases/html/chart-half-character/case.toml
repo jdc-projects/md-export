@@ -1,0 +1,19 @@
+# JSON can name half a character, which is no text. It becomes the sign for one that is unknown.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { charts: { enabled: true } } }"
+"page.md" = '''
+```vega-lite
+{ "title": "Half \ud800 chart", "data": { "values": [{ "a": 1 }] }, "mark": "bar" }
+```
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["alt=\"Half � chart\""]

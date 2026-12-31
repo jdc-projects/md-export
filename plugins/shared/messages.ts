@@ -4,6 +4,7 @@ import type {
   Node,
   Request,
 } from "../../crates/md-export-contract/types/1/transform-request.ts";
+import type { RenderResponse } from "../../crates/md-export-contract/types/1/render-response.ts";
 import type {
   Problem,
   Response,
@@ -35,7 +36,17 @@ export const readRequest = async <Type extends Node["type"], Options = unknown>(
   return (await Bun.stdin.json()) as Asked;
 };
 
-export const answer = (response: Response) => Bun.write(Bun.stdout, JSON.stringify(response));
+// JSON can name half a character, such as "\ud800", as what is in a code block may do, and as text that is cut off has. md-export
+// cannot read that.
+const wellFormed = (_key: string, value: unknown) =>
+  typeof value === "string" ? value.toWellFormed() : value;
+
+export const answer = ({ output, ...others }: Response & RenderResponse) => {
+  const text = JSON.stringify(others, wellFormed);
+  // A file is in base64, so it needs no change, and it can be too large to look for one.
+  const parts = output ? [text.slice(0, -1), ',"output":"', output, '"}'] : [text];
+  return Bun.write(Bun.stdout, new Blob(parts));
+};
 
 type Place = Pick<Problem, "file" | "line">;
 

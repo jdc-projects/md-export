@@ -1,7 +1,7 @@
 args = ["convert", "page.md", "-o", "page.docx"]
 
 [files]
-"page.md" = "[a](mailto:a@b.c) [b](<mailto:a@b.c,d@e.f>) [c](<mailto:a%20b@@c>) [d](https://a..b/) [e](https://é.x/é) [f](/g.md) [h](//host/file) [i](<2:1.md>)"
+"page.md" = "[a](mailto:a@b.c) [b](<mailto:a@b.c,d@e.f>) [c](<mailto:a%20b@@c>) [d](https://a..b/) [e](https://é.x/é) [f](/g.md) [h](//host/file) [i](<2:1.md>) [j](http://[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀😀)"
 
 [expect]
 code = 0
@@ -11,8 +11,9 @@ stderr = [
   "link to an email address that cannot be read: a%20b@@c",
   "link to an address that cannot be read: https://a..b/",
   "link to another computer",
+  "link to an address that cannot be read: http://[aaaaaaa", # cut in the middle of an emoji
 ]
-stderr_lines = 4
+stderr_lines = 5
 
 [docx]
 file = "page.docx"
