@@ -13,6 +13,7 @@ mod network;
 
 use std::{
     collections::BTreeSet,
+    fmt::Write,
     fs,
     path::{Path, PathBuf},
     time::Duration,
@@ -176,7 +177,7 @@ impl Installs {
     fn version(&self, address: &Address, path: &str, locked: &Locked) -> PathBuf {
         let commit = &locked.commit;
         let sum = locked.sum().unwrap_or_default();
-        let hash = format!("{:x}", Sha256::digest(format!("{commit}\n{path}\n{sum}")));
+        let hash = checksum(format!("{commit}\n{path}\n{sum}"));
         folder_of(&self.plugins, address).join(format!("{commit:.12}-{hash:.16}"))
     }
 }
@@ -246,7 +247,7 @@ fn add_download(wanted: &Wanted, plugin: &Folder, locked: &mut Locked) -> Result
         return Err(format!("its download, {address}, is not from {sources}"));
     }
     let archive = network::download(&address, wanted.address.host())?;
-    let sum = format!("{:x}", Sha256::digest(&archive));
+    let sum = checksum(&archive);
     let is_wrong = |expected: &String| !expected.eq_ignore_ascii_case(&sum);
     if download.sha256.as_ref().is_some_and(is_wrong) {
         return Err(format!(
@@ -295,4 +296,13 @@ fn each<P, T>(all: &[P], try_one: impl Fn(&P) -> Result<T, String>) -> Result<Ve
 
 fn named(name: &str, error: &str) -> String {
     format!("plugins.{name}.git: {error}")
+}
+
+/// The SHA-256 of `data`, as files of checksums write it.
+pub fn checksum(data: impl AsRef<[u8]>) -> String {
+    let digest = Sha256::digest(data);
+    digest.iter().fold(String::new(), |mut sum, byte| {
+        let _ = write!(sum, "{byte:02x}");
+        sum
+    })
 }

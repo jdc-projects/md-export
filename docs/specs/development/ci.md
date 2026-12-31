@@ -63,6 +63,8 @@ flowchart LR
 
 - Dependabot opens weekly pull requests a week after a release, grouped by ecosystem, with majors
   separate. Security updates come at once. None merges itself.
+- A package that must have the version that another uses, such as Typst, is updated with that one. Dependabot leaves it alone but for security updates, by
+  a list in `.github/dependabot.yml`. If the other brings a newer version, `cargo-deny` finds two and fails.
 - Dependabot cannot update the tools `mise` manages. A weekly workflow opens an issue when one has been
   behind for more than a week.
 - An accepted advisory names why it is safe and expires within 30 days, which `cargo-deny` enforces.

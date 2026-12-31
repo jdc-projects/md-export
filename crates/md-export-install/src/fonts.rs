@@ -4,10 +4,9 @@ use std::{
 };
 
 use md_export_core::{FontFile, FontStyle};
-use sha2::{Digest, Sha256};
 
 use crate::{
-    Installs, add_folder, each,
+    Installs, add_folder, checksum, each,
     google::{Face, Google, squeezed},
     lock::{LockedFont, LockedFontFile},
 };
@@ -74,7 +73,7 @@ impl Installs {
             let Ok(data) = fs::read(&path) else {
                 return Ok(None);
             };
-            if sum(&data) != file.sha256 {
+            if checksum(&data) != file.sha256 {
                 return Err(CHANGED.into());
             }
             let path = path.to_str();
@@ -152,7 +151,7 @@ impl Installs {
             let name = file.name();
             format!("{name} {}\n", file.sha256)
         });
-        let sums = sum(sums.collect::<String>().as_bytes());
+        let sums = checksum(sums.collect::<String>().as_bytes());
         self.fonts.join(format!("{}-{sums:.16}", squeezed(family)))
     }
 }
@@ -166,7 +165,7 @@ fn download(wanted: &WantedFont, folder: &Path) -> Result<LockedFont, String> {
     let mut last = vec![];
     for (index, face) in wanted.faces.iter().enumerate() {
         last = google.font(&face.url, &wanted.family)?;
-        let file = LockedFontFile::new(face, sum(&last));
+        let file = LockedFontFile::new(face, checksum(&last));
         let known = wanted
             .locked
             .as_ref()
@@ -187,10 +186,6 @@ fn download(wanted: &WantedFont, folder: &Path) -> Result<LockedFont, String> {
         licence: known.unwrap_or(licence),
         files,
     })
-}
-
-fn sum(data: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(data))
 }
 
 fn named(family: &str, error: &str) -> String {

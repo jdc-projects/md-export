@@ -10,8 +10,7 @@ use std::{
 };
 
 use flate2::{Compression, write::GzEncoder};
-use md_export_tests::{described, place_program};
-use sha2::{Digest, Sha256};
+use md_export_tests::{checksum, described, place_program};
 use tempfile::TempDir;
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
@@ -86,7 +85,7 @@ impl Computer {
         let name = archive_name(version);
         let folder = name.trim_end_matches(".zip").trim_end_matches(".tar.gz");
         let archive = packed(&format!("{folder}/{PROGRAM}"), program)?;
-        let sum = format!("{:x}", Sha256::digest(&archive));
+        let sum = checksum(&archive);
         let sums = format!("{sum}  {name}\n{sum}  md-export-{version}-schemas.tar.gz\n");
         self.publish("latest/download/SHA256SUMS", sums.as_bytes())?;
         self.publish(&format!("download/v{version}/{name}"), &archive)

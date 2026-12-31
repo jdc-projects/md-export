@@ -10,6 +10,21 @@ updates:
     groups:
       cargo:
         update-types: [minor, patch]
+    # These must have the version that Typst, `image` or `harfrust` uses, as Cargo.toml says, and are updated with it.
+    # Security updates still come.
+    ignore:
+      - dependency-name: fontdb
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: gif
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: hayro
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: read-fonts
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: resvg
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: two-face
+        update-types: [version-update:semver-major, version-update:semver-minor]
   - package-ecosystem: rust-toolchain
     directory: /
     schedule:

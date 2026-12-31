@@ -4,7 +4,7 @@ use std::io::Read;
 
 use base64::{Engine, prelude::BASE64_STANDARD};
 
-use super::{Computer, Path, Result, ZipArchive, fs, sum};
+use super::{Computer, Path, Result, ZipArchive, checksum, fs};
 
 const INSTALL: [&str; 3] = ["fonts", "install", "--yes"];
 const UPDATE: [&str; 3] = ["fonts", "update", "--yes"];
@@ -330,7 +330,7 @@ fn what_does_not_match_the_lock_file_is_not_used() -> Result {
     computer.publish("s/Brimo/v1/Regular.ttf", &other)?;
     fs::remove_dir_all(computer.fonts_folder())?;
     computer.fails(&INSTALL, "has changed since it was first installed")?;
-    assert!(computer.lock()?.contains(&sum(&good)));
+    assert!(computer.lock()?.contains(&checksum(&good)));
 
     // The addresses are Google's, wherever the files came from, so that a lock file works with a mirror and without.
     let google = "\"https://fonts.gstatic.com/s/Brimo/v1/Regular.ttf\"";

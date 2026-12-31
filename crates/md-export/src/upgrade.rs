@@ -13,7 +13,6 @@ use layout::{PROGRAM, Work};
 use md_export_install::{fetch, unpack};
 
 use semver::Version;
-use sha2::{Digest, Sha256};
 use tempfile::NamedTempFile;
 
 use crate::{
@@ -91,7 +90,7 @@ fn upgrade(is_check: bool) -> Result<(), String> {
     let name = format!("md-export-{newest}-{}-{ENDING}", env::consts::ARCH);
     let expected = sum_of(&name, &sums)?;
     let archive = releases.get(&format!("download/v{newest}/{name}"))?;
-    if format!("{:x}", Sha256::digest(&archive)) != expected {
+    if md_export_install::checksum(&archive) != expected {
         return Err(format!(
             "the checksum of {name} is wrong, so nothing was installed"
         ));
