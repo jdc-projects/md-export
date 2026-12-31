@@ -8,11 +8,11 @@ on:
     types: [opened, synchronize, reopened, labeled]
     paths:
       - .bun-version # each archive holds it
+      - .cargo/about.toml
       - .cargo/config.toml
       - .github/release-platforms.yml
       - .github/workflows/release.yml
       - Cargo.toml # with the version, so each release is tried before it is merged
-      - about.*
       - image/**
       - licences/**
       - rust-toolchain.toml

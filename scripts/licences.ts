@@ -61,7 +61,17 @@ const parse = <T>(text: string): T => {
 };
 
 const rust = parse<Rust>(
-  run("cargo-about", "generate", "--locked", "--workspace", "--fail", "--format", "json"),
+  run(
+    "cargo-about",
+    "generate",
+    "--config",
+    ".cargo/about.toml",
+    "--locked",
+    "--workspace",
+    "--fail",
+    "--format",
+    "json",
+  ),
 );
 const crates = rust.crates.map((entry) => entry.package);
 const title = ({ name, version, authors, repository }: Crate) =>

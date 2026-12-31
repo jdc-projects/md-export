@@ -1,4 +1,4 @@
-# The licences to ask for in `cargo-about`; deny.toml says which are allowed.
+# The licences to ask for in `cargo-about`; `deny.toml`, beside this, says which are allowed.
 accepted = [
   "MIT",
   "Apache-2.0",
