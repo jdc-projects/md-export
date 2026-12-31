@@ -18,6 +18,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 ### Fixed
 
 - A chart with a label that is too long, and so is cut, no longer has a wide empty space beside it.
+- A link with a backslash in its path, such as `docs\page.md`, leads to the same place in a Word file as on an HTML page.
 
 ## [2.8.0] - 2026-12-31
 

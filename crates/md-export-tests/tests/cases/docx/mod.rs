@@ -1,10 +1,11 @@
-//! Checks Word files for what makes Word repair or refuse them, or load something by itself.
+//! Checks Word files for what makes Word repair or refuse them, or load something by itself, though the rules of the format
+//! allow it. Those rules are checked in `looks/word_format.rs`.
 
-mod order;
 mod tree;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
+    env,
     fmt::Display,
     fs,
     path::Path,
@@ -67,6 +68,32 @@ pub(crate) fn check(data: &[u8], expected: &[&String]) -> Result<()> {
     }
 }
 
+/// Puts it where `mise run test-looks` finds each file that a test makes, to check it by the rules of the format itself.
+pub(crate) fn keep(name: &str, data: &[u8]) -> Result<()> {
+    let Some(folder) = env::var_os("MD_EXPORT_KEEP_WORD") else {
+        return Ok(());
+    };
+    Ok(fs::write(
+        Path::new(&folder).join(format!("{name}.docx")),
+        data,
+    )?)
+}
+
+/// Those that a case has made in its folder.
+pub(crate) fn keep_all(name: &str, folder: &Path) -> Result<()> {
+    for entry in fs::read_dir(folder)? {
+        let path = entry?.path();
+        let own = path.file_name().unwrap_or_default().to_string_lossy();
+        let name = format!("{name}-{own}");
+        if path.is_dir() {
+            keep_all(&name, &path)?;
+        } else if extension(&own) == "docx" {
+            keep(name.trim_end_matches(".docx"), &fs::read(&path)?)?;
+        }
+    }
+    Ok(())
+}
+
 /// Without whitespace, or the numbers of lists, notes and pages, which Word draws.
 fn words(text: &str) -> String {
     let is_number = |character: char| character.is_ascii_digit() || "./,•◦▪☐☒☑".contains(character);
@@ -124,8 +151,7 @@ impl Word {
 
     fn check(&self) -> Result<()> {
         for (name, root) in &self.parts {
-            order::check(root).map_err(|error| format!("{name}: {error}"))?;
-            check_colours(root)?;
+            check_tables(root).map_err(|error| format!("{name}: {error}"))?;
             check_fields(root)?;
         }
         self.check_types()?;
@@ -407,23 +433,35 @@ fn check_link(kind: &str, target: &str) -> Result<()> {
     Err(format!("a {kind} leads to {target:?}").into())
 }
 
-fn check_colours(root: &Node) -> Result<()> {
-    let is_colour = |colour: &str| {
-        colour.is_empty()
-            || colour == "auto"
-            || colour.len() == 6
-                && colour
-                    .chars()
-                    .all(|character| character.is_ascii_hexdigit())
-    };
+/// Word opens no table with more.
+const COLUMNS: usize = 63;
+const BLOCKS: [&str; 3] = ["w:p", "w:tbl", "w:sdt"];
+
+fn check_tables(root: &Node) -> Result<()> {
     for node in root.all() {
-        let value = if node.name == "w:color" {
-            node.attribute("w:val")
-        } else {
-            ""
-        };
-        let mut all = [value, node.attribute("w:color"), node.attribute("w:fill")].into_iter();
-        none("no colour is called", all.find(|colour| !is_colour(colour)))?;
+        if ["w:body", "w:tc", "w:footnote"].contains(&&*node.name) {
+            check_blocks(node)?;
+        }
+        if node.name == "w:tblGrid" && node.children.len() > COLUMNS {
+            return Err("a table has too many columns".into());
+        }
+    }
+    Ok(())
+}
+
+/// Word repairs a cell that does not end with a paragraph, and joins tables without one between them.
+fn check_blocks(node: &Node) -> Result<()> {
+    let blocks: Vec<_> = node
+        .children
+        .iter()
+        .map(|child| &*child.name)
+        .filter(|name| BLOCKS.contains(name))
+        .collect();
+    if blocks.windows(2).any(|pair| pair == ["w:tbl", "w:tbl"]) {
+        return Err("two tables are not apart".into());
+    }
+    if blocks.last() == Some(&"w:tbl") || blocks.is_empty() && node.name != "w:body" {
+        return Err(format!("<{}> does not end with a paragraph", node.name).into());
     }
     Ok(())
 }
@@ -435,6 +473,11 @@ fn check_fields(root: &Node) -> Result<()> {
             .iter()
             .any(|known| field.text.trim().starts_with(known.trim()))
     };
+    let others = ["w:fldSimple", "w:delInstrText"].map(|name| root.named(name).next());
+    none(
+        "the file has another kind of field",
+        others.iter().flatten().next().map(|field| &field.name),
+    )?;
     let unknown = root.named("w:instrText").find(|field| !is_known(field));
     none("the file has the field", unknown.map(|field| &field.text))?;
     let mut steps = root.values("w:fldChar", "w:fldCharType").into_iter();

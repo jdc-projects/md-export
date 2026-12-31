@@ -33,7 +33,8 @@ has = ["<h1 id="]                       # as they are, with `…` for data in ba
 ```
 
 `[docx]` with a `file` checks a Word file in the same way: `has` is what must appear in its XML, and the file has nothing
-that Word would repair, refuse or load. The rules are in [`docx/`](tests/cases/docx/mod.rs).
+that Word would repair, refuse or load, by our own rules in [`docx/`](tests/cases/docx/mod.rs). `mise run test-looks` also checks the Word files
+of the cases, the examples and the random documents by the [rules of the format](tests/looks/word_format.rs).
 
 A `user/` directory in the case fills its user config directory, which is empty otherwise. In the output, `USER/` stands
 for the path of that directory, and `HERE` for the current one. The tests fail on a computer with a global config, as every case would use it.
@@ -63,7 +64,7 @@ MD_EXPORT_RANDOM=<number> MD_EXPORT_SEED=<seed> mise run test-random
 ```
 
 Once it is fixed, that document becomes a case. `mise run test-random` alone tries many with a new seed, as a weekly workflow does, which
-opens an issue if one fails.
+opens an issue if one fails. It then checks their Word files by the rules of the format, which needs a container.
 
 It also tries many timings of jobs, as `tests/timing.rs` does with a few. A failure there prints only the seed, which repeats it in the same way.
 
