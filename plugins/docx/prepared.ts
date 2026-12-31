@@ -23,7 +23,7 @@ export type Piece = {
 
 type Added = {
   /** `end` is the ID of a place after it. */
-  code: { lines: Piece[][]; end?: string | null };
+  code: { drawn: Piece[][]; end?: string | null };
   heading: { id: string };
   /** `target` is the ID of a heading or another place. */
   link: { target: string | null; line?: number | null; file?: string | null };

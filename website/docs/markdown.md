@@ -156,7 +156,7 @@ Started
 
 ## Colours of code
 
-The word after the backticks says which language the code is in, by its name or the end of its files' names, such as `python` or `py`. [Most languages](https://github.com/CosmicHorrorDev/two-face#syntaxes) have colours, but for those with a `*` in that list, such as PowerShell. A name that md-export does not know leaves the code in one colour, so for C# write `cs`, not `csharp`.
+The word after the backticks says which language the code is in, by its name or the end of its files' names, such as `python` or `py`. [Most languages](https://github.com/CosmicHorrorDev/two-face#syntaxes) have colours, but for those with a `*` in that list, such as PowerShell. Typst has colours too, as `typ`. A name that md-export does not know leaves the code in one colour, so for C# write `cs`, not `csharp`.
 
 ## Fonts and languages
 

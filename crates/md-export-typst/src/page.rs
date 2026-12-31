@@ -25,6 +25,7 @@ use typst_layout::PagedDocument;
 use typst_pdf::PdfOptions;
 
 use crate::{
+    code::Colours,
     fonts::{DEFAULT_FONT, choose_fonts, is_only_named, other_fonts},
     image,
     links::Links,
@@ -53,10 +54,7 @@ pub(crate) fn render(
         _ => None,
     };
     let mut view = options.view(image.is_some_and(|(_, is_separate)| !is_separate), request)?;
-    let mut texts = vec![];
-    collect_text(&request.document, &HashMap::new(), &mut texts);
-    let bands = [&request.header, &request.footer].into_iter().flatten();
-    texts.extend(bands.flat_map(texts_of));
+    let texts = all_texts(request);
     let Choice {
         fonts, fallbacks, ..
     } = choose_fonts(
@@ -75,8 +73,11 @@ pub(crate) fn render(
         leads,
         names,
     } = Tree::of(request, warnings);
-    place_text(&mut root);
-    notes.values_mut().for_each(place_text);
+    let colours = Colours::of(request, view["dark_code"] == true);
+    for view in notes.values_mut().chain([&mut root]) {
+        place_text(view);
+        colours.place(view);
+    }
     let input = json!({
         "has_sizes": has_sizes(&root) || notes.values().any(has_sizes),
         "root": root,
@@ -102,6 +103,15 @@ pub(crate) fn render(
         Some((scale, is_separate)) => image::draw(&document, scale, is_separate),
         None => pdf(&document, &names, date, warnings).map(Drawn::File),
     }
+}
+
+/// All that it says, for choosing fonts.
+fn all_texts(request: &RenderRequest) -> Vec<&str> {
+    let mut texts = vec![];
+    collect_text(&request.document, &HashMap::new(), &mut texts);
+    let bands = [&request.header, &request.footer].into_iter().flatten();
+    texts.extend(bands.flat_map(texts_of));
+    texts
 }
 
 fn options_of(request: &RenderRequest) -> Result<Options, Problem> {

@@ -864,6 +864,19 @@
           "type": "boolean",
           "description": "For `text` in a link to something with a `count`, such as a caption, whether it says what the text with that does, such as\n\"Figure 2\". What the link leads to is what the caption is of, or anything in that."
         },
+        "lines": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/CodePiece"
+            }
+          },
+          "description": "For `code` in a language that md-export knows, what it says, in lines of pieces that each have one look, for a renderer\nthat draws `code`."
+        },
         "role": {
           "type": [
             "string",
@@ -1033,6 +1046,36 @@
         "of"
       ],
       "description": "A number that the core gives."
+    },
+    "CodePiece": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "colour": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0,
+          "description": "Where its colour is in `code_colours` of the request, from 0. Without one, it has that of ordinary text."
+        },
+        "bold": {
+          "type": "boolean"
+        },
+        "italic": {
+          "type": "boolean"
+        },
+        "underline": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "description": "Some of a line of code."
     },
     "Asset": {
       "type": "object",

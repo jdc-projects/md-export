@@ -3,7 +3,7 @@ contract: 1
 name: pdf
 kind: renderer
 sample: sample.md
-draws: [box, columns, page, captions]
+draws: [box, columns, page, captions, code]
 format: pdf
 command: [../shared/md-export-typst]
 timeout: 10m # for very long documents

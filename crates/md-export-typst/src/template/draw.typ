@@ -83,11 +83,11 @@
     styled(node, starts(node.at("from", default: 0), if is-key { node.value } else { raw(node.value) }))
   }
   else if kind == "code" {
-    let code = raw(node.value, lang: node.lang, block: true, theme: bytes(options.code_colours))
+    let code = raw(node.value, block: true)
     let (fill, code) = if options.dark_code { (rgb("#0d1117"), text(fill: rgb("#e6edf3"), code)) }
     else { (colour("code", "fill", default: luma(246)), code) }
-    let lines = node.lines
-    show raw.line: it => fit-line(width - 16pt, it, lines)
+    let (lines, drawn) = (node.lines, node.drawn)
+    show raw.line: it => fit-line(width - 16pt, it, lines, drawn.at(it.number - 1, default: none))
     let edge = line-of(of("code", "line", default: (:)))
     let border = of("code", "border")
     let stroke = if border == "all" { edge } else if border == "ends" { (y: edge) }

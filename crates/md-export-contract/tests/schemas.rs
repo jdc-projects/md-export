@@ -3,8 +3,8 @@ mod typescript;
 use std::{collections::BTreeMap, env, fs, path::Path};
 
 use md_export_contract::{
-    CONTRACT, Design, File, FontFile, FontStyle, Matched, Message, Metadata, Node, RenderRequest,
-    RenderResponse, Request, Response, schemas,
+    CONTRACT, Colour, Design, File, FontFile, FontStyle, Matched, Message, Metadata, Node,
+    RenderRequest, RenderResponse, Request, Response, schemas,
 };
 use serde_json::{Value, json};
 
@@ -94,7 +94,10 @@ fn everything() -> Node {
                 ]},
             ]},
             {"type": "containerDirective", "name": "note", "attributes": {"title": "a"}, "children": []},
-            {"type": "code", "lang": "a", "meta": null, "value": "b", "data": {"endNames": ["c"]}},
+            {"type": "code", "lang": "a", "meta": null, "value": "b", "data": {
+                "endNames": ["c"],
+                "lines": [[{"text": "b", "colour": 0, "bold": true, "italic": true, "underline": true}, {"text": "c"}], []],
+            }},
         ],
         "position": {"start": {"line": 1, "column": 1}, "end": {"line": 2, "column": 1}},
         "data": {"file": "a.md"},
@@ -142,6 +145,7 @@ fn what_the_core_sends_is_valid() {
         options: json!({}),
         document: everything(),
         parts: vec![0],
+        code_colours: vec![Colour::One("#c12b3a".to_owned().try_into().unwrap())],
         metadata: Metadata::default(),
         assets: BTreeMap::new(),
         fonts: vec![FontFile {

@@ -50,23 +50,26 @@
 
 #let fit-text(width, text) = fit(width, text, in-pieces(text.pieces))
 
-// Highlighted code is a piece for each colour.
-#let fit-line(width, line, lines) = {
-  if line.text.len() < 8 { return line }
+// Some of a line of code that has one look.
+#let code-piece(piece) = {
+  let body = text(piece.text)
+  if piece.colour != none { body = text(fill: rgb(piece.colour), body) }
+  if piece.bold { body = strong(body) }
+  if piece.underline { body = underline(body) }
+  if piece.italic { body = emph(body) }
+  body
+}
+
+#let fit-line(width, line, lines, pieces) = {
+  // Rather without colours than without words.
+  if pieces == none or pieces.map(piece => piece.text.len()).sum(default: 0) != line.text.len() { return line }
+  if line.text.len() < 8 { return pieces.map(code-piece).join() }
   // One that is not known may break anywhere.
   let text = lines.at(line.text, default: (whole: line.text, words: ((1, line.text.len() + 1),)))
-  let length(body) = {
-    let fields = body.fields()
-    if "text" in fields { body.text.len() }
-    else if "child" in fields { length(body.child) }
-    else { fields.at("children", default: ()).map(length).sum(default: 0) }
-  }
-  let pieces = line.body.fields().at("children", default: (line.body,))
-  if pieces.map(length).sum(default: 0) != line.text.len() { return line }
   let at = 1
   fit(width, text, for piece in pieces {
-    starts(at, piece)
-    at += length(piece)
+    starts(at, code-piece(piece))
+    at += piece.text.len()
   })
 }
 

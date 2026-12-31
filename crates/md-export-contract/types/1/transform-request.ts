@@ -187,6 +187,9 @@ export type Data = {
   /** For `text` in a link to something with a `count`, such as a caption, whether it says what the text with that does, such as
    * "Figure 2". What the link leads to is what the caption is of, or anything in that. */
   label?: boolean;
+  /** For `code` in a language that md-export knows, what it says, in lines of pieces that each have one look, for a renderer
+   * that draws `code`. */
+  lines?: Array<Array<CodePiece>> | null;
   /** What it is for, such as `collapsible`. Only a hint: it must be right without. */
   role?: string | null;
 };
@@ -231,6 +234,16 @@ export type Count = {
   /** Whether they start again in each chapter, whose number is then before them, such as `2.1`. Chapters are the largest
    * headings, but for a title. */
   byChapter?: boolean;
+};
+
+/** Some of a line of code. */
+export type CodePiece = {
+  text: string;
+  /** Where its colour is in `code_colours` of the request, from 0. Without one, it has that of ordinary text. */
+  colour?: number | null;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
 };
 
 /** A file a transform asked for, in the forms it asked for, or why it cannot have it. */

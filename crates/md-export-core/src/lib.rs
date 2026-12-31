@@ -4,6 +4,7 @@
 mod boxes;
 mod captions;
 mod check;
+mod code;
 mod colours;
 mod combine;
 mod config;
@@ -42,7 +43,7 @@ use std::{
 };
 
 use jiff::Timestamp;
-use md_export_contract::{Design, Node, Part::Numbers, Problem, RenderRequest, Syntax};
+use md_export_contract::{Design, Node, Problem, RenderRequest, Syntax};
 use tracing::{Span, field::Empty, info_span};
 
 use config::Steps;
@@ -331,11 +332,8 @@ fn draw(
     counts::fill(&mut root);
     counts::check(&root, warnings);
     contents::add(step, &mut root, &assets, &mut parts);
-    numbers::remove(&mut root);
-    if design.is_some_and(|design| design.numbered_headings) {
-        let is_drawn = step.program.manifest.is_drawing(Numbers);
-        numbers::add(&mut root, &assets, is_drawn);
-    }
+    let manifest = &step.program.manifest;
+    numbers::settle(&mut root, &assets, design, manifest);
     let options = step.options_in(design);
     // Last, so that neither the list of contents nor the numbers have what is around the document.
     let mut document = frame::Whole {
@@ -345,7 +343,6 @@ fn draw(
         metadata: &metadata,
         variables: &prepared.variables,
     };
-    let manifest = &step.program.manifest;
     let plain = frame::Frame::default(); // a subtitle needs no design
     let frame = whole.map_or(&plain, |whole| &whole.frame);
     let [header, footer] = frame.put_around(&mut document, manifest, &options);
@@ -354,6 +351,7 @@ fn draw(
     info_span!("resolution").in_scope(|| {
         pictures.limit(&mut root, [header.as_ref(), footer.as_ref()], &mut assets);
     });
+    let code_colours = code::colour(&mut root, manifest);
     let request = RenderRequest {
         date: prepared.date.to_string(),
         format: step.program.manifest.format.clone().unwrap_or_default(),
@@ -369,6 +367,7 @@ fn draw(
         fonts: step.fonts.clone(),
         design: design.cloned(),
         header,
+        code_colours,
         footer,
     };
     let failed = |message| Error::Plugin {

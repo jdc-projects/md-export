@@ -1,0 +1,19 @@
+# Typst has a parser instead of a syntax. By every name that it has for its code, markup and formulas.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "```typ\n#let x = 1 /* a\nb */\n```\n\n```Typst\n*bold*\n```\n\n```typc\nlet y\n```\n\n```typm\nx^2\n```\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  "<code><span class=\"c7\">#let</span> x <span class=\"c7\">=</span> <span class=\"c9\">1</span> <span class=\"c1\">/* a</span>\n<span class=\"c1\">b */</span></code>",
+  "<code><span class=\"bold\">*bold*</span></code>",
+  "<code><span class=\"c7\">let</span> y</code>",
+  "<code>x<span class=\"c7\">^</span>2</code>",
+]

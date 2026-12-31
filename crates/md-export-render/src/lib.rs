@@ -1,6 +1,5 @@
-//! What our renderers share: their messages, where links lead, and the colours of code.
+//! What our renderers share: their messages, and where links lead.
 
-pub mod code;
 mod links;
 
 use std::{

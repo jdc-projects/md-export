@@ -303,7 +303,7 @@ export class Writer {
   }
 
   #code(node: Of<"code">, place: Place): Block {
-    const lines = node.lines.flatMap((line, index) => [
+    const lines = node.drawn.flatMap((line, index) => [
       ...(index ? [new TextRun({ break: 1 })] : []),
       ...line.flatMap(({ text, colour, bold, italic, underline }) =>
         textRuns(text, {

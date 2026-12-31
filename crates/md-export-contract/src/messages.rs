@@ -182,6 +182,9 @@ pub struct RenderRequest {
     /// What is at the bottom of each page, or once at the end. If there is one, there are no other page numbers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub footer: Option<Band>,
+    /// The colours that the `lines` of code are in, for a renderer that draws `code`, if there are any.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub code_colours: Vec<Colour>,
 }
 
 /// A header or footer. It is not on a first page whose first node has the role `cover`.
