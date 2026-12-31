@@ -19,13 +19,25 @@ use crate::{
     words::{AS_EMOJI, JOINER},
 };
 
-const TEMPLATE: &str = include_str!("page.typ");
+/// The template, by the names that its files know each other by. The first has the page.
+const TEMPLATE: [(&str, &str); 10] = [
+    ("page.typ", include_str!("template/page.typ")),
+    ("boxes.typ", include_str!("template/boxes.typ")),
+    ("design.typ", include_str!("template/design.typ")),
+    ("draw.typ", include_str!("template/draw.typ")),
+    ("headings.typ", include_str!("template/headings.typ")),
+    ("notes.typ", include_str!("template/notes.typ")),
+    ("pictures.typ", include_str!("template/pictures.typ")),
+    ("running.typ", include_str!("template/running.typ")),
+    ("tables.typ", include_str!("template/tables.typ")),
+    ("words.typ", include_str!("template/words.typ")),
+];
 
 /// The only files Typst can see. The document is data, never Typst source.
 pub(crate) struct Sources {
     library: LazyHash<Library>,
     fonts: &'static Fonts,
-    template: Source,
+    template: [Source; TEMPLATE.len()],
     files: HashMap<FileId, Bytes>,
 }
 
@@ -43,7 +55,7 @@ impl Sources {
         Self {
             library: LazyHash::new(Library::default()),
             fonts,
-            template: Source::new(id("page.typ"), TEMPLATE.into()),
+            template: TEMPLATE.map(|(name, text)| Source::new(id(name), text.into())),
             files,
         }
     }
@@ -83,15 +95,13 @@ impl World for Sources {
     }
 
     fn main(&self) -> FileId {
-        self.template.id()
+        self.template[0].id()
     }
 
     fn source(&self, id: FileId) -> FileResult<Source> {
-        if id == self.main() {
-            Ok(self.template.clone())
-        } else {
-            Err(FileError::AccessDenied)
-        }
+        let mut template = self.template.iter();
+        let found = template.find(|source| source.id() == id);
+        found.cloned().ok_or(FileError::AccessDenied)
     }
 
     fn file(&self, id: FileId) -> FileResult<Bytes> {

@@ -5,7 +5,7 @@ use serde_json::{Map, Value, json};
 use typst::syntax::is_newline;
 use unicode_segmentation::UnicodeSegmentation;
 
-/// The same as in the template.
+/// The same as in `template/page.typ`.
 const TAB_SIZE: usize = 4;
 const SPACES: &str = "    ";
 /// In bytes. Shorter words fit on any line but those of narrow cells.
