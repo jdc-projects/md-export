@@ -20,15 +20,18 @@ declare global {
     // These lack types of its own.
     randomLCG(seed: number): () => number;
     setRandom(random: () => number): void;
-    textMetrics: { width(item: Text, text: unknown): number };
+    textMetrics: { width(item: Text & { limit?: number }, text: TextLine): number };
   };
   var vegaLite: typeof import("vega-lite");
 }
+/** One of the lines of a text. */
+type TextLine = string | number | boolean | Date | null | undefined;
 /** What a document says, which nothing has checked. */
 export type Chart = Record<string, unknown>;
 
 // Not imported, as they are scripts that Bun would first have to translate.
 for (const name of ["vega", "vega-lite"])
+  // oxlint-disable-next-line eslint/no-eval -- the library's own file, which comes with the plugin
   (0, eval)(await Bun.file(`${import.meta.dir}/${name}.min.js`).text());
 const { vega, vegaLite } = globalThis;
 
@@ -36,7 +39,9 @@ vega.textMetrics.width = (item, text) => {
   const size = item.fontSize ?? 11;
   const isBold = item.fontWeight === "bold" || Number(item.fontWeight) >= 600;
   const isItalic = item.fontStyle === "italic";
-  return size * width(String(text ?? ""), item.font ?? "sans-serif", false, isBold, isItalic);
+  const full = size * width(String(text ?? ""), item.font ?? "sans-serif", false, isBold, isItalic);
+  // What is longer is cut when it is drawn, so it takes no more room than that.
+  return item.limit ? Math.min(full, item.limit) : full;
 };
 
 const MARKS = [

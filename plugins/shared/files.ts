@@ -1,5 +1,5 @@
 // The files that a plugin reads. It has to ask md-export for them, which then runs it again.
-import { answer, type File, type Need } from "./messages.ts";
+import { answer, type File, isObject, type Need } from "./messages.ts";
 
 export class Files {
   readonly #given: Record<string, File>;
@@ -14,7 +14,7 @@ export class Files {
     const file = this.#given[path];
     const content = file?.[as];
     // Text can be there even if it is not good Markdown.
-    if (content !== undefined && content !== null) return content;
+    if (typeof content === "string" || isObject(content)) return content;
     if (file?.error) throw new Error(`${path}: ${file.error}`);
     this.#needs.set(`${as} ${path}`, { path, as });
     return undefined;

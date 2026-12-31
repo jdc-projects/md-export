@@ -12,6 +12,7 @@ type Config = Record<string, unknown> & { themeVariables?: object };
 export type Options = { theme: string; shadows: boolean; config: Config };
 
 // Not imported, as it is a script that Bun would first have to translate.
+// oxlint-disable-next-line eslint/no-eval -- the library's own file, which comes with the plugin
 (0, eval)(await Bun.file(`${import.meta.dir}/mermaid.min.js`).text());
 const { mermaid } = globalThis;
 
@@ -158,7 +159,7 @@ const configErrors = async (config: Config) => {
 
 /** Whether a diagram, or a config for its type, names a theme. The design's colours would be mixed with that one's. */
 const hasTheme = async (source: string, options: Config) => {
-  const { config = {}, diagramType } = await mermaid.parse(source);
+  const { config, diagramType } = await mermaid.parse(source);
   // Such as `flowchart` for `flowchart-v2`, and `class` for `classDiagram`.
   const isOfType = ([name]: [string, unknown]) =>
     diagramType.toLowerCase().startsWith(name.toLowerCase());

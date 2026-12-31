@@ -468,7 +468,8 @@ describe.each(windows ? ["powershell.exe", "pwsh.exe"] : ["sh"])("with %s", (she
         copyOf: join(root, from, program),
         only: targets.filter(isHere),
       });
-      const files = () => readdirSync(join(root, from), { recursive: true }).sort();
+      const files = () =>
+        readdirSync(join(root, from), { recursive: true, encoding: "utf8" }).sort();
       const before = files();
       makeLatest(next);
       const { code, out, err } = await upgrade();

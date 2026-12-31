@@ -6,6 +6,10 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Fixed
+
+- A chart with a label that is too long, and so is cut, no longer has a wide empty space beside it.
+
 ## [2.8.0] - 2026-12-31
 
 ### Added
