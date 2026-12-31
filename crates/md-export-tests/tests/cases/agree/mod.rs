@@ -471,7 +471,12 @@ fn compare_pdf(html: &Content, pdf: &pdf::Pdf, found: &mut Vec<String>) {
         // Without the marks of items and the numbers of notes.
         let letters =
             |text: &str| -> String { text.chars().filter(|c| c.is_alphabetic()).collect() };
-        let is_there = letters(page).contains(&letters(&start));
+        let (page_letters, start_letters) = (letters(page), letters(&start));
+        // A cover ends sooner.
+        let is_whole = *page == pdf.first_page
+            && !page_letters.is_empty()
+            && start_letters.starts_with(&page_letters);
+        let is_there = page_letters.contains(&start_letters) || is_whole;
         if is_there || start.chars().any(is_right_to_left) {
             return Some(expected);
         }

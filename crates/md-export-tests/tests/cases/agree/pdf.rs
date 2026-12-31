@@ -17,6 +17,7 @@ pub(super) struct Pdf {
     pub(super) content: Content,
     /// The text of the page on which each place is, by name.
     pub(super) pages: BTreeMap<String, String>,
+    pub(super) first_page: String,
 }
 
 /// Reads it as a screen reader does: by its tags.
@@ -40,12 +41,18 @@ pub(super) fn read(data: &[u8], is_unknown: &dyn Fn(char) -> bool) -> Result<Pdf
         walk.children(root.as_dict()?, None)?;
     }
     let content = walk.reader.finish();
-    let mut pages = BTreeMap::new();
-    for (name, page) in places(&pdf)? {
+    let text_of = |page| {
         let own = marked.range((page, 0)..=(page, i64::MAX));
-        pages.insert(name, own.map(|(_, text)| squeeze(text)).collect());
-    }
-    Ok(Pdf { content, pages })
+        own.map(|(_, text)| squeeze(text)).collect::<String>()
+    };
+    let places = places(&pdf)?.into_iter();
+    let pages = places.map(|(name, page)| (name, text_of(page))).collect();
+    let first_page = pdf.page_iter().next().map_or_default(text_of);
+    Ok(Pdf {
+        content,
+        pages,
+        first_page,
+    })
 }
 
 fn read_page(pdf: &Document, page: ObjectId, marked: &mut Marked) -> Result<()> {

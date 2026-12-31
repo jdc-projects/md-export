@@ -1,0 +1,16 @@
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[files]
+"page.md" = "# Title\n"
+"design/design.yaml" = '{ version: 1, above_title: { left: "{page} / {pages}", right: "{title}" } }'
+"md-export.yaml" = "{ version: 1, design: ./design }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = [">Title</w:t>"]
+absent = ["<w:tbl>"]

@@ -1,0 +1,25 @@
+args = ["convert", "page.md", "-o", "page.pdf"]
+
+[files]
+"page.md" = """
+<details><summary>x</summary>
+
+## A heading that goes on for so many words that no page has room for all A heading that goes on for so many words that no page has room for all A heading that goes on for so many words that no page has room for all A heading that goes on for so many words that no page has room for all [^1]
+
+</details>
+
+[^1]: A note
+"""
+"md-export.yaml" = "{ version: 1, plugins: { pdf: { options: { paper: a5, font_size: 60pt } } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = ["WARN page.md: the PDF has no tags for screen readers, as "]
+stderr_lines = 1
+
+[pdf]
+file = "page.pdf"
+pages = 20
+text = ["A heading that goes on"]
+look = false

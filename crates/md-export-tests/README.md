@@ -57,7 +57,11 @@ does not crash or hang and says why it refuses one, the formats say the same, a 
 tried again), and the files are sound and safe. `sensible` documents are built from all that Markdown can hold, and may not lose a word.
 `damaged` ones are pages of the corpus with parts cut, copied and put in. `planted` puts a mistake in, to see that it is found.
 
-A failure prints the document, made as short as it can be, and its seed. To repeat it:
+Those with `settings` also vary the options of our plugins and a design, and add the samples of plugins. What there is comes from the
+plugins' manifests and the JSON Schema of designs, so each new one is among them, though only the weekly run is long enough to try them all. If they do not say what it can be, the run fails until
+[`settings.rs`](tests/cases/random/settings.rs) does. With `right` ones, all must work as without. With a `wrong` one, a message names it, and nothing is made.
+
+A failure prints the document and the settings, made as short as they can be, and its seed. To repeat it:
 
 ```sh
 MD_EXPORT_RANDOM=<number> MD_EXPORT_SEED=<seed> mise run test-random
