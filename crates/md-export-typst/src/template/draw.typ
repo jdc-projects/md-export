@@ -10,20 +10,25 @@
 // `width` is at most that of a line where the node is, and `is-inside` is whether it is right in an item of a list.
 #let draw(node, width: line-width, is-inside: false) = {
   let kind = node.type
+  // Typst remembers each call of a function of ours, with a hash of all in `node`, so small ones have a cost here.
+  let data = node.at("data", default: (:))
   let inner(narrower: 0pt) = for child in node.at("children", default: ()) { draw(child, width: width - narrower) }
-  if data-of(node, "newPage") == true and not options.is_whole { pagebreak(weak: true) }
-  let space = data-of(node, "space")
-  // On low paper, a cover starts higher up, to be one page.
-  let most = if data-of(node, "role") == "cover" {
-    let has-subtitle = doc.root.children.any(node => data-of(node, "role") == "subtitle")
-    calc.max(0pt, if has-subtitle { 0.4 * (options.height * 1pt - 330pt) } else { 0.3 * (options.height * 1pt - 200pt) })
-  } else { 100000pt }
-  if space != none { v(calc.min(space * size, most)) }
-  if kind != "paragraph" { anchor(node) }
-  if kind == "text" and data-of(node, "filler") == true and not options.is_whole { [ ]; way-mark(); box(width: 1fr, repeat(gap: 0.15em)[.]); [ ] }
+  if data.len() > 0 {
+    if data.at("newPage", default: none) == true and not options.is_whole { pagebreak(weak: true) }
+    let space = data.at("space", default: none)
+    // On low paper, a cover starts higher up, to be one page.
+    let most = if data.at("role", default: none) == "cover" {
+      let has-subtitle = doc.root.children.any(node => data-of(node, "role") == "subtitle")
+      calc.max(0pt, if has-subtitle { 0.4 * (options.height * 1pt - 330pt) } else { 0.3 * (options.height * 1pt - 200pt) })
+    } else { 100000pt }
+    if space != none { v(calc.min(space * size, most)) }
+  }
+  if kind != "paragraph" and "place" in node { anchor(node) }
+  if kind == "text" and data.len() == 0 and "pieces" not in node { text(features: (from: node.at("from", default: 0)), node.value) }
+  else if kind == "text" and data.at("filler", default: none) == true and not options.is_whole { [ ]; way-mark(); box(width: 1fr, repeat(gap: 0.15em)[.]); [ ] }
   else if kind == "text" {
     // A key has a line around each of its pieces, so it is one.
-    let is-whole = "pieces" not in node or "kbd" in node.at("data", default: (:)).at("style", default: ())
+    let is-whole = "pieces" not in node or "kbd" in data.at("style", default: ())
     styled(node, if is-whole { starts(node.at("from", default: 0), node.value) } else { in-pieces(node.pieces) })
   }
   else if kind == "paragraph" {
@@ -32,7 +37,7 @@
       if node.children.first().url in doc.inline and side-of(node) == none { align(center, block(picture)) } // a formula of its own
       else { aligned(node, block(picture)) }
     }
-    else if data-of(node, "role") == "subtitle" {
+    else if data.at("role", default: none) == "subtitle" {
       // As close to the title as the design says, whatever that has below it.
       v(space-of("subtitle", "above", 0.3) + around-lines(scale-of(1)) * size, weak: true)
       let is-out = node.at("is-out", default: false)
@@ -84,8 +89,8 @@
     quote(block: true, inner(narrower: quote-indent))
   }
   else if kind == "containerDirective" {
-    let mark = data-of(node, "marker")
-    if data-of(node, "columns") != none { block(width: 100%, beside-each-other(node, width, draw)) }
+    let mark = data.at("marker", default: none)
+    if data.at("columns", default: none) != none { block(width: 100%, beside-each-other(node, width, draw)) }
     else if mark == none { boxed(node, width, draw) }
     else if mark == "" {
       let title = node.at("title", default: none)
@@ -93,7 +98,7 @@
     }
     else { marked(node, mark, width, draw) }
   }
-  else if kind == "link" and data-of(node, "page") == true and node.target != none and not options.is_whole {
+  else if kind == "link" and data.at("page", default: none) == true and node.target != none and not options.is_whole {
     let to = label(node.target)
     link(to, context {
       let places = query(to)
@@ -104,14 +109,14 @@
     if node.target != none { link(label(node.target), inner()) } else { link(node.url, inner()) }
   }
   else if kind == "image" { box(picture(node, width: width)) }
-  else if kind == "list" and data-of(node, "role") == "contents" {
+  else if kind == "list" and data.at("role", default: none) == "contents" {
     let _ = node.data.remove("role")
     show link: set text(fill: ink)
     draw(node, width: width, is-inside: is-inside)
   }
   else if kind == "list" {
     let tasks = node.children.all(item => item.checked != none)
-    let mark = data-of(node, "marker")
+    let mark = data.at("marker", default: none)
     let indent = if mark == "" and is-inside { 1.2 * size } else { 0pt }
     // A little more than what the markers take.
     let digits = if node.ordered { str(node.start + node.children.len()).len() } else { 0 }

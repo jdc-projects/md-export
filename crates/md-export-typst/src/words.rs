@@ -34,6 +34,12 @@ pub(crate) fn place_text(view: &mut Value) {
     view["text"] = placed(&whole, shortest);
 }
 
+/// Whether any of it has a size of its own, as few documents do.
+pub(crate) fn has_sizes(view: &Value) -> bool {
+    let children = view["children"].as_array().into_iter().flatten();
+    !view["data"]["look"]["size"].is_null() || children.into_iter().any(has_sizes)
+}
+
 /// The text with the start and end of each part of at least `shortest` bytes that a line cannot break, by Typst's rules.
 pub(crate) fn placed(whole: &str, shortest: usize) -> Value {
     let mut words = vec![];
@@ -90,7 +96,7 @@ fn place_pieces(view: &mut Value, whole: &mut String) {
             let text = view["value"].as_str().unwrap_or_default();
             let text = text.replace(['\n', '\t'], " ");
             view["from"] = (whole.len() + 1).into();
-            if view["type"] == "text" {
+            if view["type"] == "text" && text.contains(AS_EMOJI) {
                 view["pieces"] = apart(&text, whole.len() + 1);
             }
             whole.push_str(&text);

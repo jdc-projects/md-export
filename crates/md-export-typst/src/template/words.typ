@@ -117,7 +117,7 @@
 }
 
 // How large the largest text in it is, of that around it.
-#let largest(node) = {
+#let largest(node) = if not doc.has_sizes { 1 } else {
   let look = data-of(node, "look")
   let own = if look == none { none } else { look.at("size", default: none) }
   calc.max(1, if own == none { 1 } else { own }, ..node.at("children", default: ()).map(largest))
@@ -134,7 +134,7 @@
 }
 // Lines of nothing but large text are further apart, and further from what is below.
 #let spaced(node, body) = {
-  let scale = smallest(node)
+  let scale = if doc.has_sizes { smallest(node) }
   if scale == none or scale <= 1 { body } else { set par(leading: leading * 1em * scale, spacing: (spacing - 0.25) * 1em + 0.25em * scale); body }
 }
 // Where links can lead, other than headings.
