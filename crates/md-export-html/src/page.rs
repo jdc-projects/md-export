@@ -37,10 +37,7 @@ pub(crate) fn render(
             draw_all(child, &mut ids, &mut places, &mut vec![]);
         }
     }
-    let pictures = request.assets.iter();
-    let pictures = pictures
-        .map(|(name, asset)| (format!("asset:{name}"), picture::attributes(asset)))
-        .collect();
+    let pictures = picture::all(&request.assets);
 
     let mut writer = Writer::new(&places, &ids, &notes, &pictures);
     let title = request.metadata.title.as_deref();
@@ -83,7 +80,7 @@ pub(crate) fn render(
         faces.css.as_deref(),
         &(more.unwrap_or_default() + &bands),
     );
-    html.push_str(&shown);
+    picture::fill(&mut html, &shown, &request.assets);
     html.push_str("</html>\n");
     Ok(Drawn::File(html.into_bytes()))
 }

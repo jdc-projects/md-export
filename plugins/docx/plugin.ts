@@ -1,15 +1,13 @@
 // Writes the document as a Word file.
 import { Document, Footer, Header, Packer, PageNumber, Paragraph, TextRun } from "docx";
-import type {
-  Metadata,
-  RenderRequest,
-} from "../../crates/md-export-contract/types/1/render-request.ts";
+import type { Metadata } from "../../crates/md-export-contract/types/1/render-request.ts";
 import type { RenderResponse } from "../../crates/md-export-contract/types/1/render-response.ts";
 import { setNow } from "../shared/clock.ts";
 import { answer } from "../shared/messages.ts";
+import { withPictures } from "./archive.ts";
 import { finish, onNewPage } from "./blocks.ts";
 import { embeddedIn, fontTable } from "./fonts.ts";
-import { childrenOf, type Options, prepare, type Prepared } from "./prepared.ts";
+import { childrenOf, type Options, type Prepared, read } from "./prepared.ts";
 import { footerPlace, otherStyles, points, stylesOf } from "./styles.ts";
 import { isRightToLeft, textRuns } from "./text.ts";
 import { Theme } from "./theme.ts";
@@ -17,9 +15,8 @@ import { Writer } from "./write.ts";
 import { drawBand } from "./write/running.ts";
 import { escape } from "./xml.ts";
 
-const input = await Bun.stdin.text();
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- md-export made it, by the contract
-const { date, metadata, parts, fonts = [] } = JSON.parse(input) as RenderRequest;
+const { request, id, answer: answered } = await read();
+const { date, metadata, parts, fonts = [] } = request;
 
 // The library marks files with the time, and links with random names. All it needs of those is that they differ.
 setNow(Date.UTC(1980, 0, 1));
@@ -73,9 +70,8 @@ const write = async (prepared: Prepared) => {
   const { root, options, design, header, footer } = prepared;
   const theme = new Theme(design, options);
   const own = await embeddedIn(theme.fonts, fonts);
-  const name = Bun.hash(input).toString(36);
   const isReversed = metadata.lang !== null && isRightToLeft(metadata.lang);
-  const writer = new Writer(prepared, theme, name, isReversed);
+  const writer = new Writer(prepared, theme, id, isReversed);
   const nodes = childrenOf(root);
   const isCombined = Boolean(parts?.length);
   const role = nodes[0]?.data?.role;
@@ -119,10 +115,11 @@ const write = async (prepared: Prepared) => {
     { path: "docProps/core.xml", data: properties({ ...metadata, title: prepared.title }) },
     { path: "word/fontTable.xml", data: fontTable(document, theme.fonts.code) },
   ]);
-  return { output: file.toString("base64"), warnings: writer.warnings };
+  const output = withPictures(file, writer.pictures.files).toString("base64");
+  return { output, warnings: writer.warnings };
 };
 
-const { prepared, warnings, errors } = await prepare(input);
+const { prepared, warnings, errors } = await answered;
 const written =
   prepared &&
   (await write(prepared).catch((error: unknown) => {

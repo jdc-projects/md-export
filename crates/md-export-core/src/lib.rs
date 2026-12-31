@@ -373,7 +373,7 @@ fn draw(
         name: name.into(),
         message,
     };
-    let response = step.program.render(&request).map_err(failed)?;
+    let response = step.program.render(request).map_err(failed)?;
     warnings.extend(response.warnings.iter().map(|problem| Warning {
         at: place(problem),
         message: one_line(&problem.message),

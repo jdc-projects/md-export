@@ -363,3 +363,46 @@ fn a_job_can_have_its_own() -> Result {
     }
     Ok(())
 }
+
+#[test]
+fn a_word_file_has_the_files_of_its_pictures() -> Result {
+    let [first, second] = [photo(300, 200), photo(200, 300)];
+    let mut turned = vec![];
+    with(
+        JpegEncoder::new_with_quality(&mut turned, 95),
+        &second,
+        TURNED,
+    )?;
+    let files = [
+        ("a.png", png(&first.into())?),
+        ("b.png", png(&second.into())?),
+        ("c.jpg", turned),
+        ("d.svg", b"<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><rect width='9' height='9'/></svg>".into()),
+    ];
+    let page = "![a](a.png) ![b](b.png) ![a](a.png) ![c](c.jpg) ![d](d.svg)";
+    let folder = start(page, &files)?;
+    let file = convert(folder.path(), "page.docx", "original")?;
+    let mut archive = zip::ZipArchive::new(Cursor::new(file))?;
+    let mut found = vec![];
+    for at in 0..archive.len() {
+        let mut file = archive.by_index(at)?;
+        if file.name()?.starts_with("word/media/") {
+            let mut data = vec![];
+            file.read_to_end(&mut data)?;
+            found.push(data);
+        }
+    }
+    // Word does not turn a photo, and shows a PNG where it cannot draw the SVG.
+    assert_eq!(found.len(), 5);
+    assert!(
+        found[..2] == [files[0].1.clone(), files[1].1.clone()],
+        "they are other files"
+    );
+    let sizes = found[2..]
+        .iter()
+        .filter_map(|data| image::load_from_memory(data).ok());
+    let sizes: Vec<_> = sizes.map(|image| image.dimensions()).collect();
+    assert_eq!(sizes[0], (300, 200));
+    assert_eq!(sizes.len(), 2);
+    Ok(())
+}
