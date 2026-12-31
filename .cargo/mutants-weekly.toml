@@ -9,7 +9,7 @@ profile = "dev"
 exclude_re = [
   "in lead_if_asked$", # it could start itself without end, each time out of reach of what would stop it
   "replace > with >= in (read_file|parse_manifest)$", # a file of exactly 1 MB
-  "in <impl Write for Above>::write ", # nothing calls it, only `write_all`
+  "<impl Write for Above>::write ", # nothing calls it, only `write_all`
   "in <impl TreeSink for Tree>::create_(comment|pi)", # nothing calls these, as no comment gets to the tree
   "(CurDir|ParentDir) in without_dots$", # only a path on Windows still has one there
   "in windows::", # as for `exclude_globs`

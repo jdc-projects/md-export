@@ -38,6 +38,7 @@ nodes = [
     box({"marker": "*", "names": ["a"]}, line),
     box({"marker": "*", "names": ["b"]}),
     box({"marker": "*", "space": 2, "newPage": True}, line),
+    box({"marker": "*", "space": 1}, line),
 ]
 request = json.load(sys.stdin.buffer)
 replacements = [{"id": node["id"], "nodes": nodes} for node in request["nodes"]]
@@ -47,6 +48,6 @@ print(json.dumps({"contract": 1, "replacements": replacements}))
 [expect]
 code = 0
 stdout = [
-  "root; blockquote; paragraph; strong; text Title; paragraph; text in it; paragraph a; text in it; paragraph b newPage space; text in it; paragraph c; text Sum; paragraph; text mary; paragraph; strong; text Details; paragraph; text last",
+  "root; blockquote; paragraph; strong; text Title; paragraph; text in it; paragraph a; text in it; paragraph b newPage space; text in it; paragraph space; text in it; paragraph c; text Sum; paragraph; text mary; paragraph; strong; text Details; paragraph; text last",
 ]
 stderr = []

@@ -1,0 +1,8 @@
+# Only something with a point in its first part, or a port, is an address.
+args = ["trust", "add", "some/where/else"]
+files = { "some/where/else/a.md" = "" }
+
+[expect]
+code = 0
+stdout = ["Trusted: ", "else\n"]
+stderr = []
