@@ -13,8 +13,7 @@ use std::{
 };
 
 use flate2::{Compression, write::GzEncoder};
-use md_export_tests::described;
-use sha2::{Digest, Sha256};
+use md_export_tests::{checksum, described};
 use tempfile::TempDir;
 use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
 
@@ -296,10 +295,6 @@ fn tarred(files: &[(&str, &str)]) -> Result<Vec<u8>> {
     Ok(archive.into_inner()?.finish()?)
 }
 
-fn sum(data: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(data))
-}
-
 fn platform() -> String {
     let processor = if cfg!(target_arch = "aarch64") {
         "arm64"
@@ -544,7 +539,7 @@ fn a_download_is_the_same_each_time() -> Result {
     computer.succeeds(&INSTALL)?;
     assert_eq!(computer.converts()?, "zip hello");
     let lock = computer.lock()?;
-    assert!(lock.contains(&sum(&first)), "{lock}");
+    assert!(lock.contains(&checksum(&first)), "{lock}");
 
     computer.publish(
         "someone/built-1.zip",
@@ -563,9 +558,9 @@ fn a_checksum_in_the_manifest_counts() -> Result {
     let archive = tarred(&[("./plugin.js", &plugin("tar"))])?;
     let url = computer.publish("someone/built.tar.gz", &archive)?;
     let line = |sum: &str| format!("  any: {{ url: '{url}', sha256: '{sum}' }}\n");
-    computer.needs_download(&line(&sum(b"something else")))?;
+    computer.needs_download(&line(&checksum(b"something else")))?;
     computer.fails(&INSTALL, "does not have the checksum in the manifest")?;
-    let manifest = format!("{MANIFEST}downloads:\n{}", line(&sum(&archive)));
+    let manifest = format!("{MANIFEST}downloads:\n{}", line(&checksum(&archive)));
     computer.commit("built", &[("md-export-plugin.yaml", &manifest)])?;
     computer.succeeds(&INSTALL)?;
     assert_eq!(computer.converts()?, "tar hello");

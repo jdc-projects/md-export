@@ -9,6 +9,8 @@ use std::{
     process::{Command, Output},
 };
 
+use sha2::{Digest, Sha256};
+
 pub use image::Image;
 pub use pages::Pages;
 
@@ -59,4 +61,14 @@ pub fn place_program(program: &Path, to: &Path) -> io::Result<()> {
         fs::copy(program, to)?;
     }
     Ok(())
+}
+
+/// The SHA-256 of `data`, as files of checksums write it.
+pub fn checksum(data: impl AsRef<[u8]>) -> String {
+    let digest = Sha256::digest(data);
+    let (halves, _) = digest.as_chunks();
+    let halves = halves
+        .iter()
+        .map(|half| format!("{:032x}", u128::from_be_bytes(*half)));
+    halves.collect::<Vec<_>>().concat()
 }
