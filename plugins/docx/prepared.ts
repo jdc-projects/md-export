@@ -62,6 +62,8 @@ export type Options = {
   width: number;
   height: number;
   line: number;
+  /** Those of a page on its side, if there is one. */
+  turned: { line: number; height: number } | null;
   /** How much of that is only for large headings. */
   indent: number;
   margin: number;

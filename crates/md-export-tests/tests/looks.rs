@@ -31,6 +31,8 @@ const PICTURES: [&str; 8] = [
     "designs-datasheet",
     "designs-pictures-modern",
 ];
+/// One with page breaks and pages on their side, and which of its pages are so.
+const PAGES: (&str, [bool; 4]) = ("corpus-pages", [false, true, true, false]);
 const SCREEN: u32 = 1000;
 const TELEPHONE: u32 = 400;
 
@@ -63,6 +65,8 @@ struct View {
     dark: bool,
     /// Where its picture goes, if it has one.
     picture: Option<String>,
+    /// Where it goes as a PDF that the browser prints, if anywhere.
+    printed: Option<String>,
 }
 
 #[test]
@@ -82,6 +86,8 @@ fn html() -> Result {
             let has_picture = PICTURES.contains(&name.as_str()) && dark == (width == TELEPHONE);
             views.push(View {
                 picture: has_picture.then(|| format!("{view}.png")),
+                printed: (name == PAGES.0 && !dark && width == SCREEN)
+                    .then(|| format!("{name}-printed.pdf")),
                 name: view,
                 page: format!("{name}.html"),
                 width,
@@ -91,6 +97,9 @@ fn html() -> Result {
     }
     let mut wrong = seen(&folder, &views)?;
     leave_out_meant(MEANT_IN_HTML, &mut wrong);
+    wrong.extend(wrong_pages(
+        &folder.join(format!("{}-printed.pdf", PAGES.0)),
+    )?);
     let approved = Path::new("looks/html");
     let pictures: Vec<_> = views
         .iter()
@@ -104,6 +113,13 @@ fn html() -> Result {
         }
     }
     result(&wrong)
+}
+
+/// What is wrong with the number of pages in a PDF of `PAGES`, or with how they are turned.
+fn wrong_pages(pdf: &Path) -> Result<Option<String>> {
+    let pages = Pages::read(&fs::read(pdf)?)?.are_sideways;
+    let is_right = pages == PAGES.1;
+    Ok((!is_right).then(|| format!("{}: pages on their side: {pages:?}", pdf.display())))
 }
 
 /// Takes out what is meant, and adds what was meant but is no longer there.
@@ -142,6 +158,7 @@ fn html_mistakes_are_found() -> Result {
             width: SCREEN,
             dark: false,
             picture: None,
+            printed: None,
         });
     }
     let wrong = seen(folder.path(), &views)?;
@@ -248,6 +265,7 @@ fn word() -> Result {
     let folder = kept()?.canonicalize()?;
     let mut wrong = laid_out(&folder)?;
     leave_out_meant(MEANT_IN_WORD, &mut wrong);
+    wrong.extend(wrong_pages(&folder.join(format!("word/{}.pdf", PAGES.0)))?);
     for name in PICTURES {
         let pdf = fs::read(folder.join(format!("word/{name}.pdf")))?;
         let approved = format!("looks/word/{name}.png");

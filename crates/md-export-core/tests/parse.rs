@@ -74,9 +74,9 @@ fn fields_that_do_nothing_give_a_warning() {
         (
             "on_error: warn\nplugins:\n  pdf: {}\ndesign : modern",
             vec![
-                config("design", 5),
                 config("on_error", 2),
                 config("plugins", 3),
+                config("design", 5),
             ],
         ),
         (

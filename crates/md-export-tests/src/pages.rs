@@ -29,6 +29,8 @@ const SHARED: f64 = 0.1;
 pub struct Pages {
     /// The letters of each, without spaces.
     pub texts: Vec<String>,
+    /// Whether each is wider than tall.
+    pub are_sideways: Vec<bool>,
     /// What is wrong with them.
     pub wrong: Vec<String>,
 }
@@ -75,6 +77,7 @@ impl Pages {
         let pages = pdf.pages();
         let letters: Vec<_> = pages.iter().map(Letters::of).collect();
         let mut found = vec![];
+        let mut are_sideways = vec![];
         let settings = RenderSettings {
             x_scale: SCALE,
             y_scale: SCALE,
@@ -85,6 +88,7 @@ impl Pages {
         for (number, (page, letters)) in pages.iter().zip(&letters).enumerate() {
             let image = render(page, &cache, &InterpreterSettings::default(), &settings);
             let (width, height) = (image.width(), image.height());
+            are_sideways.push(width > height);
             let whole = Rect::new(0.0, 0.0, width.into(), height.into());
             let mistakes = letters.mistakes(image.data_as_u8_slice(), width.into(), whole);
             found.extend(
@@ -95,6 +99,7 @@ impl Pages {
         }
         Ok(Self {
             texts: letters.iter().map(Letters::text).collect(),
+            are_sideways,
             wrong: found,
         })
     }

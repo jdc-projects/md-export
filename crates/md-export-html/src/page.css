@@ -54,7 +54,8 @@ footer.band {
   margin-top: 3rem;
 }
 main > :first-child,
-.part > :first-child {
+.part > :first-child,
+.landscape:first-child > :first-child {
   margin-top: 0;
 }
 p,
@@ -402,6 +403,9 @@ sup:target {
   @page {
     margin: 20mm;
   }
+  @page landscape {
+    size: landscape;
+  }
   body {
     padding: 0;
     font-size: 11pt;
@@ -457,6 +461,9 @@ sup:target {
   }
   .new-page {
     break-before: page;
+  }
+  .landscape {
+    page: landscape;
   }
   .part {
     break-before: page;

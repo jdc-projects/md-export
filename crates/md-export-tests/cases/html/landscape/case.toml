@@ -1,0 +1,44 @@
+# What is on its side is in one element, which a design can count on, and nothing of it shows on a screen.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+One
+
+<!-- landscape -->
+
+Two
+
+<!-- page break -->
+
+Three
+
+<!-- portrait -->
+
+Four
+
+> <!-- landscape -->
+>
+> Five
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = ["line 15: `<!-- landscape -->` is left out"]
+stderr_lines = 1
+
+[html]
+file = "page.html"
+has = ['''<p>One</p>
+<div class="landscape">
+<div class="new-page">
+<p>Two</p>
+</div>
+<div class="new-page">
+<p>Three</p>
+</div>
+</div>
+<div class="new-page">
+<p>Four</p>
+</div>''']

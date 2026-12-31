@@ -1,0 +1,53 @@
+args = ["convert", "page.md", "-o", "page.pdf", "--config", "config.yaml"]
+
+[files]
+"page.md" = '''
+<!-- page break -->
+
+# Title
+
+First words
+
+<!-- page break -->
+<!-- Page  Break -->
+
+Second page
+
+<!-- page break -->
+
+<details>
+<summary>More</summary>
+
+Inside
+
+</details>
+
+<!-- page break -->
+
+```include
+file: part.md
+```
+
+<!-- page break -->
+'''
+"part.md" = '''
+From a file
+
+<!-- page break -->
+
+Also from it
+
+<!-- page break -->
+'''
+"config.yaml" = "{ version: 1, plugins: { includes: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 5
+text = ["First words", "Second page", "From a file", "Also from it"]
+look = false

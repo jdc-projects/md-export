@@ -7,6 +7,17 @@
 #import "notes.typ": *
 #import "tables.typ": *
 
+// Blocks one after the other whose pages are turned the same way.
+#let in-runs(nodes) = {
+  let runs = ()
+  for node in nodes {
+    let is-turned = data-of(node, "landscape") == true and options.turned != none
+    if runs.len() == 0 or runs.last().first() != is-turned { runs.push((is-turned, ())) }
+    runs.last().last().push(node)
+  }
+  runs
+}
+
 // `width` is at most that of a line where the node is, and `is-inside` is whether it is right in an item of a list.
 #let draw(node, width: line-width, is-inside: false) = {
   let kind = node.type
@@ -16,12 +27,12 @@
   if data.len() > 0 {
     if data.at("newPage", default: none) == true and not options.is_whole { pagebreak(weak: true) }
     let space = data.at("space", default: none)
-    // On low paper, a cover starts higher up, to be one page.
-    let most = if data.at("role", default: none) == "cover" {
+    if space != none and data.at("role", default: none) == "cover" {
+      // On low paper, it starts higher up, to be one page.
       let has-subtitle = doc.root.children.any(node => data-of(node, "role") == "subtitle")
-      calc.max(0pt, if has-subtitle { 0.4 * (options.height * 1pt - 330pt) } else { 0.3 * (options.height * 1pt - 200pt) })
-    } else { 100000pt }
-    if space != none { v(calc.min(space * size, most)) }
+      context v(calc.min(space * size, calc.max(0pt,
+        if has-subtitle { 0.4 * (page-height() - 330pt) } else { 0.3 * (page-height() - 200pt) })))
+    } else if space != none { v(space * size) }
   }
   if kind != "paragraph" and "place" in node { anchor(node) }
   if kind == "text" and data.len() == 0 and "pieces" not in node { text(features: (from: node.at("from", default: 0)), node.value) }
@@ -161,7 +172,7 @@
       let head = cells(head, widths)
       let tallest(widths) = {
         let heights = head.zip(widths).map(((cell, width)) => measure(block(width: calc.max(1pt, width - 2 * cell-inset), cell)).height)
-        calc.max(..heights) / (options.height * 1pt)
+        calc.max(..heights) / page-height()
       }
       let height = tallest(widths)
       if height >= most { height = tallest(shared-columns(node.children, columns, width)) }
@@ -196,21 +207,25 @@
     if kind == "part" { if options.is_whole { line(length: 100%, stroke: 0.5pt + luma(180)) } else { pagebreak(weak: true) } }
     let lead = of("body", "lead")
     let before = none
-    for child in node.at("children", default: ()) {
-      if child.type == "heading" and is-out(child.depth) {
-        // Only here, as one in a box is not.
-        show heading: it => block(width: 100%, sticky: true,
-          pad(..((side): -indent), block(width: 100%, ..room-of(look-of(it.level), scale-of(it.level)), above: 0pt, below: 0pt, on-block(look-of(it.level), it.body))))
-        draw(child, width: width + indent)
+    for (is-turned, children) in in-runs(node.at("children", default: ())) {
+      let width = if is-turned { width + (options.turned.line - options.line) * 1pt } else { width }
+      let drawn = for child in children {
+        if child.type == "heading" and is-out(child.depth) {
+          // Only here, as one in a box is not.
+          show heading: it => block(width: 100%, sticky: true,
+            pad(..((side): -indent), block(width: 100%, ..room-of(look-of(it.level), scale-of(it.level)), above: 0pt, below: 0pt, on-block(look-of(it.level), it.body))))
+          draw(child, width: width + indent)
+        }
+        else if data-of(child, "role") == "subtitle" { draw((..child, is-out: indent > 0pt), width: width) }
+        else if lead != none and before == 1 and child.type == "paragraph" {
+          set text(size: lead.at("size", default: 1) * size, fill: colour(lead, "colour", default: ink))
+          draw(child, width: width)
+        }
+        else if child.type == "part" { draw(child, width: width) }
+        else { lined(draw(child, width: width)) }
+        before = if child.type == "heading" { child.depth } else if data-of(child, "role") == "subtitle" { before }
       }
-      else if data-of(child, "role") == "subtitle" { draw((..child, is-out: indent > 0pt), width: width) }
-      else if lead != none and before == 1 and child.type == "paragraph" {
-        set text(size: lead.at("size", default: 1) * size, fill: colour(lead, "colour", default: ink))
-        draw(child, width: width)
-      }
-      else if child.type == "part" { draw(child, width: width) }
-      else { lined(draw(child, width: width)) }
-      before = if child.type == "heading" { child.depth } else if data-of(child, "role") == "subtitle" { before }
+      if is-turned { set page(flipped: true); drawn } else { drawn }
     }
   }
 }

@@ -1,0 +1,28 @@
+# The title goes above the contents, and the page still starts where it was.
+args = ["convert", "page.md", "-o", "page.pdf", "--config", "config.yaml"]
+
+[files]
+"page.md" = '''
+```contents
+```
+
+<!-- page break -->
+
+# Title
+
+Words
+
+## Part
+'''
+"config.yaml" = "{ version: 1, design: { extends: bold, cover: true }, plugins: { contents: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 3
+text = ["Title", "Part", "Words"]
+look = false

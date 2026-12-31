@@ -24,7 +24,7 @@
     else {
       let logo = image.with(piece.image.url.trim("asset:", at: start), alt: piece.image.alt)
       context {
-        let most = 0.3 * options.line * 1pt * scale
+        let most = 0.3 * page-line() * 1pt * scale
         let own = measure(logo(height: piece.image.height * 1pt * scale))
         let height = own.height * calc.min(1, most / own.width)
         // So that text beside it is at its middle.
@@ -47,7 +47,7 @@
     // Each has at least its logo, or what is short, and shares the rest by what it takes.
     let own = cells.map(cell => measure(cell).width / 1pt)
     let least = slots.map(slot => slot.filter(piece => "image" in piece).map(piece => measure(draw-piece(piece)).width / 1pt).sum(default: 0))
-    let least = own.zip(least).map(((own, least)) => calc.max(least, calc.min(own, 0.2 * options.line)))
+    let least = own.zip(least).map(((own, least)) => calc.max(least, calc.min(own, 0.2 * page-line())))
     let has-middle = slots.at(1).len() > 0
     if has-middle {
       let (left, right) = (0, 2).map(at => (own.at(at), least.at(at)))
@@ -58,7 +58,7 @@
     }
     let used = if has-middle { (0, 1, 2) } else { (0, 2) }
     let gutter = 1em.to-absolute() / 1pt
-    let free = calc.max(0, options.line - gutter * (used.len() - 1) - used.map(at => least.at(at)).sum())
+    let free = calc.max(0, page-line() - gutter * (used.len() - 1) - used.map(at => least.at(at)).sum())
     let wanted = calc.max(0.01, used.map(at => own.at(at) - least.at(at)).sum())
     let columns = used.map(at => (least.at(at) + free * (own.at(at) - least.at(at)) / wanted) * 1pt)
     let aligns = (start, center, end)
@@ -73,7 +73,7 @@
     inset: if line != none { if is-footer { (top: gap) } else { (bottom: gap) } } else { 0pt },
     block(width: 100%, height: room.height * 1pt, context {
       // On small paper, all of it is as small as it has to be.
-      let fits(scale) = measure(width: options.line * 1pt, band-at(band, room, is-footer, scale)).height <= room.height * 1pt + 0.5pt
+      let fits(scale) = measure(width: page-line() * 1pt, band-at(band, room, is-footer, scale)).height <= room.height * 1pt + 0.5pt
       let scale = (1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3).find(fits)
       std.align(horizon, band-at(band, room, is-footer, if scale == none { 0.2 } else { scale }))
     }))

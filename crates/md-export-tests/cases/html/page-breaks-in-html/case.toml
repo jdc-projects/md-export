@@ -1,0 +1,38 @@
+# HTML goes on to the next empty line, so a comment right after it is part of that.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+<details>
+<summary>More</summary>
+
+Inside
+
+</details>
+<!-- page break -->
+
+Second page
+
+<div>Third</div>
+  <!-- page break -->
+Fourth page
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  '''</details>
+<div class="new-page">
+<p>Second page</p>
+</div>
+<p>Third</p>
+<div class="new-page">
+<p>Fourth page</p>
+</div>
+</main>''',
+]

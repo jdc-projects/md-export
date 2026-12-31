@@ -4,7 +4,7 @@ use std::mem;
 
 use md_export_contract::{Data, Kind, Node, Position};
 
-use crate::transform::fill_rows;
+use crate::{pages::is_mark as is_mark_of_page, transform::fill_rows};
 
 use super::tidy::is_empty_link;
 
@@ -68,7 +68,7 @@ pub(crate) fn add_end(node: &mut Node, names: Vec<String>) {
 }
 
 fn is_last(node: &Node) -> bool {
-    node.kind != Kind::Break && !is_note(node)
+    node.kind != Kind::Break && !is_note(node) && !is_mark_of_page(node)
 }
 
 /// Notes are drawn elsewhere.
@@ -105,6 +105,11 @@ pub(crate) fn settle_all(node: &mut Node) {
     let mut children = vec![];
     for mut child in node.children_mut().map_or_default(mem::take) {
         settle_all(&mut child);
+        if is_mark_of_page(&child) {
+            waiting.append(&mut take(&mut child));
+            children.push(child);
+            continue;
+        }
         if is_nothing(&child) {
             waiting.append(&mut take(&mut child));
             continue;

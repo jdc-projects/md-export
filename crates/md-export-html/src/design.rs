@@ -225,26 +225,34 @@ fn body(css: &mut String, body: Option<&BodyLook<Colour, f64>>) {
         // A narrow screen has no room for it.
         let _ = writeln!(
             css,
-            "@media print,(min-width:44rem){{:is(main,.part)>:not(h1,h2,.title,.subtitle,.part){{margin-inline-start:{}}}}}",
+            "@media print,(min-width:44rem){{{OUTER}>:not(h1,h2,.title,.subtitle,.part,.landscape,.new-page){{margin-inline-start:{}}}}}",
             em(indent)
         );
         // Code runs from left to right there too, so its start is on the other side.
         let _ = writeln!(
             css,
-            "@media print,(min-width:44rem){{[dir=rtl] :is(main,.part)>pre{{margin-inline:0 {}}}}}",
+            "@media print,(min-width:44rem){{[dir=rtl] {OUTER}>pre{{margin-inline:0 {}}}}}",
             em(indent)
         );
     }
     if let Some(lead) = &body.lead {
         Rule::new(
             css,
-            ":is(main,.part)>:is(h1+p:not(.subtitle),h1+.subtitle+p)",
+            // Also if a page starts between them.
+            &format!(
+                "{OUTER}>:is(h1+p:not(.subtitle),h1+.subtitle+p),\
+                {OUTER}>:is(h1,h1+.subtitle)+:is(.landscape,.new-page)>p:first-child:not(.subtitle),\
+                {OUTER}>:is(h1,h1+.subtitle)+.landscape>.new-page:first-child>p:first-child"
+            ),
         )
         .put("font-size", lead.size.map(em))
         .put("line-height", lead.size.map(|_| "1.45"))
         .put("color", lead.colour.as_ref().map(colour));
     }
 }
+
+/// What the blocks of a page are in.
+const OUTER: &str = ":is(main,.part,.landscape,.new-page)";
 
 /// The spaces of `page.css` that a design may leave as they are: those of paragraphs, above and below headings, and lines.
 const SPACE: f64 = 1.0;

@@ -11,7 +11,7 @@ Whole documents, each with the Markdown and data that it is made from. They are 
 
 ![A report with a list of contents, a bar chart, a table and footnotes](images/examples/report-1.png)
 
-A [list of contents](plugins/contents.md), a [chart](plugins/charts.md) and a [table](plugins/tables.md) from CSV files, and footnotes.
+A [list of contents](plugins/contents.md), a [chart](plugins/charts.md) and a [table](plugins/tables.md) from CSV files, footnotes, and a [page on its side](markdown.md#page-breaks-and-wide-pages) for a wide table.
 
 Open it as [PDF](https://md-export.jdc-projects.dev/examples/files/report/report.pdf), [HTML](https://md-export.jdc-projects.dev/examples/files/report/report.html), [Word](https://md-export.jdc-projects.dev/examples/files/report/report.docx) or [one tall image](https://md-export.jdc-projects.dev/examples/files/report/report.png). [Its files](https://github.com/jdc-projects/md-export/tree/trunk/examples/report) are the Markdown and its data.
 

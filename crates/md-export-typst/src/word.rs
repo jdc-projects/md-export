@@ -91,7 +91,7 @@ pub(crate) fn prepare(
         .chain(fallbacks.iter().map(String::as_str))
         .collect();
     let world = Sources::new(Value::Null, Assets::new(), fonts);
-    let page = ["line", "height"].map(|side| view[side].as_f64().unwrap_or_default());
+    let page = largest_page(&request.document, &view);
     let mut uses = BTreeMap::new();
     find_uses(&request.document, page, &mut uses);
     find_band_uses(request, &mut uses);
@@ -116,6 +116,16 @@ pub(crate) fn prepare(
         "inline": inline,
     });
     serde_json::to_vec(&prepared).map_err(|error| problem(error.to_string()))
+}
+
+/// The most room for text that a page of the document has, in points.
+fn largest_page(document: &Node, view: &Value) -> [f64; 2] {
+    let is_turned = document.children().iter().any(Node::is_landscape);
+    ["line", "height"].map(|side| {
+        let of = |view: &Value| view[side].as_f64().unwrap_or_default();
+        let turned = if is_turned { of(&view["turned"]) } else { 0.0 };
+        of(view).max(turned)
+    })
 }
 
 fn check_fonts(request: &RenderRequest, options: &Options) -> Result<(), Problem> {

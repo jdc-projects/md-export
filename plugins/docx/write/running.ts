@@ -23,7 +23,7 @@ export const drawBand = (writer: Writer, band: Band, side: "top" | "bottom") => 
   const { options } = writer.prepared;
   const { indent } = writer.theme;
   const size = options.font_size * band.size;
-  const width = points(options.line);
+  const width = points(writer.line);
   const look = {
     size: halves(size),
     color: band.colour ? writer.theme.colour(band.colour) : writer.theme.tones.quiet,
@@ -81,9 +81,10 @@ export const drawBand = (writer: Writer, band: Band, side: "top" | "bottom") => 
   });
   const thick = band.bar?.width ?? (band.bar ? 0.75 : 0);
   const { margin } = options.bottom;
-  const top = side === "top" ? 0 : options.top.margin + options.height + margin - thick;
+  const { height } = writer.pictures;
+  const top = side === "top" ? 0 : options.top.margin + height + margin - thick;
   const color = writer.theme.edge(band.bar, writer.theme.tones.text)?.color;
-  const bars = thick && color ? [bar(color, options.width, thick, top)] : [];
+  const bars = thick && color ? [bar(color, writer.line + 2 * options.margin, thick, top)] : [];
   return [
     ...(slots.some((slot) => slot.length) ? [table] : []),
     new Paragraph({ style: "Gap", children: bars }),

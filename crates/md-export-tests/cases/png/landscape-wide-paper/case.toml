@@ -1,0 +1,20 @@
+# Paper that is wide anyway stays as it is, and one long image has no pages to turn.
+args = ["--quiet"]
+
+[files]
+"page.md" = "One\n\n<!-- landscape -->\n\nTwo\n"
+"md-export.yaml" = '''
+version: 1
+plugins: { png: { options: { paper: presentation-16-9, scale: 1 } } }
+jobs:
+  whole: { files: [page.md], output: whole, mode: files, format: png }
+  pages: { files: [page.md], output: pages, mode: files, format: png, options: { png: { pages: separate } } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[png]
+files = ["whole/page.png", "pages/page-1.png", "pages/page-2.png"]

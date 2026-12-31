@@ -23,6 +23,7 @@ mod jobs;
 mod limits;
 mod notes;
 mod numbers;
+mod pages;
 mod parse;
 mod parts;
 mod program;
@@ -218,6 +219,7 @@ fn prepare(
     captions::find(&mut document.root, &[], warnings);
     limits::check(&document.root, limits::TRANSFORMED_DEPTH)
         .map_err(|(at, message)| Error::Document { at, message })?;
+    pages::settle(&mut document.root, warnings);
     captions::settle(&mut document.root, steps.look());
     boxes::follow_names(&mut document.root, steps.look());
     boxes::settle_flow(&mut document.root);
@@ -317,7 +319,7 @@ fn draw(
     step: &config::Step,
     pictures: &resolution::Pictures,
     prepared: Prepared,
-    parts: Vec<usize>,
+    mut parts: Vec<usize>,
     whole: Option<&designs::Whole>,
     warnings: &mut Vec<Warning>,
 ) -> Result<Drawn, Error> {
@@ -325,7 +327,6 @@ fn draw(
     let _span = info_span!("render", plugin = name).entered();
     let design = whole.and_then(designs::Whole::look);
     let Document { mut root, metadata } = prepared.document;
-    let mut parts = parts;
     let mut assets = prepared.assets;
     counts::fill(&mut root);
     counts::check(&root, warnings);
@@ -349,6 +350,7 @@ fn draw(
     let frame = whole.map_or(&plain, |whole| &whole.frame);
     let [header, footer] = frame.put_around(&mut document, manifest, &options);
     notes::arrange(&mut root, &mut parts);
+    pages::settle_first(&mut root, &parts);
     info_span!("resolution").in_scope(|| {
         pictures.limit(&mut root, [header.as_ref(), footer.as_ref()], &mut assets);
     });

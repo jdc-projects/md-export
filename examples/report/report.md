@@ -70,6 +70,18 @@ else we looked at.
 | Evening boat |        £38,000 | From April |
 | North pier   |        £65,000 | Once       |
 
+<!-- landscape -->
+
+## Every month
+
+| Passengers |        Mar |        Apr |        May |        Jun |        Jul |        Aug |        Sep |        Oct |        Nov |        Dec |        Jan |        Feb |        Year |
+| ---------- | ---------: | ---------: | ---------: | ---------: | ---------: | ---------: | ---------: | ---------: | ---------: | ---------: | ---------: | ---------: | ----------: |
+| Weekdays   |     18,000 |     18,000 |     19,000 |     25,000 |     28,000 |     29,000 |     24,000 |     21,000 |     18,000 |     20,000 |     19,000 |     19,000 |     258,000 |
+| Weekends   |      8,000 |     10,000 |     11,000 |     17,000 |     19,000 |     21,000 |     16,000 |     13,000 |     10,000 |     10,000 |      9,000 |     10,000 |     154,000 |
+| **All**    | **26,000** | **28,000** | **30,000** | **42,000** | **47,000** | **50,000** | **40,000** | **34,000** | **28,000** | **30,000** | **28,000** | **29,000** | **412,000** |
+
+<!-- portrait -->
+
 [^tide]: At low tide, the boat has to wait outside the north pier. This caused 61% of all delays.
 
 [^count]: We counted all 9,490 crossings. The 42 that were cancelled for storms are not in the figures.

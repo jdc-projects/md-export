@@ -1,0 +1,26 @@
+# A document that ends on its side does not turn the next.
+args = ["run", "book", "--quiet"]
+
+[files]
+"md-export.yaml" = "{ version: 1, jobs: { book: { files: [a.md, b.md], output: book.pdf, mode: combined } } }"
+"a.md" = '''
+# One
+
+Tall
+
+<!-- landscape -->
+
+Wide
+'''
+"b.md" = "# Two\n\nTall again\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "book.pdf"
+pages = 4
+text = ["One", "Wide", "Tall again"]
+look = false

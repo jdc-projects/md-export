@@ -1,13 +1,22 @@
 // Writes the document as a Word file.
-import { Document, Footer, Header, Packer, PageNumber, Paragraph, TextRun } from "docx";
+import {
+  Document,
+  Footer,
+  Header,
+  type ISectionOptions,
+  Packer,
+  PageNumber,
+  Paragraph,
+  TextRun,
+} from "docx";
 import type { Metadata } from "../../crates/md-export-contract/types/1/render-request.ts";
 import type { RenderResponse } from "../../crates/md-export-contract/types/1/render-response.ts";
 import { setNow } from "../shared/clock.ts";
 import { answer } from "../shared/messages.ts";
 import { withPictures } from "./archive.ts";
-import { finish, onNewPage } from "./blocks.ts";
+import { type Block, finish, onNewPage } from "./blocks.ts";
 import { embeddedIn, fontTable } from "./fonts.ts";
-import { childrenOf, type Options, type Prepared, read } from "./prepared.ts";
+import { childrenOf, type Options, type Prepared, read, type View } from "./prepared.ts";
 import { footerPlace, otherStyles, points, stylesOf } from "./styles.ts";
 import { isRightToLeft, textRuns } from "./text.ts";
 import { Theme } from "./theme.ts";
@@ -39,13 +48,15 @@ const properties = ({ title, authors, lang }: Metadata) => {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${parts.filter(Boolean).join("")}</cp:coreProperties>`;
 };
 
-const pageOf = (options: Options, isReversed: boolean) => {
+const pageOf = (options: Options, isReversed: boolean, isTurned: boolean) => {
   const margin = points(options.margin);
   const further = points(options.margin + options.indent);
   return {
     size: {
       width: points(options.width),
       height: points(options.height + options.top.margin + options.bottom.margin),
+      // With which the library swaps both.
+      ...(isTurned && { orientation: "landscape" as const }),
     },
     margin: {
       top: points(options.top.margin),
@@ -66,6 +77,27 @@ const pageNumbers = () => {
   });
 };
 
+/** The document in runs whose pages are turned the same way. A part of a combined document can be in several. */
+const runsOf = (nodes: View[], canTurn: boolean) => {
+  const pieces = nodes.flatMap((node) => {
+    if (node.type !== "part") return [{ node, isStart: false, isEnd: false }];
+    const children = node.children.length ? node.children : [undefined];
+    return children.map((child, index) => ({
+      node: child,
+      isStart: index === 0,
+      isEnd: index === children.length - 1,
+    }));
+  });
+  const runs: { isTurned: boolean; pieces: typeof pieces }[] = [];
+  for (const piece of pieces) {
+    const isTurned = canTurn && piece.node?.data?.landscape === true;
+    const last = runs.at(-1);
+    if (last?.isTurned === isTurned) last.pieces.push(piece);
+    else runs.push({ isTurned, pieces: [piece] });
+  }
+  return runs.length ? runs : [{ isTurned: false, pieces }];
+};
+
 const write = async (prepared: Prepared) => {
   const { root, options, design, header, footer } = prepared;
   const theme = new Theme(design, options);
@@ -78,13 +110,34 @@ const write = async (prepared: Prepared) => {
   const hasTitle = role === "cover" || role === "title";
   const title = (isCombined && !hasTitle && metadata.title?.trim()) || undefined;
   const front = title ? [new Paragraph({ style: "Title", children: textRuns(title) })] : [];
-  const body = nodes.flatMap((node, index) => {
-    const blocks = writer.blocks([node], writer.page, nodes[index + 1]);
-    if (node.type !== "part") return blocks;
-    blocks.push(...writer.end());
-    return index || front.length ? onNewPage(blocks) : blocks;
+  const runs = runsOf(nodes, options.turned !== null);
+  const sections = runs.map(({ isTurned, pieces }, at): ISectionOptions => {
+    writer.turn(isTurned);
+    const body = pieces.flatMap(({ node, isStart, isEnd }, index): Block[] => {
+      const next = pieces[index + 1]?.node ?? runs[at + 1]?.pieces[0]?.node;
+      const blocks = node ? writer.blocks([node], writer.page, isEnd ? undefined : next) : [];
+      if (isEnd) blocks.push(...writer.end());
+      // A section starts a page anyway.
+      const isFirst = index === 0 && (at > 0 || !front.length);
+      return isStart && !isFirst ? onNewPage(blocks) : blocks;
+    });
+    if (at === runs.length - 1) body.push(...writer.end());
+    return {
+      properties: {
+        page: pageOf(options, isReversed, isTurned),
+        // A first page of its own, with nothing around it.
+        titlePage: (at === 0 && role === "cover") || undefined,
+      },
+      headers: header ? { default: new Header({ children: drawBand(writer, header, "top") }) } : {},
+      footers: footer
+        ? { default: new Footer({ children: drawBand(writer, footer, "bottom") }) }
+        : options.page_numbers
+          ? { default: pageNumbers() }
+          : {},
+      children: [...(at === 0 ? front : []), ...finish(body)],
+    };
   });
-  body.push(...writer.end());
+  writer.turn(false);
   const footnotes = writer.footnotes();
   const document = new Document({
     fonts: own.length ? own : undefined,
@@ -92,24 +145,7 @@ const write = async (prepared: Prepared) => {
     externalStyles: otherStyles(metadata.lang, writer.boxes, theme, options.font_size),
     numbering: writer.lists.options,
     footnotes,
-    sections: [
-      {
-        properties: {
-          page: pageOf(options, isReversed),
-          // A first page of its own, with nothing around it.
-          titlePage: role === "cover" || undefined,
-        },
-        headers: header
-          ? { default: new Header({ children: drawBand(writer, header, "top") }) }
-          : {},
-        footers: footer
-          ? { default: new Footer({ children: drawBand(writer, footer, "bottom") }) }
-          : options.page_numbers
-            ? { default: pageNumbers() }
-            : {},
-        children: [...front, ...finish(body)],
-      },
-    ],
+    sections,
   });
   const file = await Packer.toBuffer(document, undefined, [
     { path: "docProps/core.xml", data: properties({ ...metadata, title: prepared.title }) },

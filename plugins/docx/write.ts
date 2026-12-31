@@ -29,7 +29,10 @@ export class Writer {
   readonly prepared;
   readonly theme;
   /** That of what is in no other block. */
-  readonly page: Place;
+  page: Place;
+  /** The width of the text of a page and of large headings, in points. */
+  line = 0;
+  readonly #pages;
   readonly pictures;
   readonly isRightToLeft;
   /** The names that Word has for the headings, by ID. */
@@ -51,14 +54,29 @@ export class Writer {
     this.theme = theme;
     this.#hasNumberInText = hasHeadingAtMark(prepared.root);
     this.boxes = new Boxes(theme);
-    const { line, font_size: size } = prepared.options;
-    const width = points(line - theme.indent);
-    this.page = { indent: 0, width, depth: 0, isTight: false, size };
+    const { options } = prepared;
+    const pageOf = ({ line, height }: { line: number; height: number }) => {
+      const width = points(line - theme.indent);
+      const place = { indent: 0, width, depth: 0, isTight: false, size: options.font_size };
+      return { line, height, place };
+    };
+    this.#pages = { upright: pageOf(options), turned: options.turned && pageOf(options.turned) };
+    this.page = this.#pages.upright.place;
     this.pictures = new Pictures(prepared);
+    this.turn(false);
     this.isRightToLeft = isRightToLeft;
     this.lists = new Lists(prepared.options.font_size, name);
     this.notes = new Notes(prepared);
     this.counts = new Counts(prepared.root);
+  }
+
+  /** What comes next is on pages that are on their side, or not. */
+  turn(isTurned: boolean) {
+    const { upright, turned } = this.#pages;
+    const { line, height, place } = (isTurned && turned) || upright;
+    this.line = line;
+    this.page = place;
+    this.pictures.height = height;
   }
 
   /** `next` is what comes after them. */

@@ -20,6 +20,7 @@ const PARAGRAPH: &[&str] = &[
     "w:contextualSpacing",
     "w:jc",
     "w:outlineLvl",
+    "w:sectPr", // of the pages up to here
 ];
 const RUN: &[&str] = &[
     "w:rStyle",

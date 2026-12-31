@@ -353,7 +353,9 @@ impl Frame {
         if let (Some(place), Some(text), Some(children)) =
             (own_place, &said.subtitle, whole.root.children_mut())
         {
-            children.insert(place + 1, self.dressed(text.clone(), false));
+            let mut subtitle = self.dressed(text.clone(), false);
+            turn_as(&mut subtitle, &children[place]);
+            children.insert(place + 1, subtitle);
         }
         let front = if self.has_cover {
             self.cover(&said, whole.root, first, shows)
@@ -693,6 +695,13 @@ impl Pieces {
     }
 }
 
+/// Puts a node on a page that is turned as that of another.
+fn turn_as(node: &mut Node, other: &Node) {
+    if other.is_landscape() {
+        node.data.get_or_insert_default().landscape = Some(true);
+    }
+}
+
 /// Puts `front` before all, and takes the title away from where it was.
 fn put_before(whole: &mut Whole<'_>, front: Vec<Node>, first: Option<usize>, manifest: &Manifest) {
     if front.is_empty() {
@@ -700,11 +709,21 @@ fn put_before(whole: &mut Whole<'_>, front: Vec<Node>, first: Option<usize>, man
     }
     let mut front = root(front);
     boxes::simplify(&mut front, manifest);
-    let front = mem::take(front.children_mut().expect("a root has children"));
+    let mut front = mem::take(front.children_mut().expect("a root has children"));
     let count = front.len();
     let children = whole.root.children_mut().expect("a root has children");
+    if let Some(start) = children.iter().find(|node| !is_note(node)) {
+        for node in &mut front {
+            turn_as(node, start);
+        }
+    }
     if let Some(first) = first {
-        children.remove(first);
+        let title = children.remove(first);
+        if title.is_on_new_page()
+            && let Some(next) = children.get_mut(first)
+        {
+            next.data.get_or_insert_default().new_page = true;
+        }
     }
     children.splice(0..0, front);
     // Those of several documents have no such title.

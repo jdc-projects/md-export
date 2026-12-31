@@ -73,7 +73,7 @@
 // Keeps on one page what fits there. Typst cuts off what cannot break and is longer, so that has to be measured. What is in
 // it is whole then too, and is not measured again.
 #let whole(body) = { set block(breakable: false); body }
-#let fits(width, body) = measure(width: width, body).height < 0.9 * options.height * 1pt
+#let fits(width, body) = measure(width: width, body).height < 0.9 * page-height()
 
 #let grouped(node, style, body) = {
   let drawn = block(width: 100%, ..style, body)
@@ -83,7 +83,7 @@
     // Large letters on small paper could fill the page, so these are smaller then.
     let at(scale) = { show heading: set text(size: scale * scale-of(1) * size); set text(size: calc.max(scale, 0.65) * size); whole(drawn) }
     let has-subtitle = node.children.any(child => data-of(child, "role") == "subtitle")
-    let is-lower(it, most) = measure(width: line-width + indent, it).height < most * options.height * 1pt
+    let is-lower(it, most) = measure(width: page-line() * 1pt, it).height < most * page-height()
     return context {
       let scale = (1, 0.8, 0.65, 0.5, 0.35).find(scale => is-lower(at(scale), if has-subtitle { 0.42 } else { 0.5 }))
       // With many authors, only what is above the title may be too high for that.

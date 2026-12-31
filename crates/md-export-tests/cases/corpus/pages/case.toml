@@ -1,0 +1,12 @@
+# Page breaks, and pages on their side, whose width all that is on them can take.
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 4
+text = ["Some words before", "Region 12", "Another sideways page", "The end"]

@@ -17,7 +17,7 @@ use super::{
     names::{Role, role},
     tree::{Element, Tree, too_deep},
 };
-use crate::{At, Error, Warning, limits};
+use crate::{At, Error, Warning, limits, pages};
 
 /// The number of the node that an element stands for. No document can set it, as only `attributes` pass.
 pub(super) const SOURCE: &str = "source";
@@ -63,8 +63,10 @@ pub(super) struct Part {
 
 pub(super) struct Feeder<'w> {
     builder: TreeBuilder<usize, Tree>,
-    sources: Vec<Node>,
+    sources: RefCell<Vec<Node>>,
     notes: Vec<Node>,
+    /// How many tables of the document's own HTML are open.
+    tables: Cell<usize>,
     /// The element that is being left out with all that is in it.
     hidden: RefCell<Option<LocalName>>,
     warnings: RefCell<&'w mut Vec<Warning>>,
@@ -79,8 +81,9 @@ impl<'w> Feeder<'w> {
         let options = TreeBuilderOpts::default();
         Self {
             builder: TreeBuilder::new_for_fragment(Tree::new(), Tree::START, None, options),
-            sources: vec![],
+            sources: RefCell::default(),
             notes: vec![],
+            tables: Cell::new(0),
             hidden: RefCell::default(),
             warnings: RefCell::new(warnings),
             is_header: false,
@@ -93,7 +96,7 @@ impl<'w> Feeder<'w> {
         self.builder.end();
         Part {
             elements: self.builder.sink.finish(),
-            sources: self.sources,
+            sources: self.sources.into_inner(),
             notes: self.notes,
         }
     }
@@ -109,6 +112,9 @@ impl<'w> Feeder<'w> {
                 }
             }
             Kind::FootnoteDefinition { .. } => self.notes.push(node),
+            _ if pages::is_mark(&node) => {
+                self.mark(node, position);
+            }
             Kind::Paragraph { .. } | Kind::Heading { .. } | Kind::TableCell { .. } => {
                 self.is_in_line = true;
                 self.element(node, position)?;
@@ -143,8 +149,7 @@ impl<'w> Feeder<'w> {
             | Kind::ThematicBreak
             | Kind::Break => vec![],
             _ => {
-                self.sources.push(node);
-                vec![attribute(SOURCE, &(self.sources.len() - 1).to_string())]
+                vec![self.source(node)]
             }
         };
         self.tag(TagKind::StartTag, name, attributes, position);
@@ -156,6 +161,25 @@ impl<'w> Feeder<'w> {
         }
         self.is_header &= name != "tr";
         Ok(())
+    }
+
+    /// Keeps a node, and gives the attribute that leads to it.
+    fn source(&self, node: Node) -> Attribute {
+        let mut sources = self.sources.borrow_mut();
+        sources.push(node);
+        attribute(SOURCE, &(sources.len() - 1).to_string())
+    }
+
+    /// Passes on where a page starts, as the element that is most like it. From within a table, the parser would move it to
+    /// before that.
+    fn mark(&self, node: Node, position: Position) {
+        if self.tables.get() > 0 {
+            let warning = pages::misplaced(node.data.as_ref(), At::node(&node));
+            self.push_warning(warning);
+            return;
+        }
+        let source = self.source(node);
+        self.tag(TagKind::StartTag, "hr", vec![source], position);
     }
 
     /// The element that GitHub makes of a node. What the parser need not look into is an image if it belongs in a line,
@@ -225,6 +249,10 @@ impl<'w> Feeder<'w> {
             at: At::line(at.line),
             message,
         };
+        self.push_warning(warning);
+    }
+
+    fn push_warning(&self, warning: Warning) {
         let mut warnings = self.warnings.borrow_mut();
         if warnings.last() != Some(&warning) {
             warnings.push(warning);
@@ -238,12 +266,14 @@ impl<'w> Feeder<'w> {
             position: Cell::new(position),
             has_token: Cell::new(false),
             first: Cell::new(""),
+            is_alone: Cell::new(false),
             is_over: Cell::new(false),
         };
         let reader = Tokenizer::new(piece, TokenizerOpts::default());
         let piece = &reader.sink;
         let input = BufferQueue::default();
         let (mut start, mut end) = (position.start, position.start);
+        let mut done = 0;
         for chunk in chunks(html) {
             let end_before = end;
             end = after(chunk, end, position.start.column);
@@ -252,7 +282,10 @@ impl<'w> Feeder<'w> {
             }
             if start == end_before {
                 piece.first.set(chunk);
+                let after = &html[done + chunk.len()..];
+                piece.is_alone.set(is_alone(&html[..done], after));
             }
+            done += chunk.len();
             input.push_back(chunk.into());
             let _ = reader.feed(&input);
             self.check_depth(start)?;
@@ -271,9 +304,26 @@ impl<'w> Feeder<'w> {
     }
 
     /// The parser also takes PHP, CDATA and others for comments, but those who wrote them did not.
-    fn comment(&self, source: &str, words: &str, position: Position) {
+    fn comment(&self, piece: &Piece<'_, '_>, words: &str, position: Position) {
+        let source = piece.first.get();
         let is_hidden = self.hidden.borrow().is_some();
-        if is_hidden || source.starts_with("<!--") || words.trim_ascii().is_empty() {
+        if is_hidden {
+            return;
+        }
+        if source.starts_with("<!--") {
+            let Some(data) = pages::of_words(words) else {
+                return;
+            };
+            if piece.is_alone.get() && !self.is_in_line {
+                self.mark(pages::mark(data, position), position);
+            } else {
+                let at = At::line(position.start.line);
+                let warning = pages::misplaced(Some(&data), at);
+                self.warn(position.start, warning.message);
+            }
+            return;
+        }
+        if words.trim_ascii().is_empty() {
             return;
         }
         let name = source.split_ascii_whitespace().next().unwrap_or_default();
@@ -300,6 +350,14 @@ impl<'w> Feeder<'w> {
                 self.hidden.take();
             }
             return TokenSinkResult::Continue;
+        }
+        if &*tag.name == "table" {
+            let open = self.tables.get();
+            self.tables.set(if is_start {
+                open + 1
+            } else {
+                open.saturating_sub(1)
+            });
         }
         let role = role(&tag.name);
         if is_start && role != Role::Known {
@@ -362,6 +420,13 @@ fn chunks(html: &str) -> impl Iterator<Item = &str> {
     })
 }
 
+/// Whether what is between these is all that its line has.
+fn is_alone(before: &str, after: &str) -> bool {
+    let before = before.trim_end_matches([' ', '\t']);
+    let after = after.trim_start_matches([' ', '\t', '\r']);
+    (before.is_empty() || before.ends_with('\n')) && (after.is_empty() || after.starts_with('\n'))
+}
+
 /// Every line starts at the same `column`, that of the quote or list it is in.
 fn after(chunk: &str, from: Point, column: usize) -> Point {
     if chunk.ends_with('\n') {
@@ -384,6 +449,8 @@ struct Piece<'a, 'w> {
     has_token: Cell<bool>,
     /// How the token starts.
     first: Cell<&'a str>,
+    /// Whether nothing else is in the line that it starts in.
+    is_alone: Cell<bool>,
     /// Whether nothing comes after, so that a comment has no end.
     is_over: Cell<bool>,
 }
@@ -401,7 +468,7 @@ impl TokenSink for Piece<'_, '_> {
             }
             Token::CharacterTokens(_) => self.feeder.send(token, position),
             Token::CommentToken(_) if self.is_over.get() => return TokenSinkResult::Continue,
-            Token::CommentToken(words) => self.feeder.comment(self.first.get(), &words, position),
+            Token::CommentToken(words) => self.feeder.comment(self, &words, position),
             Token::DoctypeToken(_) | Token::NullCharacterToken => {}
         }
         self.has_token.set(true);

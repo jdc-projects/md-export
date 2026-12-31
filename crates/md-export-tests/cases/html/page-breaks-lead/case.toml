@@ -1,0 +1,23 @@
+# The first paragraph keeps the look that a design gives it if a page starts between it and the title.
+args = ["convert", "page.md", "-o", "page.html", "--design", "bold"]
+
+[files]
+"page.md" = "# Title\n\n<!-- landscape -->\n\nFirst\n\nSecond\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  '''<h1 id="title">Title</h1>
+<div class="landscape">
+<div class="new-page">
+<p>First</p>
+</div>
+<p>Second</p>
+</div>''',
+  ''':is(h1,h1+.subtitle)+.landscape>.new-page:first-child>p:first-child''',
+]

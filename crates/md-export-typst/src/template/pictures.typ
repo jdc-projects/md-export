@@ -30,7 +30,7 @@
     context {
       let width = if image.width == auto { width } else { calc.min(width, image.width) } // a cell of a table sets it
       let own = measure(show-at(height: inline.height * 1em))
-      let scale = calc.min(1, width / own.width, 0.85 * options.height * 1pt / own.height)
+      let scale = calc.min(1, width / own.width, 0.85 * page-height() / own.height)
       box(baseline: scale * inline.depth * 1em, show-at(height: scale * inline.height * 1em))
     }
   }
@@ -38,7 +38,7 @@
     layout(area => {
       let own = natural(node.url, measure(show-at()))
       let (width, height) = wanted(node, own, area.width)
-      let scale = calc.min(1, area.width / width, 0.85 * options.height * 1pt / height)
+      let scale = calc.min(1, area.width / width, 0.85 * page-height() / height)
       show-at(width: scale * width, height: scale * height, fit: "stretch")
     })
   }

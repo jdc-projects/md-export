@@ -57,6 +57,36 @@ flowchart LR
 - GitHub shows a line with `: ` as ordinary text, and the title of a picture when you point at it.
 - A picture within text has no caption. HTML shows its title when you point at it, and other formats leave it out, with a warning.
 
+## Page breaks and wide pages
+
+Comments on a line of their own start a new page, or turn the pages on their side for what is wide. Other Markdown programs such as GitHub do not show them:
+
+```md title="pages.md"
+The end of the first part.
+
+<!-- page break -->
+
+## The second part
+
+This table needs more room.
+
+<!-- landscape -->
+
+| Month | North | South | East | West | And many more |
+| ----- | ----: | ----: | ---: | ---: | ------------: |
+| May   |    12 |    40 |   31 |   25 |           118 |
+
+<!-- portrait -->
+
+Here the pages are upright again.
+```
+
+- **`landscape` counts until `portrait`**, or until the document ends. Both start a new page. Tables, pictures and code take the whole width, and so do the header and footer.
+- **They work between the blocks of a document**, but not inside a list, quote, table or `<details>`, where they give a warning.
+- **At the start or end, or twice in a row**, they add no empty page. After a title from [front matter](front-matter.md), one at the start does count.
+- **In HTML** they count when the page is printed. One long [PNG](plugins/png.md) has no pages, so nothing happens there.
+- **Paper that is wider than tall**, such as `presentation-16-9`, is never turned.
+
 ## Links
 
 A link to a heading works as on GitHub: `[Images](#images)`. So does one to a place that HTML names, with an `id` on any tag or a `name` on `<a>`:
@@ -121,7 +151,7 @@ Started
 - **Other tags are left out**, with a warning, but the words in them stay. `<script>`, `<style>`, `<iframe>` and `<template>` go with all that is in them.
 - **Merged cells** of a table become single ones, and a list in a cell becomes lines of text, both with a warning.
 - **Code in a cell of an HTML table** stays code, so a diagram or an included file does not work there.
-- **Other attributes are ignored**, such as `style` and `class`. Comments are left out.
+- **Other attributes are ignored**, such as `style` and `class`. Comments are left out, but for [page breaks](#page-breaks-and-wide-pages).
 - **Links and images follow the same rules** as in Markdown, so nothing comes from the web.
 
 ## Colours of code
@@ -139,5 +169,5 @@ Fonts for text, code, diagrams and emoji are built in. For a language that they 
   [callouts](plugins/callouts.md) and [maths](plugins/maths.md).
 - **Other files** are not brought in until you turn on [includes](plugins/includes.md), or [tables](plugins/tables.md) for data.
 - **What other tools add to Markdown** stays as you wrote it, such as `==highlights==`, `[[wiki links]]`, `{.classes}` and lists of terms with `: ` before what they mean. For highlights, use `<mark>`.
-- **Style sheets and page breaks.** Choose or make a [design](designs.md) for how documents look.
+- **Style sheets.** Choose or make a [design](designs.md) for how documents look.
 - **Tables** with more than 100 columns (63 in [Word](plugins/docx.md)), lists nested more than 13 deep and quotes more than 26 deep are errors.
