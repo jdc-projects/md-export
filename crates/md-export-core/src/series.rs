@@ -120,4 +120,16 @@ mod tests {
             assert!(contrast >= 3.0, "{colour:06x}: {contrast}");
         }
     }
+
+    /// A number that was copied wrongly would hardly show anywhere else.
+    #[test]
+    fn everybody_sees_white_as_white() {
+        for row in SIGHTS.iter().flatten().chain(&CONES) {
+            assert!((row.iter().sum::<f64>() - 1.0).abs() < 1e-5, "{row:?}");
+        }
+        let white = OKLAB.map(|row| row.iter().sum::<f64>());
+        for (part, expected) in white.into_iter().zip([1.0, 0.0, 0.0]) {
+            assert!((part - expected).abs() < 1e-5, "{white:?}");
+        }
+    }
 }

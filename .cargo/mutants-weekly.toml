@@ -8,4 +8,9 @@ profile = "dev"
 # Changes that make no difference to anybody, each with its reason.
 exclude_re = [
   "in lead_if_asked$", # it could start itself without end, each time out of reach of what would stop it
+  "replace > with >= in (read_file|parse_manifest)$", # a file of exactly 1 MB
+  "in <impl Write for Above>::write ", # nothing calls it, only `write_all`
+  "in <impl TreeSink for Tree>::create_(comment|pi)", # nothing calls these, as no comment gets to the tree
+  "ParentDir in without_dots$", # only a path on Windows still has one there
+  "in keep_last$", # only how much memory a long log takes
 ]

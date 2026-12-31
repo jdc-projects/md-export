@@ -192,6 +192,19 @@ fn broken_and_hostile_svgs_are_errors() {
 }
 
 #[test]
+fn an_svg_may_say_what_kind_of_document_it_is() {
+    let folder = folder();
+    let public =
+        r#"<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://bad.example/svg11.dtd">"#;
+    let text = format!(r#"{public}<svg xmlns="http://www.w3.org/2000/svg"><path/></svg>"#);
+    fs::write(folder.path().join("docs/a.svg"), text).unwrap();
+    let (_, assets, warnings) = load(folder.path(), "![a](a.svg)").unwrap();
+    let data = String::from_utf8(assets["image1"].data.clone()).unwrap();
+    assert!(data.contains("<path/>") && !data.contains("bad"), "{data}");
+    assert!(warnings.is_empty(), "{warnings:?}");
+}
+
+#[test]
 fn removing_an_import_keeps_the_rules_after_it() {
     let import = "@import 'https://fonts.example/css?family=A:wght@400;700&amp;b';";
     let (data, _) = svg(&format!("<style>{import}.t{{fill:blue}}</style>")).unwrap();
