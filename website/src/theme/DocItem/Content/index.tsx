@@ -34,7 +34,11 @@ export default function ContentWithMarkdown(props: Props) {
         <link rel="alternate" type="text/markdown" href={markdown} />
       </Head>
       <div className="page-markdown">
-        <button type="button" className="button button--secondary button--sm" onClick={copy}>
+        <button
+          type="button"
+          className="button button--secondary button--sm"
+          onClick={() => void copy()}
+        >
           <span aria-live="polite">{label}</span>
         </button>
         <a href={markdown}>View as Markdown</a>

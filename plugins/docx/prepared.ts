@@ -124,7 +124,7 @@ const prepare = async (request: string, assets: RenderRequest["assets"]): Promis
   // It only sends those back that Word needs in another form.
   for (const [name, { data }] of Object.entries(assets)) {
     const picture = prepared.pictures[`asset:${name}`];
-    if (picture) picture.data ??= data;
+    if (picture) picture.data ||= data;
   }
   return { prepared, warnings, errors };
 };

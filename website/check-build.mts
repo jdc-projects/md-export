@@ -90,7 +90,7 @@ for (const [docs, prefix] of versions) {
   const index = read("build", prefix, "llms.txt");
   const listed = [...index.matchAll(/^- \[.+\]\((.+)\): (.+)$/gm)];
   assert.deepEqual(
-    listed.map(([, address]) => address).sort(),
+    listed.map(([, address = ""]) => address).sort(),
     expected.map(({ markdown }) => site + markdown).sort(),
     `${prefix}llms.txt lists each page`,
   );

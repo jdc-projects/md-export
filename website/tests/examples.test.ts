@@ -156,7 +156,7 @@ test("the design that the docs show is the one in the examples", () => {
 
 test("the pages on examples and designs have each output, and only those", () => {
   const linked = page.matchAll(/https:\/\/md-export\.jdc-projects\.dev\/examples\/files\/([^)]+)/g);
-  expect([...linked].map(([, name]) => name).sort()).toEqual(made);
+  expect([...linked].map(([, name = ""]) => name).sort()).toEqual(made);
 });
 
 test("no example links to a file that is not made", () => {

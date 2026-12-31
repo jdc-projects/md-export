@@ -8,7 +8,7 @@ An exception names the single finding it covers and says why.
 | Tests                   | Every suite in the [strategy](strategy.md)                                                                                         |
 | Formatting              | `rustfmt`; Prettier (Markdown, YAML, JSON, TypeScript)                                                                             |
 | Lint, complexity        | Clippy, with `pedantic`, `too_many_lines` and `excessive_nesting` (limits in `.cargo/clippy.toml`)                                 |
-| Types in TypeScript     | `tsc`, with `strict`; `oxlint` for the ways around it, [below](#typescript)                                                        |
+| Types in TypeScript     | `tsc`, with `strict`; `oxlint` for the ways around it and likely mistakes, [below](#typescript)                                    |
 | Shell scripts           | `shellcheck`; `PSScriptAnalyzer` for `install.ps1`, in CI only                                                                     |
 | Unsafe code             | Forbidden in every crate but `md-export-text-addon`, whose bindings generate it                                                    |
 | Dead code               | Compiler lints, including `unreachable_pub`                                                                                        |
@@ -35,8 +35,9 @@ Our plugins, scripts and website are TypeScript that Bun, Node or Docusaurus run
 them, so `mise run types` does:
 
 - **`tsc`** checks every folder that `tsconfig.json` includes, and the website by its own `tsconfig.json`, as it runs in a browser too.
-- **`oxlint`** has only the rules that forbid what `tsc` lets through: `any`, written or from a library, `!`, assertions that
-  narrow a type, and comments that silence `tsc`. An exception names its rule and says why, right after it and `--`, or the task fails.
+- **`oxlint`** forbids what `tsc` lets through: `any`, written or from a library, `!`, assertions that
+  narrow a type, and comments that silence `tsc`. It also finds likely mistakes, such as a promise that nobody waits for: its category
+  `correctness`, and single rules from others. None is about style. An exception names its rule and says why, right after it and `--`, or the task fails.
 - **Tests have two of these rules less**, as the matchers of `bun:test` are `any`. In a `*.test.ts`, an `any` may be assigned to a
   variable of any type or passed to a function, so what `JSON.parse` gives is taken to be what the test says it is. A wrong one fails when the test runs.
 - **A misspelt optional field** is only an error in an object written where its type is declared. `tsc` does not notice one next to

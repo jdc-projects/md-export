@@ -1,0 +1,25 @@
+# It is cut, and the chart takes only as much room as what is left of it.
+args = ["convert", "page.md", "-o", "page.pdf"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { charts: { enabled: true } } }"
+"page.md" = '''
+```vega-lite
+{
+  "data": { "values": [{ "a": "A label that says far more than anybody would ever want to read beside a chart", "b": 1 }, { "a": "Short", "b": 2 }] },
+  "mark": "bar",
+  "background": "#ddeeff",
+  "encoding": { "y": { "field": "a", "type": "nominal" }, "x": { "field": "b", "type": "quantitative" } }
+}
+```
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["Short"]

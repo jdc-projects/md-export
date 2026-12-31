@@ -57,7 +57,7 @@ export class Boxes {
   #name(box: string, look: BoxLook) {
     const words = box.match(/[\p{L}\p{N}]+/gu) ?? [];
     const own = words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
-    const base = [..."Callout ", ...own].slice(0, LONGEST_STYLE).join("").trim();
+    const base = [...`Callout ${own}`].slice(0, LONGEST_STYLE).join("").trim();
     const idOf = (name: string) => name.replaceAll(" ", "");
     let name = base;
     for (let count = 2; this.#ids.has(idOf(name).toLowerCase()); count++) name = `${base} ${count}`;
