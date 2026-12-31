@@ -30,11 +30,27 @@ How {{product}} did this year.
 | `title`     | Text. Put it in quotes if it has a colon and a space in it: `title: "Tea: a guide"`                                    | The first heading, if there is one                                                             |
 | `subtitle`  | Text, for a line below the title                                                                                       | No subtitle                                                                                    |
 | `author`    | One name, `author: Ada`, or a list, `author: [Ada, Grace]`                                                             | No author                                                                                      |
+| `authors`   | The same as `author`, for [other tools](#authors)                                                                      | No author                                                                                      |
 | `date`      | A day, `2026-01-31`, or a time too, `2026-01-31T09:30:00` or `2026-01-31T09:30:00+02:00`. A time without a zone is UTC | The time of the conversion, or [`SOURCE_DATE_EPOCH`](command-line.md#the-same-file-every-time) |
 | `lang`      | A language code, such as `en-GB`, `de` or `zh-Hans`                                                                    | English in a PDF or page, and in Word the reader's own                                         |
 | `variables` | Names with a value each, for `{{name}}` in this document. See [variables](variables.md)                                | Only those of the config, job or command line                                                  |
 
 A date in another form, such as `31 January 2026`, or a language by its name, such as `english`, is an error.
+
+### Authors
+
+`authors` means the same as `author`, for documents that another tool reads too. Use one of them: names in both are an error. A [job](jobs.md) only has `author`.
+
+Each author can also be a table, as Docusaurus has them. Its `name` counts, and the rest is ignored:
+
+```yaml
+authors:
+  - name: Ada Lovelace
+    url: https://example.com/ada
+  - name: Grace Hopper
+```
+
+A short name that stands for somebody in another file, such as `authors: ada` or `key: ada` without a `name`, shows as it is.
 
 ## Where they show
 
@@ -56,7 +72,6 @@ The subtitle is on the page, below the title. None of the others adds text to th
 ## What does not go here
 
 - **Settings of md-export**, such as `design`, `plugins` or `on_error`. They go in the [config](config.md), so that a document from somebody else can't change how md-export works. In front matter they give a warning.
-- **`authors`**. The field is `author`, also for several. This gives a warning too.
 - **Fields of other tools**, such as `tags`, `layout` or `description`, are ignored without a word, so the same file works in both.
 
 ## In a job

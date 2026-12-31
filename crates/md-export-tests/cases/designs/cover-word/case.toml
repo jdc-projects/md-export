@@ -3,7 +3,7 @@ args = ["convert", "page.md", "-o", "page.docx"]
 [files]
 "page.md" = '''
 ---
-author: [Ana Brown, Bo Lee]
+authors: [{ name: Ana Brown, url: a }, Bo Lee]
 date: 2026-12-28
 ---
 

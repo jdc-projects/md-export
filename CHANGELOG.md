@@ -6,6 +6,14 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Added
+
+- [`authors`](https://md-export.jdc-projects.dev/front-matter/#authors) in the front matter of a document means the same as `author`, and each can be a table with a `name`, as other tools have them.
+
+### Changed
+
+- A document with names in both `author` and `authors` is an error, as they now mean the same. Until now, `authors` was ignored: remove one of them. An `authors` that names nobody, such as a number, is an error too.
+
 ### Fixed
 
 - A chart with a label that is too long, and so is cut, no longer has a wide empty space beside it.

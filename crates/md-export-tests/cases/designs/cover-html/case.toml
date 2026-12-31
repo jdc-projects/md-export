@@ -4,7 +4,7 @@ args = ["convert", "page.md", "-o", "page.html"]
 [files]
 "page.md" = '''
 ---
-author: [Ana Brown, Bo Lee]
+authors: [{ name: Ana Brown }, { name: Bo Lee }]
 date: 2026-12-28
 ---
 
