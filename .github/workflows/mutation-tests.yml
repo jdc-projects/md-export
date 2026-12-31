@@ -28,10 +28,10 @@ jobs:
         run: |
           week=$(( $(date +%s) / 604800 % 4 ))
           jq -nc --argjson week "$week" --arg all "$ALL" \
-            '"parts=\([range(32) | select($all == "true" or . % 4 == $week)])"' -r >> "$GITHUB_OUTPUT"
+            '"parts=\([range(48) | select($all == "true" or . % 4 == $week)])"' -r >> "$GITHUB_OUTPUT"
 
   change:
-    name: Change the code, part ${{ matrix.part }} of 32
+    name: Change the code, part ${{ matrix.part }} of 48
     needs: parts
     runs-on: ubuntu-latest
     timeout-minutes: 340
@@ -54,7 +54,7 @@ jobs:
         timeout-minutes: 320 # which fails, while a job that takes too long is cancelled and reports nothing
         env:
           PART: ${{ matrix.part }}
-        run: mise run mutation-weekly "$PART/32"
+        run: mise run mutation-weekly "$PART/48"
       - name: Note that all of it was tried, also if there are gaps
         if: always()
         run: |
