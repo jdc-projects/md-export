@@ -3,7 +3,7 @@
 // It writes performance.json, and performance.md for people. A scenario that fails is a result too.
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { arch, cpus, platform, tmpdir, totalmem } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 import { write } from "./performance-documents.ts";
@@ -38,6 +38,8 @@ type Measured = {
   seconds?: number;
   /** The most that md-export and its plugins had at the same time, in MB. */
   memory?: number;
+  /** The most that all processes of each program had at the same time, in MB. */
+  programs?: Record<string, number>;
   /** All that it wrote, in MB. */
   output?: number;
   failure?: string;
@@ -54,25 +56,39 @@ const env = {
   SOURCE_DATE_EPOCH: "1767225600",
 };
 
-/** The memory of a process and all that it started, in MB. */
-async function memoryOf(root: number): Promise<number> {
-  const listed = await Bun.$`ps -A -o pid=,ppid=,rss=`.quiet().text();
+const sum = (sizes: Iterable<number>) => [...sizes].reduce((all, size) => all + size, 0);
+
+/** The memory of each program that a process has started, in MB. */
+async function memoryOf(root: number): Promise<Map<string, number>> {
+  const listed = await Bun.$`ps -A -o pid=,ppid=,rss=,comm=`.quiet().text();
   const processes = listed
     .trim()
     .split("\n")
-    .map((line) => line.trim().split(/\s+/).map(Number));
+    .map((line) => {
+      const [pid, parent, size, ...path] = line.trim().split(/\s+/);
+      // Linux says no more of a name than 15 characters.
+      const name = basename(path.join(" ")).slice(0, 15);
+      return { pid: Number(pid), parent: Number(parent), size: Number(size) / 1024, name };
+    });
   const family = new Set([root]);
   // A process may be listed before the one that started it.
   for (let size = 0; size !== family.size;) {
     size = family.size;
-    for (const [pid = 0, parent = 0] of processes) if (family.has(parent)) family.add(pid);
+    for (const { parent, pid } of processes) if (family.has(parent)) family.add(pid);
   }
   family.delete(root); // which only watches
-  const sizes = processes.map(([pid = 0, , size = 0]) => (family.has(pid) ? size : 0));
-  return sizes.reduce((sum, size) => sum + size, 0) / 1024;
+  const sizes = new Map<string, number>();
+  for (const { name, pid, size } of processes)
+    if (family.has(pid)) sizes.set(name, (sizes.get(name) ?? 0) + size);
+  return sizes;
 }
 
-type Run = { seconds: number; memory: number; failure?: string };
+type Run = {
+  seconds: number;
+  memory: number;
+  programs: Record<string, number>;
+  failure?: string;
+};
 
 async function run(
   md: string,
@@ -94,19 +110,23 @@ async function run(
   const said = new Response(child.stdout).text();
   const log = new Response(child.stderr).text();
   let memory = 0;
+  const programs: Record<string, number> = {};
   while (watch && child.exitCode === null && child.signalCode === null) {
-    memory = Math.max(memory, await memoryOf(child.pid));
+    const sizes = await memoryOf(child.pid);
+    memory = Math.max(memory, sum(sizes.values()));
+    for (const [name, size] of sizes)
+      programs[name] = Math.max(programs[name] ?? 0, Math.round(size));
     await Promise.race([child.exited, Bun.sleep(PAUSE)]);
   }
   const code = await child.exited;
   // That of the largest process alone, as a short run is over before anybody has looked at it often enough.
   if (watch) memory = Math.max(memory, Number(await said) / MB);
   const seconds = (performance.now() - start) / 1000;
-  if (code === 0) return { seconds, memory };
+  if (code === 0) return { seconds, memory, programs };
   const why = child.signalCode
     ? `stopped after ${limit} s`
     : `exit code ${code}: ${(await log).trim().slice(-300)}`;
-  return { seconds, memory, failure: why };
+  return { seconds, memory, programs, failure: why };
 }
 
 function sizeOf(folder: string): number {
@@ -114,7 +134,7 @@ function sizeOf(folder: string): number {
   const sizes = files
     .filter((file) => file.isFile())
     .map((file) => statSync(join(file.parentPath, file.name)).size);
-  return sizes.reduce((sum, size) => sum + size, 0) / MB;
+  return sum(sizes) / MB;
 }
 
 const rounded = (value: number, digits = 3) => Number(value.toFixed(digits));
@@ -137,9 +157,10 @@ async function measure(scenario: Scenario, programs: string[]): Promise<Measured
   }
   // Apart, as watching slows it down.
   for (const { md, measured } of working()) {
-    const { memory, failure } = await run(md, scenario, folder, true);
+    const { memory, programs, failure } = await run(md, scenario, folder, true);
     if (failure !== undefined) measured.failure = failure;
     measured.memory = Math.round(memory);
+    measured.programs = programs;
     measured.output = rounded(sizeOf(join(folder, "out")), 2);
     const sorted = measured.runs.toSorted((a, b) => a - b);
     const middle = sorted[Math.floor((sorted.length - 1) / 2)];

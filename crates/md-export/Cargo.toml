@@ -7,11 +7,16 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+[features]
+# What `mise run profile` needs, and no release has.
+profile = ["dep:md-export-heap"]
+
 [dependencies]
 clap.workspace = true
 ctrlc.workspace = true
 jiff.workspace = true
 md-export-core = { path = "../md-export-core" }
+md-export-heap = { path = "../md-export-heap", optional = true }
 md-export-install = { path = "../md-export-install" }
 semver.workspace = true
 serde.workspace = true

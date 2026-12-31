@@ -7,9 +7,14 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+[features]
+# What `mise run profile` needs, and no release has.
+profile = ["dep:md-export-heap"]
+
 [dependencies]
 base64.workspace = true
 md-export-contract = { path = "../md-export-contract" }
+md-export-heap = { path = "../md-export-heap", optional = true }
 md-export-render = { path = "../md-export-render" }
 quick-xml.workspace = true
 read-fonts.workspace = true

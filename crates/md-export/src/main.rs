@@ -149,6 +149,12 @@ impl Failure {
 
 fn main() -> ExitCode {
     md_export_core::lead_if_asked();
+    #[cfg(feature = "profile")]
+    let _heap = md_export_heap::record("md-export").expect("this build can record");
+    run()
+}
+
+fn run() -> ExitCode {
     let cli = Cli::parse();
     // Not `conflicts_with`, which misses one before the command and one after it.
     if cli.quiet && cli.verbose > 0 {

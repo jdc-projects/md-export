@@ -1,0 +1,14 @@
+[package]
+name = "md-export-heap"
+description = "Records what our programs keep in memory, only in the build that `mise run profile` makes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+heapscope.workspace = true
+
+[lints]
+workspace = true

@@ -19,6 +19,7 @@ gitleaks = "8.30.1"
 jscpd = "5.4.4"
 lefthook = "2.3.3"
 lychee = "0.24.2"
+"github:mstange/samply" = { version = "0.13.1", version_prefix = "samply-v", os = ["linux", "macos"] } # for `profile`
 shellcheck = "0.12.0"
 trivy = "0.77.0"
 nfpm = "2.49.2"
@@ -150,6 +151,12 @@ run = [
 ]
 env = { CARGO_TARGET_DIR = "{{config_root}}/target" }
 
+[tasks.profile]
+description = "Show which functions take the time, or with `--memory` hold the memory: `-- [--memory] <document> [option...]`, or a scenario of `performance`"
+depends = ["packages"]
+raw_args = true
+run = "bun scripts/profile.ts"
+
 [tasks.test-random]
 description = "Convert many random documents, and jobs in many timings, with a new seed, which takes about half an hour; `MD_EXPORT_RANDOM` is how many times as many documents as in `test`, and how many timings"
 depends = ["dist"]
@@ -205,7 +212,7 @@ depends = ["packages"]
 run = ["cargo fmt --all --check", "npx --no-install prettier --check ."]
 
 [tasks.clippy]
-run = "cargo clippy --locked --workspace --all-targets -- --deny warnings"
+run = "cargo clippy --locked --workspace --all-targets --all-features -- --deny warnings"
 
 [tasks.types]
 description = "Check the types of our TypeScript, that nothing goes around them, and that each exception says why"
