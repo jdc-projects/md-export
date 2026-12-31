@@ -54,7 +54,10 @@ jobs:
         timeout-minutes: 320 # which fails, while a job that takes too long is cancelled and reports nothing
         env:
           PART: ${{ matrix.part }}
-        run: mise run mutation-weekly "$PART/48"
+        # Some changes make a loop go on for ever and take more memory each time, which would end the whole computer.
+        run: >
+          sudo --preserve-env systemd-run --quiet --scope --uid="$(id -u)" --gid="$(id -g)" --property=MemoryMax=12G --property=MemorySwapMax=0
+          env "PATH=$PATH" mise run mutation-weekly "$PART/48"
       - name: Note that all of it was tried, also if there are gaps
         if: always()
         run: |

@@ -595,6 +595,11 @@ fn too_much_html_is_an_error_or_soon_read() {
         let found = parse(&html, &[], &mut vec![]).unwrap_err().to_string();
         assert!(found.contains(error), "{start}: {found}");
     }
+    // The deepest there may be, and a large table without an empty cell.
+    parse(&(part(198, "<div>") + "a"), &[], &mut vec![]).unwrap();
+    let row = String::from("<tr>") + &part(100, "<td>a");
+    let table = String::from("<table>") + &part(2_600, &row);
+    parse(&table, &[], &mut vec![]).unwrap();
     // Each would take minutes, or all memory, if the time grew with the square of the length.
     for html in [
         part(20_000, "<b title=a><i>b\n\n"),
