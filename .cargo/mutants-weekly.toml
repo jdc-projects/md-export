@@ -26,16 +26,14 @@ exclude_re = [
   "replace (< with <=|\\+ with [-*]) in Pattern::walk",
   "replace && with \\|\\| in read_filled",
   "is_empty\\(\\) with (true|false) in Feeder<'w>::add",
-  "Running<'a>::is_outdated( -> bool with true|$)",
+  "Running<'a>::is_outdated -> bool with true",
   "Answers::(has_room -> bool with true|get$)",
   "replace - with [/+] in html_kind",
   "replace < with <= in Program::ask", # a moment more or less
   "impl fmt::Debug",
   "\\* with \\+ in settle$|\\+ with \\* in settle$", # for the parser to move something further in than it could be written
   "replace > with >= in Grid::end_row", # an empty place more, which every short row gets later anyway
-  "replace && with \\|\\| in Feeder<'w>::own_tag", # what is hidden is read as text, so no other tag ends in it
   "is_missing\\(&error\\) with true in discover", # a folder that is there and cannot be read, from which nothing can start
-  "replace \\|\\| with && in path_from", # only between two drives on Windows
   "replace end with", # `lead` does it itself where this does not work
   "<impl Drop for Group>::drop", # `lead` does it too, which Linux wakes if a plugin has stopped it
   "replace < with <= in without_number", # for words that end as `3.`, which the next time takes for a chapter anyway
@@ -49,11 +47,11 @@ exclude_re = [
   "in Processors::take$", # only how many run at the same time
   "replace is_same_owner -> bool with true", # only where a computer's administrator runs it
   "replace > with (==|>=) in Reader<'a>::grid", # only how soon it gives up
-  "replace > with >= in visit$", # which of two that are as deep a mistake names
+  "replace < with <= in visit$", # which of two that are as deep a mistake names
   "in is_for_any$", # only in our container image
-  "in Run<'a>::jobs$|replace size -> u64", # only what starts first
+  "replace == with != in Run<'a>::jobs$|replace size -> u64", # only what starts first
   "replace Running<'a>::end with", # only how soon a log hears of it
   "raster.rs:.*: replace > with >= in read$", # a picture of exactly as many pixels as there can be
   "replace - with [/+] in Grid::add$", # an empty place more or less in the most that a table can have
-  " keep_last( with \\(\\))?$", # only how much memory a long log takes
+  " keep_last( with \\(\\))?$", # only how much memory a long log takes, or an answer that is too long and refused in the end
 ]

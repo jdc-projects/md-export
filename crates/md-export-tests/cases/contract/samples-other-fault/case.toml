@@ -31,5 +31,6 @@ code = 3
 stdout = ["paper: ok"]
 stderr = [
   "md-export.yaml: plugins.fussy.options.size: too big\n",
-  "good: sample.md: paper: failed (exit status: 4)\n",
+  "good: sample.md: paper: failed (exit ",
+  " 4)\n",
 ]

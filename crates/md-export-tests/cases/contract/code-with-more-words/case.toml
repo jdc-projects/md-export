@@ -1,28 +1,12 @@
 # Only the core sees its own word. The others after the language are for whoever reads the code.
 args = ["convert", "page.md", "-o", "-", "--format", "txt"]
 trust = ["."]
+shared = ["tree.py"]
 
 [files]
 "page.md" = "---\nvariables: { a: b }\n---\n\n```js variables more words\n{{a}}\n```\n\n```js variables\n{{a}}\n```\n"
-"md-export.yaml" = "{ version: 1, plugins: { tree: { path: tree } } }"
-"tree/md-export-plugin.yaml" = "{ contract: 1, name: tree, kind: renderer, format: txt, draws: [], command: [python, tree.py] }"
-"tree/tree.py" = '''
-import base64, json, sys
-
-SHOWN = ["names", "newPage", "landscape", "space", "file", "look", "marker"]
-
-
-def lines(node):
-    data = node.get("data", {})
-    said = [f"{name}={data[name]}" for name in SHOWN if name in data and name != "look"]
-    yield " ".join([node["type"], *filter(None, [node.get("value"), node.get("meta")]), *said, *(["look"] if "look" in data else [])])
-    for child in node.get("children", []):
-        yield from lines(child)
-
-
-text = "; ".join(lines(json.load(sys.stdin.buffer)["document"]))
-print(json.dumps({"contract": 1, "output": base64.b64encode(text.encode()).decode()}))
-'''
+"md-export.yaml" = "{ version: 1, plugins: { tree: { path: . } } }"
+"md-export-plugin.yaml" = "{ contract: 1, name: tree, kind: renderer, format: txt, draws: [], command: [python, tree.py] }"
 
 [expect]
 code = 0

@@ -390,8 +390,8 @@ impl Earlier {
 }
 
 pub(crate) fn new_file(folder: &Path) -> io::Result<NamedTempFile> {
-    let mut file = tempfile::Builder::new();
+    let file = &mut tempfile::Builder::new();
     #[cfg(unix)]
-    file.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666)); // less the user's umask
+    let file = file.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666)); // less the user's umask
     file.tempfile_in(folder)
 }

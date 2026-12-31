@@ -322,8 +322,8 @@ fn long_work_shows_how_far_it_is() -> Result {
     Ok(())
 }
 
-#[test]
-fn nothing_is_left_of_a_longer_name() -> Result {
+/// Converts two files, of which the second is still there when the name of the first has gone.
+fn converts_both(first: &str, second: &str) -> Result {
     let folder = tempfile::tempdir()?;
     let slower = SLOW.replace('x', "slower");
     for (name, text) in [
@@ -333,46 +333,31 @@ fn nothing_is_left_of_a_longer_name() -> Result {
             "config.yaml",
             CONFIG.split("  book:").next().unwrap_or_default(),
         ),
-        ("a-long-plain-ascii-name-of-a-document.md", SLOW),
-        (
-            "z\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}.md",
-            &slower,
-        ),
+        (first, SLOW),
+        (second, &slower),
     ] {
         fs::write(folder.path().join(name), text)?;
     }
     let terminal = start(folder.path(), 80, &["--config", "config.yaml"])?;
-    terminal.wait_for(|line| {
-        line.ends_with("1 of 2  z\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}\u{e9}.md")
-    })?;
+    let end = second.chars().rev().take(4).collect::<Vec<_>>();
+    let end: String = end.into_iter().rev().collect();
+    terminal.wait_for(|line| line.contains("1 of 2  ") && line.ends_with(&end))?;
     fs::write(folder.path().join("go"), "")?;
     let (_, shown) = terminal.end()?;
     assert_eq!(timeless(&shown.now), ["Converted 2 files in T s, in out/"]);
     Ok(())
 }
 
+#[test]
+fn nothing_is_left_of_a_longer_name() -> Result {
+    let second = format!("z{}.md", "\u{e9}".repeat(8));
+    converts_both("a-long-plain-ascii-name-of-a-document.md", &second)
+}
+
 /// A line that is too long would go on in the next, of which something would be left.
 #[test]
 fn wide_characters_have_room() -> Result {
-    let folder = tempfile::tempdir()?;
-    let config = CONFIG.split("  book:").next().unwrap_or_default();
-    let name = format!("{}.md", "\u{540d}".repeat(40));
-    let slower = SLOW.replace('x', "slower");
-    for (name, text) in [
-        ("md-export-plugin.yaml", MANIFEST),
-        ("plugin.cjs", PLUGIN),
-        ("config.yaml", config),
-        ("a.md", "A\n"),
-        (&name, &slower),
-    ] {
-        fs::write(folder.path().join(name), text)?;
-    }
-    let terminal = start(folder.path(), 80, &["--config", "config.yaml"])?;
-    terminal.wait_for(|line| line.ends_with("\u{540d}.md"))?;
-    fs::write(folder.path().join("go"), "")?;
-    let (_, shown) = terminal.end()?;
-    assert_eq!(timeless(&shown.now), ["Converted 2 files in T s, in out/"]);
-    Ok(())
+    converts_both("a.md", &format!("{}.md", "\u{540d}".repeat(40)))
 }
 
 #[test]

@@ -10,5 +10,5 @@ args = ["run", "all"]
 [expect]
 code = 1
 stdout = []
-stderr = ["ERROR out/b/b.html: "]
+stderr = ["ERROR out", "b.html: "]
 absent = ["out/a"]

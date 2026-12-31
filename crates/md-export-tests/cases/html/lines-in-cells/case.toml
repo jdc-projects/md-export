@@ -2,7 +2,7 @@
 args = ["convert", "page.md", "-o", "page.html"]
 
 [files]
-"page.md" = "<table><tr><td>x</td><td><p align=center>a</p><p align=center>b</p></td><td><pre>c\nd</pre></td></tr></table>\n\n<div><p>e<br></p><p><br></p></div>\n\n<div><b>f<p>g</b>h</p></div>\n\n<div>j</center id=z></div>\n"
+"page.md" = "<table><tr><td>x</td><td><p align=center>a</p><p align=center>b</p></td><td><pre>c\nd</pre></td></tr></table>\n\n<div><p>e<br></p><p><br></p></div>\n\n<div><b>f<p>g</b>h</p></div>\n\n<div>j</center id=z></div>\n\n<div>k</u id=z>l</div>\n\n1. m\n\n2. n\n\n   </ul>\n\n3. o\n"
 
 [expect]
 code = 0
@@ -21,5 +21,14 @@ b</td><td><code>c</code><br/>
 </p>
 <p><strong>f</strong></p>
 <p><strong>g</strong>h</p>
-<p>j</p>''',
+<p>j</p>
+<p>kl</p>
+<ol>
+<li><p>m</p>
+</li>
+<li><p>n</p>
+</li>
+<li><p>o</p>
+</li>
+</ol>''',
 ]

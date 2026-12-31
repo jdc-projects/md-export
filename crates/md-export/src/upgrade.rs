@@ -224,7 +224,7 @@ fn is_same_owner(one: &Path, other: &Path) -> bool {
         Some(std::os::unix::fs::MetadataExt::uid(&file))
     };
     #[cfg(not(unix))]
-    let owner = |_| ();
+    let owner = |_: &Path| Some(0);
     owner(one) == owner(other)
 }
 

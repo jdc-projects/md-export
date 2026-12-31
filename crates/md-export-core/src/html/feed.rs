@@ -192,6 +192,7 @@ impl<'w> Feeder<'w> {
             }
             Kind::ThematicBreak => "hr",
             Kind::Blockquote { .. } => "blockquote",
+            Kind::List { ordered: true, .. } => "ol",
             Kind::List { .. } => "ul",
             Kind::ListItem { .. } => "li",
             Kind::Emphasis { .. } => "em",
@@ -372,8 +373,8 @@ impl<'w> Feeder<'w> {
                 *self.hidden.borrow_mut() = Some(tag.name);
                 return TokenSinkResult::RawData(kind);
             }
-            Role::Hidden(_) => {}
-            Role::Other => self.place(&tag, position), // the parser gives the end of one no names
+            Role::Other if is_start => self.place(&tag, position),
+            Role::Hidden(_) | Role::Other => {}
             Role::Known | Role::Block => {
                 let names = if is_start { names(&tag) } else { vec![] };
                 let known = attributes(&tag.name);

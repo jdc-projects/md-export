@@ -1,31 +1,15 @@
 # An entry says what its heading does, from the same file: formulas and small letters stay, larger pictures become words.
 args = ["run", "book"]
 trust = ["."]
+shared = ["tree.py"]
 
 [files]
 "a.md" = "```include\nfile: parts/x.md\n```\n"
 "parts/x.md" = "# On $a$ and H<sub>2</sub>O"
 "b.md" = "# Sign ![of a boat](i.svg)"
 "i.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
-"md-export.yaml" = "{ version: 1, plugins: { includes: { enabled: true }, maths: { enabled: true }, tree: { path: tree } }, jobs: { book: { files: [a.md, b.md], output: out/book.txt, mode: combined } } }"
-"tree/md-export-plugin.yaml" = "{ contract: 1, name: tree, kind: renderer, format: txt, draws: [contents], command: [python, tree.py] }"
-"tree/tree.py" = '''
-import base64, json, sys
-
-SHOWN = ["names", "newPage", "landscape", "space", "file", "look", "style"]
-
-
-def lines(node):
-    data = node.get("data", {})
-    said = [f"{name}={data[name]}" for name in SHOWN if name in data and name != "look"]
-    yield " ".join([node["type"], *filter(None, [node.get("value"), node.get("meta")]), *said, *(["look"] if "look" in data else [])])
-    for child in node.get("children", []):
-        yield from lines(child)
-
-
-text = "; ".join(lines(json.load(sys.stdin.buffer)["document"]))
-print(json.dumps({"contract": 1, "output": base64.b64encode(text.encode()).decode()}))
-'''
+"md-export.yaml" = "{ version: 1, plugins: { includes: { enabled: true }, maths: { enabled: true }, tree: { path: . } }, jobs: { book: { files: [a.md, b.md], output: out/book.txt, mode: combined } } }"
+"md-export-plugin.yaml" = "{ contract: 1, name: tree, kind: renderer, format: txt, draws: [contents], command: [python, tree.py] }"
 
 [expect]
 code = 0

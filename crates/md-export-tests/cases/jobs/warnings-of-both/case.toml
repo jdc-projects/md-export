@@ -18,7 +18,7 @@ console.log(JSON.stringify({ contract: 1, pages: pages.length ? pages : [btoa("n
 [expect]
 code = 0
 stdout = []
-stderr = ['''"message":"sub/out/in/a-2.txt was already there, and is not a page of this document''', "\"warnings\":2"]
+stderr = ['''"message":"sub''', '''a-2.txt was already there, and is not a page of this document''', "\"warnings\":2"]
 stderr_lines = 3
 
 [expect.made]
