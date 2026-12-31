@@ -1,0 +1,52 @@
+args = ["convert", "page.md", "-o", "page.docx", "--config", "config.yaml"]
+
+[files]
+"page.md" = '''
+<!-- page break -->
+
+# Title
+
+First words
+
+<!-- page break -->
+<!-- Page  Break -->
+
+Second page
+
+<!-- page break -->
+
+<details>
+<summary>More</summary>
+
+Inside
+
+</details>
+
+<!-- page break -->
+
+```include
+file: part.md
+```
+
+<!-- page break -->
+'''
+"part.md" = '''
+From a file
+
+<!-- page break -->
+
+Also from it
+
+<!-- page break -->
+'''
+"config.yaml" = "{ version: 1, plugins: { includes: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = ['<w:pageBreakBefore/></w:pPr><w:r><w:t xml:space="preserve">Second page<', '<w:pageBreakBefore/></w:pPr><w:r><w:t xml:space="preserve">Also from it<']
+absent = ['<w:pageBreakBefore/></w:pPr><w:r><w:t xml:space="preserve">First']

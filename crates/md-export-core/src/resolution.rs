@@ -14,6 +14,8 @@ use smaller::Done;
 
 /// How wide a picture is at most, in inches: about the text of an A4 page.
 const WIDEST: f64 = 20.0 / 3.0;
+/// The same if the page is on its side.
+const WIDEST_LANDSCAPE: f64 = 10.0;
 const PIXELS_PER_INCH: f64 = 96.0;
 const POINTS_PER_INCH: f64 = 72.0;
 /// How much wider than needed a picture is at least, or it is better as it is: a JPEG loses a little each time.
@@ -70,7 +72,14 @@ impl Pictures {
             .filter_map(|(name, asset)| Some((format!("asset:{name}"), size_of(asset)?)))
             .collect();
         let mut places = Places::new();
-        find_places(root, &sizes, &mut places);
+        for node in root.children() {
+            let widest = if node.is_landscape() {
+                WIDEST_LANDSCAPE
+            } else {
+                WIDEST
+            };
+            find_places(node, &sizes, widest, &mut places);
+        }
         for band in bands.into_iter().flatten() {
             find_band_places(band, &sizes, &mut places);
         }
@@ -157,7 +166,7 @@ const fn is_sideways(turn: Orientation) -> bool {
     )
 }
 
-fn find_places(node: &Node, sizes: &Sizes, places: &mut Places) {
+fn find_places(node: &Node, sizes: &Sizes, widest: f64, places: &mut Places) {
     if let Kind::Image { url, .. } = &node.kind
         && let Some((width, height)) = sizes.get(url)
     {
@@ -167,14 +176,14 @@ fn find_places(node: &Node, sizes: &Sizes, places: &mut Places) {
             data.and_then(|data| data.height),
         ) {
             (Some(Width::Pixels(width)), _) => width / PIXELS_PER_INCH,
-            (Some(Width::Percent { percent }), _) => percent / 100.0 * WIDEST,
+            (Some(Width::Percent { percent }), _) => percent / 100.0 * widest,
             (None, Some(tall)) => tall * f64::from(*width) / f64::from(*height) / PIXELS_PER_INCH,
             (None, None) => f64::from(*width) / PIXELS_PER_INCH,
         };
-        add_place(places, url, place);
+        add_place(places, url, place.min(widest));
     }
     for child in node.children() {
-        find_places(child, sizes, places);
+        find_places(child, sizes, widest, places);
     }
 }
 
@@ -184,14 +193,14 @@ fn find_band_places(band: &Band, sizes: &Sizes, places: &mut Places) {
             && let Some((width, height)) = sizes.get(&image.url)
         {
             let place = image.height / POINTS_PER_INCH * f64::from(*width) / f64::from(*height);
-            add_place(places, &image.url, place);
+            add_place(places, &image.url, place.min(WIDEST));
         }
     }
 }
 
 fn add_place(places: &mut Places, url: &str, place: f64) {
     let widest = places.entry(url.to_owned()).or_insert(0.0);
-    *widest = widest.max(place.min(WIDEST));
+    *widest = widest.max(place);
 }
 
 fn keep_sizes(node: &mut Node, changed: &Sizes) {

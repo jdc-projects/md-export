@@ -220,6 +220,7 @@ fn it_has_the_pixels_that_its_widest_place_needs() -> Result {
         (low.to_owned(), vec![600]),
         (format!("{small}\n\n{half}\n\n{low}"), vec![1000; 3]),
         (format!("{small}\n\n![a](a.png)"), vec![2000; 2]),
+        (format!("<!-- landscape -->\n\n{half}"), vec![1500]),
     ] {
         let made = in_html(&page, &[("a.png", file.clone())], "300")?;
         assert_about(&made, &expected, &page)?;

@@ -80,9 +80,12 @@ export class Pictures {
   /** In base64, by the small text that the library has in place of each. */
   readonly files = new Map<string, string>();
   readonly #prepared;
+  /** Of the text of the page, in points. */
+  height;
   #count = 0;
   constructor(prepared: Prepared) {
     this.#prepared = prepared;
+    this.height = prepared.options.height;
   }
 
   isInline(url: string) {
@@ -114,11 +117,7 @@ export class Pictures {
           { width: picture.width / PIXELS_PER_POINT, height: picture.height / PIXELS_PER_POINT },
           place.width / 20,
         );
-    const scale = Math.min(
-      1,
-      place.width / 20 / own.width,
-      (TALLEST * this.#prepared.options.height) / own.height,
-    );
+    const scale = Math.min(1, place.width / 20 / own.width, (TALLEST * this.height) / own.height);
     return {
       width: own.width * scale,
       height: own.height * scale,

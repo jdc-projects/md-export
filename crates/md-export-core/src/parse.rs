@@ -6,7 +6,7 @@ use comrak::{
     parse_document,
 };
 use jiff::{Timestamp, civil, tz::TimeZone};
-use md_export_contract::{Align, Kind, Node, Point, Position, Syntax};
+use md_export_contract::{Align, Data, Kind, Node, Point, Position, Syntax};
 use serde::{
     Deserialize,
     de::{DeserializeOwned, IgnoredAny},
@@ -15,7 +15,7 @@ use serde::{
 use crate::{
     At, Error, Warning, captions,
     format::braces_hint,
-    html, limits, notes,
+    html, limits, notes, pages,
     variables::{Values, check_name},
 };
 
@@ -55,9 +55,16 @@ pub(crate) fn parse_marked(
     mark: Option<char>,
     warnings: &mut Vec<Warning>,
 ) -> Result<Document, Error> {
+    let known = warnings.len();
     let own = Some(Metadata::default());
     let mut document = read(markdown, syntax, own, mark, warnings)?;
     html::settle_all(&mut document.root);
+    pages::leave_out_inside(&mut document.root, warnings);
+    let metadata = &document.metadata;
+    if metadata.title.is_none() && metadata.subtitle.is_none() {
+        pages::without_first(&mut document.root);
+    }
+    warnings[known..].sort_by_key(|warning| warning.at.line);
     Ok(document)
 }
 
@@ -223,6 +230,10 @@ impl Parser<'_> {
     fn children(&mut self, parent: Source<'_>) -> Result<Vec<Node>, Error> {
         let mut nodes: Vec<Node> = vec![];
         for child in parent.children() {
+            if let Some(data) = self.page_mark(child) {
+                nodes.push(pages::mark(data, position(child)));
+                continue;
+            }
             let Some(kind) = self.kind(child)? else {
                 continue;
             };
@@ -247,6 +258,20 @@ impl Parser<'_> {
         Ok(nodes)
     }
 
+    /// For a comment that says where a page starts. In a line of text none can.
+    fn page_mark(&mut self, node: Source<'_>) -> Option<Data> {
+        match &node.data().value {
+            NodeValue::HtmlBlock(html) => pages::of_comment(&html.literal),
+            NodeValue::HtmlInline(html) => {
+                let data = pages::of_comment(html)?;
+                let at = At::line(position(node).start.line);
+                self.warnings.push(pages::misplaced(Some(&data), at));
+                None
+            }
+            _ => None,
+        }
+    }
+
     /// `None` for what has no place in the tree.
     fn kind(&mut self, node: Source<'_>) -> Result<Option<Kind>, Error> {
         let line = position(node).start.line;
@@ -264,7 +289,13 @@ impl Parser<'_> {
                 return Ok(None);
             }
             NodeValue::HtmlBlock(html) => {
-                return Ok(html_kind(&unmarked_html(&html.literal, self.mark)));
+                let kind = html_kind(&unmarked_html(&html.literal, self.mark));
+                // Between blocks, a line break needs a paragraph, which the reader of HTML makes.
+                let value = || html.literal.clone();
+                return Ok(kind.map(|kind| match kind {
+                    Kind::Break => Kind::Html { value: value() },
+                    kind => kind,
+                }));
             }
             NodeValue::HtmlInline(html) => return Ok(html_kind(&unmarked_html(html, self.mark))),
             NodeValue::MathBlock(math) if !math.closed => {

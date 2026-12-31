@@ -1,0 +1,32 @@
+# A section for each way that pages are turned, each with a header of its own width. A cover before a page on its side is on one too.
+args = ["convert", "page.md", "--format", "docx"]
+
+[files]
+"page.md" = '''
+<!-- landscape -->
+
+# Title
+
+Wide
+
+<!-- portrait -->
+
+Tall
+
+<!-- landscape -->
+'''
+"md-export.yaml" = "{ version: 1, design: { cover: true, header: { left: 'Top' } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = [
+  '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>',
+  '<w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>',
+  '<w:titlePg/>',
+]
+absent = ['<w:pageBreakBefore/></w:pPr><w:r><w:t xml:space="preserve">Title']

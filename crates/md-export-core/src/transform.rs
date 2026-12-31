@@ -17,7 +17,7 @@ use crate::{
     html::{add, add_end, is_note, only_names, settle_all},
     images,
     limits::{self, Notes},
-    one_line,
+    one_line, pages,
     parts::Parts,
     svg,
 };
@@ -245,7 +245,7 @@ fn ask(
 type Swaps = BTreeMap<String, Vec<Node>>;
 
 fn is_match(node: &Node, matches: &[Match]) -> bool {
-    matches.iter().any(|wanted| wanted.accepts(&node.kind))
+    matches.iter().any(|wanted| wanted.accepts(&node.kind)) && !pages::is_mark(node)
 }
 
 fn id(index: usize) -> String {

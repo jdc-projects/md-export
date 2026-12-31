@@ -1,0 +1,26 @@
+# A title from front matter comes before the first block.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+---
+title: My title
+subtitle: More words
+---
+
+<!-- page break -->
+
+Second page
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ['''<div class="new-page">
+<p>Second page</p>
+</div>
+</main>''']

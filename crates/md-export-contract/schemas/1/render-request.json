@@ -830,6 +830,13 @@
           "type": "boolean",
           "description": "For a block that is in no other, whether it starts a page."
         },
+        "landscape": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "For a block that is in no other, whether it is on a page that is turned to be wider than tall. On an empty paragraph it is\nfor all blocks after that, until another says something else. A renderer gets it on each block, and `newPage` where it starts\nand ends."
+        },
         "space": {
           "type": [
             "number",

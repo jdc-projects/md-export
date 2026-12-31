@@ -98,7 +98,7 @@ const all = {};
 const queue = [...views];
 const work = async () => {
   for (let view = queue.shift(); view; view = queue.shift()) {
-    const { name, page: file, width, dark, picture } = view;
+    const { name, page: file, width, dark, picture, printed } = view;
     const context = await browser.newContext({
       viewport: { width, height: 800 },
       colorScheme: dark ? "dark" : "light",
@@ -111,6 +111,7 @@ const work = async () => {
     await page.goto(`file://${path.resolve(folder, file)}`);
     await page.evaluate(() => document.fonts.ready);
     if (picture) await page.screenshot({ path: path.join(folder, picture), fullPage: true });
+    if (printed) await page.pdf({ path: path.join(folder, printed) });
     await page.evaluate(axe);
     all[name] = [...said, ...(await page.evaluate(mistakes))];
     await context.close();

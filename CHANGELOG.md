@@ -9,7 +9,10 @@ What changed for those who use md-export or write plugins for it, in the format 
 ### Added
 
 - [`--watch`](https://md-export.jdc-projects.dev/command-line/#convert-while-you-write) for `convert` and `run` converts again whenever the document, or anything that it uses, changes.
+- `<!-- page break -->` between two blocks of a document [starts a new page](https://md-export.jdc-projects.dev/markdown/#page-breaks-and-wide-pages), in every format that has pages.
+- `<!-- landscape -->` puts what comes after it, such as a wide table, [on pages on their side](https://md-export.jdc-projects.dev/markdown/#page-breaks-and-wide-pages), until `<!-- portrait -->`.
 - [`subtitle`](https://md-export.jdc-projects.dev/front-matter/) in the front matter of a document, and in a combined job, for a line below the title in every format. Each design has a look for it, which `subtitle` in a design changes, and `{subtitle}` puts it in a header or footer.
+- For plugins: `landscape` in the `data` of a block puts it on a page on its side.
 - For plugins: the role `subtitle` in `data`, and `subtitle` in the `design` of a request.
 
 ### Changed
@@ -28,6 +31,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 - In a PDF, the header of a table is on each of its pages also if one column is much wider than others.
 - In a PDF, the header of a narrow table no longer fills page after page, with the text below it off the page.
 - A chart whose title has half a character, such as `\ud800`, no longer stops the conversion, nor does a link in a Word file to a long address with emoji that cannot be read.
+- A document with `<br>` between two blocks no longer fails with captions that have numbers, or with another plugin that gets the whole document.
 - For plugins: a renderer gets footnotes at the end of the document, in the order of their numbers.
 
 ## [2.7.0] - 2026-12-30

@@ -1,0 +1,18 @@
+# It is in a paragraph, as plugins get no document with a line break between its blocks.
+args = ["convert", "page.md", "-o", "page.html", "--config", "config.yaml"]
+
+[files]
+"page.md" = "One\n\n<br>\n\nTwo\n"
+"config.yaml" = "{ version: 1, plugins: { numbering: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ['''<p>One</p>
+<p><br/>
+</p>
+<p>Two</p>''']

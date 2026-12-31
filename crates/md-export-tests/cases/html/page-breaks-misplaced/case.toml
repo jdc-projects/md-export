@@ -1,0 +1,57 @@
+# No page can start there, and what is around stays as it is. The warnings are in the order of the lines.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+Text <!-- page break --> more
+
+- item
+
+  <!-- page break -->
+
+  more
+
+> quote
+>
+> <!-- page break -->
+>
+> rest
+
+<p>one <!-- page break --> line</p>
+
+<table>
+<!-- page break -->
+<tr><td>row</td></tr>
+
+<!-- page break -->
+
+<tr><td>next</td></tr>
+</table>
+
+<table><tr><td>
+
+<!-- page break -->
+
+a
+
+</td></tr></table>
+
+<details>
+
+<!-- page break -->
+
+b
+
+</details>
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = ["line 1: `<!-- page break -->` is left out", "line 5: `<!-- page break -->` is left out", "line 11: `<!-- page break -->` is left out", "line 15: `<!-- page break -->` is left out", "line 18: `<!-- page break -->` is left out", "line 21: `<!-- page break -->` is left out", "line 28: `<!-- page break -->` is left out", "line 36: `<!-- page break -->` is left out"]
+stderr_lines = 8
+
+[html]
+file = "page.html"
+has = ["<p>Text more</p>", "rest", "<p>one line</p>", "<td>row</td>", "<td>next</td>", "<td>a</td>"]
+absent = ['<div class="new-page">']

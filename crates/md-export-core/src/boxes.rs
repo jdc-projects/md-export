@@ -184,6 +184,9 @@ fn settle_inside(node: &mut Node, is_beside: bool) {
         let can_have_space = !is_note(child) && !has_columns && !is_beside;
         if let Some(data) = &mut child.data {
             data.new_page &= is_document && can_have_space;
+            data.landscape = data
+                .landscape
+                .filter(|is_so| *is_so && is_document && can_have_space);
             data.space = data.space.filter(|space| *space > 0.0 && can_have_space);
             data.group &= matches!(child.kind, Kind::ContainerDirective { .. });
         }
@@ -220,6 +223,7 @@ fn settle_group(node: &mut Node) {
             inside.data = Some(Data {
                 names: vec![],
                 new_page: false,
+                landscape: None,
                 space: None,
                 group: false,
                 ..own
@@ -302,12 +306,14 @@ fn outside(data: Option<Data>) -> Data {
     let Data {
         names,
         new_page,
+        landscape,
         space,
         ..
     } = data.unwrap_or_default();
     Data {
         names,
         new_page,
+        landscape,
         space,
         ..Data::default()
     }
@@ -368,9 +374,15 @@ pub(crate) fn without_part(mut node: Node) -> Vec<Node> {
     let Data {
         names,
         new_page,
+        landscape,
         space,
         ..
     } = outside(node.data.take());
+    if landscape.is_some() {
+        for node in nodes.iter_mut().filter(|node| !is_note(node)) {
+            node.data.get_or_insert_default().landscape = landscape;
+        }
+    }
     let flow = |node: &mut Node| {
         if new_page || space.is_some() {
             let data = node.data.get_or_insert_default();
@@ -380,6 +392,9 @@ pub(crate) fn without_part(mut node: Node) -> Vec<Node> {
     };
     if is_box {
         let mut quote = new(Kind::Blockquote { children: nodes });
+        if landscape.is_some() {
+            quote.data.get_or_insert_default().landscape = landscape;
+        }
         add(&mut quote, names);
         flow(&mut quote);
         return vec![quote];

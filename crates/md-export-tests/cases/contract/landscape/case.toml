@@ -1,0 +1,51 @@
+# A plugin turns the page of what it makes, and a renderer gets that on each block, with `newPage` where pages turn.
+args = ["convert", "page.md", "-o", "-", "--format", "json"]
+trust = ["."]
+
+[files]
+"page.md" = "One\n\n```wide\n```\n\nTwo\n\n<!-- landscape -->\n\n<!-- page break -->\n\nThree\n\n- Four\n\n<!-- portrait -->\n\nFive\n"
+"md-export.yaml" = "{ version: 1, plugins: { wide: { path: wide }, nodes: { path: nodes } } }"
+"wide/md-export-plugin.yaml" = "{ contract: 1, name: wide, kind: transform, command: [python, wide.py], match: [{ type: code, lang: wide }, { type: paragraph }] }"
+"wide/wide.py" = '''
+import json, sys
+
+
+def turned(value):
+    return {"type": "paragraph", "children": [{"type": "text", "value": value}], "data": {"landscape": True}}
+
+
+# No comment of the document, so nobody has to hear that it is left out.
+empty = {"type": "paragraph", "children": [], "data": {"newPage": True}}
+inside = {"type": "blockquote", "children": [empty, turned("In a quote")]}
+request = json.load(sys.stdin.buffer)
+# None of them is there only for the pages.
+assert all(node["node"]["type"] == "code" or node["node"]["children"] for node in request["nodes"])
+nodes = {node["id"]: [turned("Wide"), inside] if node["node"]["type"] == "code" else [node["node"]] for node in request["nodes"]}
+print(json.dumps({"contract": 1, "replacements": [{"id": id, "nodes": nodes} for id, nodes in nodes.items()]}))
+'''
+"nodes/md-export-plugin.yaml" = "{ contract: 1, name: nodes, kind: renderer, command: [python, nodes.py], format: json, draws: [box] }"
+"nodes/nodes.py" = '''
+import base64, json, sys
+
+
+def text(node):
+    return "".join(text(child) for child in node.get("children", [])) + (node.get("value") or "")
+
+
+def flags(node):
+    data = node.get("data") or {}
+    return [name for name in ("newPage", "landscape") if data.get(name)]
+
+
+def said(node):
+    return [text(node), *flags(node), *["inside" for child in node.get("children", []) if flags(child)]]
+
+
+shown = [said(node) for node in json.load(sys.stdin.buffer)["document"]["children"]]
+print(json.dumps({"contract": 1, "output": base64.b64encode(json.dumps(shown).encode()).decode()}))
+'''
+
+[expect]
+code = 0
+stdout = ['[["One"], ["Wide", "newPage", "landscape"], ["In a quote", "newPage"], ["Two"], ["Three", "newPage", "landscape"], ["Four", "landscape"], ["Five", "newPage"]]']
+stderr = []

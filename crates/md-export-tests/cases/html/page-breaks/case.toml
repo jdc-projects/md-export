@@ -1,0 +1,68 @@
+# Each starts a page, also before HTML and what a transform brings in. At the start or end, or twice, there is no empty page.
+args = ["convert", "page.md", "-o", "page.html", "--config", "config.yaml"]
+
+[files]
+"page.md" = '''
+<!-- page break -->
+
+# Title
+
+First words
+
+<!-- page break -->
+<!-- Page  Break -->
+
+Second page
+
+<!-- page break -->
+
+<details>
+<summary>More</summary>
+
+Inside
+
+</details>
+
+<!-- page break -->
+
+```include
+file: part.md
+```
+
+<!-- page break -->
+'''
+"part.md" = '''
+From a file
+
+<!-- page break -->
+
+Also from it
+
+<!-- page break -->
+'''
+"config.yaml" = "{ version: 1, plugins: { includes: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = [
+  '''<p>First words</p>
+<div class="new-page">
+<p>Second page</p>
+</div>
+<div class="new-page">
+<details>''',
+  '''</details>
+</div>
+<div class="new-page">
+<p>From a file</p>
+</div>
+<div class="new-page">
+<p>Also from it</p>
+</div>
+</main>''',
+]

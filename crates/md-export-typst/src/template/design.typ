@@ -26,6 +26,9 @@
 // All but the largest headings start this much further in, in what is otherwise the margin.
 #let indent = options.indent * 1pt
 #let line-width = options.line * 1pt - indent
+// Of the page here, which may be turned. These need a context.
+#let page-line() = if page.flipped { options.turned.line } else { options.line }
+#let page-height() = (if page.flipped { options.turned.height } else { options.height }) * 1pt
 // Of the text of a heading.
 #let scale-of(level) = {
   let scale = of(look-of(level), "size", default: (1.4, 1.2).at(level - 1, default: 1))

@@ -130,6 +130,11 @@ pub struct Data {
     /// For a block that is in no other, whether it starts a page.
     #[serde(default, skip_serializing_if = "is_false")]
     pub new_page: bool,
+    /// For a block that is in no other, whether it is on a page that is turned to be wider than tall. On an empty paragraph it is
+    /// for all blocks after that, until another says something else. A renderer gets it on each block, and `newPage` where it starts
+    /// and ends.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub landscape: Option<bool>,
     /// For a block, the space before it, more than there is anyway, as a multiple of the size of text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub space: Option<f64>,
@@ -456,6 +461,13 @@ impl Node {
     #[must_use]
     pub fn is_on_new_page(&self) -> bool {
         self.data.as_ref().is_some_and(|data| data.new_page)
+    }
+
+    /// Whether it is on a page that is turned to be wider than tall.
+    #[must_use]
+    pub fn is_landscape(&self) -> bool {
+        let data = self.data.as_ref();
+        data.and_then(|data| data.landscape).unwrap_or_default()
     }
 
     /// More than there is anyway, before it.

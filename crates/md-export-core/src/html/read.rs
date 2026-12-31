@@ -74,6 +74,10 @@ impl<'a> Reader<'a> {
         &self.elements[id]
     }
 
+    pub(super) fn push_warning(&mut self, warning: Warning) {
+        self.warnings.push(warning);
+    }
+
     pub(super) fn warn(&mut self, position: Option<Position>, message: String) {
         self.warnings.push(Warning {
             at: At::line(position.map_or(1, |position| position.start.line)),
@@ -156,7 +160,9 @@ impl<'a> Reader<'a> {
         self.align = own.or(align);
         let block = match element.name() {
             "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => self.heading(element),
-            "hr" => Some(node(Kind::ThematicBreak)),
+            "hr" => self
+                .source(element) // which is where a page starts
+                .or_else(|| Some(node(Kind::ThematicBreak))),
             "blockquote" => {
                 let children = self.blocks(children);
                 (!children.is_empty()).then(|| node(Kind::Blockquote { children }))

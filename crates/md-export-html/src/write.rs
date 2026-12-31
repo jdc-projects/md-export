@@ -95,8 +95,16 @@ impl<'a> Writer<'a> {
 
     /// Draws all of a page or a part of it.
     pub(crate) fn all(&mut self, nodes: &'a [Node]) {
-        for node in nodes {
-            self.draw(node);
+        for run in nodes.chunk_by(|one, other| one.is_landscape() == other.is_landscape()) {
+            if run[0].is_landscape() {
+                self.put("<div class=\"landscape\">\n");
+            }
+            for node in run {
+                self.draw(node);
+            }
+            if run[0].is_landscape() {
+                self.put("</div>\n");
+            }
         }
         self.start();
     }

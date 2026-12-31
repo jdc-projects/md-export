@@ -3,6 +3,7 @@
 use md_export_contract::{FIGURE, Kind, Node};
 
 use super::{places, read::Reader, tidy::join};
+use crate::{At, pages};
 
 impl Reader<'_> {
     /// Each block starts on a line of its own.
@@ -36,7 +37,12 @@ impl Reader<'_> {
             position: block.position,
             data: None,
         };
+        let is_page = pages::is_mark(&block);
         let what = match &mut block.kind {
+            Kind::Paragraph { .. } if is_page => {
+                self.push_warning(pages::misplaced(block.data.as_ref(), At::node(&block)));
+                return vec![];
+            }
             Kind::Paragraph { children } => return std::mem::take(children),
             Kind::Heading { children, .. } => {
                 let children = std::mem::take(children);

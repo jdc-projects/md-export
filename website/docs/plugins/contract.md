@@ -200,7 +200,8 @@ A large figure, and a badge beside it:
 
 Where a block goes, in its `data`:
 
-- **`"newPage": true`** starts a page, for a block that is not in another. In HTML it does so when printed, and one long PNG has no pages.
+- **`"newPage": true`** starts a page, for a block that is not in another. In HTML it does so when printed, and one long PNG has no pages. An empty paragraph with it, which is what a [page break](../markdown.md#page-breaks-and-wide-pages) is, has the next block do so.
+- **`"landscape": true`** puts a block that is not in another on a page on its side, such as a wide table. On an empty paragraph, it is for all blocks after that, until an empty paragraph with `false`. A renderer gets `true` on each such block, and `newPage` on the first block and on the first one after them.
 - **`"space": 2`** adds space before the block, here twice the size of text, up to 40 times. What is directly in a column has none, nor has what starts beside a marker or bullet.
 - **`"group": true`** on a box keeps all of it on one page, unless it is almost as tall as that. Without a `title` or `look`, nothing is drawn around it.
 

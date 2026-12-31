@@ -167,6 +167,10 @@ export type Data = {
   group?: boolean;
   /** For a block that is in no other, whether it starts a page. */
   newPage?: boolean;
+  /** For a block that is in no other, whether it is on a page that is turned to be wider than tall. On an empty paragraph it is
+   * for all blocks after that, until another says something else. A renderer gets it on each block, and `newPage` where it starts
+   * and ends. */
+  landscape?: boolean | null;
   /** For a block, the space before it, more than there is anyway, as a multiple of the size of text. */
   space?: number | null;
   /** For a link to a place in the document, whether it shows the number of the page that it leads to, where there are pages,

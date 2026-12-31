@@ -43,7 +43,9 @@ fn convert(document: &str, config: &str) -> Result<Vec<u8>> {
 
 /// What is wrong with the pages, of which `body` must start on the one counted from 0.
 fn mistakes(pdf: &[u8], (body, first): (&str, usize)) -> Result<Vec<String>> {
-    let Pages { texts, mut wrong } = Pages::read(pdf)?;
+    let Pages {
+        texts, mut wrong, ..
+    } = Pages::read(pdf)?;
     let start = texts.iter().position(|page| page.contains(body));
     if start != Some(first) {
         wrong.push(format!("the text starts on page {start:?}, counted from 0"));
@@ -222,7 +224,9 @@ fn what_has_a_caption_can_be_longer_than_a_page() {
         check_all(&DESIGNS, |design| {
             let config = format!("{{ version: 1, design: {design} }}");
             let pages = convert(document, &config).and_then(|pdf| Pages::read(&pdf));
-            let Pages { texts, mut wrong } = match pages {
+            let Pages {
+                texts, mut wrong, ..
+            } = match pages {
                 Ok(pages) => pages,
                 Err(error) => return vec![format!("{design}: {error}")],
             };

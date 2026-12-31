@@ -39,6 +39,54 @@ impl Options {
         let design = request.design.as_ref();
         let paper = Paper::from_str(&self.paper)
             .map_err(|_| wrong("paper", format!("unknown paper {:?}", self.paper)))?;
+        let margin = self.margin(&paper, is_whole)?;
+        let size = length("font_size", &self.font_size)?.to_pt();
+        if !FONT_SIZES.contains(&size) {
+            return Err(wrong("font_size", "must be from 1pt to 100pt"));
+        }
+        let line = (paper.width() - margin * 2.0).to_pt();
+        let indent = design.and_then(|design| design.body.as_ref()?.indent);
+        // Paper as narrow as that has no room for it.
+        let indent = indent
+            .map(|indent| indent * size)
+            .filter(|indent| line - indent >= LEAST_LINE);
+        let has_numbers = self.page_numbers && !is_whole && request.footer.is_none();
+        let [top, bottom] = [&request.header, &request.footer].map(|band| {
+            let room = band.as_ref().map(|band| Room::of(band, size, line));
+            room.unwrap_or_default().within(margin.to_pt())
+        });
+        let is_dark = is_dark("code_theme", &self.code_theme)?;
+        let bands = Abs::pt(top.margin + bottom.margin);
+        // A page that is turned has the same margins. Paper that is wide anyway stays as it is.
+        let is_upright = !is_whole && paper.width() < paper.height();
+        let turned = is_upright.then(|| {
+            json!({
+                "line": (paper.height() - margin * 2.0).to_pt(),
+                "height": (paper.width() - bands).to_pt(),
+            })
+        });
+        Ok(json!({
+            "paper": self.paper.to_lowercase(),
+            "width": paper.width().to_pt(),
+            "margin": margin.to_pt(),
+            "line": line,
+            "indent": indent.unwrap_or_default(),
+            "height": (paper.height() - bands).to_pt(),
+            "turned": turned,
+            "top": top,
+            "bottom": bottom,
+            "is_whole": is_whole,
+            "font": self.font,
+            "font_size": size,
+            "page_numbers": has_numbers,
+            // For Word, as the core makes the list.
+            "contents_depth": contents_depth(&self.contents_depth)?,
+            "dark_code": is_dark,
+            "code_colours": code::theme(is_dark),
+        }))
+    }
+
+    fn margin(&self, paper: &Paper, is_whole: bool) -> Result<Abs, Problem> {
         let margin = length("margin", &self.margin)?;
         let space = paper.width().min(paper.height()) - margin * 2.0;
         if margin < Abs::zero() {
@@ -56,40 +104,7 @@ impl Options {
             );
             return Err(wrong("margin", message));
         }
-        let size = length("font_size", &self.font_size)?.to_pt();
-        if !FONT_SIZES.contains(&size) {
-            return Err(wrong("font_size", "must be from 1pt to 100pt"));
-        }
-        let line = (paper.width() - margin * 2.0).to_pt();
-        let indent = design.and_then(|design| design.body.as_ref()?.indent);
-        // Paper as narrow as that has no room for it.
-        let indent = indent
-            .map(|indent| indent * size)
-            .filter(|indent| line - indent >= LEAST_LINE);
-        let has_numbers = self.page_numbers && !is_whole && request.footer.is_none();
-        let [top, bottom] = [&request.header, &request.footer].map(|band| {
-            let room = band.as_ref().map(|band| Room::of(band, size, line));
-            room.unwrap_or_default().within(margin.to_pt())
-        });
-        let is_dark = is_dark("code_theme", &self.code_theme)?;
-        Ok(json!({
-            "paper": self.paper.to_lowercase(),
-            "width": paper.width().to_pt(),
-            "margin": margin.to_pt(),
-            "line": line,
-            "indent": indent.unwrap_or_default(),
-            "height": (paper.height() - Abs::pt(top.margin + bottom.margin)).to_pt(),
-            "top": top,
-            "bottom": bottom,
-            "is_whole": is_whole,
-            "font": self.font,
-            "font_size": size,
-            "page_numbers": has_numbers,
-            // For Word, as the core makes the list.
-            "contents_depth": contents_depth(&self.contents_depth)?,
-            "dark_code": is_dark,
-            "code_colours": code::theme(is_dark),
-        }))
+        Ok(margin)
     }
 }
 
