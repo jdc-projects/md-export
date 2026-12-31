@@ -14,6 +14,7 @@ mod progress;
 mod report;
 mod trust;
 mod upgrade;
+mod watch;
 
 use std::{
     env,
@@ -67,6 +68,9 @@ enum Command {
         /// How it looks: the name of a design, or the directory of one. Replaces those in the config
         #[arg(long, value_name = "NAME")]
         design: Option<String>,
+        /// Run again whenever its documents, or anything that they use, change, until Ctrl-C
+        #[arg(long)]
+        watch: bool,
         #[command(flatten)]
         variables: config::Variables,
     },
@@ -177,10 +181,11 @@ fn run() -> ExitCode {
         Some(Command::Run {
             job,
             design,
+            watch,
             variables,
         }) => {
             set.extend(variables.set);
-            jobs::run(&job, design.as_deref(), &set, config)
+            jobs::run(&job, design.as_deref(), &set, config, watch)
         }
         Some(_) if !set.is_empty() => Err(Failure::Usage(
             "--set is only for converting documents".into(),

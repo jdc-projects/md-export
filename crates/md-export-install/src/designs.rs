@@ -29,6 +29,9 @@ impl Installs {
         let path = path_of(source)?;
         let locked = self.lock.design(source);
         let repository = locked.map(|locked| self.design_version(&address, &locked.commit));
+        if let Some(repository) = &repository {
+            self.listener.tell(repository);
+        }
         let repository = repository.filter(|repository| repository.is_dir());
         Ok(repository.map(|repository| GitFolder {
             // Joining nothing would add a separator.

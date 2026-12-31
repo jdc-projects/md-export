@@ -53,7 +53,7 @@ pub use config::{
     Allowed, Config, DesignNeeds, GitPlugin, Installed, Locate, Plugin, design_needs, git_plugins,
 };
 pub use designs::{NamedDesign, is_path as is_design_path};
-pub use files::{Directory, FileError, Files};
+pub use files::{Directory, FileError, Files, Listener};
 pub use fonts::{LocateFont, fonts};
 pub use format::SettingsFormat;
 pub use git::{GitFolder, GitSource, LocateDesign};

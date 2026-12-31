@@ -38,3 +38,6 @@ the default, with Word, HTML and PNG beside it; the design allows more outputs, 
 `-` as input or output means stdin or stdout. Without `-o`, the output goes beside the
 input, or to stdout for stdin. A renderer may write a file for each page instead, numbered. `--format` overrides the extension; with neither, the format is PDF. The formats are those of the enabled renderers, and any other is an error that lists them. Errors name the file, line
 and cause. A failed conversion leaves any earlier output as it was. When several documents or jobs fail, the exit code is that of the first.
+
+With `--watch`, `convert` and `run` do their work again whenever a file changes that they read or looked for, until Ctrl-C. Each time is like a new start, so the config and [trust](../architecture/configuration.md#safety) are read again. A failure does not end it. Of a plugin, only its manifest and script count, and what md-export writes itself never does.
+It asks the file system a few times a second, as not every disk tells of changes, and looks for new files of a job less often if that takes long.

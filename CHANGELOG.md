@@ -8,6 +8,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ### Added
 
+- [`--watch`](https://md-export.jdc-projects.dev/command-line/#convert-while-you-write) for `convert` and `run` converts again whenever the document, or anything that it uses, changes.
 - [`subtitle`](https://md-export.jdc-projects.dev/front-matter/) in the front matter of a document, and in a combined job, for a line below the title in every format. Each design has a look for it, which `subtitle` in a design changes, and `{subtitle}` puts it in a header or footer.
 - For plugins: the role `subtitle` in `data`, and `subtitle` in the `design` of a request.
 

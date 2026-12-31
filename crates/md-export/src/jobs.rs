@@ -28,9 +28,25 @@ use crate::{
     parallel::{Processors, lock},
     progress::{At, Progress},
     report::{Made, Outputs, Report},
+    watch::{self, Noted, paths},
 };
 
+/// `watch` has it run again after each change.
 pub(crate) fn run(
+    name: &str,
+    design: Option<&str>,
+    set: &[(String, String)],
+    config: Option<&Path>,
+    watch: bool,
+) -> Result<(), Failure> {
+    let run = || run_once(name, design, set, config);
+    if watch {
+        watch::run(run)
+    }
+    run()
+}
+
+fn run_once(
     name: &str,
     design: Option<&str>,
     set: &[(String, String)],
@@ -359,7 +375,9 @@ struct Running<'a> {
 
 impl<'a> Running<'a> {
     fn new(job: &'a Job, setting: Setting<'a>) -> Self {
-        let documents = job.find(&setting.source.base());
+        let base = setting.source.base();
+        let documents = job.find(&base);
+        watch::note_job(job, &base, &documents);
         let (sender, parts) = mpsc::channel();
         let each = documents.iter().flatten();
         Self {
@@ -464,11 +482,6 @@ impl<'a> Running<'a> {
 
     /// Whether what earlier jobs wrote since it started changes what it converts.
     fn is_outdated(&self, read: &[PathBuf], written: &HashSet<PathBuf>) -> bool {
-        let paths = |documents: &Result<Vec<JobDocument>, Error>| {
-            let documents = documents.iter().flatten();
-            let paths = documents.map(|document| document.path.clone());
-            paths.collect::<Vec<_>>()
-        };
         let documents = paths(&self.documents);
         let mut read = read.iter().chain(&documents);
         // A folder is among them if it was not there.
@@ -552,7 +565,7 @@ fn check_strict(name: &str, job: &Job, warnings: &[Warning]) -> Result<(), Failu
 
 /// The files of a document, and which of them it has read or looked for.
 struct Recorded {
-    files: Directory,
+    files: Noted,
     beside: PathBuf,
     read: Mutex<Vec<PathBuf>>,
 }
@@ -591,7 +604,8 @@ impl Input {
         let root = job.image_root.as_ref();
         let root = root.map(|root| source.base().join(root));
         let root = root.as_deref().unwrap_or(beside);
-        let files = Directory::new(root, beside).map_err(|error| {
+        watch::note(root);
+        let files = Directory::new(root, beside).map(Noted).map_err(|error| {
             read.push(root.into());
             Failure::Usage(format!("image root {}: {error}", shown(root)))
         })?;

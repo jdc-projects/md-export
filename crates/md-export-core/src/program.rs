@@ -20,7 +20,7 @@ use md_export_contract::{
 use serde::{Deserialize, de::DeserializeOwned};
 use tracing::debug;
 
-use crate::{SettingsFormat, Transform, format::check_filled, running::Running};
+use crate::{SettingsFormat, Transform, files::Listener, format::check_filled, running::Running};
 
 /// The most a plugin may answer.
 const LARGEST_ANSWER: usize = 1 << 30;
@@ -172,15 +172,30 @@ struct Version {
 
 impl Program {
     /// Reads the manifest in `folder`, for the plugin that a config calls `name`.
-    pub(crate) fn find(name: &str, folder: &Path, runtimes: &Path) -> Result<Self, String> {
+    pub(crate) fn find(
+        name: &str,
+        folder: &Path,
+        runtimes: &Path,
+        listener: &Listener,
+    ) -> Result<Self, String> {
         // Not `canonicalize`, whose paths on Windows some programs cannot use.
         let absolute = |path: &Path| std::path::absolute(path).map_err(|e| e.to_string());
         let folder = absolute(folder)?;
         let fail = |message: String| format!("{}: {message}", folder.display());
+        listener.tell(&folder);
         if !folder.is_dir() {
             return Err(fail("no such directory".into()));
         }
+        for name in MANIFESTS {
+            listener.tell(&folder.join(name));
+        }
         let manifest = read_manifest(&folder).map_err(fail)?;
+        // Such as its script.
+        let own = manifest.command.iter().chain(&manifest.main);
+        let own = own.map(|part| folder.join(part));
+        for file in own.filter(|file| file.is_file()) {
+            listener.tell(&file);
+        }
         if manifest.name != name {
             return Err(fail(format!("the plugin there is {:?}", manifest.name)));
         }

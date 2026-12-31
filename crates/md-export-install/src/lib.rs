@@ -19,7 +19,7 @@ use std::{
     time::Duration,
 };
 
-use md_export_core::{GitPlugin, GitSource, MANIFESTS, read_manifest};
+use md_export_core::{GitPlugin, GitSource, Listener, MANIFESTS, read_manifest};
 use sha2::{Digest, Sha256};
 
 use address::Address;
@@ -49,6 +49,8 @@ pub struct Installs {
     pub lock: Lock,
     /// Owners of repositories, such as `github.com/jdc-projects`.
     pub trusted: BTreeSet<String>,
+    /// Hears of each folder that something is, or would be, installed in.
+    pub listener: Listener,
 }
 
 /// A plugin that is yet to be installed.
@@ -74,6 +76,9 @@ impl Installs {
             // Joining nothing would add a separator.
             self.version(&address, &path, locked)
         });
+        if let Some(version) = &version {
+            self.listener.tell(version);
+        }
         match version.filter(|version| version.is_dir()) {
             Some(version) if path.is_empty() => Ok(version),
             Some(version) => Ok(version.join(path)),
