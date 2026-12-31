@@ -291,7 +291,7 @@ A request has `kind: "render"` and these, besides `contract`, `date` and `option
 
 Draw the nodes of ordinary Markdown, and every word is there. They are:
 
-- **Blocks:** `paragraph`, `heading`, `blockquote`, `list` with `listItem`, `table` with `tableRow` and `tableCell`, `code`, `thematicBreak`, and `footnoteDefinition`, which can be anywhere.
+- **Blocks:** `paragraph`, `heading`, `blockquote`, `list` with `listItem`, `table` with `tableRow` and `tableCell`, `code`, `thematicBreak`, and `footnoteDefinition`, which can be anywhere. A renderer gets those at the end of the document, in the order of their numbers, and only those that something refers to.
 - **In a line:** `text`, `emphasis`, `strong`, `delete`, `inlineCode`, `link`, `image`, `break` and `footnoteReference`.
 
 HTML, formulas and links with a reference have become these before you get them. For the [parts](#parts), the manifest says which you draw:

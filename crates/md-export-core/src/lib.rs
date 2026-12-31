@@ -21,6 +21,7 @@ mod html;
 mod images;
 mod jobs;
 mod limits;
+mod notes;
 mod numbers;
 mod parse;
 mod parts;
@@ -342,6 +343,7 @@ fn draw(
     let manifest = &step.program.manifest;
     let put = |whole: &designs::Whole| whole.frame.put_around(&mut document, manifest, &options);
     let [header, footer] = whole.map_or_default(put);
+    notes::arrange(&mut root, &mut parts);
     let request = RenderRequest {
         date: prepared.date.to_string(),
         format: step.program.manifest.format.clone().unwrap_or_default(),

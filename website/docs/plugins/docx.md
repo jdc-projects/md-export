@@ -43,4 +43,4 @@ Lengths are in `mm`, `cm`, `in` or `pt`.
 - **[Contents](contents.md)**, also those of a combined document, have links but no page numbers. To add them, click the list in Word and press `F9`.
 - **Tables have at most 63 columns**, as Word opens no wider ones. More is an error.
 - **A font is in the file only if it is from [Google Fonts](../fonts.md#in-word).** If a reader does not have another, Word picks one.
-- **Some links become plain text**, with a warning: those that are not to the web, an email address or a file beside the document.
+- **A link whose address Word cannot read becomes plain text**, with a warning, besides [those that no format keeps](../markdown.md#links).

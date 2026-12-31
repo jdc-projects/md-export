@@ -11,6 +11,12 @@ What changed for those who use md-export or write plugins for it, in the format 
 - `authors`, `design`, `on_error` and `plugins` in the front matter of a document give a warning, as they do nothing there. With `--strict`, that is an error. The names of authors go in `author`.
 - A document that is not in UTF-8, and an output in a folder that does not exist, are errors that say so.
 
+### Fixed
+
+- Every format keeps the same links: those to `http:`, `https:`, `mailto:`, `tel:`, `sms:`, `ftp:`, `irc:` and `xmpp:`, and to files beside the document. Word now has `tel:`, `sms:` and the others too. A PDF or image no longer has links such as `file:` or `vscode:`, which could start a program: they become plain text with a warning, as in HTML, so `--strict` then fails.
+- Every format gives footnotes the same numbers. In HTML, a footnote that only another one refers to now comes right after that one, as in a PDF and in Word.
+- For plugins: a renderer gets footnotes at the end of the document, in the order of their numbers.
+
 ## [2.7.0] - 2026-12-30
 
 ### Added

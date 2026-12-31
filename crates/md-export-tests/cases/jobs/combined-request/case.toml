@@ -1,4 +1,4 @@
-# What a renderer is given.
+# What a renderer is given. Notes are at the end, in the order of their numbers.
 args = ["run", "all"]
 trust = ["."]
 
@@ -28,5 +28,5 @@ stderr = []
 
 [expect.made]
 "out" = [
-  ["all.txt", "[{\"title\":null,\"authors\":[],\"lang\":null},[0,4],[\"image1\"],\"a.md a\",\"a.md One a.md:n\",\"a.md a.md:n Note a\",\"a.md asset:image1\",\"sub/b.md Two\",\"sub/b.md b sub/b.md:n\",\"sub/b.md sub/b.md:n Note b\",\"sub/b.md asset:image1\"]"],
+  ["all.txt", "[{\"title\":null,\"authors\":[],\"lang\":null},[0,3],[\"image1\"],\"a.md a\",\"a.md One a.md:n\",\"a.md asset:image1\",\"sub/b.md Two\",\"sub/b.md b sub/b.md:n\",\"sub/b.md asset:image1\",\"a.md a.md:n Note a\",\"sub/b.md sub/b.md:n Note b\"]"],
 ]

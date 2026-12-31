@@ -122,7 +122,7 @@ and no renderer has to know a transform.
   - The core makes one of each [caption in a document](overview.md#captions), before transforms, which then replace only what the caption is of. A transform can make them too.
   - After the last transform the core leaves one in each box, first if a table is, and else last, gives it and its picture the side they are on, and makes ordinary paragraphs of all others. So a renderer only has to draw what it gets.
 - **`count`** on `text`, such as `{ "of": "figure" }`, puts the next number of that kind at its end, after what it says. `of` is up to 20 lowercase letters. With `byChapter`, numbers start again in each chapter and
-  have its number before them, as in `2.1`. Chapters are the headings that the [design would number](designs.md#numbers-of-headings) with one number. Footnotes come after all else, by the first reference to each and with the chapter of that; those that nothing refers to have no numbers. Digits at the end of the text are taken for an earlier number. All of one kind need the same `byChapter`, as Word counts by kind.
+  have its number before them, as in `2.1`. Chapters are the headings that the [design would number](designs.md#numbers-of-headings) with one number. Footnotes come after all else, in [their order](overview.md#document-handling) and with the chapter of the first reference to each; those that nothing refers to have no numbers. Digits at the end of the text are taken for an earlier number. All of one kind need the same `byChapter`, as Word counts by kind.
 - **`label`** on `text` in a link makes it say what the text with a `count` does, such as "Figure 2", if the link leads to the caption, to what that is of, or to anything in either. If it leads elsewhere, the text stays, and without one the core warns.
   - The core fills in both after each transform, and again at the end, so that numbers go on across the files of a [combined document](configuration.md#combined-documents). A renderer finds text that is right, and need not know either.
   - Word counts by itself: they are its fields `SEQ` and `REF`.
@@ -296,8 +296,6 @@ A Rust program that writes one file, which holds its styles and images. It adds 
 
 - **It holds no script**, and its content security policy lets nothing run or load. An SVG is an image, so nothing in one
   runs either.
-- **Links have a known kind of address**, such as `https:` or `mailto:`, or none. Any other becomes plain text, with a warning, as
-  `javascript:` would run code.
 - **Fonts are the reader's**, which keeps the file small, unless the config's `fonts` has the one that `font` names. The page then
   holds the characters it uses of each style it needs, under a neutral name, with the font's copyright and licence. One whose licence is not
   the OFL or Apache's goes in whole. Text in diagrams names fonts as wide as the one it was measured in.
@@ -367,12 +365,11 @@ It has the options of the [PDF](#pdf), with the same checks, except that `font` 
 - **A table with more than 63 columns is an error**, as Word opens none. In narrow columns, cells have less padding and then
   smaller text, so that all of it shows.
 - **A note is where the text first refers to it.** Word has one reference for each note, and none inside a note, so others are
-  fields that show its number. Notes that only notes refer to follow the one that leads to them.
+  fields that show its number.
 - **A list with the role `contents` is Word's own table of contents**, unless it is inside another block, or has anything but links to headings after it, each with only dots and its page number. Word would drop the rest when it updates the list, so that is then an ordinary list.
   It has no page numbers until Word updates it, as only Word knows its pages, and nothing asks for that when the file opens. If there are headings before it, or other documents beside its own, a bookmark from the list to the end of
   its document keeps Word to the headings between.
-- **Links are to the web, email or a relative path**, as in a PDF. Nothing else leads out of the file, and its fields
-  only number pages and notes and list headings.
+- **A link that Word cannot read becomes plain text**, with a warning, as Word would call the whole file broken. Its fields only number pages and notes and list headings.
 - **The same input and date give the same bytes**: the clock is stopped, and the library's random names come from a seed.
 
 ### Mermaid
