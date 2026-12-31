@@ -1,0 +1,176 @@
+// Draws a node, and all in it.
+#import "design.typ": *
+#import "headings.typ": *
+#import "words.typ": *
+#import "pictures.typ": *
+#import "boxes.typ": *
+#import "notes.typ": *
+#import "tables.typ": *
+
+#let draw(node, width: line-width, is-inside: false) = {
+  let kind = node.type
+  let inner(narrower: 0pt) = for child in node.at("children", default: ()) { draw(child, width: width - narrower) }
+  if data-of(node, "newPage") == true and not options.is_whole { pagebreak(weak: true) }
+  let space = data-of(node, "space")
+  // On low paper, a cover starts higher up, to be one page.
+  let most = if data-of(node, "role") == "cover" { calc.max(0pt, 0.3 * (options.height * 1pt - 200pt)) } else { 100000pt }
+  if space != none { v(calc.min(space * size, most)) }
+  if kind != "paragraph" { anchor(node) }
+  if kind == "text" and data-of(node, "filler") == true and not options.is_whole { [ ]; way-mark(); box(width: 1fr, repeat(gap: 0.15em)[.]); [ ] }
+  else if kind == "text" {
+    // A key has a line around each of its pieces, so it is one.
+    let is-whole = "pieces" not in node or "kbd" in node.at("data", default: (:)).at("style", default: ())
+    styled(node, if is-whole { starts(node.at("from", default: 0), node.value) } else { in-pieces(node.pieces) })
+  }
+  else if kind == "paragraph" {
+    if node.children.len() == 1 and node.children.first().type == "image" {
+      let picture = { anchor(node); anchor(node.children.first()); picture(node.children.first(), width: width) }
+      if node.children.first().url in doc.inline and side-of(node) == none { align(center, block(picture)) } // a formula of its own
+      else { aligned(node, block(picture)) }
+    }
+    else { aligned(node, spaced(node, par(fit(width, node.text, { anchor(node); inner() }, scale: largest(node))))) }
+  }
+  else if kind == "heading" {
+    // Inside the heading, `fit` would keep the text out of its bookmark.
+    aligned(node, spaced(node, fit(width, node.text, [#heading(level: node.depth, inner())#label(node.id)], scale: calc.max(1.4, scale-of(node.depth)) * largest(node))))
+  }
+  else if kind == "emphasis" { emph(inner()) }
+  else if kind == "strong" { strong(inner()) }
+  else if kind == "delete" { strike(inner()) }
+  else if kind == "span" { inner() }
+  else if kind == "inlineCode" {
+    let is-key = "kbd" in node.at("data", default: (:)).at("style", default: ())
+    styled(node, starts(node.at("from", default: 0), if is-key { node.value } else { raw(node.value) }))
+  }
+  else if kind == "code" {
+    let code = raw(node.value, lang: node.lang, block: true, theme: bytes(options.code_colours))
+    let (fill, code) = if options.dark_code { (rgb("#0d1117"), text(fill: rgb("#e6edf3"), code)) }
+    else { (colour("code", "fill", default: luma(246)), code) }
+    let lines = node.lines
+    show raw.line: it => fit-line(width - 16pt, it, lines)
+    let edge = line-of(of("code", "line", default: (:)))
+    let border = of("code", "border")
+    let stroke = if border == "all" { edge } else if border == "ends" { (y: edge) }
+    set par(leading: 0.65em, justify: false)
+    block(fill: fill, stroke: stroke, inset: 8pt, radius: of("code", "radius", default: 3) * 1pt, width: 100%, { code; anchor(node, key: "end") })
+  }
+  else if kind == "break" { [ ]; linebreak() }
+  else if kind == "thematicBreak" { line(length: 100%, stroke: 0.5pt + line-colour(luma(180))) }
+  else if kind == "blockquote" {
+    quote(block: true, inner(narrower: quote-indent))
+  }
+  else if kind == "containerDirective" {
+    let mark = data-of(node, "marker")
+    if data-of(node, "columns") != none { block(width: 100%, beside-each-other(node, width, draw)) }
+    else if mark == none { boxed(node, width, draw) }
+    else if mark == "" {
+      let title = node.at("title", default: none)
+      grouped(node, if is-captioned(node) { (below: 1.5em * spacing) } else { (:) }, if is-captioned(node) { captioned(node, width, draw) } else { if title != none { block(sticky: true, fit-text(width, title)) }; inner() })
+    }
+    else { marked(node, mark, width, draw) }
+  }
+  else if kind == "link" and data-of(node, "page") == true and node.target != none and not options.is_whole {
+    let to = label(node.target)
+    link(to, context {
+      let places = query(to)
+      if places.len() > 0 { str(counter(page).at(places.first().location()).first()) }
+    })
+  }
+  else if kind == "link" {
+    if node.target != none { link(label(node.target), inner()) } else { link(node.url, inner()) }
+  }
+  else if kind == "image" { box(picture(node, width: width)) }
+  else if kind == "list" and data-of(node, "role") == "contents" {
+    let _ = node.data.remove("role")
+    show link: set text(fill: ink)
+    draw(node, width: width, is-inside: is-inside)
+  }
+  else if kind == "list" {
+    let tasks = node.children.all(item => item.checked != none)
+    let mark = data-of(node, "marker")
+    let indent = if mark == "" and is-inside { 1.2 * size } else { 0pt }
+    // A little more than what the markers take.
+    let digits = if node.ordered { str(node.start + node.children.len()).len() } else { 0 }
+    let marker = if mark == "" or tasks and not node.ordered { 0 }
+      else if mark != none { 1.3 * mark.clusters().len() + 0.5 }
+      else { 1.3 + 0.6 * digits }
+    let checkbox-room = if node.children.any(item => item.checked != none) { 1.3 } else { 0 }
+    let width = width - (marker + checkbox-room) * size - indent
+    let beside = beside.with(draw: draw.with(width: width, is-inside: true), width: width)
+    let items = node.children.map(item => {
+      if item.checked == none { beside(item) }
+      else { grid(columns: (0.75em, 1fr), column-gutter: 0.5em, checkbox(item.checked), beside(item)) }
+    })
+    if mark == "" {
+      let bare = list(marker: none, indent: indent, body-indent: 0pt, tight: not node.spread, ..items)
+      if is-inside { bare } else { block(bare) } // or its first line would look like one of the paragraph before
+    }
+    else if tasks and not node.ordered { list(marker: none, body-indent: 0pt, tight: not node.spread, ..items) }
+    else if mark != none { list(marker: mark, tight: not node.spread, ..items) }
+    else if node.ordered { enum(start: node.start, tight: not node.spread, ..items) }
+    else { list(tight: not node.spread, ..items) }
+  }
+  else if kind == "table" {
+    // Drawn outside `layout`, whose function would otherwise hold `draw`, and so `doc`.
+    let cell(node, before: none) = {
+      let body = { before; anchor(node); for child in node.at("children", default: ()) { draw(child) } }
+      aligned(node, layout(area => {
+        set image(width: area.width)
+        fit(area.width, node.text, body)
+      }))
+    }
+    let cells(row) = {
+      let (first, ..others) = row.children
+      (cell(first, before: anchor(row)), ..others.map(cell))
+    }
+    let has-header = not node.at("data", default: (:)).at("headless", default: false)
+    let (head, ..rows) = node.children
+    let head = cells(head)
+    let columns = head.len()
+    // A picture may take 85% of a page.
+    let most = if rows.any(has-picture) { 0.1 } else { 0.4 }
+    let header() = {
+      let height = calc.max(..head.map(cell => measure(block(width: width / columns, cell)).height)) / (options.height * 1pt)
+      // Typst cuts off a header longer than a page.
+      if not has-header or height > 0.9 { head } else { (table.header(repeat: height < most, ..head),) }
+    }
+    let head-colour = colour(of("tables", "header", default: (:)), "colour", default: ink)
+    show table.cell.where(y: 0): it => if has-header { set text(fill: head-colour); on-block(of("tables", "header", default: (:)), strong(it)) } else { it }
+    set par(justify: false)
+    let place(body) = if side-of(node) == none and of("tables", "align") == "center" { align(center, body) } else { aligned(node, body) }
+    let end = if of("tables", "lines") == "ends" { (table.hline(stroke: table-line("line", 0.75pt + line-colour(luma(200)))),) } else { () }
+    place(context table(
+      columns: if node.children.any(has-picture) { columns } else { full-columns(node.children, columns, width) },
+      ..table-look(has-header),
+      align: node.align.map(side => if side == "right" { right } else if side == "center" { center } else if side == "left" { left } else { start }),
+      ..header(),
+      ..rows.map(cells).flatten(),
+      ..end,
+    ))
+  }
+  else if kind == "footnoteReference" {
+    if node.first { draw-note(node.identifier, draw); draw-unseen(doc.leads.at(node.identifier).slice(1), draw) }
+    else { footnote(note-label(node.identifier)) }
+  }
+  else if kind == "notes" { for name in node.names { draw-unseen(doc.leads.at(name), draw) } }
+  else if kind == "root" or kind == "part" {
+    if kind == "part" { if options.is_whole { line(length: 100%, stroke: 0.5pt + luma(180)) } else { pagebreak(weak: true) } }
+    let lead = of("body", "lead")
+    let before = none
+    for child in node.at("children", default: ()) {
+      if child.type == "heading" and is-out(child.depth) {
+        // Only here, as one in a box is not.
+        show heading: it => block(width: 100%, sticky: true,
+          pad(..((side): -indent), block(width: 100%, ..room-of(look-of(it.level), scale-of(it.level)), above: 0pt, below: 0pt, on-block(look-of(it.level), it.body))))
+        draw(child, width: width + indent)
+      }
+      else if lead != none and before == 1 and child.type == "paragraph" {
+        set text(size: lead.at("size", default: 1) * size, fill: colour(lead, "colour", default: ink))
+        draw(child, width: width)
+      }
+      else if child.type == "part" { draw(child, width: width) }
+      else { lined(draw(child, width: width)) }
+      before = if child.type == "heading" { child.depth }
+    }
+  }
+}

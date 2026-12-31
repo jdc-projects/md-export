@@ -29,7 +29,13 @@ use typst::{
     visualize::{ExchangeFormat, RasterImage, SvgImage},
 };
 
-use crate::page::{Options, Sources, Tree, choose_fonts, expand_tabs, other_fonts};
+use crate::{
+    fonts::{choose_fonts, other_fonts},
+    options::Options,
+    page::Tree,
+    sources::Sources,
+    words::expand_tabs,
+};
 use md_export_text::fonts::Choice;
 
 /// For drawings, as in a PDF. Those of our plugins name their own.
