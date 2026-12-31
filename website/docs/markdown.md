@@ -6,29 +6,16 @@ description: What Markdown md-export supports, with its front matter, images, li
 
 md-export reads [CommonMark](https://commonmark.org) and
 [GitHub Flavored Markdown](https://github.github.com/gfm/): tables, task lists, footnotes, ~~strikethrough~~, bare web
-addresses and highlighted code. Mermaid code blocks become [diagrams](plugins/mermaid.md).
+addresses and highlighted code. Mermaid code blocks become [diagrams](plugins/mermaid.md). Formulas, callouts and more are there too,
+once you [turn on their plugins](plugins/index.md#turn-on-all-of-them).
+
+Save documents as UTF-8, as nearly every editor does. Any other encoding is an error.
 
 A footnote that nothing in the text refers to is left out, with a warning.
 
 ## Front matter
 
-Settings at the top of a document, in YAML, describe it. All are optional:
-
-```md title="front-matter.md"
----
-title: Annual report
-author: [Ada, Grace]
-date: 2026-01-31
-lang: en-GB
----
-
-# Annual report
-```
-
-They become the title, authors, creation date and language of the PDF, Word file or page. Without a `title`, that is the first heading. They cannot change how md-export works, so a document
-can't turn on a plugin.
-
-`variables` there gives values for `{{name}}` in the document: see [variables](variables.md).
+Lines at the top of a document can give its title, author, date, language and more. See [front matter](front-matter.md).
 
 ## Images
 
@@ -81,6 +68,8 @@ A link to a heading works as on GitHub: `[Images](#images)`. So does one to a pl
 [Back to top](#top)
 ```
 
+A link to another file, such as `setup.md`, stays as it is, and md-export does not look whether that file is there. In a [job](jobs.md#results), a link from one of its documents to another leads to what that becomes.
+
 If two places have the same name, the link leads to the first. One that leads nowhere becomes plain text, with a warning.
 
 ## HTML
@@ -132,6 +121,10 @@ Started
 - **Other attributes are ignored**, such as `style` and `class`. Comments are left out.
 - **Links and images follow the same rules** as in Markdown, so nothing comes from the web.
 
+## Colours of code
+
+The word after the backticks says which language the code is in, by its name or the end of its files' names, such as `python` or `py`. [Most languages](https://github.com/CosmicHorrorDev/two-face#syntaxes) have colours, but for those with a `*` in that list, such as PowerShell. A name that md-export does not know leaves the code in one colour, so for C# write `cs`, not `csharp`.
+
 ## Fonts and languages
 
 Fonts for text, code, diagrams and emoji are built in. For a language that they lack, such as Chinese, see
@@ -142,5 +135,6 @@ Fonts for text, code, diagrams and emoji are built in. For a language that they 
 - **Callouts** (`> [!NOTE]`) are ordinary quotes, and **maths** (`$x^2$`) is ordinary text, until you turn on their plugins:
   [callouts](plugins/callouts.md) and [maths](plugins/maths.md).
 - **Other files** are not brought in until you turn on [includes](plugins/includes.md), or [tables](plugins/tables.md) for data.
+- **What other tools add to Markdown** stays as you wrote it, such as `==highlights==`, `[[wiki links]]`, `{.classes}` and lists of terms with `: ` before what they mean. For highlights, use `<mark>`.
 - **Style sheets and page breaks.** Choose or make a [design](designs.md) for how documents look.
 - **Tables** with more than 100 columns (63 in [Word](plugins/docx.md)), lists nested more than 13 deep and quotes more than 26 deep are errors.

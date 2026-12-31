@@ -16,6 +16,26 @@ md-export plugins list    # what there is, and what is enabled
 md-export plugins check   # starts each, and converts its sample
 ```
 
+## Turn on all of them
+
+Of the transforms, only Mermaid is on at first, as the others give a meaning to text that has none on its own. What they read then stays as it is: `$x^2$` is those five characters, and a block of code in the language `vega-lite` is code. This turns on every one:
+
+```yaml title="md-export.yaml"
+version: 1
+plugins:
+  callouts: { enabled: true }
+  charts: { enabled: true }
+  contents: { enabled: true }
+  emoji: { enabled: true }
+  includes: { enabled: true }
+  maths: { enabled: true }
+  numbering: { enabled: true }
+  qr: { enabled: true }
+  tables: { enabled: true }
+```
+
+Take only the lines that you need, as each gives a meaning to more of what you write.
+
 ## Add one
 
 A plugin is a folder, on your computer or in a [Git repository](#from-git). For one on your computer, give its `path` in the

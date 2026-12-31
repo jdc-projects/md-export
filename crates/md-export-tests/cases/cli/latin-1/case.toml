@@ -1,0 +1,7 @@
+args = ["convert", "page.md"]
+
+[expect]
+code = 1
+stdout = []
+stderr = ["ERROR page.md: not text in UTF-8; save it with that encoding\n"]
+absent = ["page.pdf"]

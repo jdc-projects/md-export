@@ -23,7 +23,7 @@ match: [{ type: code, lang: shapes }]
 [expect]
 code = 0
 stdout = []
-stderr = []
+stderr = ["line 2: front matter: `plugins` is ignored, as it goes in the config\n"]
 
 [pdf]
 file = "documents/page.pdf"

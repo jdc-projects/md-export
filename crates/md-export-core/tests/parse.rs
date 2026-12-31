@@ -44,6 +44,37 @@ fn bad_front_matter_is_an_error() {
     }
 }
 
+#[test]
+fn fields_that_do_nothing_give_a_warning() {
+    let config = |field, line| {
+        format!("line {line}: front matter: `{field}` is ignored, as it goes in the config")
+    };
+    for (yaml, expected) in [
+        (
+            "title: A\nauthors: [B]",
+            vec![
+                "line 3: front matter: `authors` is ignored; write `author`, which can be a list"
+                    .into(),
+            ],
+        ),
+        ("authors: [B]\nauthor: B", vec![]),
+        (
+            "on_error: warn\nplugins:\n  pdf: {}\ndesign : modern",
+            vec![
+                config("design", 5),
+                config("on_error", 2),
+                config("plugins", 3),
+            ],
+        ),
+        (
+            "tags: [a]\nlayout: post\ndescription: |\n  design: b\nauthors_note: c\nfonts: {}\nversion: 2\nformat: pdf",
+            vec![],
+        ),
+    ] {
+        assert_eq!(read(&format!("---\n{yaml}\n---\n")).1, expected, "{yaml}");
+    }
+}
+
 /// The tree without where each node is.
 fn tree(markdown: &str) -> (Value, Vec<String>) {
     fn clean(node: &mut Value) {

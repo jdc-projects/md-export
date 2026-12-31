@@ -1,0 +1,13 @@
+# Those of other tools give no warning.
+args = ["convert", "page.md", "--format", "html"]
+
+[files]
+"page.md" = "---\ntags: [a]\nlayout: post\ndescription: Text\nauthors: [Ada]\ndesign: modern\n---\n\nText\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 5: front matter: `authors` is ignored; write `author`, which can be a list\n",
+  "WARN page.md: line 6: front matter: `design` is ignored, as it goes in the config\n",
+]

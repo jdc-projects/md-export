@@ -7,7 +7,7 @@ args = ["convert", "page.md", "-o", "page.html"]
 [expect]
 code = 0
 stdout = []
-stderr = []
+stderr = ["line 2: front matter: `design` is ignored, as it goes in the config\n"]
 
 [html]
 file = "page.html"

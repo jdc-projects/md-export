@@ -138,16 +138,13 @@ fn write_pages(
     pages: &[Vec<u8>],
     inputs: &HashSet<PathBuf>,
 ) -> Result<(Vec<PathBuf>, usize), Failure> {
-    let folder = output.parent().filter(|folder| *folder != Path::new(""));
-    let problem = if output.is_dir() {
-        Some((output, io::ErrorKind::IsADirectory))
+    let folder = if output.is_dir() {
+        Err(io::ErrorKind::IsADirectory.into())
     } else {
-        let missing = folder.filter(|folder| !folder.is_dir());
-        missing.map(|folder| (folder, io::ErrorKind::NotFound))
+        folder_of(output)
     };
-    if let Some((path, kind)) = problem {
-        let error = io::Error::from(kind);
-        return Err(Failure::Document(format!("{}: {error}", path.display())));
+    if let Err(error) = folder {
+        return Err(Failure::Document(format!("{}: {error}", output.display())));
     }
     let outputs = page_names(output, pages.len());
     check_outputs(inputs, &HashSet::new(), &outputs).map_err(Failure::Usage)?;
@@ -230,13 +227,28 @@ pub(crate) fn creation_date() -> Result<Timestamp, Failure> {
         })
 }
 
-fn read(input: &Path) -> io::Result<String> {
+pub(crate) fn read(input: &Path) -> io::Result<String> {
+    let mut data = vec![];
     if is_dash(input) {
-        let mut text = String::new();
-        io::stdin().read_to_string(&mut text)?;
-        return Ok(text);
+        io::stdin().read_to_end(&mut data)?;
+    } else {
+        data = fs::read(input)?;
     }
-    fs::read_to_string(input)
+    String::from_utf8(data).map_err(|_| {
+        let message = "not text in UTF-8; save it with that encoding";
+        io::Error::new(io::ErrorKind::InvalidData, message)
+    })
+}
+
+/// Where `output` goes, which must be there already.
+fn folder_of(output: &Path) -> io::Result<&Path> {
+    let folder = output.parent().filter(|folder| *folder != Path::new(""));
+    let folder = folder.unwrap_or(Path::new("."));
+    if folder.is_dir() {
+        return Ok(folder);
+    }
+    let message = format!("there is no directory {}", folder.display());
+    Err(io::Error::new(io::ErrorKind::NotFound, message))
 }
 
 pub(crate) fn write(output: &Path, data: &[u8]) -> io::Result<()> {
@@ -264,8 +276,7 @@ impl<'a> Written<'a> {
             Some(existing) if !existing.is_file() => return Ok(Self::Device(output, data)),
             _ => {}
         }
-        let folder = output.parent().filter(|folder| *folder != Path::new(""));
-        let mut file = new_file(folder.unwrap_or(Path::new(".")))?;
+        let mut file = new_file(folder_of(&output)?)?;
         file.write_all(data)?;
         if let Some(existing) = existing {
             file.as_file().set_permissions(existing.permissions())?;

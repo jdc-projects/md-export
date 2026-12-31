@@ -63,6 +63,7 @@ becomes this page:
 - **[One image](plugins/png.md)** of a whole document, for a chat or a slide.
 - **[Designs](designs.md)** that change the look of every format at once, also in your own colours and with your logo.
 - **[Many files at once](jobs.md)**, each on its own or combined into one document with a list of contents.
+- **[More, if you turn it on](plugins/index.md#turn-on-all-of-them):** formulas, callouts, charts, numbered figures, tables from data, QR codes and emoji by their names.
 - **[Plugins](plugins/index.md) in any language**, to change a document or write another format.
 - **[Safe with files from others](safety.md):** a document never runs code.
 

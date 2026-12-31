@@ -17,6 +17,7 @@ jobs:
       - website/docs/designs.md
       - website/docs/fonts.md
       - website/docs/jobs.md
+      - website/docs/front-matter.md
       - website/docs/variables.md
       - website/docs/markdown.md
       - website/docs/safety.md

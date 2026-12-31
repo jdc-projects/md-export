@@ -270,7 +270,10 @@ impl Parser<'_> {
         match &node.data().value {
             NodeValue::FrontMatter(text) => {
                 match &mut self.metadata {
-                    Some(metadata) => *metadata = front_matter(&unmarked(text, self.mark))?,
+                    Some(metadata) => {
+                        *metadata = front_matter(&unmarked(text, self.mark))?;
+                        self.warn_of_fields(text);
+                    }
                     // Text between two rules looks the same, and must not disappear.
                     None => _ = read_front_matter::<AnySettings>(text)?,
                 }
@@ -300,6 +303,28 @@ impl Parser<'_> {
                 at: At::line(line),
                 message: format!("unsupported syntax: {}", node.data().value.xml_node_name()),
             })
+    }
+
+    /// Only of those that hardly any other tool has.
+    fn warn_of_fields(&mut self, text: &str) {
+        let line_of = |field: &str| {
+            let is_it = |line: &str| {
+                let rest = line.strip_prefix(field);
+                rest.is_some_and(|rest| rest.trim_start().starts_with(':'))
+            };
+            text.lines().position(is_it).map(|index| index + 1)
+        };
+        if let (Some(line), None) = (line_of("authors"), line_of("author")) {
+            let message = "front matter: `authors` is ignored; write `author`, which can be a list";
+            self.warn(line, message.into());
+        }
+        for field in ["design", "on_error", "plugins"] {
+            if let Some(line) = line_of(field) {
+                let message =
+                    format!("front matter: `{field}` is ignored, as it goes in the config");
+                self.warn(line, message);
+            }
+        }
     }
 
     fn warn(&mut self, line: usize, message: String) {
