@@ -160,8 +160,12 @@ run = "bun scripts/profile.ts"
 [tasks.test-random]
 description = "Convert many random documents, and jobs in many timings, with a new seed, which takes about half an hour; `MD_EXPORT_RANDOM` is how many times as many documents as in `test`, and how many timings"
 depends = ["dist"]
-run = "cargo test --locked -p md-export-tests --no-fail-fast --test timing --test cases -- random"
-env = { CARGO_TARGET_DIR = "{{config_root}}/target", MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export", MD_EXPORT_RANDOM = "{{ get_env(name='MD_EXPORT_RANDOM', default='40') }}" }
+run = [
+  "rm -rf target/word-files && mkdir -p target/word-files",
+  "cargo test --locked -p md-export-tests --no-fail-fast --test timing --test cases -- random",
+  "cargo test --locked -p md-export-tests --test looks -- --ignored word_format::word_format", # which needs a container
+]
+env = { CARGO_TARGET_DIR = "{{config_root}}/target", MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export", MD_EXPORT_KEEP_WORD = "{{config_root}}/target/word-files", MD_EXPORT_RANDOM = "{{ get_env(name='MD_EXPORT_RANDOM', default='40') }}" }
 
 [tasks.test-install]
 description = "Test the install and release scripts, and upgrading; the install script in a container if $MD_EXPORT_IMAGE names an image that has curl"
@@ -169,15 +173,23 @@ wait_for = ["test"] # which makes the target/dist that this updates
 run = "bun test scripts"
 
 [tasks.test-looks]
-description = "Look at pages in a real browser, and at Word files in LibreOffice, and check PDFs with veraPDF, in containers: compare them with approved pictures, and find what is wrong with any"
+description = "Look at pages in a real browser, and at Word files in LibreOffice, check PDFs with veraPDF and Word files with the Open XML SDK, in containers: compare them with approved pictures, and find what is wrong with any"
 depends = ["dist"]
 run = [
-  "rm -rf target/looks && mkdir -p target/looks",
+  "rm -rf target/looks target/word-files && mkdir -p target/looks target/word-files",
   "cargo test --locked -p md-export-tests --test cases -- run::corpus",
   "cargo test --locked -p md-export-tests --test cases -- run::designs",
+  "cargo test --locked -p md-export-tests --test cases -- run::cli/",
+  "cargo test --locked -p md-export-tests --test cases -- run::contract/",
+  "cargo test --locked -p md-export-tests --test cases -- run::docx/",
+  "cargo test --locked -p md-export-tests --test cases -- run::fonts/",
+  "cargo test --locked -p md-export-tests --test cases -- run::jobs/",
+  "cargo test --locked -p md-export-tests --test cases -- random",
+  "for config in examples/md-export.yaml examples/*/md-export.yaml; do target/dist/md-export --config $config || exit; done",
+  "for file in $(find examples/out -name '*.docx'); do cp $file target/word-files/$(echo $file | tr / -); done",
   "cargo test --locked -p md-export-tests --test looks -- --ignored",
 ]
-env = { CARGO_TARGET_DIR = "{{config_root}}/target", MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export", MD_EXPORT_KEEP = "{{config_root}}/target/looks" }
+env = { CARGO_TARGET_DIR = "{{config_root}}/target", MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export", MD_EXPORT_KEEP = "{{config_root}}/target/looks", MD_EXPORT_KEEP_WORD = "{{config_root}}/target/word-files" }
 
 [tasks.approve]
 description = "Replace the approved pages, JSON Schemas and contract types with what the code makes now"

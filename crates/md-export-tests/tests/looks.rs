@@ -18,6 +18,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use zip::{ZipArchive, ZipWriter, result::ZipError, write::SimpleFileOptions};
 
+#[path = "looks/word_format.rs"]
+mod word_format;
+
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
 /// Those that people look at. In HTML, each has a picture on a screen and one on a telephone.
@@ -235,8 +238,13 @@ fn seen(folder: &Path, views: &[View]) -> Result<Vec<String>> {
     Ok(lines.collect())
 }
 
-/// Runs one with Podman, or else Docker.
+/// Runs one without a network.
 fn container() -> Result<Command> {
+    container_on("none")
+}
+
+/// Runs one with Podman, or else Docker.
+fn container_on(network: &str) -> Result<Command> {
     for name in ["podman", "docker"] {
         if Command::new(name)
             .arg("info")
@@ -244,7 +252,7 @@ fn container() -> Result<Command> {
             .is_ok_and(|output| output.status.success())
         {
             let mut command = Command::new(name);
-            command.args(["run", "--rm", "--init", "--network", "none"]);
+            command.args(["run", "--rm", "--init", "--network", network]);
             return Ok(command);
         }
     }
@@ -311,19 +319,7 @@ fn laid_out(folder: &Path) -> Result<Vec<String>> {
 fn mistakes_in_word_are_found() -> Result {
     let folder = tempfile::tempdir()?;
     for (name, body, _) in MISTAKES_IN_WORD {
-        let mut file = ZipWriter::new(File::create(folder.path().join(format!("{name}.docx")))?);
-        let document = format!(
-            r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:v="urn:schemas-microsoft-com:vml"><w:body>{body}</w:body></w:document>"#
-        );
-        for (path, text) in [
-            ("[Content_Types].xml", TYPES),
-            ("_rels/.rels", LINKS),
-            ("word/document.xml", &document),
-        ] {
-            file.start_file(path, SimpleFileOptions::default())?;
-            file.write_all(text.as_bytes())?;
-        }
-        file.finish()?;
+        write_word(folder.path(), name, body)?;
     }
     let wrong = laid_out(&folder.path().canonicalize()?)?;
     for (name, _, expected) in MISTAKES_IN_WORD {
@@ -338,6 +334,24 @@ fn mistakes_in_word_are_found() -> Result {
             "{of_file:?}"
         );
     }
+    Ok(())
+}
+
+/// A Word file with only this in it.
+fn write_word(folder: &Path, name: &str, body: &str) -> Result {
+    let mut file = ZipWriter::new(File::create(folder.join(format!("{name}.docx")))?);
+    let document = format!(
+        r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:v="urn:schemas-microsoft-com:vml"><w:body>{body}</w:body></w:document>"#
+    );
+    for (path, text) in [
+        ("[Content_Types].xml", TYPES),
+        ("_rels/.rels", LINKS),
+        ("word/document.xml", &document),
+    ] {
+        file.start_file(path, SimpleFileOptions::default())?;
+        file.write_all(text.as_bytes())?;
+    }
+    file.finish()?;
     Ok(())
 }
 

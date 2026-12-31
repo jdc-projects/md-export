@@ -22,7 +22,7 @@ export const addressOf = (url: string) => {
   const web = hasHost ? URL.parse(plain) : undefined;
   if (web === null || (web && !WEB.test(web.hostname)))
     throw new Error(`link to an address that cannot be read: ${plain.slice(0, 100)}`);
-  const address = encoded(web?.href ?? plain);
+  const address = encoded(web?.href ?? (scheme ? plain : withSlashes(plain)));
   if (scheme === "mailto" && !MAIL.test(address))
     throw new Error(`link to an email address that cannot be read: ${plain.slice(7, 107)}`);
   // Else what is before the colon would be taken for a scheme.
@@ -31,6 +31,9 @@ export const addressOf = (url: string) => {
     throw new Error(`link longer than ${LONGEST} characters, which Word cannot follow`);
   return start + address;
 };
+
+/** Browsers take a backslash in a path for a slash. */
+const withSlashes = (url: string) => url.replace(/^[^?#]*/, (path) => path.replaceAll("\\", "/"));
 
 /** Word calls a file broken if a character in an address should have been encoded. */
 const encoded = (url: string) => {

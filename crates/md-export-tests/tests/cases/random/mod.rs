@@ -271,6 +271,7 @@ fn check_one(
     let word = folder.read("docx", "out", index)?;
     html::check(&page)?;
     docx::check(&word, &[])?;
+    keep(document, &word)?;
     if !document.trim().is_empty() {
         look::check_opens(&folder.read("png", "out", index)?)?;
     }
@@ -291,6 +292,16 @@ fn check_one(
     } else {
         Err(found.join("\n").into())
     }
+}
+
+/// With its document beside it, as the name says nothing.
+fn keep(document: &str, word: &[u8]) -> Result<()> {
+    let Some(folder) = env::var_os("MD_EXPORT_KEEP_WORD") else {
+        return Ok(());
+    };
+    let name = format!("random-{}", &md_export_tests::checksum(document)[..16]);
+    fs::write(Path::new(&folder).join(format!("{name}.txt")), document)?;
+    docx::keep(&name, word)
 }
 
 struct Folder {
