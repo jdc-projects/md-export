@@ -23,6 +23,7 @@ nodes = {
         box("warning", {"marker": "*", "names": ["a"], "newPage": True, "landscape": True, "space": 2, "group": True}, line("one", space=3)),
         box("b", {"columns": [1, 2], "landscape": True}, line("two")),
         {"type": "paragraph", "children": [{"type": "text", "value": "", "data": {"names": ["c"]}}, {"type": "text", "value": "six"}]},
+        box("d", {"marker": "-"}, line("seven", space=2)),
     ],
     "item": [line("three", space=1), line("four", space=1)],
     "part": [box("c", {"marker": "+", "group": True}, line("five")), {"type": "paragraph", "children": [picture]}],
@@ -36,6 +37,6 @@ print(json.dumps({"contract": 1, "replacements": replacements}))
 [expect]
 code = 0
 stdout = [
-  "root; containerDirective names=['a'] landscape=True space=2.0 marker=; containerDirective marker=*; paragraph; text one; containerDirective landscape=True; paragraph; text two; paragraph newPage=True; text six names=['c']; list; listItem; paragraph; text three; paragraph space=1.0; text four; containerDirective file=parts/a.md marker=; containerDirective file=parts/a.md marker=+; paragraph file=parts/a.md; text five file=parts/a.md; paragraph file=parts/a.md; link file=parts/a.md; text Boat file=parts/a.md; paragraph file=parts/a.md; text Cap file=parts/a.md",
+  "root; containerDirective names=['a'] landscape=True space=2.0 marker=; containerDirective marker=*; paragraph; text one; containerDirective landscape=True; paragraph; text two; paragraph newPage=True; text six names=['c']; containerDirective marker=-; paragraph; text seven; list; listItem; paragraph; text three; paragraph space=1.0; text four; containerDirective file=parts/a.md marker=; containerDirective file=parts/a.md marker=+; paragraph file=parts/a.md; text five file=parts/a.md; paragraph file=parts/a.md; link file=parts/a.md; text Boat file=parts/a.md; paragraph file=parts/a.md; text Cap file=parts/a.md",
 ]
 stderr = ["remote image is not fetched: https://e.com/a.png"]

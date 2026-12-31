@@ -114,6 +114,10 @@ fn every_section_of_a_design_names_what_is_wrong() -> Result {
             "boxes: { radius: big }",
             "boxes.radius: \"big\" is not a length in mm, cm, in or pt, such as \"20mm\"",
         ),
+        (
+            "tables: { header: { fill: 3 } }",
+            "tables.header.fill: 3 is not a colour: it must be like \"#0969da\", one of primary, secondary, accent, text, quiet, line, soft, page, or one of the first three with -light or -dark",
+        ),
         ("header: true", "header: must be a table, or false"),
         (
             "code: { radius: big }",
