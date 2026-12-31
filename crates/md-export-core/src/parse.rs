@@ -11,6 +11,8 @@ use serde::{
     Deserialize,
     de::{DeserializeOwned, IgnoredAny},
 };
+use serde_json::Value;
+use serde_saphyr::Spanned;
 
 use crate::{
     At, Error, Warning, captions,
@@ -280,8 +282,7 @@ impl Parser<'_> {
                 match &mut self.metadata {
                     Some(metadata) => {
                         *metadata = front_matter(&unmarked(text, self.mark))?;
-                        let has_author = !metadata.authors.is_empty();
-                        self.warn_of_fields(&unmarked(text, self.mark), has_author)?;
+                        self.warn_of_fields(&unmarked(text, self.mark))?;
                     }
                     // Text between two rules looks the same, and must not disappear.
                     None => _ = read_front_matter::<AnySettings>(text)?,
@@ -321,25 +322,12 @@ impl Parser<'_> {
     }
 
     /// Only of what is likely a mistake, as most other fields are for other tools.
-    fn warn_of_fields(&mut self, text: &str, has_author: bool) -> Result<(), Error> {
-        let line_of = |field: &str| {
-            let is_it = |line: &str| {
-                let line = line.trim_start_matches([' ', '"', '\'']);
-                let rest = line.strip_prefix(field);
-                rest.is_some_and(|rest| rest.trim_start_matches([' ', '"', '\'']).starts_with(':'))
-            };
-            text.lines().position(is_it).map_or(1, |index| index + 1)
-        };
+    fn warn_of_fields(&mut self, text: &str) -> Result<(), Error> {
         let Misplaced {
-            authors,
             design,
             on_error,
             plugins,
         } = read_front_matter(text)?;
-        if authors.is_some() && !has_author {
-            let message = "front matter: `authors` is ignored; write `author`, which can be a list";
-            self.warn(line_of("authors"), message.into());
-        }
         for (field, given) in [
             ("design", design),
             ("on_error", on_error),
@@ -348,7 +336,7 @@ impl Parser<'_> {
             if given.is_some() {
                 let message =
                     format!("front matter: `{field}` is ignored, as it goes in the config");
-                self.warn(line_of(field), message);
+                self.warn(line_of(field, text), message);
             }
         }
         Ok(())
@@ -524,13 +512,57 @@ fn plain_text(node: Source<'_>, mark: Option<char>) -> String {
         .collect()
 }
 
-#[derive(Default, Deserialize)]
-#[serde(untagged, expecting = "`author` is a name or a list of names")]
+#[derive(Deserialize)]
+#[serde(
+    untagged,
+    expecting = "`author` and `authors` take a name, a table with a `name`, or a list of those"
+)]
 enum Authors {
-    #[default]
-    None,
-    One(String),
-    Many(Vec<String>),
+    One(Author),
+    Many(Vec<Author>),
+}
+
+impl Authors {
+    fn names(self) -> Vec<String> {
+        let authors = match self {
+            Self::One(author) => vec![author],
+            Self::Many(authors) => authors,
+        };
+        let names = authors.into_iter().map(|author| match author {
+            Author::Name(name) | Author::Described(Described(name)) => name,
+        });
+        names.collect()
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Author {
+    Name(String),
+    Described(Described),
+}
+
+/// The name of an author whom a table describes. Not from a struct, which a list could also be.
+#[derive(Deserialize)]
+#[serde(try_from = "BTreeMap<String, Value>")]
+struct Described(String);
+
+impl TryFrom<BTreeMap<String, Value>> for Described {
+    type Error = &'static str;
+
+    fn try_from(table: BTreeMap<String, Value>) -> Result<Self, Self::Error> {
+        // In other tools, the key stands for somebody in another file.
+        for field in ["name", "key"] {
+            match table.get(field) {
+                Some(Value::String(name)) if !name.trim().is_empty() => {
+                    return Ok(Self(name.clone()));
+                }
+                None | Some(Value::Null | Value::String(_)) => {}
+                Some(_) => break,
+            }
+        }
+        Err("has no name")
+    }
 }
 
 /// Other keys belong to other tools, so they are ignored.
@@ -539,7 +571,8 @@ enum Authors {
 struct FrontMatter {
     title: Option<String>,
     subtitle: Option<String>,
-    author: Authors,
+    author: Option<Authors>,
+    authors: Option<Spanned<Authors>>,
     date: Option<String>,
     lang: Option<String>,
     variables: BTreeMap<String, Option<String>>,
@@ -549,7 +582,6 @@ struct FrontMatter {
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct Misplaced {
-    authors: Option<IgnoredAny>,
     design: Option<IgnoredAny>,
     on_error: Option<IgnoredAny>,
     plugins: Option<IgnoredAny>,
@@ -582,6 +614,16 @@ fn read_front_matter<T: Default + DeserializeOwned>(text: &str) -> Result<T, Err
     })
 }
 
+/// That of a field in front matter, or the first if it is not at the start of one.
+fn line_of(field: &str, text: &str) -> usize {
+    let is_it = |line: &str| {
+        let line = line.trim_start_matches([' ', '"', '\'']);
+        let rest = line.strip_prefix(field);
+        rest.is_some_and(|rest| rest.trim_start_matches([' ', '"', '\'']).starts_with(':'))
+    };
+    text.lines().position(is_it).map_or(1, |index| index + 1)
+}
+
 fn front_matter(text: &str) -> Result<Metadata, Error> {
     let error = |message: String| Error::Document {
         at: At::line(1),
@@ -598,14 +640,32 @@ fn front_matter(text: &str) -> Result<Metadata, Error> {
     Ok(Metadata {
         title: front.title,
         subtitle: front.subtitle,
-        authors: match front.author {
-            Authors::None => vec![],
-            Authors::One(author) => vec![author],
-            Authors::Many(authors) => authors,
-        },
+        authors: authors(front.author, front.authors)?,
         date: date.transpose()?,
         lang: lang.transpose()?,
         variables: own_variables(front.variables).map_err(error)?,
+    })
+}
+
+/// From whichever field has any.
+fn authors(
+    author: Option<Authors>,
+    authors: Option<Spanned<Authors>>,
+) -> Result<Vec<String>, Error> {
+    let names = author.map_or_default(Authors::names);
+    let Some(Spanned {
+        value, referenced, ..
+    }) = authors
+    else {
+        return Ok(names);
+    };
+    let others = value.names();
+    if names.is_empty() || others.is_empty() {
+        return Ok([names, others].concat());
+    }
+    Err(Error::Document {
+        at: At::line(referenced.line().try_into().unwrap_or(1)),
+        message: "front matter: `author` and `authors` mean the same; keep only one".into(),
     })
 }
 

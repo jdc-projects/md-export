@@ -67,7 +67,7 @@ A name begins with a letter, and has only letters, digits, `_` and `-`. A value 
 
 ## Where they work
 
-- **In a document**, in all text, links and pictures, HTML included but for the sizes of pictures, and in the `title`, `subtitle` and `author` of its front matter. Files that it [includes](plugins/includes.md) have its values too.
+- **In a document**, in all text, links and pictures, HTML included but for the sizes of pictures, and in the `title`, `subtitle` and `author` or `authors` of its front matter. Files that it [includes](plugins/includes.md) have its values too.
 - **In code and diagrams**, only if the word `variables` is after the language, as in the first example, since code often has `{{…}}` of its own. Never in code within a sentence, or in formulas.
 - **In a job's** `output`, `title`, `subtitle` and `author`, and in the header, footer and `above_title` of a [design](designs.md). A document's own values do not count for a job's settings.
 

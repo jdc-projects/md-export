@@ -1,0 +1,23 @@
+# As another tool has them, with a value of the document's own.
+args = ["convert", "page.md", "--format", "html"]
+
+[files]
+"page.md" = '''
+---
+variables: { who: Ada }
+authors:
+  - { name: "{{who}} Lovelace", url: "https://example.com/ada" }
+  - key: grace
+---
+
+Text
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<meta name=\"author\" content=\"Ada Lovelace\"/>\n<meta name=\"author\" content=\"grace\"/>"]

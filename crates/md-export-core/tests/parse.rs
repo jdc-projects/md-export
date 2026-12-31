@@ -45,13 +45,54 @@ fn bad_front_matter_is_an_error() {
 }
 
 #[test]
-fn an_author_is_a_name_or_a_list_of_names() {
-    let error = parse("---\nauthor: [{ name: A }]\n---\n", &[], &mut vec![]).unwrap_err();
-    let error = error.to_string();
-    assert!(
-        error.starts_with("line 2: front matter: `author` is a name or a list of names"),
-        "{error}"
-    );
+fn author_and_authors_take_the_same() {
+    for field in ["author", "authors"] {
+        for (given, expected) in [
+            ("Ada", &["Ada"][..]),
+            ("[Ada, Grace]", &["Ada", "Grace"]),
+            ("{ name: Ada, title: Dr, url: a }", &["Ada"]),
+            (
+                "\n  - name: Ada\n    key: a\n  - grace\n  - { key: bo, title: Dr }",
+                &["Ada", "grace", "bo"],
+            ),
+            ("{ name: ~, key: ada }", &["ada"]),
+            ("{ name: ' ', key: ada }", &["ada"]),
+            ("[]", &[]),
+            ("", &[]),
+        ] {
+            let (document, warnings) = read(&format!("---\n{field}: {given}\n---\n"));
+            assert_eq!(document.metadata.authors, expected, "{field}: {given}");
+            assert_eq!(warnings, Vec::<String>::new());
+        }
+        for wrong in [
+            "[{ title: Dr }]",
+            "{ url: a }",
+            "{ name: 5, key: ada }",
+            "[[Ada]]",
+            "[~]",
+        ] {
+            let text = format!("---\ntitle: A\n{field}: {wrong}\n---\n");
+            let error = parse(&text, &[], &mut vec![]).unwrap_err().to_string();
+            let expected = "line 3: front matter: `author` and `authors` take a name, a table with a `name`, or a list of those";
+            assert!(error.starts_with(expected), "{wrong}: {error}");
+        }
+    }
+}
+
+#[test]
+fn only_one_of_author_and_authors_may_have_names() {
+    for text in [
+        "author:\nauthors: Ada",
+        "author: []\nauthors: Ada",
+        "author: Ada\nauthors: []",
+    ] {
+        let (document, _) = read(&format!("---\n{text}\n---\n"));
+        assert_eq!(document.metadata.authors, ["Ada"], "{text}");
+    }
+    let text = "---\nextra:\n  authors: Bo\nauthors: [Ada]\nauthor: Ada\n---\n";
+    let error = parse(text, &[], &mut vec![]).unwrap_err().to_string();
+    let expected = "line 4: front matter: `author` and `authors` mean the same; keep only one";
+    assert_eq!(error, expected);
 }
 
 #[test]
@@ -60,14 +101,6 @@ fn fields_that_do_nothing_give_a_warning() {
         format!("line {line}: front matter: `{field}` is ignored, as it goes in the config")
     };
     for (yaml, expected) in [
-        (
-            "title: A\nauthors: [B]",
-            vec![
-                "line 3: front matter: `authors` is ignored; write `author`, which can be a list"
-                    .into(),
-            ],
-        ),
-        ("authors: [B]\nauthor: B", vec![]),
         ("title: \"A\nplugins: b\"", vec![]),
         ("{title: A, design: b}", vec![config("design", 1)]),
         ("  \"design\": b", vec![config("design", 2)]),

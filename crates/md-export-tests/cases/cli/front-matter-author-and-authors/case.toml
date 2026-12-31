@@ -1,0 +1,11 @@
+# Also if they say the same.
+args = ["convert", "page.md", "--format", "html"]
+
+[files]
+"page.md" = "---\nauthor: Ada\ntitle: A\nauthors: Ada\n---\n\nText\n"
+
+[expect]
+code = 1
+stdout = []
+stderr = ["page.md: line 4: front matter: `author` and `authors` mean the same; keep only one"]
+absent = ["page.html"]
