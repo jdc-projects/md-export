@@ -1,9 +1,15 @@
 //! Reads a render request from stdin, and writes the answer to stdout.
 
+mod fonts;
 mod image;
+mod links;
+mod notes;
+mod options;
 mod page;
 mod pixels;
+mod sources;
 mod word;
+mod words;
 
 use std::{fs::OpenOptions, io, process::ExitCode};
 
