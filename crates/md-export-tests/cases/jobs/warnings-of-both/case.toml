@@ -1,0 +1,25 @@
+# The document has a warning of its own too. With a config in another folder, paths start there.
+args = ["run", "all", "--config", "sub/md-export.yaml", "--log-format", "json"]
+trust = ["sub"]
+
+[files]
+"sub/md-export.yaml" = "{ version: 1, plugins: { pages: { path: pages } }, jobs: { all: { files: [in/a.md], output: out, mode: files, format: txt } } }"
+"sub/pages/md-export-plugin.yaml" = "{ contract: 1, name: pages, kind: renderer, format: txt, command: [node, plugin.mjs] }"
+"sub/pages/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { document } = JSON.parse(readFileSync(0, "utf8"));
+const pages = document.children.map(({ children }) => btoa(children[0].value.slice(0, 2)));
+console.log(JSON.stringify({ contract: 1, pages: pages.length ? pages : [btoa("none")] }));
+'''
+"sub/in/a.md" = "<u>p1</u>"
+"sub/out/in/a-1.txt" = "old"
+"sub/out/in/a-2.txt" = "old"
+
+[expect]
+code = 0
+stdout = []
+stderr = ["sub/out/in/a-2.txt was already there, and is not a page of this document", "\"warnings\":2"]
+stderr_lines = 3
+
+[expect.made]
+"sub/out/in" = [["a-1.txt", "p1"], ["a-2.txt", "old"]]

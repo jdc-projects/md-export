@@ -150,7 +150,7 @@ fn a_new_design_has_a_name_that_a_config_can_use() -> Result {
         );
     }
     assert!(!folder.join("settings").exists());
-    for name in ["Größe", "acme-2026", "名前"] {
+    for name in ["Größe", "acme-2026", "名前", "comx", "com10"] {
         succeed(folder, &["designs", "new", name])?;
         succeed(folder, &["designs", "check", name])?;
     }

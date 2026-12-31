@@ -342,6 +342,30 @@ fn nothing_is_left_of_a_longer_name() -> Result {
     Ok(())
 }
 
+/// A line that is too long would go on in the next, of which something would be left.
+#[test]
+fn wide_characters_have_room() -> Result {
+    let folder = tempfile::tempdir()?;
+    let config = CONFIG.split("  book:").next().unwrap_or_default();
+    let name = format!("{}.md", "\u{540d}".repeat(40));
+    let slower = SLOW.replace('x', "slower");
+    for (name, text) in [
+        ("md-export-plugin.yaml", MANIFEST),
+        ("plugin.cjs", PLUGIN),
+        ("config.yaml", config),
+        ("a.md", "A\n"),
+        (&name, &slower),
+    ] {
+        fs::write(folder.path().join(name), text)?;
+    }
+    let terminal = start(folder.path(), 80, &["--config", "config.yaml"])?;
+    terminal.wait_for(|line| line.ends_with("\u{540d}.md"))?;
+    fs::write(folder.path().join("go"), "")?;
+    let (_, shown) = terminal.end()?;
+    assert_eq!(timeless(&shown.now), ["Converted 2 files in T s, in out/"]);
+    Ok(())
+}
+
 #[test]
 fn a_job_that_runs_again_and_files_that_fail_count() -> Result {
     let folder = folder()?;

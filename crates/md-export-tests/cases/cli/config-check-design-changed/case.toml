@@ -1,0 +1,17 @@
+# One that names no other changes the plain one. A plugin of one's own does not make those of md-export look added.
+args = ["config", "check"]
+trust = ["."]
+
+[files]
+"md-export.yaml" = "{ version: 1, design: { primary: '#008800' }, plugins: { good: { path: good } } }"
+"good/md-export-plugin.yaml" = "{ contract: 1, name: good, kind: transform, command: [node, plugin.mjs], match: [{ type: code, lang: good }] }"
+"good/plugin.mjs" = 'console.log(JSON.stringify({ contract: 1 }));'
+
+[expect]
+code = 0
+stdout = ["# Design: in ", "plain\nversion: 1", """  callouts:
+    enabled: false  # default
+""", """    timeout: "60s"  # default
+  charts:
+"""]
+stderr = []

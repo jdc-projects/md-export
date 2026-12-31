@@ -217,4 +217,25 @@ mod tests {
         let ours: BTreeSet<_> = ours.chain(["version", "extends", "options"]).collect();
         assert_eq!(ours, known);
     }
+
+    #[test]
+    fn has_quotes_only_where_yaml_needs_them() {
+        for plain in ["Fira Sans", "a.b", "20mm", "primary-dark"] {
+            assert_eq!(written(&plain.into()), plain);
+        }
+        for odd in [
+            "#0969da", "{title}", "no", "2e3", "0x1f", "12", "a: b", "-a", "a  b", "",
+        ] {
+            assert_eq!(written(&odd.into()), format!("{odd:?}"));
+        }
+    }
+
+    #[test]
+    fn what_is_long_has_a_line_for_each_part() {
+        let long = |length: usize| serde_json::json!({ "a": "x".repeat(length), "b": "z" });
+        let fits = LONGEST - "body: { a: , b: z }".len();
+        assert!(!setting("body", &long(fits)).contains('\n'));
+        let lines = format!("body:\n  a: {}\n  b: z", "x".repeat(fits + 1));
+        assert_eq!(setting("body", &long(fits + 1)), lines);
+    }
 }

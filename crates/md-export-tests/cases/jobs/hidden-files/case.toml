@@ -1,0 +1,18 @@
+# Only a pattern that says so finds hidden ones, and only `**` those further in.
+args = ["run", "all"]
+
+[files]
+"md-export.yaml" = "{ version: 1, jobs: { all: { files: ['.notes*/*.md', '*/*.md'], output: all.html, mode: combined } } }"
+".notes-a/a.md" = "A"
+".other/b.md" = "B"
+"docs/c.md" = "C"
+"docs/deep/d.md" = "D"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "all.html"
+has = ["""<li><a href="#a">a</a>\n</li>\n<li><a href="#c">c</a>\n</li>\n</ul>"""]

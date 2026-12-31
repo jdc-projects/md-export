@@ -27,6 +27,7 @@ nodes = [
     line(text("Theorem 7", count={"of": "theorem"}), text(" a"), names=["a"]),
     line(text("Theorem ", count={"of": "theorem"}), text(" b"), names=["b"]),
     line(text("(", count={"of": "equation"}), text(")")),
+    line(text("No.7", count={"of": "equation"})),
 ]
 request = json.load(sys.stdin.buffer)
 replacements = [{"id": node["id"], "nodes": nodes} for node in request["nodes"]]
@@ -45,4 +46,5 @@ has = [
   "<p id=\"a\">Theorem 1 a</p>",
   "<p id=\"b\">Theorem 2 b</p>",
   "<p>(1)</p>",
+  "<p>No.2</p>",
 ]

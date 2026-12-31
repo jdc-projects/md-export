@@ -1,5 +1,6 @@
 use std::{fs, io::Cursor, path::Path};
 
+use base64::{Engine, prelude::BASE64_STANDARD};
 use md_export_contract::{Asset, ImageFormat};
 use md_export_core::{Assets, Directory, load_images, parse};
 use tempfile::TempDir;
@@ -143,7 +144,7 @@ fn svgs_keep_what_is_inside_them() {
         "<use href=\"#a\"/>",
         "<a href=\"https://keep.me\"><path/></a>",
         "<rect fill=\"url(&quot;#g&quot;)\"/>",
-        "<style>/* url(a) @import */rect{fill:url(\"#g\")}</style>",
+        "<style>/* url(a) @import url(a)*/rect{fill:url(\"#g\")}</style>",
         "<style>@font-face{src:url(\"data:font/woff2;base64,AAAA\")}</style>",
         "<g aria-label=\"call url(x) now\"/>",
         "<image href=\"data:image/png;base64,AAAA\"/>",
@@ -178,6 +179,18 @@ fn svgs_lose_what_they_would_load() {
         assert!(!data.contains("bad"), "{body}: {data}");
         assert_eq!(warnings, 1, "{body}: {data}");
     }
+}
+
+#[test]
+fn pictures_in_each_other_end_somewhere() {
+    let within = |depth: usize| {
+        (0..depth).fold("<svg><path/></svg>".to_owned(), |inner, _| {
+            let data = BASE64_STANDARD.encode(inner);
+            format!(r#"<svg><image href="data:image/svg+xml;base64,{data}"/></svg>"#)
+        })
+    };
+    assert_eq!(svg(&within(4)).unwrap().1, 0);
+    assert_eq!(svg(&within(5)).unwrap().1, 1);
 }
 
 #[test]
@@ -428,6 +441,12 @@ fn an_svg_says_both_of_its_sides() {
             r#"viewBox="0,0,200,40" width="188.9764" height="37.7953""#,
         ),
         ("width='10rem' height='2em'", r#"width="160" height="32""#),
+        ("width='3pt' height='3pc'", r#"width="4" height="48""#),
+        (
+            "width='25.4mm' height='101.6q'",
+            r#"width="96" height="96""#,
+        ),
+        ("width='3px' height='2ex'", r#"width="3" height="16""#),
         (
             "width='50%' height='4' viewBox='0-1e+1 2 1'",
             r#"viewBox="0-1e+1 2 1" width="8" height="4""#,

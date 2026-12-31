@@ -1,0 +1,16 @@
+# Beside a date that is not there, the words about it go too. Those of another slot stay.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "# One\n"
+"md-export.yaml" = "{ version: 1, design: ./acme }"
+"acme/design.yaml" = "{ version: 1, above_title: { left: Acme, right: '{date} v2' } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<div><p>Acme</p>\n</div>\n<div><p class=\"right\"></p>\n</div>"]

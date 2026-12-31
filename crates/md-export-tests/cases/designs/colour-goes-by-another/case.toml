@@ -1,0 +1,17 @@
+# The accent goes by the new secondary colour, not by that of the design below. Text that was justified no longer is.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "Text\n"
+"md-export.yaml" = "{ version: 1, design: { extends: ./base, secondary: '#008800', align: left } }"
+"base/design.yaml" = "{ version: 1, primary: '#111111', secondary: '#222222', accent: '#c00000', body: { align: justify } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["--link:light-dark(#007d00,#51ae51);"]
+absent = ["justify;"]

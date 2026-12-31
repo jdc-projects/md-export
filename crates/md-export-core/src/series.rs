@@ -105,7 +105,7 @@ mod tests {
         ] {
             let main = Rgb::from_number(main);
             let series = fill(vec![main], vec![]);
-            assert!(series.len() >= 7, "{series:?}");
+            assert!((7..=MOST).contains(&series.len()), "{series:?}");
             for (place, colour) in series.iter().enumerate() {
                 let is_apart = |other: &Rgb| distance(*colour, *other) >= APART;
                 assert!(series[..place].iter().all(is_apart), "{colour:?}");

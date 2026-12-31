@@ -1,0 +1,13 @@
+# The config names it itself, so there is no need for one with the design.
+args = ["convert", "page.md", "--design", "bold"]
+
+[files]
+"page.md" = "Text"
+"md-export.yaml" = "{ version: 1, fonts: [Inter] }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["Inter: not installed; run `md-export install`\n"]
+stderr_lines = 1
+absent = ["page.pdf"]

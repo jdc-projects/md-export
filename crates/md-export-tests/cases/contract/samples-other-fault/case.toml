@@ -1,0 +1,34 @@
+# An error says which plugin is at fault, also if another one, or an option, is why a sample fails.
+args = ["plugins", "check"]
+trust = ["."]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { fussy: { path: fussy }, good: { path: good }, paper: { path: paper, priority: 9 } } }"
+"good/sample.md" = "```good\n```\n"
+"good/md-export-plugin.yaml" = "{ contract: 1, name: good, kind: transform, command: [node, plugin.mjs], match: [{ type: code, lang: good }], sample: sample.md }"
+"good/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { nodes } = JSON.parse(readFileSync(0, "utf8"));
+console.log(JSON.stringify({ contract: 1, replacements: nodes.map(({ id }) => ({ id, nodes: [{ type: "paragraph", children: [] }] })) }));
+'''
+"fussy/sample.md" = "```fussy\n```\n"
+"fussy/md-export-plugin.yaml" = "{ contract: 1, name: fussy, kind: transform, command: [node, plugin.mjs], match: [{ type: code, lang: fussy }], defaults: { size: 9 }, sample: sample.md }"
+"fussy/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { nodes } = JSON.parse(readFileSync(0, "utf8"));
+console.log(JSON.stringify({ contract: 1, errors: nodes?.length ? [{ option: "size", message: "too big" }] : [] }));
+'''
+"paper/md-export-plugin.yaml" = "{ contract: 1, name: paper, kind: renderer, format: pdf, command: [node, plugin.mjs] }"
+"paper/plugin.mjs" = '''
+import { readFileSync } from "node:fs";
+const { document } = JSON.parse(readFileSync(0, "utf8"));
+console.log(JSON.stringify({ contract: 1, ...(document.children.length ? { errors: [{ message: "out of ink" }] } : { output: "eA==" }) }));
+'''
+
+[expect]
+code = 3
+stdout = ["paper: ok"]
+stderr = [
+  "md-export.yaml: plugins.fussy.options.size: too big\n",
+  "good: sample.md: paper: out of ink\n",
+]

@@ -1,0 +1,15 @@
+# Of what cannot be in a block of code, the words stay. Small letters below the line do too, in code.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "a <pre>x `b` ![alt](i.svg)</pre>\n\n<p><code>H<sub>2</sub>O</code></p>\n"
+"i.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<code>x b alt</code></pre>", "<p><code>H</code><sub><code>2</code></sub><code>O</code></p>"]

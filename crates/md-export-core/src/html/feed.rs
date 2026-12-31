@@ -192,7 +192,6 @@ impl<'w> Feeder<'w> {
             }
             Kind::ThematicBreak => "hr",
             Kind::Blockquote { .. } => "blockquote",
-            Kind::List { ordered: true, .. } => "ol",
             Kind::List { .. } => "ul",
             Kind::ListItem { .. } => "li",
             Kind::Emphasis { .. } => "em",
