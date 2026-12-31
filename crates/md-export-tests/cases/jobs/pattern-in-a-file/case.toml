@@ -1,0 +1,12 @@
+# A pattern cannot go on inside a file, which is not the same as nothing being there.
+args = ["run", "a"]
+
+[files]
+"a.md" = "A\n"
+"md-export.yaml" = "{ version: 1, jobs: { a: { files: ['a.md/*.md'], output: a.zip } } }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["ERROR md-export.yaml: jobs.a.files: ", "a.md: "]
+stderr_lines = 1

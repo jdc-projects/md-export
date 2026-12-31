@@ -549,6 +549,7 @@ fn what_html_makes_has_its_place_in_the_source() {
         [start.line, start.column, end.line, end.column]
     };
     let blocks = document.root.children();
+    assert_eq!(place(&blocks[0]), [1, 1, 1, 2]);
     assert_eq!(place(&blocks[1]), [4, 3, 4, 8]);
     assert_eq!(place(&blocks[1].children()[0]), [4, 7, 4, 8]);
     assert_eq!(place(&blocks[2]), [4, 16, 5, 1]);

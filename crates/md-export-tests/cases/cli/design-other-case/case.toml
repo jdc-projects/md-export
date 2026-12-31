@@ -1,0 +1,12 @@
+# Also on a computer that does not tell them apart.
+args = ["convert", "page.md", "-o", "page.html", "--design", "Modern"]
+
+[files]
+"page.md" = "Text"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["--design: no design is called \"Modern\", but one is \"modern\""]
+stderr_lines = 1
+absent = ["page.html"]

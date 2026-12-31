@@ -1,0 +1,11 @@
+# Known before anything is drawn with it.
+args = ["designs", "check", "./acme"]
+
+[files]
+"acme/design.yaml" = "{ version: 1, body_font: \"a;b\" }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["design.yaml: body_font: \"a;b\" is not the name of a font"]
+stderr_lines = 1

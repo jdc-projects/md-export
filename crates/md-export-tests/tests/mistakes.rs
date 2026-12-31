@@ -108,6 +108,25 @@ fn mistakes_in_a_design_say_what_to_write() -> Result {
 }
 
 #[test]
+fn every_section_of_a_design_names_what_is_wrong() -> Result {
+    let is_wrong = [
+        (
+            "boxes: { radius: big }",
+            "boxes.radius: \"big\" is not a length in mm, cm, in or pt, such as \"20mm\"",
+        ),
+        (
+            "subtitle: { size: big }",
+            "subtitle.size: invalid type: string \"big\", expected a number",
+        ),
+        (
+            "captions: { size: big }",
+            "captions.size: invalid type: string \"big\", expected a number",
+        ),
+    ];
+    check("own/design.yaml", DESIGN, "version: 1\n", &is_wrong)
+}
+
+#[test]
 fn a_design_that_cannot_be_read_says_why() -> Result {
     let folder = tempfile::tempdir()?;
     let folder = folder.path();
@@ -179,4 +198,19 @@ fn mistakes_in_a_manifest_say_what_to_write() -> Result {
         &format!("{start}kind: renderer\n"),
         &renderers,
     )
+}
+
+#[test]
+fn no_file_of_settings_is_larger_than_1_mb() -> Result {
+    let folder = tempfile::tempdir()?;
+    let folder = folder.path();
+    let large = "#".repeat(1024 * 1024 + 1);
+    let config = "{ version: 1, plugins: { own: { path: own } } }";
+    fs::create_dir(folder.join("own"))?;
+    fs::write(folder.join("own/md-export-plugin.yaml"), &large)?;
+    let found = said(folder, config)?;
+    assert!(found.ends_with("larger than 1 MB"), "{found}");
+    let found = said(folder, &large)?;
+    assert!(found.ends_with("larger than 1 MB"), "{found}");
+    Ok(())
 }

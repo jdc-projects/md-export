@@ -96,7 +96,16 @@ fn binary() -> Result<OsString> {
     Ok(env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set: use `mise run test`")?)
 }
 
-fn start_as(mut program: CommandBuilder, folder: &Path, columns: u16) -> Result<Terminal> {
+fn start_as(program: CommandBuilder, folder: &Path, columns: u16) -> Result<Terminal> {
+    start_in(program, folder, columns, "xterm")
+}
+
+fn start_in(
+    mut program: CommandBuilder,
+    folder: &Path,
+    columns: u16,
+    kind: &str,
+) -> Result<Terminal> {
     let size = PtySize {
         rows: ROWS,
         cols: columns,
@@ -108,7 +117,7 @@ fn start_as(mut program: CommandBuilder, folder: &Path, columns: u16) -> Result<
         keys.write_all(b"\x1b[1;1R")?; // it asks where the cursor is, and waits for the answer
     }
     program.cwd(folder);
-    program.env("TERM", "xterm");
+    program.env("TERM", kind);
     program.env("HOME", folder);
     program.env("XDG_CONFIG_HOME", folder);
     let mut output = pair.master.try_clone_reader()?;
@@ -411,6 +420,21 @@ fn a_failure_leaves_no_progress() -> Result {
     assert_eq!(shown.now.len(), starts.len(), "{:?}", shown.now);
     for (line, start) in shown.now.iter().zip(starts) {
         assert!(line.trim_start().starts_with(start), "{line}");
+    }
+    Ok(())
+}
+
+/// Who asks for more gets lines that stay, and some terminals cannot take a line back.
+#[test]
+fn some_get_no_progress() -> Result {
+    let folder = folder()?;
+    for (more, term) in [(Some("-v"), "xterm"), (None, "dumb")] {
+        let mut program = CommandBuilder::new(binary()?);
+        program.args(["convert", "c.md", "--config", "config.yaml"]);
+        program.args(more);
+        let (status, shown) = start_in(program, folder.path(), 80, term)?.end()?;
+        assert!(status.success(), "{:?}", shown.now);
+        assert!(!shown.had("Converting"), "{:?}", shown.last);
     }
     Ok(())
 }

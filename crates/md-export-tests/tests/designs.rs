@@ -135,6 +135,13 @@ fn a_design_and_the_one_it_extends_can_move_together() -> Result {
     // One for every project stays where it is.
     let base = "./moved/base";
     succeed(folder, &["designs", "new", "own", "--from", base])?;
+    let only_here = "It extends own, which is only on this computer";
+    let said = succeed(folder, &["designs", "new", "./of-own", "--from", "own"])?;
+    assert!(said.contains(only_here), "{said}");
+    let said = succeed(folder, &["designs", "new", "./of-path", "--from", base])?;
+    assert!(!said.contains("only on this computer"), "{said}");
+    let said = succeed(folder, &["designs", "new", "./of-ours", "--from", "bold"])?;
+    assert!(!said.contains("only on this computer"), "{said}");
     let own = fs::read_to_string(folder.join("settings/md-export/designs/own/design.yaml"))?;
     let extends = own.lines().find(|line| line.starts_with("extends: "));
     assert!(!extends.ok_or("extends nothing")?.contains(".."), "{own}");

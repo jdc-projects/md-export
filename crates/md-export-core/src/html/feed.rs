@@ -372,8 +372,8 @@ impl<'w> Feeder<'w> {
                 *self.hidden.borrow_mut() = Some(tag.name);
                 return TokenSinkResult::RawData(kind);
             }
-            Role::Other if is_start => self.place(&tag, position),
-            Role::Hidden(_) | Role::Other => {}
+            Role::Hidden(_) => {}
+            Role::Other => self.place(&tag, position), // the parser gives the end of one no names
             Role::Known | Role::Block => {
                 let names = if is_start { names(&tag) } else { vec![] };
                 let known = attributes(&tag.name);

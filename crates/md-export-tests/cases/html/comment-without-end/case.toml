@@ -1,0 +1,14 @@
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "One\n\n<!-- page break\n\nTwo\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = ["HTML that does not end is left out"]
+stderr_lines = 1
+
+[html]
+file = "page.html"
+has = ["<p>One</p>\n</main>"]
