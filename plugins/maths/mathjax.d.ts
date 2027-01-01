@@ -18,6 +18,8 @@ declare module "mathjax" {
   }
 
   const MathJax: {
+    /** Once it has been set up. */
+    config?: { tex?: { macros?: object } };
     init(settings: object): Promise<unknown>;
     startup: { adaptor: Adaptor };
     tex2svgPromise(formula: string, options: { display: boolean }): Promise<Part>;

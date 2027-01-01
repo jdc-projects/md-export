@@ -1,29 +1,29 @@
 // Draws formulas as SVG with MathJax.
 import MathJax, { type Part } from "mathjax";
 import {
-  answer,
   type Asset,
   type Problem,
   problemOf,
-  readRequest,
   type Replacement,
+  serve,
 } from "../shared/messages.ts";
 import { forXml, hasRightToLeft } from "../shared/characters.ts";
 import { addPicture } from "../shared/pictures.ts";
 import { bounds, clean, EM, MOST_EMS, needed, viewBoxOf } from "./svg.ts";
 
 type Type = "inlineMath" | "math";
-const { options, nodes } = await readRequest<Type, { macros: Record<string, unknown> }>();
-const errors: Problem[] = Object.entries(options.macros)
-  .filter(([, macro]) => {
-    const [text, count = 0, first = ""] = [macro].flat();
-    return typeof text !== "string" || !Number.isInteger(count) || typeof first !== "string";
-  })
-  .map(([name]): Problem => ({
-    option: `macros.${name}`,
-    message:
-      "must be text, or a list of the text, how many arguments it takes, and the default of the first",
-  }));
+type Options = { macros: Record<string, unknown> };
+const wrongMacros = ({ macros }: Options) =>
+  Object.entries(macros)
+    .filter(([, macro]) => {
+      const [text, count = 0, first = ""] = [macro].flat();
+      return typeof text !== "string" || !Number.isInteger(count) || typeof first !== "string";
+    })
+    .map(([name]): Problem => ({
+      option: `macros.${name}`,
+      message:
+        "must be text, or a list of the text, how many arguments it takes, and the default of the first",
+    }));
 
 // A formula can load these with \require, or by using them, and no others.
 const ALLOWED = [
@@ -43,8 +43,11 @@ const LOADED = [
   "upgreek",
 ];
 
-const setUp = () =>
-  MathJax.init({
+/** MathJax then forgets what formulas before have defined. */
+const setUp = ({ macros }: Options) => {
+  // It would add to these.
+  delete MathJax.config?.tex?.macros;
+  return MathJax.init({
     loader: { load: ["input/tex", "output/svg", ...LOADED.map((name) => `[tex]/${name}`)] },
     tex: {
       packages: { "[+]": LOADED, "[-]": ["noundefined"] }, // which would draw an unknown command in red
@@ -57,7 +60,7 @@ const setUp = () =>
         },
       },
       autoload: { action: [], bbox: [], html: [], texhtml: [] },
-      macros: options.macros,
+      macros,
       ignoreDuplicateLabels: true, // files that a document includes may use the same ones; the last counts
       formatError: (_: unknown, error: unknown) => {
         throw error;
@@ -66,6 +69,7 @@ const setUp = () =>
     // In paths, not text, and in one piece, not one for each place where a line could break.
     svg: { fontCache: "none", linebreaks: { inline: false } },
   });
+};
 
 /** Refuses what MathJax would draw wrongly, or take all the memory for. */
 const check = ({ type, value }: { type: Type; value: string }) => {
@@ -151,22 +155,28 @@ const draw = async (node: { type: Type; value: string }) => {
   return finish(svg, node.type);
 };
 
-const replacements: Replacement[] = [];
-const assets: Record<string, Asset> = {};
-const warnings: Problem[] = [];
-if (!errors.length) await setUp();
-// In order, as one can define a macro or label for those after it.
-for (const { id, node } of errors.length ? [] : nodes) {
-  try {
-    const image = addPicture(assets, id, { ...(await draw(node)), alt: node.value });
-    if (hasRightToLeft(node.value))
-      warnings.push({ id, message: "right-to-left text in a formula is drawn from left to right" });
-    replacements.push({
-      id,
-      nodes: [node.type === "math" ? { type: "paragraph", children: [image] } : image],
-    });
-  } catch (error) {
-    errors.push(problemOf(id, error));
+await serve<Type, Options>(async ({ nodes, options }) => {
+  const errors = wrongMacros(options);
+  const replacements: Replacement[] = [];
+  const assets: Record<string, Asset> = {};
+  const warnings: Problem[] = [];
+  if (!errors.length) await setUp(options);
+  // In order, as one can define a macro or label for those after it.
+  for (const { id, node } of errors.length ? [] : nodes) {
+    try {
+      const image = addPicture(assets, id, { ...(await draw(node)), alt: node.value });
+      if (hasRightToLeft(node.value))
+        warnings.push({
+          id,
+          message: "right-to-left text in a formula is drawn from left to right",
+        });
+      replacements.push({
+        id,
+        nodes: [node.type === "math" ? { type: "paragraph", children: [image] } : image],
+      });
+    } catch (error) {
+      errors.push(problemOf(id, error));
+    }
   }
-}
-await answer({ contract: 1, replacements, assets, errors, warnings });
+  return { contract: 1, replacements, assets, errors, warnings };
+});

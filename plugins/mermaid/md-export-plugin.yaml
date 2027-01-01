@@ -1,4 +1,5 @@
 contract: 1
+reuse: true
 name: mermaid
 kind: transform
 sample: sample.md

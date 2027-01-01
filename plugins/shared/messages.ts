@@ -36,10 +36,6 @@ export type Asked<Type extends Node["type"], Options = unknown> = Omit<
   options: Options;
 };
 
-export const readRequest = async <Type extends Node["type"], Options = unknown>() =>
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- md-export made it, by the manifest
-  (await Bun.stdin.json()) as Asked<Type, Options>;
-
 /** Each line, until there are no more. */
 export async function* lines(input: AsyncIterable<Uint8Array>) {
   let parts: Uint8Array[] = [];

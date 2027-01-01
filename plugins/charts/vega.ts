@@ -33,7 +33,7 @@ export type Chart = Record<string, unknown>;
 for (const name of ["vega", "vega-lite"])
   // oxlint-disable-next-line eslint/no-eval -- the library's own file, which comes with the plugin
   (0, eval)(await Bun.file(`${import.meta.dir}/${name}.min.js`).text());
-const { vega, vegaLite } = globalThis;
+export const { vega, vegaLite } = globalThis;
 
 vega.textMetrics.width = (item, text) => {
   const size = item.fontSize ?? 11;
