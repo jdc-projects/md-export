@@ -1,5 +1,4 @@
 // Gathers the licences of what a release holds, with the Bun that runs this: bun scripts/licences.ts <folder to replace>
-import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
@@ -24,14 +23,9 @@ for (const folder of [
   mkdirSync(join(to, folder), { recursive: true });
 
 const run = (command: string, ...args: string[]) => {
-  const { status, stdout, error } = spawnSync(command, args, {
-    cwd: root,
-    encoding: "utf8",
-    maxBuffer: 1e9,
-    stdio: ["ignore", "pipe", "inherit"],
-  });
-  if (status !== 0) throw error ?? new Error(`${command} failed`);
-  return stdout;
+  const { success, stdout } = Bun.spawnSync([command, ...args], { cwd: root, stderr: "inherit" });
+  if (!success) throw new Error(`${command} failed`);
+  return stdout.toString();
 };
 const download = async (repo: string, commit: string, path: string) => {
   const get = () => fetch(`https://raw.githubusercontent.com/${repo}/${commit}/${path}`);

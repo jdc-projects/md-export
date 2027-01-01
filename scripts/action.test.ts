@@ -1,5 +1,4 @@
 import { afterAll, expect, test } from "bun:test";
-import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -11,7 +10,6 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 
 const repository = join(import.meta.dirname, "..");
 const program = process.platform === "win32" ? "md-export.exe" : "md-export";
@@ -59,7 +57,7 @@ test.skipIf(windows)("jobs side by side on one runner all get md-export, once", 
   });
   Bun.spawnSync(["tar", "-czf", `${name}.tar.gz`, name], { cwd: release });
   const archive = readFileSync(join(release, `${name}.tar.gz`));
-  const sum = createHash("sha256").update(archive).digest("hex");
+  const sum = new Bun.CryptoHasher("sha256").update(archive).digest("hex");
   writeFileSync(join(release, "SHA256SUMS"), `${sum}  ${name}.tar.gz\n`);
 
   const install = async (cache: string, job: string, releases: string) => {
@@ -84,7 +82,7 @@ test.skipIf(windows)("jobs side by side on one runner all get md-export, once", 
     expect(await made.exited).toBe(0);
     return readFileSync(`${paths}.path`, "utf8").trim();
   };
-  const releases = pathToFileURL(join(folder, "releases")).href;
+  const releases = Bun.pathToFileURL(join(folder, "releases")).href;
   for (const round of ["a", "b", "c", "d", "e"]) {
     const cache = join(folder, `cache-${round}`);
     const jobs = [1, 2, 3, 4, 5, 6].map((job) => install(cache, `${round}${job}`, releases));

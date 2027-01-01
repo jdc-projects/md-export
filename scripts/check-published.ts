@@ -1,6 +1,5 @@
 // Checks that every way to install leads to a release, once it is out: bun scripts/check-published.ts <version> <its SHA256SUMS>
 // It installs nothing, as the release's own run has installed these files. It compares what users reach with the checksums.
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 
@@ -12,7 +11,7 @@ const WEBSITE = "https://md-export.jdc-projects.dev";
 
 type Get = (url: string, headers?: Record<string, string>) => Promise<Uint8Array>;
 
-const sha256 = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
+const sha256 = (data: Uint8Array) => new Bun.CryptoHasher("sha256").update(data).digest("hex");
 
 /** What does not lead to the release yet, and why. */
 export async function wrong(version: string, sums: string, get: Get): Promise<string[]> {

@@ -23,6 +23,25 @@
     "unicorn/no-useless-spread": "off",
     // Text is cut and counted by its characters here, on purpose.
     "typescript/no-misused-spread": ["error", { "allow": [{ "from": "lib", "name": "string" }] }],
+    // What Bun's own library does just as well. Node's is fine for the rest.
+    "eslint/no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          { "name": "node:child_process", "message": "Use Bun.spawn or Bun.spawnSync." },
+          {
+            "name": "node:crypto",
+            "importNames": ["createHash"],
+            "message": "Use Bun.CryptoHasher."
+          },
+          {
+            "name": "node:url",
+            "importNames": ["fileURLToPath", "pathToFileURL"],
+            "message": "Use Bun's."
+          }
+        ]
+      }
+    ],
     // The ways around the types.
     "eslint/no-unused-vars": "error",
     "typescript/ban-ts-comment": ["error", { "minimumDescriptionLength": 10 }],

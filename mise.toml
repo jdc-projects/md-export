@@ -278,7 +278,7 @@ run = 'lychee --hidden --offline --include-fragments --no-progress --exclude-pat
 
 [tasks.diagrams]
 depends = ["packages"]
-run = "node scripts/check-diagrams.ts"
+run = "bun scripts/check-diagrams.ts"
 
 [tasks.scripts]
 run = "shellcheck scripts/*.sh action/*.sh"

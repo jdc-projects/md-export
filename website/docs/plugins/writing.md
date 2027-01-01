@@ -108,7 +108,9 @@ downloads:
 - **Report a problem with one node as an error** for its `id`, rather than by failing. The user then sees the line, and
   can choose to carry on.
 - **Never read the clock.** Use the request's `date`, so that the same document gives the same result.
-- **Bring your dependencies**, ideally bundled into one file. Nothing is installed for you.
+- **Use what Bun has.** With `runtime: bun`, all of [Bun's own APIs](https://bun.com/docs/runtime/bun-apis) are there, such as
+  `Bun.YAML`, `Bun.XML` and `Bun.color`, and so are [Node's modules](https://bun.com/docs/runtime/nodejs-compat) that it supports.
+- **Bring your other dependencies**, ideally bundled into one file. Nothing is installed for you.
 - **In a renderer, let users choose a font from their config's `fonts`.** The request says
   [where its files are](contract.md#fonts).
 - **Build with [parts](contract.md#parts)**, such as boxes in your own colours. They work in every format, with nothing to write for each. Here are [two examples](examples.md).

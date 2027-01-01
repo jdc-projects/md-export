@@ -27,7 +27,6 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, sep } from "node:path";
-import { pathToFileURL } from "node:url";
 
 setDefaultTimeout(300_000);
 
@@ -243,7 +242,7 @@ beforeEach(() => {
   root = windows ? join(home, "Programs", "md-export") : join(home, ".local/share/md-export");
   bin = windows ? join(root, "current") : join(home, ".local/bin");
   installed = join(bin, program);
-  environment = { MD_EXPORT_RELEASES: pathToFileURL(releases).href };
+  environment = { MD_EXPORT_RELEASES: Bun.pathToFileURL(releases).href };
   if (windows) {
     environment = { ...process.env, ...environment, LOCALAPPDATA: home, PATH: process.env.PATH };
     delete environment.Path;
