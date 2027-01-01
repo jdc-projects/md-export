@@ -6,6 +6,10 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Fixed
+
+- A document with diagrams, charts or formulas takes much less memory again. In 2.9.0 it could take over twice as much as before, and a Word file of a long document two thirds more, as plugins that had nothing more to do kept theirs.
+
 ## [2.9.0] - 2027-01-01
 
 ### Added

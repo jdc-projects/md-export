@@ -156,6 +156,11 @@ impl<'a> Run<'a> {
     fn jobs(&mut self, jobs: &[Job], is_alone: bool, mut failed: impl FnMut(Failure)) {
         let setting = self.setting;
         let running: Vec<_> = jobs.iter().map(|job| Running::new(job, setting)).collect();
+        for Running { job, documents, .. } in &running {
+            if let Ok(documents) = documents {
+                job.expect(setting.config, documents.len());
+            }
+        }
         let files = running.iter().flat_map(|running| &running.documents);
         let files = files.map(Vec::len).sum();
         if files > 0 {

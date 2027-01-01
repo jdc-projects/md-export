@@ -1,0 +1,106 @@
+# A plugin that takes several files runs on only while one that is still to come may need it, as it holds memory.
+args = []
+env = { MD_EXPORT_AT_ONCE = "1" }
+trust = ["."]
+
+[files]
+"a.md" = "```first\na\n```\n\n```second\na\n```\n"
+"b.md" = "```first\nb\n```\n\n```second\nb\n```\n"
+"c.md" = "```first\nc\n```\n\n```second\nc\n```\n"
+"d.md" = "```first\nd\n```\n\n```second\nd\n```\n"
+"md-export.yaml" = '''
+version: 1
+plugins: { first: { path: ./first }, second: { path: ./second }, lines: { path: ./lines }, more: { path: ./more } }
+jobs:
+  each: { files: [a.md, b.md], output: out, mode: files, format: lines }
+  one: { files: [c.md, d.md], output: one/all.more, mode: combined, format: more }
+'''
+"first/md-export-plugin.yaml" = '''
+contract: 1
+name: first
+kind: transform
+priority: 2
+reuse: true
+runtime: bun
+main: ../block.js
+match: [{ type: code, lang: first }]
+'''
+"second/md-export-plugin.yaml" = '''
+contract: 1
+name: second
+kind: transform
+priority: 1
+reuse: true
+runtime: bun
+main: ../block.js
+match: [{ type: code, lang: second }]
+'''
+"running.js" = '''
+import { readFileSync, writeFileSync } from "node:fs";
+
+export const start = (name) => writeFileSync(`../${name}.pid`, `${process.pid}`);
+export const running = (name) => {
+  try {
+    return process.kill(Number(readFileSync(`../${name}.pid`, "utf8")), 0) && `${name} runs`;
+  } catch {
+    return `${name} ended`;
+  }
+};
+'''
+"block.js" = '''
+import { createInterface } from "node:readline";
+import { running, start } from "./running.js";
+
+for await (const line of createInterface({ input: process.stdin })) {
+  const replacements = JSON.parse(line).nodes.map(({ id, node }) => {
+    start(node.lang);
+    const value = node.lang === "second" ? `at second of ${node.value}, ${running("first")}` : node.value;
+    return { id, nodes: [{ type: "paragraph", children: [{ type: "text", value }] }] };
+  });
+  console.log(JSON.stringify({ contract: 1, replacements }));
+}
+'''
+"lines/md-export-plugin.yaml" = '''
+contract: 1
+name: lines
+kind: renderer
+reuse: true
+format: lines
+runtime: bun
+main: ../draw.js
+'''
+"more/md-export-plugin.yaml" = '''
+contract: 1
+name: more
+kind: renderer
+reuse: true
+format: more
+runtime: bun
+main: ../draw.js
+'''
+"draw.js" = '''
+import { createInterface } from "node:readline";
+import { running, start } from "./running.js";
+
+for await (const line of createInterface({ input: process.stdin })) {
+  const { document, format } = JSON.parse(line);
+  start(format);
+  const texts = document.children.map(({ children }) => children?.[0]?.value);
+  const others = ["first", "second", "lines"].filter((name) => name !== format);
+  texts.push(`at ${format}, ${others.map(running).join(", ")}`);
+  const output = Buffer.from(texts.filter(Boolean).join("; ")).toString("base64");
+  console.log(JSON.stringify({ contract: 1, output }));
+}
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[expect.made]
+"out" = [
+  ["a.lines", "at second of a, first runs; at lines, first runs, second runs"],
+  ["b.lines", "at second of b, first runs; at lines, first runs, second runs"],
+]
+"one" = [["all.more", "at second of d, first ended; at more, first ended, second ended, lines ended"]]

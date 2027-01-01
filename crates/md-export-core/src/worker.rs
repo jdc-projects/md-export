@@ -63,10 +63,7 @@ impl Default for Idle {
 
 impl Drop for Idle {
     fn drop(&mut self) {
-        let own: Vec<_> = lock(&WAITING)
-            .extract_if(.., |(plugin, _)| *plugin == self.0)
-            .collect();
-        drop(own); // once others can go on
+        self.limit(0);
     }
 }
 
@@ -214,6 +211,21 @@ impl Idle {
                 return Some(worker);
             }
         }
+    }
+
+    /// Ends those that have waited longest, if there are more.
+    pub(crate) fn limit(&self, most: usize) {
+        let mut waiting = lock(&WAITING);
+        let own = waiting.iter().filter(|(plugin, _)| *plugin == self.0);
+        let mut excess = own.count().saturating_sub(most);
+        let is_one = |(plugin, _): &mut (usize, Worker)| {
+            let ends = *plugin == self.0 && excess > 0;
+            excess -= usize::from(ends);
+            ends
+        };
+        let ended: Vec<_> = waiting.extract_if(.., is_one).collect();
+        drop(waiting);
+        drop(ended); // once others can go on
     }
 
     fn keep(&self, worker: Worker) {

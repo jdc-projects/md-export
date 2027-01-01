@@ -431,6 +431,16 @@ impl Job {
         Ok(documents)
     }
 
+    /// Says that so many of its documents will be converted, before the first is, so that no plugin runs on for nothing. Of a caller
+    /// who does not say, they all wait for more.
+    pub fn expect(&self, config: &Config, documents: usize) {
+        let files = match self.mode {
+            Mode::Combined => 1,
+            Mode::Files | Mode::Zip => documents,
+        };
+        config.steps.expect(&self.format, documents, files);
+    }
+
     /// Converts `documents[index]`, whose links to the others lead to their outputs. `date` is for one that has none, if
     /// the job has none either.
     ///
