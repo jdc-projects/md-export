@@ -1,4 +1,4 @@
-# All of the core and the program, a part of it each week: see docs/specs/testing/strategy.md.
+# All of the core and the program, a part of it each night: see docs/specs/testing/strategy.md.
 examine_globs = ["crates/md-export-core/**", "crates/md-export-contract/**", "crates/md-export/**"]
 exclude_globs = ["**/build.rs", "**/running/windows.rs"] # what is only for Windows is no part of the program here
 test_package = ["md-export-contract", "md-export-core", "md-export", "md-export-tests"] # the last runs the program

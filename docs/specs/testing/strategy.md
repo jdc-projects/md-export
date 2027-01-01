@@ -95,7 +95,7 @@ at what no test runs, in Rust and in the plugins, finds errors that nobody tried
 `cargo-mutants` changes the code in one place, such as `>` to `>=`, and looks whether a test fails. If none does, a test is missing.
 
 - **Each pull request:** matching, replacing and contract validation only, on the lines that it changes. A gap stops it.
-- **Each week:** a quarter of the core, the contract and the command-line program, so all of it in four weeks, by all tests that
+- **Each night:** a seventh of the core, the contract and the command-line program, so all of it in a week, by all tests that
   run the program or use the core. A gap stops nothing, but is in an issue, with the file, the line and the change.
 - **For each gap** we write a test through the command line or the contract. If nobody can notice the change,
   `.cargo/mutants-weekly.toml` leaves it out by name, with the reason.
