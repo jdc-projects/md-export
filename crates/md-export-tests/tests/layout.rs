@@ -301,3 +301,14 @@ fn a_header_is_on_each_page_of_its_table() -> Result {
     assert!(pages.len() > 2 && pages.iter().all(has_header), "{pages:?}");
     Ok(())
 }
+
+/// In most fonts only the letter has one. This one comes with a Mac.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_letter_is_there_once_in_a_font_whose_marks_have_a_width() -> Result {
+    let config = "version: 1\nplugins: { pdf: { options: { font: Geeza Pro } } }\n";
+    let pdf = convert("\u{628}\u{64e}\n", config)?;
+    let text = Pages::read(&pdf)?.texts.concat();
+    assert_eq!(text.matches('\u{628}').count(), 1, "{text:?}");
+    Ok(())
+}

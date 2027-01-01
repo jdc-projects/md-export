@@ -120,17 +120,21 @@ fn shapes_of(item: usize, text: &TextItem) -> impl Iterator<Item = Shape> {
 
 /// As not every text tells where it is from, the same letter may be there again, such as in a second line that says the same.
 fn divide_letters(letters: &mut [Shape]) {
-    let is_arabic = |character| bidi_class(character) == BidiClass::AL;
-    if letters[0].text.chars().any(is_arabic) {
-        // It can have another shape there, but each has its marks before it, and only the letter has a width.
-        let is_one = |one: &Shape, _: &Shape| one.width == 0.0;
-        letters.chunk_by_mut(is_one).for_each(divide_letter);
-        return;
-    }
     let ids: Vec<_> = letters.iter().map(|shape| shape.id).collect();
     let is_again = |count: &usize| ids.chunks(*count).all(|one| *one == ids[..*count]);
     let count = (1..ids.len()).find(is_again).unwrap_or(ids.len());
-    letters.chunks_mut(count).for_each(divide_letter);
+    let text = &letters[0].text;
+    let is_arabic = text
+        .chars()
+        .any(|letter| bidi_class(letter) == BidiClass::AL);
+    let marks = text.chars().filter(|character| is_mark(*character)).count();
+    if is_arabic && count > marks + 1 {
+        // It has another shape there. Each has its marks before it, which have no width in most fonts.
+        let is_one = |one: &Shape, _: &Shape| one.width == 0.0;
+        letters.chunk_by_mut(is_one).for_each(divide_letter);
+    } else {
+        letters.chunks_mut(count).for_each(divide_letter);
+    }
 }
 
 /// The last marks go to the shapes besides the letter, which is the first, or the last from right to left. The letter keeps
