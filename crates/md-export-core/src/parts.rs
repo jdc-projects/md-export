@@ -6,7 +6,7 @@ use md_export_contract::{File, Form, Kind, Need, Node};
 use percent_encoding::{AsciiSet, CONTROLS, percent_decode_str, utf8_percent_encode};
 
 use crate::{
-    Context, Warning,
+    Context, Warning, controls,
     images::{self, has_scheme},
     limits::Notes,
     parse::parse_part,
@@ -98,6 +98,7 @@ impl<'a> Parts<'a> {
             };
             filler.fill(&mut root).map_err(|e| e.to_string())?;
         }
+        controls::clean(&mut root);
         images::check_names(&root).map_err(|e| e.to_string())?;
         for mut warning in found {
             warning.at.file = Some(path.into());

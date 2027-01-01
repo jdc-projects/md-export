@@ -13,7 +13,12 @@ use std::{
 
 use serde::Deserialize;
 
-use crate::{Result, html::SAFE_LINKS, made, pdf::squeeze};
+use crate::{
+    Result,
+    html::{SAFE_LINKS, check_characters},
+    made,
+    pdf::squeeze,
+};
 pub(crate) use tree::Node;
 
 pub(crate) const DOCUMENT: &str = "word/document.xml";
@@ -150,6 +155,9 @@ impl Word {
     }
 
     fn check(&self) -> Result<()> {
+        for text in self.texts.values() {
+            check_characters(text)?;
+        }
         for (name, root) in &self.parts {
             check_tables(root).map_err(|error| format!("{name}: {error}"))?;
             check_fields(root)?;

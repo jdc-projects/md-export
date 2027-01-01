@@ -13,6 +13,7 @@ use serde_json::Value;
 use crate::{
     Assets, Directory, Error, Metadata, boxes,
     colours::Colours,
+    controls,
     designs::{Drawn, SIZES, line, within},
     headings::{collect_ids, text},
     html::is_note,
@@ -245,9 +246,11 @@ fn logo(given: Option<&Logo>) -> Drawn<Option<Picture>> {
         error => fail(&error.to_string()),
     })?;
     let asset = assets.into_values().next();
+    let mut alt = alt.unwrap_or_default();
+    controls::clean_all([&mut alt]);
     Ok(Some(Picture {
         asset: asset.ok_or_else(|| fail("not a picture that every format can show"))?,
-        alt: alt.unwrap_or_default(),
+        alt,
         height: height.unwrap_or(LOGO_HEIGHT),
     }))
 }

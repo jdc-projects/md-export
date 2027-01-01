@@ -20,7 +20,7 @@ use crate::Result;
 const PICTURES: [&str; 6] = ["svg", "png", "jpg", "jpeg", "gif", "webp"];
 
 /// What parsers trip over.
-const PARTS: [&str; 34] = [
+const PARTS: [&str; 40] = [
     "```",
     "~~~",
     "`",
@@ -53,6 +53,12 @@ const PARTS: [&str; 34] = [
     "<table><tr>",
     "<!--",
     "&#0;",
+    "&#1;",
+    "&#12;",
+    "&#13;",
+    "&#x9f;",
+    "\u{1b}",
+    "\u{7f}",
     "---\n",
     "\\",
 ];

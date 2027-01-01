@@ -61,8 +61,9 @@ fn divide(frame: &mut Frame) {
         }
     }
     let is_same = |one: &Shape, next: &Shape| one.place == next.place && one.text == next.text;
-    for letter in shapes.chunk_by_mut(is_same) {
-        divide_letter(letter);
+    for letters in shapes.chunk_by_mut(is_same) {
+        let count = shapes_in_one(letters);
+        letters.chunks_mut(count).for_each(divide_letter);
     }
     let mut shapes = shapes.into_iter().peekable();
     let mut number = 0;
@@ -95,11 +96,28 @@ fn shapes_of(item: usize, text: &TextItem) -> impl Iterator<Item = Shape> {
     })
 }
 
+/// As not every text tells where it is from, the same letter may be there again, such as in a second line that says the same.
+fn shapes_in_one(letters: &[Shape]) -> usize {
+    let is_first = |shape: &Shape| shape.id == letters[0].id;
+    let again = letters.iter().skip(1).position(is_first);
+    let count = again.map_or(letters.len(), |at| at + 1);
+    let mut all = letters.chunks(count);
+    let is_same = |one: &[Shape]| {
+        let ids = |shapes: &[Shape]| shapes.iter().map(|shape| shape.id).collect::<Vec<_>>();
+        ids(one) == ids(&letters[..count])
+    };
+    if all.all(is_same) {
+        count
+    } else {
+        letters.len()
+    }
+}
+
 /// The last marks go to the shapes besides the letter, which is the first, or the last from right to left. The letter keeps
 /// the rest, such as an Arabic one that is joined to it. Nothing changes if there are fewer marks, or if marks may be what joins
 /// letters, as in Hindi.
 fn divide_letter(letter: &mut [Shape]) {
-    // With the same shape again, it is the same letter again, as not every text tells where it is from.
+    // Which mark is which shape is then not clear.
     let is_again = |(at, shape): (usize, &Shape)| letter[..at].iter().any(|own| own.id == shape.id);
     if letter.iter().enumerate().any(is_again) {
         return;
