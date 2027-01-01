@@ -1,13 +1,14 @@
 # Performance
 
 `mise run performance` measures how the release build copes with documents of many kinds and sizes, up to thousands of files. It
-only informs: nothing fails if md-export becomes slower.
+only informs: nothing fails if md-export becomes slower, but [a release that got worse](#what-got-worse) opens an issue.
 
 - **What it converts** is made by a script and is the same each time: a page to each format, a book of 300 chapters, a long table, hundreds
   of drawings, large pictures, thousands of short files, many files as one document, and many small jobs. `scripts/performance-scenarios.ts` has them all.
 - **As a user has it:** the whole program with its plugins, through the command line, with a configuration folder of its own.
 - **Time** is that of the middle one of up to five runs, or fewer for what takes long. **Memory** is the most that md-export and its plugins had at the same moment,
-  measured in a run of its own, as watching slows it down. `performance.json` also has the most that each program had. Memory that programs share counts for each, and a peak of a few milliseconds can be missed. **Output** is the size of what it wrote.
+  that in the middle of three runs of their own, as watching slows them down. `performance.json` also has the most that each program had, and the time that
+  processors worked for all of them together. Memory that programs share counts for each, and a peak of a few milliseconds can be missed. **Output** is the size of what it wrote.
 - **A failure is a result**, as is taking longer than the scenario's limit. The others still run.
 - **Only results of the same run can be compared**, as computers differ, and so do GitHub's from day to day. So the version before is measured
   in turn with the new one. Differences of a few percent mean nothing.
@@ -16,6 +17,15 @@ only informs: nothing fails if md-export becomes slower.
 
 The [Release workflow](../operations/releases.md) measures the Linux x86-64 archive and the latest release on the same runner.
 The table is in the release's notes, and `performance.json`, with each run and the computer, is one of its files, for programs to read. A release goes on without them if measuring fails or takes more than 30 minutes.
+
+### What got worse
+
+`scripts/performance-worse.ts` lists what takes more memory or processor time than in the latest release, if that is more than chance: at least 10%, and at least 15 MB or 0.01 s. The same
+version stays well below that when it is compared with itself on GitHub's computers. Time by the clock is left out, as it can differ much more from run to run.
+
+- **In the pull request of a release** the list is in the summary of its Release run, with a warning, so that somebody can look before it is published.
+- **Once it is published**, it becomes an issue to find out why.
+- **It stops neither.** More memory can be worth it, and then the issue is closed with the reason.
 
 ## By hand
 
