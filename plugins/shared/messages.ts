@@ -24,16 +24,46 @@ export type {
   Node as NewNode,
   Problem,
   Replacement,
+  Response,
 } from "../../crates/md-export-contract/types/1/transform-response.ts";
 
 /** `Type` is the nodes that the manifest matches, and `Options` as its defaults are. */
-export const readRequest = async <Type extends Node["type"], Options = unknown>() => {
-  type Asked = Omit<Request, "nodes" | "options"> & {
-    nodes: Array<Matched & { node: Extract<Node, { type: Type }> }>;
-    options: Options;
-  };
+export type Asked<Type extends Node["type"], Options = unknown> = Omit<
+  Request,
+  "nodes" | "options"
+> & {
+  nodes: Array<Matched & { node: Extract<Node, { type: Type }> }>;
+  options: Options;
+};
+
+export const readRequest = async <Type extends Node["type"], Options = unknown>() =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- md-export made it, by the manifest
-  return (await Bun.stdin.json()) as Asked;
+  (await Bun.stdin.json()) as Asked<Type, Options>;
+
+/** Each line, until there are no more. */
+export async function* lines(input: AsyncIterable<Uint8Array>) {
+  let parts: Uint8Array[] = [];
+  for await (const chunk of input) {
+    let from = 0;
+    for (let to = chunk.indexOf(10); to >= 0; to = chunk.indexOf(10, from)) {
+      yield Buffer.concat([...parts, chunk.subarray(from, to)]).toString();
+      parts = [];
+      from = to + 1;
+    }
+    if (from < chunk.length) parts.push(chunk.subarray(from));
+  }
+  if (parts.length) yield Buffer.concat(parts).toString();
+}
+
+/**
+ * Answers each request, for a plugin with `reuse` in its manifest. Nothing that `work` keeps may change what it says to the next.
+ */
+export const serve = async <Type extends Node["type"], Options = unknown>(
+  work: (request: Asked<Type, Options>) => Response | Promise<Response>,
+) => {
+  for await (const line of lines(Bun.stdin.stream()))
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- md-export made it, by the manifest
+    await answer(await work(JSON.parse(line) as Asked<Type, Options>));
 };
 
 // JSON can name half a character, such as "\ud800", as what is in a code block may do, and as text that is cut off has. md-export
@@ -44,7 +74,7 @@ const wellFormed = (_key: string, value: unknown) =>
 export const answer = ({ output, ...others }: Response & RenderResponse) => {
   const text = JSON.stringify(others, wellFormed);
   // A file is in base64, so it needs no change, and it can be too large to look for one.
-  const parts = output ? [text.slice(0, -1), ',"output":"', output, '"}'] : [text];
+  const parts = output ? [text.slice(0, -1), ',"output":"', output, '"}\n'] : [text, "\n"];
   return Bun.write(Bun.stdout, new Blob(parts));
 };
 

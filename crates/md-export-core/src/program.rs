@@ -3,40 +3,31 @@
 use std::{
     collections::HashMap,
     fs,
-    io::{self, BufWriter, Read, Write},
+    io::{Read, Write},
     path::{Path, PathBuf},
-    process::{ChildStdin, Command, ExitStatus, Stdio},
+    process::{Command, Stdio},
     sync::{
-        Arc, Mutex, MutexGuard, PoisonError,
+        Arc, Mutex,
         atomic::{AtomicUsize, Ordering},
     },
-    thread::{self, JoinHandle},
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 use md_export_contract::{
     CONTRACT, Manifest, Match, Message, RenderRequest, RenderResponse, Request, Response, Runtime,
 };
-use serde::{Deserialize, de::DeserializeOwned};
-use tracing::debug;
+use serde::de::DeserializeOwned;
 
-use crate::{SettingsFormat, Transform, files::Listener, format::check_filled, running::Running};
+use crate::{
+    SettingsFormat, Transform,
+    files::Listener,
+    format::check_filled,
+    worker::{Asking, Idle, Send, lock},
+};
 
-/// The most a plugin may answer.
-const LARGEST_ANSWER: usize = 1 << 30;
-/// As much of the end of a plugin's log as is kept.
-const LARGEST_LOG: usize = 1 << 20;
 /// How many bytes of a transform's requests and answers to keep, which only helps if somebody asks the same again.
 const MOST_KEPT: usize = 1 << 26;
-/// Between looks at whether a plugin has ended.
-const PAUSE: Duration = Duration::from_millis(2);
-/// How long what a plugin wrote may take to arrive once it has ended.
-const GRACE: Duration = Duration::from_secs(1);
 const LARGEST_MANIFEST: u64 = 1 << 20;
-/// Lines of a plugin's log in the message about its failure.
-const LOG_LINES: usize = 20;
-/// Characters of each, as a line may hold the whole document.
-const LOG_WIDTH: usize = 300;
 /// The names a manifest may have.
 pub const MANIFESTS: [&str; 3] = [
     "md-export-plugin.yaml",
@@ -96,6 +87,8 @@ pub(crate) struct Program {
     runtimes: PathBuf,
     pub(crate) timeout: Duration,
     answers: Arc<Answers>,
+    /// Those that wait for the next request.
+    idle: Arc<Idle>,
 }
 
 /// What a transform has answered in this run, by the request. Documents that become several formats ask the same each time.
@@ -164,12 +157,6 @@ impl Answers {
     }
 }
 
-/// The part of an answer that says how to read the rest.
-#[derive(Deserialize)]
-struct Version {
-    contract: u32,
-}
-
 impl Program {
     /// Reads the manifest in `folder`, for the plugin that a config calls `name`.
     pub(crate) fn find(
@@ -205,6 +192,7 @@ impl Program {
             runtimes: absolute(runtimes)?,
             timeout: Duration::ZERO,
             answers: Arc::default(),
+            idle: Arc::default(),
         })
     }
 
@@ -255,114 +243,23 @@ impl Program {
         command
     }
 
-    /// `used` is how much of its time limit is already gone.
-    /// The answer, and how many bytes it was.
-    fn ask<R: DeserializeOwned>(
-        &self,
-        write: impl FnOnce(&mut BufWriter<ChildStdin>) -> io::Result<()> + Send + 'static,
-        used: Duration,
-    ) -> Result<(R, usize), String> {
-        let command = self.command();
-        let program = command.get_program().to_string_lossy().into_owned();
-        let mut running =
-            Running::start(command).map_err(|error| format!("cannot start {program}: {error}"))?;
-        let pipes = running.pipes();
-        let output = Pipe::read(pipes.stdout, LARGEST_ANSWER);
-        let log = Pipe::read(pipes.stderr, LARGEST_LOG);
-        if let Some(stdin) = pipes.stdin {
-            // A plugin that stops before reading it all says why itself.
-            thread::spawn(move || {
-                let mut stdin = BufWriter::with_capacity(1 << 16, stdin);
-                write(&mut stdin)?;
-                stdin.flush()
-            });
-        }
-        let status = self.wait(&mut running, used);
-        drop(running);
-        // A program that got away may keep them open.
-        let grace = Instant::now() + GRACE;
-        while !(output.is_done() && log.is_done()) && Instant::now() < grace {
-            thread::sleep(PAUSE);
-        }
-        let log = String::from_utf8_lossy(&log.take()).into_owned();
-        if !log.is_empty() {
-            debug!(plugin = self.manifest.name, "{log}");
-        }
-        let answer = status.and_then(|status| {
-            if status.success() {
-                let output = output.take();
-                read_answer(&output).map(|answer| (answer, output.len()))
-            } else {
-                Err(format!("failed ({status})"))
-            }
-        });
-        answer.map_err(|message| explain(message, &log))
-    }
-
-    fn wait(&self, running: &mut Running, used: Duration) -> Result<ExitStatus, String> {
-        let start = Instant::now();
-        loop {
-            if let Some(status) = running.try_wait().map_err(|e| e.to_string())? {
-                return Ok(status);
-            }
-            if used + start.elapsed() >= self.timeout {
-                return Err(format!("took longer than {:?}", self.timeout));
-            }
-            thread::sleep(PAUSE);
-        }
+    /// The answer, and how many bytes it was. `used` is how much of its time limit is already gone.
+    fn ask<R: DeserializeOwned>(&self, write: Send, used: Duration) -> Result<(R, usize), String> {
+        let asking = Asking {
+            plugin: &self.manifest.name,
+            timeout: self.timeout,
+            used,
+            idle: self.manifest.reuse.then_some(&*self.idle),
+        };
+        asking.ask(|| self.command(), write)
     }
 
     /// Lets go of the request once it is sent, as it can have large pictures.
     pub(crate) fn render(&self, request: RenderRequest) -> Result<RenderResponse, String> {
-        let write = move |to: &mut BufWriter<_>| {
-            Ok(serde_json::to_writer(to, &message("render", &request))?)
-        };
+        let write: Send =
+            Arc::new(move |to| Ok(serde_json::to_writer(to, &message("render", &request))?));
         let answer = self.ask(write, Duration::ZERO);
         answer.map(|(answer, _)| answer)
-    }
-}
-
-fn lock<T>(data: &Mutex<T>) -> MutexGuard<'_, T> {
-    data.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-/// What a plugin writes, read in a thread so that it never has to wait.
-struct Pipe {
-    data: Arc<Mutex<Vec<u8>>>,
-    thread: JoinHandle<()>,
-}
-
-impl Pipe {
-    /// Keeps the last `most` bytes, or slightly more.
-    fn read(from: Option<impl Read + Send + 'static>, most: usize) -> Self {
-        let data: Arc<Mutex<Vec<u8>>> = Arc::default();
-        let kept = Arc::clone(&data);
-        let thread = thread::spawn(move || {
-            let Some(mut from) = from else { return };
-            let mut chunk = vec![0; 1 << 16];
-            while let Ok(length @ 1..) = from.read(&mut chunk) {
-                let mut kept = lock(&kept);
-                kept.extend_from_slice(&chunk[..length]);
-                keep_last(&mut kept, most);
-            }
-        });
-        Self { data, thread }
-    }
-
-    fn is_done(&self) -> bool {
-        self.thread.is_finished()
-    }
-
-    fn take(&self) -> Vec<u8> {
-        std::mem::take(&mut *lock(&self.data))
-    }
-}
-
-/// Not every time there is one byte too many, as it moves all the rest.
-fn keep_last(data: &mut Vec<u8>, most: usize) {
-    let excess = data.len().saturating_sub(most);
-    if excess > most / 4 {
-        data.drain(..excess);
     }
 }
 
@@ -371,37 +268,6 @@ const fn message<'a, T>(kind: &'a str, request: &'a T) -> Message<'a, &'a T> {
         contract: CONTRACT,
         kind,
         request,
-    }
-}
-
-fn read_answer<R: DeserializeOwned>(output: &[u8]) -> Result<R, String> {
-    if output.len() >= LARGEST_ANSWER {
-        return Err("answered with more than 1 GB".into());
-    }
-    let invalid = |error| format!("invalid answer: {error}");
-    let Version { contract } = serde_json::from_slice(output).map_err(invalid)?;
-    if contract != CONTRACT {
-        return Err(format!("answered in contract {contract}, not {CONTRACT}"));
-    }
-    serde_json::from_slice(output).map_err(invalid)
-}
-
-/// Adds the last of what the plugin logged.
-fn explain(message: String, log: &str) -> String {
-    let lines: Vec<_> = log.trim().lines().collect();
-    let last = &lines[lines.len().saturating_sub(LOG_LINES)..];
-    let last: Vec<String> = last
-        .iter()
-        .map(|line| {
-            let shown = line.chars().filter(|c| !c.is_control() || *c == '\t');
-            shown.take(LOG_WIDTH).collect()
-        })
-        .collect();
-    let last = last.join("\n");
-    match lines.len() {
-        0 => message,
-        1 => format!("{message}: {last}"),
-        _ => format!("{message}; its log ends:\n{last}"),
     }
 }
 
@@ -419,7 +285,7 @@ impl Transform for Program {
         let ask = || {
             let input = serde_json::to_vec(&message("transform", request));
             let input = input.map_err(|error| error.to_string())?;
-            self.ask(move |to| to.write_all(&input), used)
+            self.ask(Arc::new(move |to| to.write_all(&input)), used)
         };
         self.answers.get(key, ask)
     }

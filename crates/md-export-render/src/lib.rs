@@ -4,7 +4,7 @@ mod links;
 
 use std::{
     collections::HashMap,
-    io::{self, BufWriter, Read, Write},
+    io::{self, BufRead, BufWriter, Write},
     panic,
     process::ExitCode,
     thread,
@@ -22,21 +22,31 @@ const STACK: usize = 32 << 20;
 /// Draws a document, or says why it cannot. Any warnings go in the list. It may take what it needs out of the request.
 pub type Render = fn(&mut RenderRequest, &mut Vec<Problem>) -> Result<Drawn, Problem>;
 
-/// Reads a render request from stdin, and writes the answer to `out`.
+/// Reads render requests from stdin, each a line, and writes an answer to each to `out`, until there are no more.
 ///
 /// # Errors
 ///
 /// If the request cannot be read, or the answer written.
 pub fn answer(render: Render, out: impl Write) -> io::Result<ExitCode> {
-    let mut text = String::new();
-    io::stdin().read_to_string(&mut text)?;
-    let mut request: RenderRequest = serde_json::from_str(&text)?;
-    drop(text);
     // In one line, as the core shows it.
     panic::set_hook(Box::new(|panic| {
         let message = panic.payload_as_str().unwrap_or("unknown cause");
         eprintln!("crashed: {message}");
     }));
+    let mut out = BufWriter::new(out);
+    for line in io::stdin().lock().lines() {
+        let Some(response) = respond(render, serde_json::from_str(&line?)?)? else {
+            return Ok(ExitCode::FAILURE);
+        };
+        serde_json::to_writer(&mut out, &response)?;
+        out.write_all(b"\n")?;
+        out.flush()?;
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+/// Nothing, if it crashed.
+fn respond(render: Render, mut request: RenderRequest) -> io::Result<Option<RenderResponse>> {
     let work = move || {
         let mut warnings = vec![];
         let mut response = RenderResponse {
@@ -51,13 +61,11 @@ pub fn answer(render: Render, out: impl Write) -> io::Result<ExitCode> {
         response.warnings = warnings;
         response
     };
-    let Ok(response) = thread::Builder::new().stack_size(STACK).spawn(work)?.join() else {
-        return Ok(ExitCode::FAILURE);
-    };
-    let mut out = BufWriter::new(out);
-    serde_json::to_writer(&mut out, &response)?;
-    out.flush()?;
-    Ok(ExitCode::SUCCESS)
+    Ok(thread::Builder::new()
+        .stack_size(STACK)
+        .spawn(work)?
+        .join()
+        .ok())
 }
 
 #[must_use]

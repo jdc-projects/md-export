@@ -27,5 +27,11 @@ fn main() -> io::Result<ExitCode> {
     let stdout = FileDescriptor::redirect_stdio(&nowhere, StdioDescriptor::Stdout)
         .map_err(io::Error::other)?;
     let stdout = stdout.as_file().map_err(io::Error::other)?;
-    md_export_render::answer(page::render, stdout)
+    let render: md_export_render::Render = |request, warnings| {
+        let drawn = page::render(request, warnings);
+        // Typst keeps what it worked out. This leaves what the last two documents used, as the next may be much like them.
+        typst::comemo::evict(1);
+        drawn
+    };
+    md_export_render::answer(render, stdout)
 }

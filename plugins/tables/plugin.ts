@@ -6,14 +6,12 @@ import {
   PlacedError,
   type Problem,
   problemOf,
-  readRequest,
   type Replacement,
+  serve,
 } from "../shared/messages.ts";
 import { Files } from "../shared/files.ts";
 import { jsonMistake, pathFrom, readSettings } from "../shared/settings.ts";
 
-const request = await readRequest<"code">();
-const files = new Files(request.files);
 const MOST_COLUMNS = 100; // md-export's own limit
 const SETTINGS = { file: "text", columns: "list", separator: "text" } as const;
 
@@ -200,26 +198,29 @@ const table = (source: string, { columns, separator }: Settings, path: string): 
   };
 };
 
-const replacements: Replacement[] = [];
-const errors: Problem[] = [];
-for (const { id, node } of request.nodes) {
-  let path: string | undefined;
-  try {
-    const settings = readSettings(node, SETTINGS);
-    path = pathFrom(node.data?.file, settings.file);
-    if (!/\.(csv|tsv|json)$/i.test(path))
-      throw new Error("takes files that end in .csv, .tsv or .json");
-    const text = files.read(path, "text");
-    if (typeof text === "string") replacements.push({ id, nodes: [table(text, settings, path)] });
-  } catch (error) {
-    const { message, line } = problemOf(id, error);
-    // A line is one of the file.
-    errors.push({
-      id,
-      message,
-      line,
-      file: line === undefined ? undefined : path,
-    });
+await serve<"code">(({ nodes, files: given }) => {
+  const files = new Files(given);
+  const replacements: Replacement[] = [];
+  const errors: Problem[] = [];
+  for (const { id, node } of nodes) {
+    let path: string | undefined;
+    try {
+      const settings = readSettings(node, SETTINGS);
+      path = pathFrom(node.data?.file, settings.file);
+      if (!/\.(csv|tsv|json)$/i.test(path))
+        throw new Error("takes files that end in .csv, .tsv or .json");
+      const text = files.read(path, "text");
+      if (typeof text === "string") replacements.push({ id, nodes: [table(text, settings, path)] });
+    } catch (error) {
+      const { message, line } = problemOf(id, error);
+      // A line is one of the file.
+      errors.push({
+        id,
+        message,
+        line,
+        file: line === undefined ? undefined : path,
+      });
+    }
   }
-}
-await files.answer({ contract: 1, replacements, errors });
+  return files.answer({ contract: 1, replacements, errors });
+});

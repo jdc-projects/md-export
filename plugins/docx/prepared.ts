@@ -11,6 +11,7 @@ import type {
   Problem,
   RenderResponse,
 } from "../../crates/md-export-contract/types/1/render-response.ts";
+import { lines } from "../shared/messages.ts";
 
 /** Code in one colour and style. */
 export type Piece = {
@@ -97,34 +98,33 @@ const PROGRAM = `../shared/md-export-typst${process.platform === "win32" ? ".exe
 
 type Answer = { prepared?: Prepared; warnings: Problem[]; errors: Problem[] };
 
-/** The request, a name that no other has, and what comes of it: the document and any warnings, or what is wrong. */
-export const read = async () => {
-  const text = await Bun.stdin.text();
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- md-export made it, by the contract
-  const request = JSON.parse(text) as RenderRequest;
-  const id = Bun.hash(text).toString(36);
-  return { request, id, answer: prepare(text, request.assets) };
-};
-
-const prepare = async (request: string, assets: RenderRequest["assets"]): Promise<Answer> => {
-  const child = Bun.spawn([`${import.meta.dir}/${PROGRAM}`], {
-    stdin: new Blob([request]),
+/** The program that prepares documents, which takes one after another too. */
+export class Preparing {
+  readonly #program = Bun.spawn([`${import.meta.dir}/${PROGRAM}`], {
+    stdin: "pipe",
     stdout: "pipe",
     stderr: "inherit",
   });
-  const text = await child.stdout.text();
-  // What it logged says why, and md-export shows that.
-  if ((await child.exited) !== 0) process.exit(1);
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a program of ours made it
-  const { output, warnings = [], errors = [] } = JSON.parse(text) as RenderResponse;
-  if (!output) return { warnings, errors };
-  const json = Buffer.from(output, "base64").toString();
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- and this, in crates/md-export-typst/src/word.rs
-  const prepared = JSON.parse(json) as Prepared;
-  // It only sends those back that Word needs in another form.
-  for (const [name, { data }] of Object.entries(assets)) {
-    const picture = prepared.pictures[`asset:${name}`];
-    if (picture) picture.data ||= data;
+  readonly #answers = lines(this.#program.stdout);
+
+  /** The document and any warnings, or what is wrong. */
+  async prepare(request: string, assets: RenderRequest["assets"]): Promise<Answer> {
+    await this.#program.stdin.write(`${request}\n`);
+    await this.#program.stdin.flush();
+    const { value: text, done } = await this.#answers.next();
+    // What it logged says why, and md-export shows that.
+    if (done) process.exit(1);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a program of ours made it
+    const { output, warnings = [], errors = [] } = JSON.parse(text) as RenderResponse;
+    if (!output) return { warnings, errors };
+    const json = Buffer.from(output, "base64").toString();
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- and this, in crates/md-export-typst/src/word.rs
+    const prepared = JSON.parse(json) as Prepared;
+    // It only sends those back that Word needs in another form.
+    for (const [name, { data }] of Object.entries(assets)) {
+      const picture = prepared.pictures[`asset:${name}`];
+      if (picture) picture.data ||= data;
+    }
+    return { prepared, warnings, errors };
   }
-  return { prepared, warnings, errors };
-};
+}

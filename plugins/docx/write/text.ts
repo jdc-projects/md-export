@@ -1,12 +1,5 @@
 // Text, links and pictures in a line.
-import {
-  Bookmark,
-  ExternalHyperlink,
-  InternalHyperlink,
-  type ParagraphChild,
-  Tab,
-  TextRun,
-} from "docx";
+import { ExternalHyperlink, InternalHyperlink, type ParagraphChild, Tab, TextRun } from "docx";
 import type { Style } from "../../../crates/md-export-contract/types/1/render-request.ts";
 import { forXml, hasRightToLeft } from "../../shared/characters.ts";
 import { numberIn } from "../counts.ts";
@@ -127,7 +120,7 @@ const counted = (
       number,
     } = numberIn(node.value, own.kind, node.data?.count?.byChapter ?? false);
     const children = [...textRuns(before, look), ...field(count, number, look)];
-    return [new Bookmark({ id: own.bookmark, children })];
+    return [writer.mark(own.bookmark, children)];
   }
   const other = node.data?.label && writer.target ? writer.counts.at(writer.target) : undefined;
   return other && field(`REF ${other.bookmark} \\h \\* MERGEFORMAT`, node.value, look);

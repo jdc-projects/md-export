@@ -9,14 +9,17 @@ import {
   Paragraph,
   TextRun,
 } from "docx";
-import type { Metadata } from "../../crates/md-export-contract/types/1/render-request.ts";
+import type {
+  Metadata,
+  RenderRequest,
+} from "../../crates/md-export-contract/types/1/render-request.ts";
 import type { RenderResponse } from "../../crates/md-export-contract/types/1/render-response.ts";
 import { setNow } from "../shared/clock.ts";
-import { answer } from "../shared/messages.ts";
+import { answer, lines } from "../shared/messages.ts";
 import { withPictures } from "./archive.ts";
 import { type Block, finish, onNewPage } from "./blocks.ts";
 import { embeddedIn, fontTable } from "./fonts.ts";
-import { childrenOf, type Options, type Prepared, read, type View } from "./prepared.ts";
+import { childrenOf, type Options, type Prepared, Preparing, type View } from "./prepared.ts";
 import { footerPlace, otherStyles, points, stylesOf } from "./styles.ts";
 import { isRightToLeft, textRuns } from "./text.ts";
 import { Theme } from "./theme.ts";
@@ -24,10 +27,7 @@ import { Writer } from "./write.ts";
 import { drawBand } from "./write/running.ts";
 import { escape } from "./xml.ts";
 
-const { request, id, answer: answered } = await read();
-const { date, metadata, parts, fonts = [] } = request;
-
-// The library marks files with the time, and links with random names. All it needs of those is that they differ.
+// The library marks files with the time, and links with random names. All it needs of those is that they differ in a file.
 setNow(Date.UTC(1980, 0, 1));
 let last = 0;
 Math.random = () => {
@@ -36,7 +36,7 @@ Math.random = () => {
 };
 
 /** The library has no language, nor a date of one's own. */
-const properties = ({ title, authors, lang }: Metadata) => {
+const properties = ({ title, authors, lang }: Metadata, date: string) => {
   const time = new Date(date).toISOString().replace(/\.\d+/, "");
   const parts = [
     title && `<dc:title>${escape(title)}</dc:title>`,
@@ -98,7 +98,9 @@ const runsOf = (nodes: View[], canTurn: boolean) => {
   return runs.length ? runs : [{ isTurned: false, pieces }];
 };
 
-const write = async (prepared: Prepared) => {
+/** `id` is a name that no other document has. */
+const write = async (prepared: Prepared, request: RenderRequest, id: string) => {
+  const { date, metadata, parts, fonts = [] } = request;
   const { root, options, design, header, footer } = prepared;
   const theme = new Theme(design, options);
   const own = await embeddedIn(theme.fonts, fonts);
@@ -148,25 +150,32 @@ const write = async (prepared: Prepared) => {
     sections,
   });
   const file = await Packer.toBuffer(document, undefined, [
-    { path: "docProps/core.xml", data: properties({ ...metadata, title: prepared.title }) },
+    { path: "docProps/core.xml", data: properties({ ...metadata, title: prepared.title }, date) },
     { path: "word/fontTable.xml", data: fontTable(document, theme.fonts.code) },
   ]);
   const output = withPictures(file, writer.pictures.files).toString("base64");
   return { output, warnings: writer.warnings };
 };
 
-const { prepared, warnings, errors } = await answered;
-const written =
-  prepared &&
-  (await write(prepared).catch((error: unknown) => {
-    // As it is not the document's fault, the log says more.
-    console.error(error);
-    process.exit(1);
-  }));
-const response: RenderResponse = {
-  contract: 1,
-  ...(written && { output: written.output }),
-  errors,
-  warnings: [...warnings, ...(written?.warnings ?? [])],
-};
-await answer(response);
+const preparing = new Preparing();
+for await (const line of lines(Bun.stdin.stream())) {
+  last = 0;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- md-export made it, by the contract
+  const request = JSON.parse(line) as RenderRequest;
+  const { prepared, warnings, errors } = await preparing.prepare(line, request.assets);
+  const written =
+    prepared &&
+    (await write(prepared, request, Bun.hash(line).toString(36)).catch((error: unknown) => {
+      // As it is not the document's fault, the log says more.
+      console.error(error);
+      process.exit(1);
+    }));
+  const response: RenderResponse = {
+    contract: 1,
+    ...(written && { output: written.output }),
+    errors,
+    warnings: [...warnings, ...(written?.warnings ?? [])],
+  };
+  await answer(response);
+}
+process.exit(); // the other program waits for more

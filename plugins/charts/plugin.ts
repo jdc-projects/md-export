@@ -1,5 +1,6 @@
 // Draws Vega-Lite's charts, for code blocks marked `vega-lite`.
 import {
+  answer,
   type Asset,
   isObject,
   type Node,
@@ -67,4 +68,4 @@ for (const { id, node } of nodes) {
     errors.push(problemOf(id, error));
   }
 }
-await files.answer({ contract: 1, replacements, assets, errors, warnings });
+await answer(files.answer({ contract: 1, replacements, assets, errors, warnings }));

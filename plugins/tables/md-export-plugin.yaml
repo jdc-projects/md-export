@@ -1,4 +1,5 @@
 contract: 1
+reuse: true
 name: tables
 kind: transform
 enabled: false
