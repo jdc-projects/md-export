@@ -44,6 +44,14 @@ impl Colour {
             Self::One(tone) | Self::Two { light: tone, .. } => tone,
         }
     }
+
+    /// What it is on a dark page.
+    #[must_use]
+    pub fn dark(&self) -> &Tone {
+        match self {
+            Self::One(tone) | Self::Two { dark: tone, .. } => tone,
+        }
+    }
 }
 
 /// `#rrggbb`, or the name of one of the document's own colours.

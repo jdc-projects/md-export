@@ -5,9 +5,8 @@ use serde_json::{Map, Value, json};
 use typst::syntax::is_newline;
 use unicode_segmentation::UnicodeSegmentation;
 
-/// The same as in `template/page.typ`.
-const TAB_SIZE: usize = 4;
-const SPACES: &str = "    ";
+use crate::code::expand_tabs;
+
 /// In bytes. Shorter words fit on any line but those of narrow cells.
 pub(crate) const LONG_WORD: usize = 8;
 
@@ -60,33 +59,13 @@ fn place_lines(view: &mut Value) {
     let code = view["value"].as_str().unwrap_or_default();
     let mut lines = Map::new();
     for line in code.split(is_newline) {
-        let line = expand_tabs(line);
+        let line = expand_tabs(line).map(|(_, text)| text).collect::<String>();
         if line.len() >= LONG_WORD {
             let text = placed(&line, LONG_WORD);
             lines.insert(line, text);
         }
     }
     view["lines"] = lines.into();
-}
-
-/// As Typst does.
-pub(crate) fn expand_tabs(line: &str) -> String {
-    let mut expanded = String::new();
-    let mut column = 0;
-    for character in line.graphemes(true) {
-        let width = if character == "\t" {
-            TAB_SIZE - column % TAB_SIZE
-        } else {
-            1
-        };
-        expanded.push_str(if character == "\t" {
-            &SPACES[..width]
-        } else {
-            character
-        });
-        column += width;
-    }
-    expanded
 }
 
 fn place_pieces(view: &mut Value, whole: &mut String) {

@@ -71,6 +71,7 @@ version of the contract.
 | `endNames`                      | `code`                                 | Those that start after its last line, such as "bottom" at the end of a document                                                                     |
 | `id`                            | Headings                               | The name that [links](#names-of-headings) lead to it by                                                                                             |
 | `number`                        | Headings                               | Its [number](designs.md#numbers-of-headings), for a renderer that draws `numbers`                                                                   |
+| `lines`                         | `code`                                 | What it says, in [pieces of one look](#parts), for a renderer that draws `code`                                                                     |
 
 A transform that changes a node should keep its `data`. A new one without a position gets the original's `file`, and text
 also its `style`, as what is around a node in Markdown stays too. For the same reason, what replaces a node that has
@@ -138,8 +139,12 @@ and no renderer has to know a transform.
   make something else of a box and keep its `data`.
 
 A renderer lists what it draws in its [manifest](#manifest), as `draws: [box, columns]`. For one that leaves out `columns` or `box`, the core puts what is in columns one after the other. For one that leaves out `box`, it also makes a quote of a box that starts with its title, or, if it has a marker,
-puts what is in it in its place. So every word is there, and links still lead there. For one that leaves out `page`, it makes ordinary links of those with `page`, and leaves out dots. For one that leaves out `numbers`, the [numbers of headings](designs.md#numbers-of-headings) are text. For one that leaves out `captions`, they are ordinary paragraphs. Without `draws`, a renderer gets boxes, as it did before it could say so. It may ignore
+puts what is in it in its place. So every word is there, and links still lead there. For one that leaves out `page`, it makes ordinary links of those with `page`, and leaves out dots. For one that leaves out `numbers`, the [numbers of headings](designs.md#numbers-of-headings) are text. For one that leaves out `captions`, they are ordinary paragraphs. For one that leaves out `code`, code has no `lines`. Without `draws`, a renderer gets boxes, as it did before it could say so. It may ignore
 `look`, `marker`, `role` and flow, and draw every box the same.
+
+**Code is coloured once**, by the core, for each renderer that draws `code`. Preparing the syntax of a language takes far longer than colouring most code with it, and a renderer starts
+again for each document. The core gives a block of code whose language it knows `lines`: a list for each line, of pieces with their `text`, where their `colour` is in `code_colours` of the request, and whether they are `bold`, `italic` or `underline`. Each
+colour is one for light and one for dark. Any `lines` that a plugin made are left out. The syntaxes are those of Typst, and Typst's own parser for its language.
 
 **Names of boxes** once said how they look: `note`, `tip`, `important`, `warning` and `caution` have their colours, and `details` can be opened and closed. Plugins may rely on it, so after the last transform the core gives a
 box with one of these names, and no look or marker, what the name stands for: an accent, or the marker `▼` and the role `collapsible`. It is the only place that knows them. `<details>` and our
@@ -304,7 +309,6 @@ A Rust program that writes one file, which holds its styles and images. It adds 
   the OFL or Apache's goes in whole. Text in diagrams names fonts as wide as the one it was measured in.
 - **In dark, pictures keep a white background**, as most are drawn for one, and formulas are inverted.
 - **Footnotes are at the end**, each with a link back.
-- **Code has the colours of the PDF**, from the same syntaxes.
 
 ### PDF
 
@@ -347,7 +351,7 @@ numbers. `scale` is how many pixels for each of CSS's, from 0.5 to 8, by default
 ### Word
 
 A script with the `docx` library, for `format: docx`. `md-export-typst` works first: it checks the options, resolves links and
-notes, colours code, and draws each SVG as a PNG too. So the rules and most of the work are those of the PDF, and it adds
+notes, and draws each SVG as a PNG too. So the rules and most of the work are those of the PDF, and it adds
 about 0.3 MB to a download. Its `timeout` is 10 minutes.
 
 It has the options of the [PDF](#pdf), with the same checks, except that `font` is `"Calibri"` by default and may be any font. `paper` can be no larger than 22 inches on a side, the most that Word takes.

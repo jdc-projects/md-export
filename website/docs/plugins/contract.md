@@ -283,14 +283,15 @@ If a document becomes several formats, a transform is usually asked only once fo
 
 A request has `kind: "render"` and these, besides `contract`, `date` and `options`:
 
-| Field      | Holds                                                                                                                                                                                                                              |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `format`   | The format to write                                                                                                                                                                                                                |
-| `document` | The finished document, as mdast                                                                                                                                                                                                    |
-| `metadata` | Its `title`, `authors` and `lang`                                                                                                                                                                                                  |
-| `assets`   | Every picture, by the name after `asset:`. SVG, PNG or JPEG, and what `images` lists. Large ones have [fewer pixels](../markdown.md#images) than their files, so draw a picture as large as `width` and `height` in its `data` say |
-| `parts`    | For combined documents, where each starts                                                                                                                                                                                          |
-| `fonts`    | Each file of the [fonts](#fonts) that the config names, if any                                                                                                                                                                     |
+| Field          | Holds                                                                                                                                                                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `format`       | The format to write                                                                                                                                                                                                                |
+| `document`     | The finished document, as mdast                                                                                                                                                                                                    |
+| `metadata`     | Its `title`, `authors` and `lang`                                                                                                                                                                                                  |
+| `assets`       | Every picture, by the name after `asset:`. SVG, PNG or JPEG, and what `images` lists. Large ones have [fewer pixels](../markdown.md#images) than their files, so draw a picture as large as `width` and `height` in its `data` say |
+| `parts`        | For combined documents, where each starts                                                                                                                                                                                          |
+| `fonts`        | Each file of the [fonts](#fonts) that the config names, if any                                                                                                                                                                     |
+| `code_colours` | The colours that `lines` of [code](#renderers) are in, if there are any: each is `{ "light": "#c12b3a", "dark": "#ff7b72" }`                                                                                                       |
 
 Draw the nodes of ordinary Markdown, and every word is there. They are:
 
@@ -304,6 +305,7 @@ HTML, formulas and links with a reference have become these before you get them.
 - **`page` in `draws`**: you get links with `page`, and text with `filler`. Without it, they are ordinary links, and the dots are left out.
 - **`captions` in `draws`**: you get a [caption](../markdown.md#captions) as a paragraph with `caption`, in a `containerDirective` that has nothing else to draw. Without it, it is an ordinary paragraph.
 - **`numbers` in `draws`**: if the [design](#designs) numbers headings, you get each number in its `data`, such as `"number": "1.2"`, to draw as you like. Without it, the text of the heading starts with it. In links, it is always text. Needs md-export 2.5 or later.
+- **`code` in `draws`**: you get `code` in a language that md-export [knows](../markdown.md#colours-of-code) with `lines` in its `data`: a list for each line, of pieces such as `{ "text": "let", "colour": 6, "bold": true }`, which can also be `italic` or `underline`. `colour` is where the colour is in `code_colours` of the request, from 0. So you need no syntaxes of your own. All pieces together are the `value`. Needs md-export 2.9 or later.
 - **Any `draws`**, also an empty one: a [combined document](../jobs.md#combined-documents) comes with its list of contents, as the first node, so don't make one. Its depth is your option `contents_depth`, if you have one, or else 3. If you have an option `contents`, `true` gives you the list for a single document too. Without `draws`, you make the list yourself, as before md-export 2.4.
 - **`draws: [box, columns]`**: you get columns too, as a `containerDirective` whose `data` has `columns` and which has nothing else to draw. Without `columns`, what is in them comes one after the other.
 

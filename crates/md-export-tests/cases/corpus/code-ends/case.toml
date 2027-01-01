@@ -1,0 +1,12 @@
+# Lines that end as on Windows, text from the right with signs in another colour, and an accent and a tab where a colour starts.
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["fn first() {", "second();", "// the last line", "plain first", "plain last"]

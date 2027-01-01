@@ -7,7 +7,8 @@ mod messages;
 mod schemas;
 
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
+use serde_json::Value;
 
 pub use design::{
     BodyLook, BoxesLook, CaptionLook, CodeBorder, CodeLook, DESIGN, Design, DesignFile,
@@ -157,9 +158,32 @@ pub struct Data {
     /// "Figure 2". What the link leads to is what the caption is of, or anything in that.
     #[serde(default, skip_serializing_if = "is_false")]
     pub label: bool,
+    /// For `code` in a language that md-export knows, what it says, in lines of pieces that each have one look, for a renderer
+    /// that draws `code`.
+    #[serde(
+        default,
+        deserialize_with = "if_valid",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub lines: Option<Vec<Vec<CodePiece>>>,
     /// What it is for, such as `collapsible`. Only a hint: it must be right without.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<String>,
+}
+
+/// Some of a line of code.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct CodePiece {
+    pub text: String,
+    /// Where its colour is in `code_colours` of the request, from 0. Without one, it has that of ordinary text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colour: Option<usize>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub bold: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub italic: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub underline: bool,
 }
 
 /// A number that the core gives.
@@ -207,6 +231,13 @@ pub const TITLE: &str = "title";
 /// The `role` of the paragraph that is the subtitle, right after the title. Its text has its look already, and `subtitle` in the
 /// design says how far it is from what is around it.
 pub const SUBTITLE: &str = "subtitle";
+
+/// Leaves out what a plugin may have had there before the contract did.
+fn if_valid<'de, D: Deserializer<'de>, T: DeserializeOwned>(
+    from: D,
+) -> Result<Option<T>, D::Error> {
+    Ok(serde_json::from_value(Value::deserialize(from)?).ok())
+}
 
 #[expect(clippy::trivially_copy_pass_by_ref, reason = "what serde asks for")]
 fn is_false(value: &bool) -> bool {

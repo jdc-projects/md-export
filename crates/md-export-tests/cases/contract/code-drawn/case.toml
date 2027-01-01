@@ -1,0 +1,42 @@
+# A renderer that draws code gets its lines in pieces, and those that a plugin makes up are left out. Another gets none.
+args = []
+trust = ["."]
+
+[files]
+"page.md" = "```js\nlet x;\n\n\tf()\n```\n\n```none\nplain\n```\n"
+"md-export.yaml" = "{ version: 1, plugins: { drawn: { path: drawn }, whole: { path: whole }, wild: { path: wild } }, jobs: { a: { files: [page.md], output: out, mode: files, format: drawn }, b: { files: [page.md], output: out, mode: files, format: whole } } }"
+"wild/md-export-plugin.yaml" = "{ contract: 1, name: wild, kind: transform, command: [python, wild.py], match: [{ type: code }] }"
+"wild/wild.py" = '''
+import json, sys
+
+request = json.load(sys.stdin.buffer)
+for node in request["nodes"]:
+    node["node"].setdefault("data", {})["lines"] = [[{"text": "made up", "colour": 99}]]
+print(json.dumps({"contract": 1, "replacements": [{"id": node["id"], "nodes": [node["node"]]} for node in request["nodes"]]}))
+'''
+"drawn/md-export-plugin.yaml" = "{ contract: 1, name: drawn, kind: renderer, command: [python, ../out.py], format: drawn, draws: [box, code] }"
+"whole/md-export-plugin.yaml" = "{ contract: 1, name: whole, kind: renderer, command: [python, ../out.py], format: whole, draws: [box] }"
+"out.py" = '''
+import base64, json, sys
+
+request = json.load(sys.stdin.buffer)
+colours = request.get("code_colours", [])
+known, unknown = (node.get("data", {}).get("lines") for node in request["document"]["children"])
+if known:
+    for piece in (piece for line in known for piece in line):
+        if "colour" in piece:
+            piece["colour"] = sorted(colours[piece["colour"]])
+shown = {"known": known, "unknown": unknown, "colours": len(colours) > 0}
+print(json.dumps({"contract": 1, "output": base64.b64encode(json.dumps(shown).encode()).decode()}))
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[expect.made]
+"out" = [
+  ["page.drawn", '[[{"text": "let", "colour": ["dark", "light"]}, {"text": " x;"}], [], [{"text": "\t"}, {"text": "f", "colour": ["dark", "light"]}, {"text": "()"}]], "unknown": null, "colours": true}'],
+  ["page.whole", '{"known": null, "unknown": null, "colours": false}'],
+]

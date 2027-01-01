@@ -9,10 +9,7 @@ use image::{DynamicImage, ImageEncoder, ImageResult};
 use md_export_contract::{
     Asset, ImageFormat, Kind, Node, Piece as BandPiece, Problem, RenderRequest, Width,
 };
-use md_export_render::{
-    code::{self, Look, Piece},
-    inline_images, is_dark, problem, problem_at, title_of, wrong,
-};
+use md_export_render::{inline_images, is_dark, problem, problem_at, title_of, wrong};
 use resvg::{
     tiny_skia::{Pixmap, Transform},
     usvg::{Indent, Tree as Drawing, WriteOptions},
@@ -30,11 +27,11 @@ use typst::{
 };
 
 use crate::{
+    code::Colours,
     fonts::{choose_fonts, other_fonts},
     options::Options,
     page::{Assets, Tree},
     sources::Sources,
-    words::expand_tabs,
 };
 use md_export_text::fonts::Choice;
 
@@ -78,9 +75,10 @@ pub(crate) fn prepare(
         leads,
         ..
     } = Tree::of(request, warnings);
-    colour(&mut root, is_dark);
+    let colours = Colours::of(request, is_dark);
+    colours.place(&mut root);
     for note in notes.values_mut() {
-        colour(note, is_dark);
+        colours.place(note);
     }
 
     let Choice {
@@ -201,40 +199,6 @@ fn find_uses<'a>(node: &'a Node, page: [f64; 2], uses: &mut BTreeMap<&'a str, Ve
     for child in node.children() {
         find_uses(child, page, uses);
     }
-}
-
-/// Gives each block of code its `lines`, in pieces.
-fn colour(view: &mut Value, is_dark: bool) {
-    if view["type"] == "code" {
-        let code = view["value"].as_str().unwrap_or_default();
-        let lines: Vec<_> = code.lines().map(expand_tabs).collect();
-        let lines = code::highlight(&lines.join("\n"), view["lang"].as_str());
-        let piece = |piece: &Piece| shown(piece, is_dark);
-        let lines = lines.iter().map(|line| line.iter().map(piece).collect());
-        view["lines"] = lines.collect::<Vec<Value>>().into();
-        return;
-    }
-    if let Some(children) = view.get_mut("children").and_then(Value::as_array_mut) {
-        for child in children {
-            colour(child, is_dark);
-        }
-    }
-}
-
-fn shown(piece: &Piece, is_dark: bool) -> Value {
-    let Look {
-        colour,
-        is_bold,
-        is_italic,
-        is_underlined,
-    } = piece.look;
-    json!({
-        "text": piece.text,
-        "colour": colour.and_then(|colour| code::colours(is_dark).nth(colour)),
-        "bold": is_bold,
-        "italic": is_italic,
-        "underline": is_underlined,
-    })
 }
 
 /// The picture's size in pixels, and its files as Word takes them if it does not take the one that the plugin has.

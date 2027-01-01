@@ -7,7 +7,7 @@ use md_export_contract::{Colour, DesignFile, Named, Paint, PictureColours, Shade
 const READABLE: f64 = 4.5;
 /// What a colour that is too dark for a dark page gets, as less looks dull there.
 const BRIGHT: f64 = 6.5;
-/// The palest colour of highlighted code, which `md-export-render` has.
+/// The palest colour of highlighted code, of those in `code.rs`.
 const PALEST_CODE: [Rgb; 2] = [Rgb([107.0, 107.0, 111.0]), Rgb([145.0, 152.0, 161.0])];
 /// Of a line on a dark page.
 const VISIBLE: f64 = 1.8;
@@ -586,7 +586,7 @@ mod tests {
             let back = serde_json::to_value(back).unwrap();
             for (mode, is_dark) in [("light", false), ("dark", true)] {
                 let back = Rgb::read(back[mode].as_str().unwrap()).unwrap();
-                let mut inks = md_export_render::code::colours(is_dark);
+                let mut inks = crate::code::inks(is_dark);
                 let is_clear = |ink| is_readable(Rgb::read(ink).unwrap(), back);
                 assert!(inks.all(is_clear), "{soft} when {mode} becomes {back:?}");
             }

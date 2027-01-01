@@ -10,7 +10,7 @@ use md_export_contract::{
 use md_export_render::{Places, problem_at};
 
 use crate::{
-    code::highlight,
+    code,
     look::{box_style, column_widths, gap, list_marker, marked, text_style},
     notes::Notes,
     page::Ids,
@@ -190,7 +190,7 @@ impl<'a> Writer<'a> {
                 self.put("</nav>\n");
             }
             Kind::List { .. } => self.list(node),
-            Kind::Code { lang, value, .. } => self.code(node, value, lang.as_deref()),
+            Kind::Code { value, .. } => self.code(node, value),
             Kind::Text { value } | Kind::Html { value } => self.text(node, &escape(value)),
             Kind::Emphasis { .. } => self.wrap("em", node),
             Kind::Strong { .. } => self.wrap("strong", node),
@@ -220,12 +220,14 @@ impl<'a> Writer<'a> {
         }
     }
 
-    fn code(&mut self, node: &Node, value: &str, lang: Option<&str>) {
+    fn code(&mut self, node: &Node, value: &str) {
         let id = self.id(node);
         // So that the keyboard can scroll it.
         let _ = write!(self.html, "<pre tabindex=\"0\"{id}>");
         self.start();
-        let _ = write!(self.html, "<code>{}</code>", highlight(value, lang));
+        let lines = node.data.as_ref().and_then(|data| data.lines.as_ref());
+        let code = lines.map_or_else(|| escape(value), |lines| code::lines(lines));
+        let _ = write!(self.html, "<code>{code}</code>");
         let ends = self.ids.ends.get(&ptr::from_ref(node));
         self.waiting
             .extend(ends.into_iter().flatten().map(String::as_str));

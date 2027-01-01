@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use md_export_contract::{CONTENTS, Kind, Node};
+use md_export_contract::{CONTENTS, Design, Kind, Manifest, Node, Part};
 use percent_encoding::percent_decode_str;
 
 use crate::{Assets, headings::text, html::is_note};
@@ -16,7 +16,7 @@ struct Numbered {
 }
 
 /// `is_drawn` is whether the renderer draws those of headings by itself. In links, they are always text.
-pub(crate) fn add(root: &mut Node, assets: &Assets, is_drawn: bool) {
+fn add(root: &mut Node, assets: &Assets, is_drawn: bool) {
     let mut depths = vec![];
     find(root, &mut |_, depth| depths.push(depth));
     let mut numbers = numbers(&depths).into_iter();
@@ -42,8 +42,21 @@ pub(crate) fn add(root: &mut Node, assets: &Assets, is_drawn: bool) {
     }
 }
 
+/// Gives headings the numbers that the design asks for, and takes away those from plugins.
+pub(crate) fn settle(
+    root: &mut Node,
+    assets: &Assets,
+    design: Option<&Design>,
+    manifest: &Manifest,
+) {
+    remove(root);
+    if design.is_some_and(|design| design.numbered_headings) {
+        add(root, assets, manifest.is_drawing(Part::Numbers));
+    }
+}
+
 /// Takes away those that a plugin made up.
-pub(crate) fn remove(root: &mut Node) {
+fn remove(root: &mut Node) {
     find(root, &mut |heading, _| {
         if let Some(data) = &mut heading.data {
             data.number = None;

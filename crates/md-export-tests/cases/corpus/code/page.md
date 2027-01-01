@@ -27,3 +27,10 @@ if ok {
 	return
 }
 ```
+
+```typ
+#let size = 1pt /* over
+two lines */
+= Heading with *bold* and $x^2$
+#text(size: size)[words]
+```

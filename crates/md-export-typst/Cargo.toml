@@ -30,6 +30,7 @@ typst-layout.workspace = true
 typst-pdf.workspace = true
 typst-render.workspace = true
 typst-timing = { workspace = true, optional = true }
+unicode-bidi.workspace = true
 unicode-segmentation.workspace = true
 
 [dev-dependencies]

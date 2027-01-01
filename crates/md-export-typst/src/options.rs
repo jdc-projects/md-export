@@ -3,7 +3,7 @@
 use std::{ops::RangeInclusive, str::FromStr};
 
 use md_export_contract::{Band, Line, Piece, Problem, RenderRequest};
-use md_export_render::{code, contents_depth, is_dark, wrong};
+use md_export_render::{contents_depth, is_dark, wrong};
 use serde::{Deserialize, Serialize};
 use serde_json::{Number, Value, json};
 use typst::layout::{Abs, Paper};
@@ -82,7 +82,6 @@ impl Options {
             // For Word, as the core makes the list.
             "contents_depth": contents_depth(&self.contents_depth)?,
             "dark_code": is_dark,
-            "code_colours": code::theme(is_dark),
         }))
     }
 

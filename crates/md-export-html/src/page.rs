@@ -1,6 +1,6 @@
 use std::{collections::HashMap, fmt::Write, ptr};
 
-use md_export_contract::{Band, COVER, Drawn, Kind, Node, Problem, RenderRequest, TITLE};
+use md_export_contract::{Band, COVER, Colour, Drawn, Kind, Node, Problem, RenderRequest, TITLE};
 use md_export_render::{Places, inline_images, title_of};
 
 use crate::{
@@ -215,20 +215,20 @@ fn head(
     let _ = writeln!(
         html,
         "<style>\n{font}{}{design}</style>\n</head>",
-        style(options)
+        style(options, &request.code_colours)
     );
     html
 }
 
-fn style(options: &Options) -> String {
+fn style(options: &Options, code: &[Colour]) -> String {
     let mut css = format!(
         ":root{{--font:{};--width:{};{}}}\n",
         options.font,
         options.width,
-        code::colours(false)
+        code::values(code, false)
     );
     css.push_str(STYLE);
-    css.push_str(&code::classes());
+    css.push_str(&code::classes(code));
     css.push('\n');
     // On paper it is light.
     let when = match options.is_dark {
@@ -239,7 +239,7 @@ fn style(options: &Options) -> String {
     let _ = writeln!(
         css,
         "@media {when}{{\n:root{{{}}}\n{DARK}}}",
-        code::colours(true)
+        code::values(code, true)
     );
     css
 }
