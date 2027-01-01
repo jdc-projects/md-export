@@ -14,6 +14,8 @@ use syntect::{
 use tracing::info_span;
 use typst_syntax::{LinkedNode, SyntaxNode, highlight, parse, parse_code, parse_math};
 
+use crate::with_stack;
+
 static SYNTAXES: LazyLock<SyntaxSet> = LazyLock::new(two_face::syntax::extra_no_newlines);
 
 struct Rule {
@@ -135,12 +137,12 @@ fn colours() -> Vec<Colour> {
 /// Gives each block of code its lines if the renderer draws those, instead of any that a plugin made up, and returns the
 /// colours that they are in, if there are any.
 pub(crate) fn colour(root: &mut Node, manifest: &Manifest) -> Vec<Colour> {
-    let _span = info_span!("code").entered();
-    if colour_in(root, manifest.is_drawing(Part::Code)) {
-        colours()
-    } else {
-        vec![]
-    }
+    // The syntaxes stay. In a thread of their own they do not lie behind the document, whose memory could not go back to the system
+    // then on Linux.
+    let is_any = with_stack(&info_span!("code"), || {
+        colour_in(root, manifest.is_drawing(Part::Code))
+    });
+    if is_any { colours() } else { vec![] }
 }
 
 /// Whether there was any.

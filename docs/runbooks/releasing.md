@@ -15,7 +15,8 @@ release, so try a pre-release first when the packaging has changed.
      [website](../specs/operations/website.md). They become the default as soon as this is merged, shortly before the release is out. For a patch, name it in the addresses and workflows in `website/docs` and in its minor version's copy, and bring what changed into that copy.
    - For a new major version, the one before is no longer supported: say so in `.github/SECURITY.md`, and
      [move its docs](../specs/operations/website.md) off the website.
-2. Merge it once its Release run has passed too, which is not a required check. **This publishes it.** Merge nothing else until it is out: once another merge has
+2. Look at the performance results in the summary of its Release run. If memory or time got much worse, find out why before going on.
+3. Merge it once that run has passed too, which is not a required check. **This publishes it.** Merge nothing else until it is out: once another merge has
    changed a workflow, GitHub does not let this one add its tag.
 
 The Release workflow does the rest on `trunk`, [publishing what the pull request tested](../specs/operations/releases.md#building-once) and adding the tag. If it fails before

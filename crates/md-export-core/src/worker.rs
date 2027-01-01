@@ -63,10 +63,7 @@ impl Default for Idle {
 
 impl Drop for Idle {
     fn drop(&mut self) {
-        let own: Vec<_> = lock(&WAITING)
-            .extract_if(.., |(plugin, _)| *plugin == self.0)
-            .collect();
-        drop(own); // once others can go on
+        self.limit(0);
     }
 }
 
@@ -216,6 +213,21 @@ impl Idle {
         }
     }
 
+    /// Ends those that have waited longest, if there are more.
+    pub(crate) fn limit(&self, most: usize) {
+        let mut waiting = lock(&WAITING);
+        let own = waiting.iter().filter(|(plugin, _)| *plugin == self.0);
+        let mut excess = own.count().saturating_sub(most);
+        let is_one = |(plugin, _): &mut (usize, Worker)| {
+            let ends = *plugin == self.0 && excess > 0;
+            excess -= usize::from(ends);
+            ends
+        };
+        let ended: Vec<_> = waiting.extract_if(.., is_one).collect();
+        drop(waiting);
+        drop(ended); // once others can go on
+    }
+
     fn keep(&self, worker: Worker) {
         let mut waiting = lock(&WAITING);
         waiting.push((self.0, worker));
@@ -228,9 +240,9 @@ impl Idle {
 struct Worker {
     /// Until it is stopped.
     running: Option<Running>,
-    stdin: Option<BufWriter<ChildStdin>>,
+    stdin: Option<ChildStdin>,
     /// Gives stdin back once it has sent a request.
-    sending: Option<JoinHandle<io::Result<Option<BufWriter<ChildStdin>>>>>,
+    sending: Option<JoinHandle<io::Result<Option<ChildStdin>>>>,
     output: Pipe,
     log: Pipe,
     /// How many requests it has had.
@@ -251,9 +263,7 @@ impl Worker {
         let pipes = running.pipes();
         Ok(Self {
             running: Some(running),
-            stdin: pipes
-                .stdin
-                .map(|stdin| BufWriter::with_capacity(1 << 16, stdin)),
+            stdin: pipes.stdin,
             sending: None,
             output: Pipe::read(pipes.stdout, LARGEST_ANSWER),
             log: Pipe::read(pipes.stderr, LARGEST_LOG),
@@ -264,17 +274,19 @@ impl Worker {
     /// A plugin that stops before reading it all says why itself. Its input ends after this, unless more may follow.
     fn send(&mut self, write: Send, more_may_follow: bool) {
         self.requests += 1;
-        let Some(mut stdin) = self.stdin.take() else {
+        let Some(stdin) = self.stdin.take() else {
             return;
         };
         self.sending = Some(thread::spawn(move || {
+            // Made here, and not kept: behind the document, it would keep the memory of that from going back to the system on Linux.
+            let mut stdin = BufWriter::with_capacity(1 << 16, stdin);
             write(&mut stdin)?;
             // The request can have large pictures.
             drop(write);
             if more_may_follow {
                 stdin.write_all(b"\n")?;
             }
-            stdin.flush()?;
+            let stdin = stdin.into_inner()?; // once all is written
             Ok(more_may_follow.then_some(stdin))
         }));
     }

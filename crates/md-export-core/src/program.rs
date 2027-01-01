@@ -89,6 +89,7 @@ pub(crate) struct Program {
     answers: Arc<Answers>,
     /// Those that wait for the next request.
     idle: Arc<Idle>,
+    left: Arc<Left>,
 }
 
 /// What a transform has answered in this run, by the request. Documents that become several formats ask the same each time.
@@ -157,7 +158,34 @@ impl Answers {
     }
 }
 
+/// How many documents of this run a plugin is not past yet. Until somebody says how many come, nobody knows.
+#[derive(Debug, Default)]
+struct Left(Mutex<Option<usize>>);
+
+/// A document that is at a plugin. Once it is dropped, it is past it, and no more of the plugin's processes wait than can have
+/// something to do, as each holds much memory.
+pub(crate) struct UnderWay<'a>(&'a Program);
+
+impl Drop for UnderWay<'_> {
+    fn drop(&mut self) {
+        let Some(left) = &mut *lock(&self.0.left.0) else {
+            return;
+        };
+        *left = left.saturating_sub(1);
+        self.0.idle.limit(*left);
+    }
+}
+
 impl Program {
+    /// Says that so many more documents will come to it.
+    pub(crate) fn expect(&self, documents: usize) {
+        *lock(&self.left.0).get_or_insert_default() += documents;
+    }
+
+    pub(crate) fn start(&self) -> UnderWay<'_> {
+        UnderWay(self)
+    }
+
     /// Reads the manifest in `folder`, for the plugin that a config calls `name`.
     pub(crate) fn find(
         name: &str,
@@ -193,6 +221,7 @@ impl Program {
             timeout: Duration::ZERO,
             answers: Arc::default(),
             idle: Arc::default(),
+            left: Arc::default(),
         })
     }
 
@@ -256,6 +285,7 @@ impl Program {
 
     /// Lets go of the request once it is sent, as it can have large pictures, unless it may have to be sent again.
     pub(crate) fn render(&self, request: RenderRequest) -> Result<RenderResponse, String> {
+        let _under_way = self.start();
         let write: Send = Arc::new(move |to| write_line(to, &message("render", &request)));
         let answer = self.ask(write, Duration::ZERO);
         answer.map(|(answer, _)| answer)

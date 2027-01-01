@@ -69,6 +69,12 @@ pub struct Plugin {
 }
 
 impl Config {
+    /// Says that so many more documents will be [converted](crate::convert) to `format`, so that no plugin runs on for nothing. Of a
+    /// caller who does not say, they all wait for more.
+    pub fn expect(&self, format: &str, documents: usize) {
+        self.steps.expect(format, documents, documents);
+    }
+
     /// Reads the text of a config file, whose relative paths start in `folder`. `locate` finds its plugins from Git
     /// repositories.
     ///

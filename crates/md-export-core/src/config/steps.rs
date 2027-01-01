@@ -65,6 +65,17 @@ impl Steps {
         })
     }
 
+    /// Says that so many more documents will be converted to `format`, as so many files.
+    pub(crate) fn expect(&self, format: &str, documents: usize, files: usize) {
+        for step in &self.transforms {
+            step.program.expect(documents);
+        }
+        // Converting says it if there is none.
+        if let Ok(renderer) = self.renderer(format) {
+            renderer.program.expect(files);
+        }
+    }
+
     pub(super) fn formats(&self) -> Vec<&str> {
         let mut formats: Vec<_> = self
             .renderers

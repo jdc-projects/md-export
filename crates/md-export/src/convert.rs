@@ -118,6 +118,7 @@ fn convert_once(args: &Args, config: Option<&Path>) -> Result<(), Failure> {
 
     let progress = Progress::start(None);
     let at = At::file(&shown(Path::new(&name)));
+    settings.expect(&format, 1);
     let converted = convert(&markdown, &format, date, &files, &settings);
     drop((at, progress));
     let converted = converted.map_err(|error| failed(&name, &error, &config))?;

@@ -297,7 +297,9 @@ fn transform_all(
     let mut names = headings::Names::default();
     names.give(root, &assets);
     let mut transforms = vec![];
-    for step in &steps.transforms {
+    let under_way = steps.transforms.iter().map(|step| step.program.start());
+    let under_way: Vec<_> = under_way.collect(); // each until the document is past it
+    for (step, _under_way) in steps.transforms.iter().zip(under_way) {
         let transform = &step.program;
         let had_work =
             info_span!("transform", plugin = transform.name(), nodes = Empty).in_scope(|| {

@@ -94,6 +94,7 @@ strip = true
 # For `mise run profile`: a release with the names of functions.
 [profile.profiling]
 inherits = "release"
+lto = "thin" # with "fat", heapscope finds no callers
 strip = "debuginfo"
 
 # Full debug information for Typst takes gigabytes of memory to link.

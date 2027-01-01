@@ -100,22 +100,30 @@ const PROGRAM = resolve(`../shared/md-export-typst${process.platform === "win32"
 
 type Answer = { prepared?: Prepared; warnings: Problem[]; errors: Problem[] };
 
+const start = () => {
+  const program = Bun.spawn([PROGRAM], { stdin: "pipe", stdout: "pipe", stderr: "inherit" });
+  return { program, answers: lines(program.stdout) };
+};
+
+/** After a document of so many characters, it holds more memory than starting it again is worth. */
+const LARGE = 1_000_000;
+
 /** The program that prepares documents, which takes one after another too. */
 export class Preparing {
-  readonly #program = Bun.spawn([PROGRAM], {
-    stdin: "pipe",
-    stdout: "pipe",
-    stderr: "inherit",
-  });
-  readonly #answers = lines(this.#program.stdout);
+  #running: ReturnType<typeof start> | undefined = start(); // while the first document is read
 
   /** The document and any warnings, or what is wrong. */
   async prepare(request: string, assets: RenderRequest["assets"]): Promise<Answer> {
-    await this.#program.stdin.write(`${request}\n`);
-    await this.#program.stdin.flush();
-    const { value: text, done } = await this.#answers.next();
+    const { program, answers } = (this.#running ??= start());
+    await program.stdin.write(`${request}\n`);
+    await program.stdin.flush();
+    const { value: text, done } = await answers.next();
     // What it logged says why, and md-export shows that.
     if (done) process.exit(1);
+    if (request.length > LARGE) {
+      await program.stdin.end(); // which ends it
+      this.#running = undefined;
+    }
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a program of ours made it
     const { output, warnings = [], errors = [] } = JSON.parse(text) as RenderResponse;
     if (!output) return { warnings, errors };
