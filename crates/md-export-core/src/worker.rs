@@ -134,21 +134,29 @@ impl Asking<'_> {
         if !matches!(end, Ok(End::Answered)) {
             worker.stop();
         }
+        let outcome = match end {
+            Ok(End::Ended(status)) if !status.success() => {
+                Err(Failure::Other(format!("failed ({status})")))
+            }
+            Ok(_) => {
+                let output = worker.output.take();
+                let answer = read_answer(&output).map_err(Failure::Other);
+                if answer.is_err() && matches!(end, Ok(End::Answered)) {
+                    // Drain anything it wrote to stderr before the invalid answer.
+                    worker.stop();
+                }
+                answer.map(|answer| (answer, output.len()))
+            }
+            Err(failure) => Err(failure),
+        };
         let log = String::from_utf8_lossy(&worker.log.take()).into_owned();
         if !log.is_empty() {
             debug!(plugin = self.plugin, "{log}");
         }
-        let fail = |message| Failure::Other(explain(message, &log));
-        match end {
-            Ok(End::Ended(status)) if !status.success() => Err(fail(format!("failed ({status})"))),
-            Ok(_) => {
-                let output = worker.output.take();
-                let answer = read_answer(&output).map_err(fail)?;
-                Ok((answer, output.len()))
-            }
-            Err(Failure::Late(message)) => Err(Failure::Late(explain(message, &log))),
-            Err(Failure::Other(message)) => Err(fail(message)),
-        }
+        outcome.map_err(|failure| match failure {
+            Failure::Late(message) => Failure::Late(explain(message, &log)),
+            Failure::Other(message) => Failure::Other(explain(message, &log)),
+        })
     }
 
     fn wait(&self, worker: &mut Worker) -> Result<End, Failure> {
