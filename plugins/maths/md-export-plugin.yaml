@@ -1,4 +1,5 @@
 contract: 1
+reuse: true
 name: maths
 kind: transform
 enabled: false

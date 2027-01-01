@@ -1,6 +1,7 @@
 contract: 1
 name: cards
 kind: transform
+reuse: true
 runtime: bun
 main: plugin.js
 sample: sample.md

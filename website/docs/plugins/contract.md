@@ -13,27 +13,39 @@ come with each [release](https://github.com/jdc-projects/md-export/releases/late
 
 One file in the plugin's folder: `md-export-plugin.yaml`, `md-export-plugin.yml` or `md-export-plugin.toml`.
 
-| Setting                          | Meaning                                                                                                                                      |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contract`                       | `1`                                                                                                                                          |
-| `name`                           | The name to use in the config                                                                                                                |
-| `kind`                           | `transform` or `renderer`                                                                                                                    |
-| `runtime` and `main`             | `bun`, and the script to run in it                                                                                                           |
-| `command`                        | Or a program and its arguments, such as `[python3, plugin.py]`. One with a `/` is relative to the plugin                                     |
-| `match`                          | For a transform: a list of node types, each a `type` and, for code, a `lang`                                                                 |
-| `syntax`                         | For a transform: `[math]` also reads `$…$` and `$$…$$` as `inlineMath` and `math` nodes                                                      |
-| `format`                         | For a renderer: its format and file extension, such as `epub`                                                                                |
-| `combined`                       | For a renderer: `false` if it cannot [combine documents](../jobs.md#combined-documents)                                                      |
-| `images`                         | For a renderer: `[image/gif, image/webp]`, or one of them, to get those as they are. Otherwise they become PNG. Needs md-export 2.1 or later |
-| `draws`                          | For a renderer: the [parts](#parts) it draws, by default `[box]`. Needs md-export 2.4 or later                                               |
-| `design`                         | Options that [follow the design](#designs), unless the user sets them. Needs md-export 2.5 or later                                          |
-| `defaults`                       | The options it accepts, with their defaults. An empty table accepts anything                                                                 |
-| `required`                       | Names of options that have no default                                                                                                        |
-| `sample`                         | Markdown that `md-export plugins check` converts                                                                                             |
-| `downloads`                      | [Archives](#downloads) to add when it is installed from Git                                                                                  |
-| `enabled`, `priority`, `timeout` | Its defaults for [those settings](../config.md#settings)                                                                                     |
+| Setting                          | Meaning                                                                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `contract`                       | `1`                                                                                                                                              |
+| `name`                           | The name to use in the config                                                                                                                    |
+| `kind`                           | `transform` or `renderer`                                                                                                                        |
+| `runtime` and `main`             | `bun`, and the script to run in it                                                                                                               |
+| `command`                        | Or a program and its arguments, such as `[python3, plugin.py]`. One with a `/` is relative to the plugin                                         |
+| `match`                          | For a transform: a list of node types, each a `type` and, for code, a `lang`                                                                     |
+| `reuse`                          | `true` if it takes [several documents](#several-documents), one after another, which is much faster. Versions before 2.9 refuse a plugin with it |
+| `syntax`                         | For a transform: `[math]` also reads `$…$` and `$$…$$` as `inlineMath` and `math` nodes                                                          |
+| `format`                         | For a renderer: its format and file extension, such as `epub`                                                                                    |
+| `combined`                       | For a renderer: `false` if it cannot [combine documents](../jobs.md#combined-documents)                                                          |
+| `images`                         | For a renderer: `[image/gif, image/webp]`, or one of them, to get those as they are. Otherwise they become PNG. Needs md-export 2.1 or later     |
+| `draws`                          | For a renderer: the [parts](#parts) it draws, by default `[box]`. Needs md-export 2.4 or later                                                   |
+| `design`                         | Options that [follow the design](#designs), unless the user sets them. Needs md-export 2.5 or later                                              |
+| `defaults`                       | The options it accepts, with their defaults. An empty table accepts anything                                                                     |
+| `required`                       | Names of options that have no default                                                                                                            |
+| `sample`                         | Markdown that `md-export plugins check` converts                                                                                                 |
+| `downloads`                      | [Archives](#downloads) to add when it is installed from Git                                                                                      |
+| `enabled`, `priority`, `timeout` | Its defaults for [those settings](../config.md#settings)                                                                                         |
 
 The program runs in the plugin's folder, without a shell, and with the time zone UTC. It is stopped when its time is up.
+
+### Several documents
+
+With `reuse: true`, the program gets a request for each document, one after another, and need not be started for each. Without it, it gets one request, and its input then ends.
+
+- **Each request is one line** of JSON, and so must each answer be. Write it out at once, as md-export waits for it. Nothing else may go to standard output.
+- **Answer each line when it comes.** A program that first reads all of its input waits for an end that only comes later, and so runs into its time limit.
+- **End when the input does.** md-export also stops the program once it has no more documents.
+- **Several may run at the same time**, each with documents of its own, and md-export may end one and start another at any time between two documents.
+- **The time limit** is for each request.
+- **If it crashes or its answer is not valid**, md-export starts a new one. One that has answered before is then asked the same again in a new process, so that an error is always about the document that it is shown for.
 
 ### Downloads
 

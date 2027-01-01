@@ -1,5 +1,6 @@
 # The program is built from crates/md-export-typst.
 contract: 1
+reuse: true
 name: png
 kind: renderer
 sample: sample.md

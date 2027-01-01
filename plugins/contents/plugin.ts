@@ -1,13 +1,12 @@
 // Lists the headings that come after a code block marked `contents`, in its place.
 import {
-  answer,
   messageOf,
   type NewNode,
   type Node,
   placeOf,
   type Problem,
-  readRequest,
   type Replacement,
+  serve,
   withFields,
 } from "../shared/messages.ts";
 import { brief, entry, onlyNames } from "../shared/entries.ts";
@@ -16,13 +15,11 @@ import { readSettings } from "../shared/settings.ts";
 type Heading = Extract<Node, { type: "heading" }>;
 type Entry = { depth: number; url: string; title: NewNode[] };
 
-const { nodes } = await readRequest<"root">();
 const SETTINGS = { depth: "text" } as const;
 const USUAL_DEPTH = 3;
 
-const warnings: Problem[] = [];
-const errors: Problem[] = [];
-const mistakes: Problem[] = [];
+/** What is found in one document, the last first. */
+type Found = { warnings: Problem[]; mistakes: Problem[] };
 
 /** The entries, each with those below it in a list of its own. */
 const listOf = (entries: Entry[]): Extract<NewNode, { type: "list" }> => {
@@ -45,7 +42,11 @@ const depthOf = (node: Extract<Node, { type: "code" }>) => {
   return Number(depth);
 };
 
-const contents = (node: Extract<Node, { type: "code" }>, after: Heading[]): NewNode[] => {
+const contents = (
+  node: Extract<Node, { type: "code" }>,
+  after: Heading[],
+  { warnings }: Found,
+): NewNode[] => {
   const levels = depthOf(node);
   // The document's title is often above, so the first level is that of the largest heading below.
   const top = Math.min(...after.map(({ depth }) => depth));
@@ -66,16 +67,16 @@ const contents = (node: Extract<Node, { type: "code" }>, after: Heading[]): NewN
 };
 
 /** Goes from the end, so that `after` has the headings below, the nearest last. */
-const walk = (node: Node, after: Heading[]): NewNode[] => {
+const walk = (node: Node, after: Heading[], found: Found): NewNode[] => {
   if (node.type === "heading") {
     after.push(node);
     return [node];
   }
   if (node.type === "code" && node.lang?.toLowerCase() === "contents") {
     try {
-      return contents(node, after.toReversed());
+      return contents(node, after.toReversed(), found);
     } catch (error) {
-      mistakes.push({ message: messageOf(error), ...placeOf(node) });
+      found.mistakes.push({ message: messageOf(error), ...placeOf(node) });
       return [node];
     }
   }
@@ -84,19 +85,24 @@ const walk = (node: Node, after: Heading[]): NewNode[] => {
   const own = node.type === "footnoteDefinition" ? [] : after;
   const children = node.children
     .toReversed()
-    .map((child) => walk(child, own))
+    .map((child) => walk(child, own, found))
     .toReversed()
     .flat();
   return [withFields<NewNode>(node, { children })];
 };
 
-const replacements: Replacement[] = [];
-for (const { id, node } of nodes) {
-  const replacement = { id, nodes: walk(node, []) };
-  // The document is one node, which can have one error, so the others are warnings.
-  const [first, ...others] = mistakes.splice(0).toReversed();
-  warnings.push(...others.toReversed());
-  if (first) errors.push({ ...first, id });
-  else replacements.push(replacement);
-}
-await answer({ contract: 1, replacements, errors, warnings: warnings.toReversed() });
+await serve<"root">(({ nodes }) => {
+  const replacements: Replacement[] = [];
+  const warnings: Problem[] = [];
+  const errors: Problem[] = [];
+  for (const { id, node } of nodes) {
+    const mistakes: Problem[] = [];
+    const replacement = { id, nodes: walk(node, [], { warnings, mistakes }) };
+    // The document is one node, which can have one error, so the others are warnings.
+    const [first, ...others] = mistakes.toReversed();
+    warnings.push(...others.toReversed());
+    if (first) errors.push({ ...first, id });
+    else replacements.push(replacement);
+  }
+  return { contract: 1, replacements, errors, warnings: warnings.toReversed() };
+});

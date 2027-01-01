@@ -1,15 +1,14 @@
 // Numbers captions, writes "Figure 1" in links to them that have no text, and lists them. The core gives the numbers.
 import { brief, entry, onlyNames } from "../shared/entries.ts";
 import {
-  answer,
   childrenOf,
   messageOf,
   type NewNode,
   type Node,
   placeOf,
   type Problem,
-  readRequest,
   type Replacement,
+  serve,
   withFields,
 } from "../shared/messages.ts";
 import { readSettings } from "../shared/settings.ts";
@@ -19,20 +18,13 @@ type Caption = { kind: Kind; name: string; title: NewNode[]; note: string | unde
 type Code = Extract<NewNode, { type: "code" }>;
 type Options = { figure: string; table: string; separator: string; by_chapter: boolean };
 
-const { nodes, options } = await readRequest<"root", Options>();
 const SETTINGS = { of: "text" } as const;
 const KINDS: Record<string, Kind> = { figures: "figure", tables: "table" };
 /** A line cannot end between a word and its number. */
 const GAP = "\u{a0}";
 
-const warnings: Problem[] = [];
-const errors: Problem[] = [];
-
-const words = { figure: options.figure, table: options.table };
-const { separator, by_chapter: byChapter } = options;
-
 /** What a link may say already, such as "Table 1", which may have become wrong. */
-const isLabel = (said: string) => {
+const isLabel = (said: string, options: Options) => {
   const words = said.trim().toLowerCase();
   return [options.figure, options.table].some((word) => {
     const start = word.toLowerCase();
@@ -56,12 +48,12 @@ const isPlain = (node: Node | NewNode): boolean =>
     (node.children as NewNode[]).every(isPlain));
 
 /** Whether a link is to say what the caption it leads to is called. */
-const isReference = (node: Node | NewNode) =>
+const isReference = (node: Node | NewNode, options: Options) =>
   node.type === "link" &&
   !node.data?.page &&
   !/^[a-z][a-z\d+.-]*:/i.test(node.url) &&
   (!node.children.length ||
-    ((node.children as NewNode[]).every(isPlain) && isLabel(wordsIn(node))));
+    ((node.children as NewNode[]).every(isPlain) && isLabel(wordsIn(node), options)));
 
 /** With the looks of what it said, if that is all in one. */
 const relabelled = (children: NewNode[]): NewNode[] => {
@@ -71,15 +63,15 @@ const relabelled = (children: NewNode[]): NewNode[] => {
     : [label(children.map(wordsIn).join(""))];
 };
 
-const hasReference = (node: Node): boolean =>
-  isReference(node) || childrenOf(node).some(hasReference);
+const hasReference = (node: Node, options: Options): boolean =>
+  isReference(node, options) || childrenOf(node).some((child) => hasReference(child, options));
 
 /** For a list. References stay links, for the core to say what they lead to. */
-const titleOf = (node: Node): NewNode[] => {
-  if (!hasReference(node)) return brief(node);
-  return node.type === "link" && isReference(node)
+const titleOf = (node: Node, options: Options): NewNode[] => {
+  if (!hasReference(node, options)) return brief(node);
+  return node.type === "link" && isReference(node, options)
     ? [{ type: "link", url: node.url, children: [label(wordsIn(node))] }]
-    : childrenOf(node).flatMap(titleOf);
+    : childrenOf(node).flatMap((child) => titleOf(child, options));
 };
 
 const referencesIn = (node: Node): string[] =>
@@ -139,9 +131,12 @@ class Numbering {
   readonly #notes: Set<string>;
   /** The one that is being numbered. */
   #note: string | undefined;
+  readonly #options: Options;
   mistakes: Problem[] = [];
+  warnings: Problem[] = [];
 
-  constructor(root: Node) {
+  constructor(root: Node, options: Options) {
+    this.#options = options;
     for (const name of namesIn(root)) this.#taken.set(name, (this.#taken.get(name) ?? 0) + 1);
     this.#notes = drawnNotes(root);
   }
@@ -164,14 +159,15 @@ class Numbering {
   }
 
   #caption(node: Node, kind: Kind): NewNode {
-    const title = childrenOf(node).flatMap(titleOf);
+    const { separator, by_chapter: byChapter, [kind]: word } = this.#options;
+    const title = childrenOf(node).flatMap((child) => titleOf(child, this.#options));
     const first = namesIn(node).find((name) => this.#taken.get(name) === 1);
     const own = this.#own(slug(title.map(wordsIn).join("")), kind);
     const names = [...(node.data?.names ?? []), own];
     this.#captions.push({ kind, name: first ?? own, title, note: this.#note });
     const count: NewNode = {
       type: "text",
-      value: words[kind] && `${words[kind]}${GAP}`,
+      value: word && `${word}${GAP}`,
       data: { count: { of: kind, byChapter } },
     };
     const start: NewNode[] = [
@@ -204,7 +200,7 @@ class Numbering {
       }
     }
     if (!("children" in node)) return [node];
-    if (node.type === "link" && isReference(node))
+    if (node.type === "link" && isReference(node, this.#options))
       return [withFields<NewNode>(node, { children: relabelled(node.children) })];
     const children = (node.children as NewNode[]).flatMap((child) => this.refer(child));
     return [withFields<NewNode>(node, { children })];
@@ -221,7 +217,7 @@ class Numbering {
       .flatMap((note) => captions.get(note) ?? [])
       .filter((caption) => caption.kind === kind)
       .map(({ name, title }): NewNode => {
-        const rest = title.length ? [text(`${separator} `), ...title] : [];
+        const rest = title.length ? [text(`${this.#options.separator} `), ...title] : [];
         const line = entry(`#${encodeURIComponent(name)}`, [label(), ...rest]);
         return { type: "listItem", children: [line] };
       });
@@ -229,19 +225,23 @@ class Numbering {
       const data = { marker: "", role: "captions", names };
       return [{ type: "list", ordered: false, spread: false, data, children: items }];
     }
-    warnings.push({ message: `there are no ${of} with a caption to list`, ...placeOf(node) });
+    this.warnings.push({ message: `there are no ${of} with a caption to list`, ...placeOf(node) });
     return onlyNames(names);
   }
 }
 
-const replacements: Replacement[] = [];
-for (const { id, node } of nodes) {
-  const numbering = new Numbering(node);
-  const replacement = { id, nodes: numbering.refer(numbering.number(node)) };
-  // The document is one node, which can have one error, so the others are warnings.
-  const [first, ...others] = numbering.mistakes;
-  warnings.push(...others);
-  if (first) errors.push({ ...first, id });
-  else replacements.push(replacement);
-}
-await answer({ contract: 1, replacements, errors, warnings });
+await serve<"root", Options>(({ nodes, options }) => {
+  const replacements: Replacement[] = [];
+  const warnings: Problem[] = [];
+  const errors: Problem[] = [];
+  for (const { id, node } of nodes) {
+    const numbering = new Numbering(node, options);
+    const replacement = { id, nodes: numbering.refer(numbering.number(node)) };
+    // The document is one node, which can have one error, so the others are warnings.
+    const [first, ...others] = numbering.mistakes;
+    warnings.push(...numbering.warnings, ...others);
+    if (first) errors.push({ ...first, id });
+    else replacements.push(replacement);
+  }
+  return { contract: 1, replacements, errors, warnings };
+});

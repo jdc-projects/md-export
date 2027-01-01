@@ -1,4 +1,5 @@
 contract: 1
+reuse: true
 name: docx
 kind: renderer
 sample: sample.md

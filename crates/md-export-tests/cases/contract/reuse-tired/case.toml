@@ -1,0 +1,57 @@
+# A plugin that crashes or answers wrongly only after other files is asked again in a new process, and nobody notices.
+args = ["run", "all"]
+env = { MD_EXPORT_AT_ONCE = "1" }
+trust = ["."]
+
+[files]
+"a.md" = "```x\nfirst\n```\n"
+"b.md" = "```x\ncrash\n```\n"
+"c.md" = "```x\nsecond\n```\n"
+"d.md" = "```x\nwrong\n```\n"
+"e.md" = "```x\nthird\n```\n"
+"f.md" = "```x\nend\n```\n"
+"g.md" = "```x\nfourth\n```\n"
+"md-export.yaml" = '''
+version: 1
+plugins: { tired: { path: ./tired } }
+jobs: { all: { files: ["*.md"], output: out, mode: files, format: html } }
+'''
+"tired/md-export-plugin.yaml" = '''
+contract: 1
+name: tired
+kind: transform
+reuse: true
+runtime: bun
+main: tired.js
+match: [{ type: code, lang: x }]
+'''
+"tired/tired.js" = '''
+import { createInterface } from "node:readline";
+
+let count = 0;
+for await (const line of createInterface({ input: process.stdin })) {
+  const [{ id, node: { value } }] = JSON.parse(line).nodes;
+  count++;
+  if (value === "crash" && count > 1) process.exit(7);
+  const nodes = [{ type: "paragraph", children: [{ type: "text", value: `${value}: ${count}` }] }];
+  const answer = JSON.stringify({ contract: 1, replacements: [{ id, nodes }] });
+  console.log(value === "wrong" && count > 1 ? "{}" : answer);
+  if (value === "end") process.exit();
+}
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[expect.made]
+"out" = [
+  ["a.html", "first: 1"],
+  ["b.html", "crash: 1"],
+  ["c.html", "second: 2"],
+  ["d.html", "wrong: 1"],
+  ["e.html", "third: 2"],
+  ["f.html", "end: 3"],
+  ["g.html", "fourth: 1"],
+]

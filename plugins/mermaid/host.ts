@@ -174,13 +174,15 @@ const hasTheme = async (source: string, options: Config) => {
 };
 
 /** Gets Mermaid ready for a diagram. */
-let prepare = async (_source: string) => {};
+const asItIs = async (_source: string) => {};
+let prepare = asItIs;
 
 /**
  * Applies the options. Gives what is wrong with them, and `possible` warnings, which are only sure to
  * apply to a flowchart.
  */
 export const setUp = async (options: Options, colours?: PictureColours | null) => {
+  prepare = asItIs;
   const { shadows, config } = options;
   const theme = options.theme === OF_DESIGN ? USUAL : options.theme;
   const errors = await themeErrors("theme", theme);

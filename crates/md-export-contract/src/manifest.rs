@@ -62,6 +62,9 @@ pub struct Manifest {
     pub runtime: Option<Runtime>,
     /// The script for `runtime`, in the plugin's directory.
     pub main: Option<String>,
+    /// Whether it can answer several requests, each a line, until its input ends. Otherwise it gets one.
+    #[serde(default)]
+    pub reuse: bool,
     /// Markdown in the plugin's directory that `plugins check` converts.
     pub sample: Option<String>,
     /// Whether it is on unless a config says otherwise.

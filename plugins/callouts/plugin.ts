@@ -1,18 +1,15 @@
 // Turns quotes that start with a line such as [!NOTE] into boxes, as GitHub does.
 import {
-  answer,
   type NewNode,
   type Node,
   placeOf,
   type Problem,
-  readRequest,
   type Replacement,
+  serve,
   withFields,
 } from "../shared/messages.ts";
 
-const { options, nodes } = await readRequest<"blockquote", { titles: Record<string, string> }>();
-const { titles } = options;
-const warnings: Problem[] = [];
+type Titles = Record<string, string>;
 
 /** The type that a quote's first line gives, and the children without that line. */
 const read = ([first, ...rest]: Node[]): { type?: string; content?: Node[] } => {
@@ -30,10 +27,10 @@ const read = ([first, ...rest]: Node[]): { type?: string; content?: Node[] } => 
 };
 
 // Only the outermost quote is sent, with those inside it.
-const draw = (node: Node, id: string): NewNode => {
+const draw = (node: Node, id: string, titles: Titles, warnings: Problem[]): NewNode => {
   if (!("children" in node)) return node;
   const { type, content } = node.type === "blockquote" ? read(node.children) : {};
-  const children = (list: Node[]) => list.map((child) => draw(child, id));
+  const children = (list: Node[]) => list.map((child) => draw(child, id, titles, warnings));
   const name = type?.toLowerCase();
   const title = name && Object.hasOwn(titles, name) ? titles[name] : undefined;
   if (name && title !== undefined && content?.length) {
@@ -54,5 +51,11 @@ const draw = (node: Node, id: string): NewNode => {
   return withFields<NewNode>(node, { children: children(node.children) });
 };
 
-const replacements = nodes.map(({ id, node }): Replacement => ({ id, nodes: [draw(node, id)] }));
-await answer({ contract: 1, replacements, warnings });
+await serve<"blockquote", { titles: Titles }>(({ nodes, options }) => {
+  const warnings: Problem[] = [];
+  const replacements = nodes.map(({ id, node }): Replacement => ({
+    id,
+    nodes: [draw(node, id, options.titles, warnings)],
+  }));
+  return { contract: 1, replacements, warnings };
+});

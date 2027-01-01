@@ -6,20 +6,15 @@ import {
   PlacedError,
   type Problem,
   problemOf,
-  readRequest,
   type Replacement,
+  serve,
 } from "../shared/messages.ts";
 import { Files } from "../shared/files.ts";
 import { addPicture } from "../shared/pictures.ts";
 import { jsonMistake, pathFrom } from "../shared/settings.ts";
 import { label } from "../shared/text.ts";
 import { setNow } from "../shared/clock.ts";
-import { type Chart, draw } from "./vega.ts";
-
-const request = await readRequest<"code", { config: Record<string, unknown> }>();
-const { options, date, nodes, design } = request;
-const files = new Files(request.files);
-setNow(Date.parse(date));
+import { type Chart, draw, vega } from "./vega.ts";
 
 const parse = (text: string, first: number): Chart => {
   let chart: unknown;
@@ -35,7 +30,7 @@ const parse = (text: string, first: number): Chart => {
 };
 
 /** Gives the text of the data files that `node` names, or notes that they are needed. */
-const reader = (node: Node) => (url: string) => {
+const reader = (node: Node, files: Files) => (url: string) => {
   if (/^[\w+.-]{2,}:|^\/\//.test(url)) throw new Error(`${url} is not a file on this computer`);
   if (url.includes("\\")) throw new Error("folders in `url` are separated by /");
   return files.read(pathFrom(node.data?.file, url), "text") ?? "";
@@ -48,23 +43,29 @@ const describe = ({ description, title }: Chart, labels: string) => {
   );
 };
 
-const replacements: Replacement[] = [];
-const assets: Record<string, Asset> = {};
-const errors: Problem[] = [];
-const warnings: Problem[] = [];
-for (const { id, node } of nodes) {
-  const first = node.position?.start.line ?? 1;
-  console.error(`chart on line ${first}`); // shown if md-export has to stop this, or it crashes
-  try {
-    const chart = parse(node.value, first);
-    const drawn = await draw(chart, options.config, reader(node), design?.pictures);
-    const labelled = label(drawn.svg);
-    const alt = describe(chart, labelled.alt);
-    const image = addPicture(assets, id, { svg: labelled.svg, alt });
-    replacements.push({ id, nodes: [{ type: "paragraph", children: [image] }] });
-    warnings.push(...drawn.warnings.map((message): Problem => ({ id, message })));
-  } catch (error) {
-    errors.push(problemOf(id, error));
+await serve<"code", { config: Record<string, unknown> }>(async (request) => {
+  const { options, date, nodes, design } = request;
+  const files = new Files(request.files);
+  setNow(Date.parse(date));
+  vega.resetSVGDefIds();
+  const replacements: Replacement[] = [];
+  const assets: Record<string, Asset> = {};
+  const errors: Problem[] = [];
+  const warnings: Problem[] = [];
+  for (const { id, node } of nodes) {
+    const first = node.position?.start.line ?? 1;
+    console.error(`chart on line ${first}`); // shown if md-export has to stop this, or it crashes
+    try {
+      const chart = parse(node.value, first);
+      const drawn = await draw(chart, options.config, reader(node, files), design?.pictures);
+      const labelled = label(drawn.svg);
+      const alt = describe(chart, labelled.alt);
+      const image = addPicture(assets, id, { svg: labelled.svg, alt });
+      replacements.push({ id, nodes: [{ type: "paragraph", children: [image] }] });
+      warnings.push(...drawn.warnings.map((message): Problem => ({ id, message })));
+    } catch (error) {
+      errors.push(problemOf(id, error));
+    }
   }
-}
-await files.answer({ contract: 1, replacements, assets, errors, warnings });
+  return files.answer({ contract: 1, replacements, assets, errors, warnings });
+});

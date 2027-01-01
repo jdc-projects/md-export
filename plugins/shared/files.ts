@@ -1,5 +1,5 @@
 // The files that a plugin reads. It has to ask md-export for them, which then runs it again.
-import { answer, type File, isObject, type Need } from "./messages.ts";
+import { type File, isObject, type Need, type Response } from "./messages.ts";
 
 export class Files {
   readonly #given: Record<string, File>;
@@ -21,8 +21,8 @@ export class Files {
   }
 
   /** Asks for the files that are missing. Without them, `response` may have mistakes that are not in the document. */
-  answer(response: Parameters<typeof answer>[0]) {
+  answer(response: Response): Response {
     const needs = [...this.#needs.values()];
-    return answer(needs.length ? { contract: 1, needs } : response);
+    return needs.length ? { contract: 1, needs } : response;
   }
 }

@@ -27,6 +27,8 @@ export type Manifest = {
   runtime?: Runtime;
   /** The script for `runtime`, in the plugin's directory. */
   main?: string;
+  /** Whether it can answer several requests, each a line, until its input ends. Otherwise it gets one. */
+  reuse?: boolean;
   /** Markdown in the plugin's directory that `plugins check` converts. */
   sample?: string;
   /** Whether it is on unless a config says otherwise. */

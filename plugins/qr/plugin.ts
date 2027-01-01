@@ -1,19 +1,18 @@
 // Draws QR codes for code blocks marked `qr`.
 import { encode } from "uqr";
 import {
-  answer,
+  type Asked,
   type Asset,
   type NewNode,
   type Node,
   type Problem,
   problemOf,
-  readRequest,
   type Replacement,
+  serve,
 } from "../shared/messages.ts";
 import { addPicture } from "../shared/pictures.ts";
 import { readSettings } from "../shared/settings.ts";
 
-const { nodes, design } = await readRequest<"code">();
 const SETTINGS = { text: "text", size: "text", correction: "text" } as const;
 /** How much of a code may be missing: about 7, 15, 25 and 30%. */
 const LEVELS = { low: "L", medium: "M", high: "Q", highest: "H" } as const;
@@ -54,7 +53,7 @@ const contrastWithWhite = (colour: string) => {
   return 1.05 / (0.2126 * red + 0.7152 * green + 0.0722 * blue + 0.05);
 };
 
-const dark = () => {
+const darkOf = (design: Asked<"code">["design"]) => {
   const main = design?.pictures?.main.clear;
   return main && contrastWithWhite(main) >= CONTRAST ? main : "#000000";
 };
@@ -89,10 +88,13 @@ const pathOf = (rows: boolean[][]) =>
     )
     .join("");
 
-const assets: Record<string, Asset> = {};
-const warnings: Problem[] = [];
+type Drawing = { assets: Record<string, Asset>; warnings: Problem[]; dark: string };
 
-const draw = (id: string, node: Extract<Node, { type: "code" }>): NewNode => {
+const draw = (
+  id: string,
+  node: Extract<Node, { type: "code" }>,
+  { assets, warnings, dark }: Drawing,
+): NewNode => {
   const settings = readSettings(node, SETTINGS, { canHaveComments: false });
   const { text, size = "30mm", correction = "medium" } = settings;
   if (text === undefined) throw new Error("needs `text`, such as `text: https://example.com`");
@@ -108,7 +110,7 @@ const draw = (id: string, node: Extract<Node, { type: "code" }>): NewNode => {
     warnings.push({ id, message });
   }
   const pixels = (wide / 25.4) * 96;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pixels}" height="${pixels}" viewBox="0 0 ${count} ${count}"><path fill="#ffffff" d="M0 0h${count}v${count}H0z"/><path fill="${dark()}" shape-rendering="crispEdges" d="${pathOf(data)}"/></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pixels}" height="${pixels}" viewBox="0 0 ${count} ${count}"><path fill="#ffffff" d="M0 0h${count}v${count}H0z"/><path fill="${dark}" shape-rendering="crispEdges" d="${pathOf(data)}"/></svg>`;
   const image = addPicture(assets, `qr-${id}`, { svg, alt: `QR code: ${text}` });
   return {
     type: "paragraph",
@@ -116,13 +118,18 @@ const draw = (id: string, node: Extract<Node, { type: "code" }>): NewNode => {
   };
 };
 
-const replacements: Replacement[] = [];
-const errors: Problem[] = [];
-for (const { id, node } of nodes) {
-  try {
-    replacements.push({ id, nodes: [draw(id, node)] });
-  } catch (error) {
-    errors.push(problemOf(id, error));
+await serve<"code">(({ nodes, design }) => {
+  const assets: Record<string, Asset> = {};
+  const warnings: Problem[] = [];
+  const replacements: Replacement[] = [];
+  const errors: Problem[] = [];
+  const dark = darkOf(design);
+  for (const { id, node } of nodes) {
+    try {
+      replacements.push({ id, nodes: [draw(id, node, { assets, warnings, dark })] });
+    } catch (error) {
+      errors.push(problemOf(id, error));
+    }
   }
-}
-await answer({ contract: 1, replacements, assets, warnings, errors });
+  return { contract: 1, replacements, assets, warnings, errors };
+});

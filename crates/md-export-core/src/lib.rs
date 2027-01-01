@@ -35,6 +35,7 @@ mod series;
 mod svg;
 mod transform;
 mod variables;
+mod worker;
 
 use std::{
     fmt, panic,
