@@ -75,6 +75,11 @@
       "type": "string",
       "description": "The script for `runtime`, in the plugin's directory."
     },
+    "reuse": {
+      "type": "boolean",
+      "description": "Whether it can answer several requests, each a line, until its input ends. Otherwise it gets one.",
+      "default": false
+    },
     "sample": {
       "type": "string",
       "description": "Markdown in the plugin's directory that `plugins check` converts."

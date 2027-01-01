@@ -208,7 +208,9 @@ impl Worker {
             write(&mut stdin)?;
             // The request can have large pictures.
             drop(write);
-            stdin.write_all(b"\n")?;
+            if more_may_follow {
+                stdin.write_all(b"\n")?;
+            }
             stdin.flush()?;
             Ok(more_may_follow.then_some(stdin))
         }));

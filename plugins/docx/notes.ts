@@ -1,7 +1,6 @@
 // Footnotes. Word has them only where the text refers to them, once each, and never inside another.
-import { FootnoteReferenceRun, type ParagraphChild, TextRun } from "docx";
+import { Bookmark, FootnoteReferenceRun, type ParagraphChild, TextRun } from "docx";
 import type { Prepared } from "./prepared.ts";
-import type { Writer } from "./write.ts";
 import { field } from "./xml.ts";
 
 const LOOK = { style: "FootnoteReference" };
@@ -9,10 +8,8 @@ const LOOK = { style: "FootnoteReference" };
 export class Notes {
   readonly #leads;
   readonly #numbers = new Map<string, number>();
-  readonly #mark;
-  constructor({ leads }: Pick<Prepared, "leads">, mark: Writer["mark"]) {
+  constructor({ leads }: Pick<Prepared, "leads">) {
     this.#leads = leads;
-    this.#mark = mark;
   }
 
   /** In the order of their numbers. */
@@ -32,7 +29,7 @@ export class Notes {
         const reference = new FootnoteReferenceRun(number);
         return [
           ...(index ? [new TextRun({ ...LOOK, text: ", " })] : []),
-          this.#mark(placeOf(number), [reference]),
+          new Bookmark({ id: placeOf(number), children: [reference] }),
         ];
       });
   }

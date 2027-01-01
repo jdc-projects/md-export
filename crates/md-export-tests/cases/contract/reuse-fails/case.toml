@@ -1,0 +1,57 @@
+# What goes wrong in one file is an error of that file only.
+args = ["run", "all"]
+env = { MD_EXPORT_AT_ONCE = "1" }
+trust = ["."]
+
+[files]
+"a.md" = "```x\nfine\n```\n"
+"b.md" = "```x\nfine again\n```\n"
+"c.md" = "```x\ncrash\n```\n"
+"d.md" = "```x\nafter a crash\n```\n"
+"e.md" = "```x\nwrong\n```\n"
+"f.md" = "```x\nafter a wrong answer\n```\n"
+"g.md" = "```x\nlate\n```\n"
+"h.md" = "```x\nafter a late one\n```\n"
+"i.md" = "```x\ntoo much\n```\n"
+"j.md" = "```x\nafter too much\n```\n"
+"md-export.yaml" = '''
+version: 1
+plugins: { odd: { path: ./odd, timeout: 3s } }
+jobs: { all: { files: ["*.md"], output: out, mode: files, format: html } }
+'''
+"odd/md-export-plugin.yaml" = '''
+contract: 1
+name: odd
+kind: transform
+reuse: true
+runtime: bun
+main: odd.js
+match: [{ type: code, lang: x }]
+'''
+"odd/odd.js" = '''
+import { createInterface } from "node:readline";
+
+for await (const line of createInterface({ input: process.stdin })) {
+  const [{ id, node: { value } }] = JSON.parse(line).nodes;
+  console.error(`got ${value}`);
+  if (value === "crash") process.exit(7);
+  if (value === "late") await new Promise((done) => setTimeout(done, 60_000));
+  console.log(value === "wrong" ? "{}" : JSON.stringify({ contract: 1, replacements: [{ id, nodes: [] }] }));
+  if (value === "too much") console.log("more");
+}
+'''
+
+[expect]
+code = 3
+stdout = []
+stderr = [
+  "ERROR c.md: odd: failed (exit ",
+  ": got crash",
+  "ERROR e.md: odd: invalid answer: missing field `contract`",
+  ": got wrong",
+  "ERROR g.md: odd: took longer than 3s: got late",
+  "ERROR i.md: odd: invalid answer: trailing characters",
+  ": got too much",
+  "ERROR all: nothing written, as 4 of 10 documents failed",
+]
+stderr_lines = 5

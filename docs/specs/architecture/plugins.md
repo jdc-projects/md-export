@@ -142,8 +142,8 @@ A renderer lists what it draws in its [manifest](#manifest), as `draws: [box, co
 puts what is in it in its place. So every word is there, and links still lead there. For one that leaves out `page`, it makes ordinary links of those with `page`, and leaves out dots. For one that leaves out `numbers`, the [numbers of headings](designs.md#numbers-of-headings) are text. For one that leaves out `captions`, they are ordinary paragraphs. For one that leaves out `code`, code has no `lines`. Without `draws`, a renderer gets boxes, as it did before it could say so. It may ignore
 `look`, `marker`, `role` and flow, and draw every box the same.
 
-**Code is coloured once**, by the core, for each renderer that draws `code`. Preparing the syntax of a language takes far longer than colouring most code with it, and a renderer starts
-again for each document. The core gives a block of code whose language it knows `lines`: a list for each line, of pieces with their `text`, where their `colour` is in `code_colours` of the request, and whether they are `bold`, `italic` or `underline`. Each
+**Code is coloured once**, by the core, for each renderer that draws `code`. Preparing the syntax of a language takes far longer than colouring most code with it, and several renderers may run
+at once. The core gives a block of code whose language it knows `lines`: a list for each line, of pieces with their `text`, where their `colour` is in `code_colours` of the request, and whether they are `bold`, `italic` or `underline`. Each
 colour is one for light and one for dark. Any `lines` that a plugin made are left out. The syntaxes are those of Typst, and Typst's own parser for its language.
 
 **Names of boxes** once said how they look: `note`, `tip`, `important`, `warning` and `caution` have their colours, and `details` can be opened and closed. Plugins may rely on it, so after the last transform the core gives a
@@ -247,6 +247,12 @@ A plugin has either of these:
   process group, led by another copy of md-export, so a program started as "detached" gets away and the plugin must stop it.
 - It cannot ask anything in the terminal. On macOS and Linux, trying to makes it wait until its time limit.
 - It runs in the plugin's directory, without a shell, and with `TZ` set to UTC.
+- **With `reuse: true`, one process takes several requests**, one after another, as starting a runtime often takes longer than the work. Each is a line of JSON, and so is each answer. Without it, a process gets
+  one request and its input ends. All of ours have it, and the docs ask every author for it.
+  - The core keeps processes that are free, and starts another only if none is, so there are at most as many as documents that are converted at once.
+  - A crash, an invalid answer or the time limit, which is for each request, ends that process only. If it had answered before, the request goes to a new one, within the same limit, as what it kept may be the cause. So an error
+    is always that of the document it is shown for. After a time limit there is no second try.
+  - Nothing that a plugin keeps may change what it says to the next. A test converts documents that leave things behind, such as macros and themes, in one process, in two orders, and each in a process of its own. All must be the same.
 - Several copies of it may run at the same time, for the files of a job, so what it writes needs a name of its own.
 - **A transform is not asked the same twice in a run**, such as for a document that becomes PDF and HTML: the first answer is used again. A failure is not kept, nor what goes beyond 64 MiB of requests and answers for each plugin, and nothing is for later runs.
 - Bun would otherwise load settings and scripts from the directory it starts in, and install missing packages. It is given an
@@ -512,7 +518,7 @@ MathJax in Bun, disabled by default. It asks for the [syntax](#parts) `math`, an
 
 ## Messages
 
-One JSON request on stdin, one JSON response on stdout, both UTF-8. Logs go to stderr: `-vv` shows them,
+One JSON request on stdin, one JSON response on stdout, both UTF-8, or [several](#starting-it), each in a line. Logs go to stderr: `-vv` shows them,
 and the end of them explains a failure. A non-zero
 exit, invalid response or timeout fails the plugin.
 

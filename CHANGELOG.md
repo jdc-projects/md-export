@@ -11,6 +11,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 - [`authors`](https://md-export.jdc-projects.dev/front-matter/#authors) in the front matter of a document means the same as `author`, and each can be a table with a `name`, as other tools have them.
 - After converting in a terminal, md-export says if there is [a newer version](https://md-export.jdc-projects.dev/install/#hear-of-a-newer-version), and how to get it. It asks GitHub for that at most once a day, and never in CI or if its output goes elsewhere. To turn it off, set `MD_EXPORT_NO_UPGRADE_CHECK=1`, or `upgrade_check: false` in your config.
 - Code in Typst (`typ`) has colours in HTML and Word too, not only in PDFs and images.
+- For plugins: with [`reuse: true`](https://md-export.jdc-projects.dev/plugins/writing/#one-program-for-many-documents) in its manifest, a plugin is started once for many documents, not for each. We suggest it for every plugin.
 - For plugins: `code` in the `draws` of a renderer gives it code in pieces with their colours, so that it needs no syntaxes of its own.
 
 ### Changed

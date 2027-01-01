@@ -1,0 +1,74 @@
+# A plugin that says so answers one file after another. Another is started again for each.
+args = ["run", "all"]
+env = { MD_EXPORT_AT_ONCE = "1" }
+trust = ["."]
+
+[files]
+"a.md" = "```again\na\n```\n\n```once\na\n```\n"
+"b.md" = "```again\nb\n```\n\n```once\nb\n```\n"
+"c.md" = "```again\nc\n```\n\n```once\nc\n```\n"
+"md-export.yaml" = '''
+version: 1
+plugins: { again: { path: ./again }, once: { path: ./once }, lines: { path: ./lines } }
+jobs: { all: { files: ["*.md"], output: out, mode: files, format: lines } }
+'''
+"again/md-export-plugin.yaml" = '''
+contract: 1
+name: again
+kind: transform
+reuse: true
+runtime: bun
+main: ../count.js
+match: [{ type: code, lang: again }]
+'''
+"once/md-export-plugin.yaml" = '''
+contract: 1
+name: once
+kind: transform
+runtime: bun
+main: ../count.js
+match: [{ type: code, lang: once }]
+'''
+"count.js" = '''
+import { createInterface } from "node:readline";
+
+let count = 0;
+for await (const line of createInterface({ input: process.stdin })) {
+  const { nodes } = JSON.parse(line);
+  count++;
+  const replacements = nodes.map(({ id, node }) => ({
+    id,
+    nodes: [{ type: "paragraph", children: [{ type: "text", value: `${node.lang} ${node.value} is ${count}` }] }],
+  }));
+  console.log(JSON.stringify({ contract: 1, replacements }));
+}
+'''
+"lines/md-export-plugin.yaml" = '''
+contract: 1
+name: lines
+kind: renderer
+reuse: true
+format: lines
+command: [python, lines.py]
+'''
+"lines/lines.py" = '''
+import base64, json, sys
+
+for count, line in enumerate(sys.stdin, 1):
+    blocks = json.loads(line)["document"]["children"]
+    text = [block["children"][0]["value"] for block in blocks] + [f"drawn {count}"]
+    output = base64.b64encode("; ".join(text).encode()).decode()
+    print(json.dumps({"contract": 1, "output": output}), flush=True)
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[expect.made]
+"out" = [
+  ["a.lines", "again a is 1; once a is 1; drawn 1"],
+  ["b.lines", "again b is 2; once b is 1; drawn 2"],
+  ["c.lines", "again c is 3; once c is 1; drawn 3"],
+]

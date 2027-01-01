@@ -4,8 +4,8 @@ description: Write a plugin for md-export in any language, with a working exampl
 
 # Writing a plugin
 
-A plugin is a folder with a manifest and a program. md-export starts the program, sends it one JSON request on standard
-input, and reads one JSON response from standard output. Any language will do.
+A plugin is a folder with a manifest and a program. md-export starts the program, sends it a JSON request on standard
+input for each document, and reads a JSON response to each from standard output. Any language will do.
 
 This one turns code blocks marked `shout` into bold capitals.
 
@@ -17,6 +17,7 @@ It says what the plugin is, which parts of a document it wants, and its options 
 contract: 1
 name: shout
 kind: transform
+reuse: true
 runtime: bun
 main: plugin.js
 sample: sample.md
@@ -33,18 +34,31 @@ anything. For another language, use [`command`](contract.md#the-manifest) instea
 ## The program
 
 ```js title="plugins/shout/plugin.js"
-const { nodes, options } = await Bun.stdin.json();
+import { createInterface } from "node:readline";
 
-const replacements = nodes.map(({ id, node }) => {
-  const text = { type: "text", value: node.value.toUpperCase() + options.ending };
-  const bold = { type: "strong", children: [text] };
-  return { id, nodes: [{ type: "paragraph", children: [bold] }] };
-});
-
-await Bun.write(Bun.stdout, JSON.stringify({ contract: 1, replacements }));
+for await (const line of createInterface({ input: process.stdin })) {
+  const { nodes, options } = JSON.parse(line);
+  const replacements = nodes.map(({ id, node }) => {
+    const text = { type: "text", value: node.value.toUpperCase() + options.ending };
+    const bold = { type: "strong", children: [text] };
+    return { id, nodes: [{ type: "paragraph", children: [bold] }] };
+  });
+  console.log(JSON.stringify({ contract: 1, replacements }));
+}
 ```
 
 The nodes are [mdast](https://github.com/syntax-tree/mdast), a common way to describe Markdown.
+
+## One program for many documents
+
+Starting a program often takes longer than what it does for a document. So with `reuse: true` in the manifest, md-export starts yours once, or a few times to
+use more of the processor, and gives it one document after another. For hundreds of documents, that can be many times faster. Every plugin should have it, unless it can't work that way.
+
+- **Each request is a line, and so is each answer.** Read lines until the input ends, as above, and write each answer at once, without line breaks in it. In Python, that is
+  `for line in sys.stdin:` and `print(json.dumps(answer), flush=True)`.
+- **Keep nothing from one document that could change the next**, such as a list that you add to. Make those inside the loop. What is the same for all can stay outside it, such as a library that you load.
+
+[The contract](contract.md#several-documents) has the details. It needs md-export 2.9 or later.
 
 ## A sample
 

@@ -1,13 +1,5 @@
 // Turns the nodes of a document into what Word has for them.
-import {
-  Bookmark,
-  BookmarkEnd,
-  BookmarkStart,
-  type HeadingLevel,
-  type IParagraphOptions,
-  type ParagraphChild,
-  TextRun,
-} from "docx";
+import { Bookmark, type HeadingLevel, type IParagraphOptions, TextRun } from "docx";
 import type { Problem } from "../../crates/md-export-contract/types/1/render-response.ts";
 import { type Block, finish, onNewPage, space } from "./blocks.ts";
 import { captionsList, ContentsLists } from "./contents.ts";
@@ -27,17 +19,6 @@ import { drawList, marked } from "./write/lists.ts";
 import { drawTable } from "./write/tables.ts";
 import { inline, runsOf, textOf } from "./write/text.ts";
 
-/** The library's own bookmarks count on from one document to the next. */
-class Mark extends Bookmark {
-  override readonly start;
-  override readonly end;
-  constructor(id: string, children: ParagraphChild[], number: number) {
-    super({ id, children });
-    this.start = new BookmarkStart(id, number);
-    this.end = new BookmarkEnd(number);
-  }
-}
-
 export class Writer {
   readonly boxes;
   readonly lists;
@@ -56,7 +37,6 @@ export class Writer {
   readonly isRightToLeft;
   /** The names that Word has for the headings, by ID. */
   readonly #bookmarks = new Map<string, string>();
-  #marks = 0;
   /** The IDs of places that start with the next paragraph. */
   #places: string[] = [];
   /** Word's own have no look of links. */
@@ -86,7 +66,7 @@ export class Writer {
     this.turn(false);
     this.isRightToLeft = isRightToLeft;
     this.lists = new Lists(prepared.options.font_size, name);
-    this.notes = new Notes(prepared, this.mark.bind(this));
+    this.notes = new Notes(prepared);
     this.counts = new Counts(prepared.root);
   }
 
@@ -191,13 +171,11 @@ export class Writer {
     return [...places, ...this.#contents.end()];
   }
 
-  mark(name: string, children: ParagraphChild[]): ParagraphChild {
-    return new Mark(name, children, ++this.#marks);
-  }
-
   /** Bookmarks for the places that start here. */
   starts() {
-    return this.#places.splice(0).map((id) => this.mark(this.bookmark(id), []));
+    return this.#places
+      .splice(0)
+      .map((id) => new Bookmark({ id: this.bookmark(id), children: [] }));
   }
 
   startsAt(node: View | undefined) {
@@ -316,7 +294,7 @@ export class Writer {
     return {
       paragraph: {
         heading,
-        children: [this.mark(id, children)],
+        children: [new Bookmark({ id, children })],
         ...(isOut && { indent: { left: place.indent } }),
         ...(number && !isText && { numbering: this.lists.heading(number) }),
         ...this.#lines(node, place),
