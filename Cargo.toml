@@ -87,6 +87,8 @@ pedantic = { level = "warn", priority = -1 }
 excessive_nesting = "warn"
 
 [profile.release]
+codegen-units = 1
+lto = "fat"
 strip = true
 
 # For `mise run profile`: a release with the names of functions.
