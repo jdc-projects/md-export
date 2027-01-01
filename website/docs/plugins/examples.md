@@ -37,13 +37,10 @@ file: ../../../examples/cards/plugins/cards/md-export-plugin.yaml
 file: ../../../examples/cards/plugins/cards/plugin.js
 ```
 
-````md title="plugins/cards/sample.md"
-```cards
-- figure: 1
-  label: Card
-  text: Only one.
+```include
+file: ../../../examples/cards/plugins/cards/sample.md
+lang: md
 ```
-````
 
 - **Quotes** around `"9.8"` keep a number as it is written. Without them, `1.50` would be `1.5`.
 - **A row that is not full** leaves the rest of its columns empty.

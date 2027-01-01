@@ -37,7 +37,7 @@ export default {
       fasterByDefault: true,
       mdx1CompatDisabledByDefault: true,
     },
-    faster: true,
+    faster: { rspackPersistentCache: false }, // it does not notice a change to a file that a page quotes
   },
   markdown: {
     format: "detect", // a .md file is ordinary Markdown, where < and { mean nothing

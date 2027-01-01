@@ -128,6 +128,18 @@ test("the first page shows a picture of its example", () => {
   approve(join(docs, "images/report.png"), readFileSync(join(example, "page-1.png")));
 });
 
+test("an include that the website would leave out is an error", () => {
+  for (const page of [
+    "- a\n\n  ```include\n  file: a\n  ```\n",
+    "~~~include\nfile: a\n~~~\n",
+    "```include \nfile: a\n```\n\n``` include\nfile: a\n```\n",
+    "```include\nfile: README.md\nlines: 1\n```\n",
+  ])
+    expect(() => withQuotes(page, repository)).toThrow();
+  const example = "````md\n```include\nfile: a\n```\n````\n";
+  expect(withQuotes(example, repository)).toBe(example);
+});
+
 test("the docs of released versions keep the text of their time", () => {
   const versions = join(docs, "../versioned_docs");
   const quoting = pagesIn(versions).filter((page) => {

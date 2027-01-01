@@ -20,7 +20,7 @@ The documentation at https://md-export.jdc-projects.dev, made with [Docusaurus](
 - **A code block with a title is a file.** The tests write each page's in order, convert those in Markdown and check the
   configs, so they must work.
 - **A file of this repository is quoted, not copied**, with an [`include` block](docs/plugins/includes.md) on a line of its own that gives its `file` and, if need be, `lang`.
-  Each page then shows it as it is now. If it is not in `examples/`, add it to the `paths` of `.github/workflows/website.yml`.
+  Each page then shows it as it is now; while you edit, save the page to see a change to the file. If it is not in `examples/`, add it to the `paths` of `.github/workflows/website.yml`.
 - **`mise run approve`** updates `docs/reference/commands.md` and the pictures of documents and fonts, which are made from the program.
 - **Keep to plain Markdown**, so that the pages could move to another tool.
 - **`overrides` in `package.json`** replace libraries that have known faults, until Docusaurus itself does.

@@ -22,11 +22,13 @@ const quoted = (settings: string, repository: string) => {
 };
 
 /** A page with the files of `repository` that it quotes. Blocks that are in another, as an example, stay. */
-export const withQuotes = (page: string, repository: string) =>
-  page
-    .replaceAll("\r\n", "\n")
-    .replace(
-      /^(`{3,})(.*)\n([^]*?)^\1$/gm,
-      (block: string, _: string, language: string, settings: string) =>
-        language === "include" ? quoted(settings, repository) : block,
-    );
+export const withQuotes = (text: string, repository: string) => {
+  const page = text.replaceAll("\r\n", "\n");
+  const block = /^(`{3,})(.*)\n([^]*?)^\1$/gm;
+  // md-export would put it in, and the website would show its settings.
+  const [missed] = /^.*(```|~~~) *include\b.*$/m.exec(page.replace(block, "")) ?? [];
+  if (missed) throw new Error(`an include must be a plain block that is in no other: ${missed}`);
+  return page.replace(block, (all: string, _: string, language: string, settings: string) =>
+    language.trim() === "include" ? quoted(settings, repository) : all,
+  );
+};
