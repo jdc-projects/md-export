@@ -36,7 +36,7 @@ for (const name of names) {
 
 const RUNS = 5;
 /** Apart from those, as watching slows it down. */
-const WATCHED = 3;
+const WATCHED = 5;
 /** After this many seconds, a program has no more runs of a scenario. */
 const ENOUGH = options.quick ? 4 : 20;
 /** The same for watched runs: what takes long also takes much memory, which differs less. */
@@ -51,7 +51,9 @@ type Measured = {
   seconds?: number;
   /** The seconds that processors worked for md-export and its plugins, in the run in the middle. */
   processor?: number;
-  /** The most that md-export and its plugins had at the same time, in MB, in the run in the middle. */
+  /** The most that md-export and its plugins had at the same time in each watched run, in MB. */
+  peaks?: number[];
+  /** That in the middle. */
   memory?: number;
   /** What all processes of each program had at that moment, in MB. */
   programs?: Record<string, number>;
@@ -214,7 +216,11 @@ async function measure(scenario: Scenario, programs: string[]): Promise<Measured
   }
   for (const { measured, processor, watched } of results) {
     const most = middleOf(watched, ({ memory }) => memory);
-    if (most) Object.assign(measured, { memory: Math.round(most.memory), programs: most.programs });
+    if (most) {
+      measured.peaks = watched.map(({ memory }) => Math.round(memory));
+      measured.memory = Math.round(most.memory);
+      measured.programs = most.programs;
+    }
     if (measured.failure !== undefined) continue;
     const seconds = middleOf(measured.runs, (run) => run);
     if (seconds !== undefined) measured.seconds = seconds;
