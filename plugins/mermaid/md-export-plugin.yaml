@@ -4,7 +4,7 @@ name: mermaid
 kind: transform
 sample: sample.md
 runtime: bun
-main: plugin.ts
+main: plugin.js
 match:
   - type: code
     lang: mermaid

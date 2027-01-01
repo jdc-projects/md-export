@@ -169,7 +169,7 @@ class Including {
   }
 }
 
-await serve<"code", { languages: Record<string, unknown> }>(({ nodes, options, files: given }) => {
+void serve<"code", { languages: Record<string, unknown> }>(({ nodes, options, files: given }) => {
   const files = new Files(given);
   const { languages, errors } = readLanguages(options.languages);
   const including = new Including(files, languages);

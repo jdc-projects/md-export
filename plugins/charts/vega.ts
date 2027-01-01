@@ -1,7 +1,9 @@
 // Sets Vega-Lite up to draw without a browser, the network, or running code from a document.
 import "../shared/clock.ts"; // first, as Vega keeps the clock that it finds
+import * as library from "vega";
 import type { Loader, LoggerInterface, Scene, View } from "vega";
 import { expressionInterpreter } from "vega-interpreter";
+import * as vegaLite from "vega-lite";
 import type { TopLevelSpec } from "vega-lite";
 import { forXml } from "../shared/characters.ts";
 import { mix } from "../shared/colours.ts";
@@ -15,25 +17,19 @@ type Text = {
   fontStyle?: string;
   fontWeight?: string | number;
 };
-declare global {
-  var vega: typeof import("vega") & {
-    // These lack types of its own.
-    randomLCG(seed: number): () => number;
-    setRandom(random: () => number): void;
-    textMetrics: { width(item: Text & { limit?: number }, text: TextLine): number };
-  };
-  var vegaLite: typeof import("vega-lite");
-}
+/** With what its types lack. */
+type Vega = typeof import("vega") & {
+  randomLCG(seed: number): () => number;
+  setRandom(random: () => number): void;
+  textMetrics: { width(item: Text & { limit?: number }, text: TextLine): number };
+};
 /** One of the lines of a text. */
 type TextLine = string | number | boolean | Date | null | undefined;
 /** What a document says, which nothing has checked. */
 export type Chart = Record<string, unknown>;
 
-// Not imported, as they are scripts that Bun would first have to translate.
-for (const name of ["vega", "vega-lite"])
-  // oxlint-disable-next-line eslint/no-eval -- the library's own file, which comes with the plugin
-  (0, eval)(await Bun.file(`${import.meta.dir}/${name}.min.js`).text());
-export const { vega, vegaLite } = globalThis;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- these are there
+export const vega = library as Vega;
 
 vega.textMetrics.width = (item, text) => {
   const size = item.fontSize ?? 11;

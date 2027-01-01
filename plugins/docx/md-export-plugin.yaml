@@ -6,7 +6,7 @@ sample: sample.md
 draws: [box, columns, page, numbers, captions, code]
 format: docx
 runtime: bun
-main: plugin.ts
+main: plugin.js
 timeout: 10m # for very long documents
 defaults:
   paper: a4

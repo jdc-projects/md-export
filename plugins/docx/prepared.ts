@@ -1,4 +1,5 @@
 // Has the program of the PDF renderer check the options and prepare the document, so that both agree on them.
+import { resolve } from "node:path";
 import type {
   Band,
   Data,
@@ -94,13 +95,14 @@ export type Prepared = {
   inline: Record<string, Inline>;
 };
 
-const PROGRAM = `../shared/md-export-typst${process.platform === "win32" ? ".exe" : ""}`;
+/** md-export starts plugins in their own folder. `import.meta.dir` would be the one where this was built. */
+const PROGRAM = resolve(`../shared/md-export-typst${process.platform === "win32" ? ".exe" : ""}`);
 
 type Answer = { prepared?: Prepared; warnings: Problem[]; errors: Problem[] };
 
 /** The program that prepares documents, which takes one after another too. */
 export class Preparing {
-  readonly #program = Bun.spawn([`${import.meta.dir}/${PROGRAM}`], {
+  readonly #program = Bun.spawn([PROGRAM], {
     stdin: "pipe",
     stdout: "pipe",
     stderr: "inherit",

@@ -43,7 +43,7 @@ const ask = async (
     })),
   };
   const input = JSON.stringify(request);
-  const answer: Response = JSON.parse(await run([...before, "plugin.ts"], { input, env }));
+  const answer: Response = JSON.parse(await run([...before, "plugin.js"], { input, env }));
   expect(answer.contract).toBe(1);
   return answer;
 };
@@ -167,8 +167,9 @@ test.concurrent("dates never use the time zone", async () => {
 });
 
 test.concurrent("dates without a time zone are in UTC", async () => {
+  const module = JSON.stringify(join(import.meta.dir, "../../shared/utc.ts"));
   const script = `
-    import "../shared/utc.ts";
+    import ${module};
     console.log(JSON.stringify([
       +new Date(2026, 2, 29, 2, 30),
       ...["2026-07-01T00:00", "1 July 2026", "2026-07-01T02:00+02:00", "1-Jul-2026", "07-01-2026", "Jul-01-2026"]

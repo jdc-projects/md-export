@@ -155,7 +155,7 @@ const draw = async (node: { type: Type; value: string }) => {
   return finish(svg, node.type);
 };
 
-await serve<Type, Options>(async ({ nodes, options }) => {
+void serve<Type, Options>(async ({ nodes, options }) => {
   const errors = wrongMacros(options);
   const replacements: Replacement[] = [];
   const assets: Record<string, Asset> = {};

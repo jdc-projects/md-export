@@ -19,7 +19,7 @@ const replace = (text: string) => {
   return done + text.slice(from);
 };
 
-await serve<"text">(({ nodes }) => {
+void serve<"text">(({ nodes }) => {
   const replacements = nodes.map(({ id, node }) => {
     const value = ADDRESS.test(node.value) ? node.value : replace(node.value);
     return { id, nodes: [withFields(node, { value })] };

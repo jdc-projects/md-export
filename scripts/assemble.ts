@@ -1,6 +1,14 @@
 // Lays out what Cargo built as a release:
 // bun scripts/assemble.ts <Cargo's output> <folder to replace> [folder of licences] [Bun, by default the one running this]
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const [built, to, licences, bun = process.execPath] = process.argv.slice(2);
@@ -22,15 +30,12 @@ const files: Record<string, string> = {
   [`plugins/html/md-export-html${exe}`]: join(built, `md-export-html${exe}`),
   [`plugins/shared/md-export-typst${exe}`]: join(built, `md-export-typst${exe}`),
   "plugins/shared/text.node": join(built, library),
-  "plugins/mermaid/mermaid.min.js": join(root, "node_modules/mermaid/dist/mermaid.min.js"),
-  "plugins/charts/vega.min.js": join(root, "node_modules/vega/build/vega.min.js"),
-  "plugins/charts/vega-lite.min.js": join(root, "node_modules/vega-lite/build/vega-lite.min.js"),
 };
 for (const name of [
   // What the maths plugin uses of MathJax. The folders hold what it loads when a formula needs it.
   ...[
     "package.json",
-    "node-main.mjs",
+    "node-main.cjs",
     "node-main.js",
     "node-main-setup.cjs",
     "require.mjs",
@@ -43,17 +48,6 @@ for (const name of [
   ...["package.json", "svg.js"].map((name) => `@mathjax/mathjax-mhchem-font-extension/${name}`),
 ])
   files[`plugins/maths/node_modules/${name}`] = join(root, "node_modules", name);
-for (const name of ["vega-interpreter", "vega-util"])
-  for (const part of ["package.json", "build"])
-    files[`plugins/charts/node_modules/${name}/${part}`] = join(root, "node_modules", name, part);
-for (const name of ["package.json", "dist/index.mjs"])
-  files[`plugins/docx/node_modules/docx/${name}`] = join(root, "node_modules/docx", name);
-for (const name of ["package.json", "dist"])
-  files[`plugins/shared/node_modules/yaml/${name}`] = join(root, "node_modules/yaml", name);
-for (const name of ["package.json", "index.js"])
-  files[`plugins/emoji/node_modules/gemoji/${name}`] = join(root, "node_modules/gemoji", name);
-for (const name of ["package.json", "dist/index.mjs"])
-  files[`plugins/qr/node_modules/uqr/${name}`] = join(root, "node_modules/uqr", name);
 for (const name of [
   "LICENSE-APACHE",
   "LICENSE-MIT",
@@ -66,56 +60,22 @@ for (const name of [
   "designs/swiss/design.yaml",
   "plugins/defaults.yaml",
   "plugins/callouts/md-export-plugin.yaml",
-  "plugins/callouts/plugin.ts",
   "plugins/callouts/sample.md",
   "plugins/charts/md-export-plugin.yaml",
-  "plugins/charts/plugin.ts",
   "plugins/charts/sample.md",
-  "plugins/charts/vega.ts",
   "plugins/contents/md-export-plugin.yaml",
-  "plugins/contents/plugin.ts",
   "plugins/contents/sample.md",
-  "plugins/docx/archive.ts",
-  "plugins/docx/blocks.ts",
-  "plugins/docx/contents.ts",
-  "plugins/docx/counts.ts",
-  "plugins/docx/fonts.ts",
-  "plugins/docx/links.ts",
-  "plugins/docx/lists.ts",
-  "plugins/docx/look.ts",
   "plugins/docx/md-export-plugin.yaml",
-  "plugins/docx/notes.ts",
-  "plugins/docx/pictures.ts",
-  "plugins/docx/place.ts",
-  "plugins/docx/plugin.ts",
-  "plugins/docx/prepared.ts",
   "plugins/docx/sample.md",
-  "plugins/docx/styles.ts",
-  "plugins/docx/tables.ts",
-  "plugins/docx/text.ts",
-  "plugins/docx/theme.ts",
-  "plugins/docx/write.ts",
-  "plugins/docx/write/boxes.ts",
-  "plugins/docx/write/lines.ts",
-  "plugins/docx/write/lists.ts",
-  "plugins/docx/write/running.ts",
-  "plugins/docx/write/tables.ts",
-  "plugins/docx/write/text.ts",
-  "plugins/docx/xml.ts",
   "plugins/emoji/md-export-plugin.yaml",
-  "plugins/emoji/plugin.ts",
   "plugins/emoji/sample.md",
   "plugins/html/md-export-plugin.yaml",
   "plugins/html/sample.md",
   "plugins/includes/md-export-plugin.yaml",
-  "plugins/includes/plugin.ts",
   "plugins/includes/sample.md",
   "plugins/maths/md-export-plugin.yaml",
-  "plugins/maths/plugin.ts",
   "plugins/maths/sample.md",
-  "plugins/maths/svg.ts",
   "plugins/numbering/md-export-plugin.yaml",
-  "plugins/numbering/plugin.ts",
   "plugins/numbering/sample.md",
   "plugins/pdf/md-export-plugin.yaml",
   "plugins/pdf/sample.md",
@@ -123,27 +83,17 @@ for (const name of [
   "plugins/png/sample.md",
   "plugins/mermaid/md-export-plugin.yaml",
   "plugins/mermaid/sample.md",
-  "plugins/mermaid/plugin.ts",
-  "plugins/mermaid/host.ts",
   "plugins/qr/md-export-plugin.yaml",
-  "plugins/qr/plugin.ts",
   "plugins/qr/sample.md",
-  "plugins/shared/characters.ts",
-  "plugins/shared/clock.ts",
-  "plugins/shared/colours.ts",
-  "plugins/shared/entries.ts",
-  "plugins/shared/files.ts",
-  "plugins/shared/messages.ts",
-  "plugins/shared/pictures.ts",
-  "plugins/shared/settings.ts",
-  "plugins/shared/text.ts",
-  "plugins/shared/utc.ts",
   "plugins/tables/md-export-plugin.yaml",
-  "plugins/tables/plugin.ts",
   "plugins/tables/sample.csv",
   "plugins/tables/sample.md",
 ])
   files[name] = join(root, name);
+const scripts = Object.keys(files).flatMap((name) => {
+  const plugin = /^plugins\/([\w-]+)\/md-export-plugin\.yaml$/.exec(name)?.[1];
+  return plugin && existsSync(join(root, "plugins", plugin, "plugin.ts")) ? [plugin] : [];
+});
 
 rmSync(to, { recursive: true, force: true });
 for (const [name, from] of Object.entries(files)) {
@@ -155,14 +105,41 @@ for (const [name, from] of Object.entries(files)) {
   });
 }
 writeFileSync(join(to, "runtimes/bunfig.toml"), "");
+
+// Each script with its libraries in one file, and that file as Bun would otherwise translate it at every start. MathJax stays out,
+// as it finds its own files by where it is.
+const bundled = new Set<string>();
+for (const plugin of scripts) {
+  const { metafile } = await Bun.build({
+    entrypoints: [join(root, "plugins", plugin, "plugin.ts")],
+    outdir: join(to, "plugins", plugin),
+    target: "bun",
+    format: "cjs", // the only one that can have bytecode
+    bytecode: true,
+    // Not made smaller, as an error shows a piece of it, and it would start no faster.
+    metafile: true,
+    external: ["mathjax", "*/text.node"],
+    plugins: [
+      {
+        name: "Vega in one file, without what draws on a canvas",
+        setup: (build) => {
+          build.onResolve({ filter: /^vega(-lite)?$/ }, ({ path }) => ({
+            path: join(root, "node_modules", path, `build/${path}.min.js`),
+          }));
+        },
+      },
+    ],
+  });
+  for (const name of Object.keys(metafile?.inputs ?? {})) bundled.add(name.replaceAll("\\", "/"));
+}
 if (licences) {
   cpSync(licences, join(to, "licences"), { recursive: true });
   const texts = readdirSync(licences, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => readFileSync(join(entry.parentPath, entry.name), "utf8"));
-  // The fonts of MathJax, whose names start with @, have no licence of their own: its is theirs too.
-  const packages = Object.keys(files).flatMap(
-    (name) => /node_modules\/([^/@]+)/.exec(name)?.[1] ?? [],
+  // The fonts of MathJax have no licence of their own: its is theirs too.
+  const packages = [...Object.keys(files), ...bundled].flatMap(
+    (name) => /node_modules\/(?!@mathjax\/)((?:@[^/]+\/)?[^/]+)/.exec(name)?.[1] ?? [],
   );
   for (const name of new Set(packages)) {
     const folder = join(root, "node_modules", name);

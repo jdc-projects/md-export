@@ -129,7 +129,7 @@ env = { MD_EXPORT_BIN = "{{config_root}}/target/dist/md-export{% if os() == 'win
 description = "Run every test on the md-export that $MD_EXPORT_BIN names, as `test` and a release do; `--release` if it is a release build"
 usage = 'flag "--release"'
 run = [
-  "bun test plugins/mermaid",
+  "bun test plugins",
   "cargo test --locked {% if usage.release %}--release {% endif %}--workspace",
   "bun test website/tests", # last, as they copy a page that `approve` may have replaced
 ]

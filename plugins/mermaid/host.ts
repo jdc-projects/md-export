@@ -1,6 +1,7 @@
 // Sets Mermaid up with the options, and draws diagrams with it.
 import "../shared/utc.ts"; // first, as Mermaid must not see the usual dates
 import type { InitializeConfig, Mermaid } from "mermaid";
+import "mermaid/dist/mermaid.min.js"; // all of it in one script, which sets `mermaid`
 import { mix } from "../shared/colours.ts";
 import { isObject, type Paint, type PictureColours, type Problem } from "../shared/messages.ts";
 import { width } from "../shared/text.ts";
@@ -11,9 +12,6 @@ declare global {
 type Config = Record<string, unknown> & { themeVariables?: object };
 export type Options = { theme: string; shadows: boolean; config: Config };
 
-// Not imported, as it is a script that Bun would first have to translate.
-// oxlint-disable-next-line eslint/no-eval -- the library's own file, which comes with the plugin
-(0, eval)(await Bun.file(`${import.meta.dir}/mermaid.min.js`).text());
 const { mermaid } = globalThis;
 
 const BOLD = 1;

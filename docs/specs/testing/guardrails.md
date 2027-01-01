@@ -31,7 +31,7 @@ infrastructure.
 
 ## TypeScript
 
-Our plugins, scripts and website are TypeScript that Bun, Node or Docusaurus runs as it is. They remove the types without checking
+Our plugins, scripts and website are TypeScript that Bun, Node or Docusaurus runs or bundles. They remove the types without checking
 them, so `mise run types` does:
 
 - **`tsc`** checks every folder that `tsconfig.json` includes, and the website by its own `tsconfig.json`, as it runs in a browser too.

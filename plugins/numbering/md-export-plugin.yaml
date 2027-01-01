@@ -6,7 +6,7 @@ enabled: false
 sample: sample.md
 priority: 60 # after what makes tables, and before what lists headings that refer to them
 runtime: bun
-main: plugin.ts
+main: plugin.js
 match:
   - type: root
 defaults:

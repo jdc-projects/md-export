@@ -43,7 +43,7 @@ const describe = ({ description, title }: Chart, labels: string) => {
   );
 };
 
-await serve<"code", { config: Record<string, unknown> }>(async (request) => {
+void serve<"code", { config: Record<string, unknown> }>(async (request) => {
   const { options, date, nodes, design } = request;
   const files = new Files(request.files);
   setNow(Date.parse(date));
