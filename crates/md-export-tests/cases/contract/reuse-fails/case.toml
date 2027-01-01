@@ -16,7 +16,7 @@ trust = ["."]
 "j.md" = "```x\nafter too much\n```\n"
 "md-export.yaml" = '''
 version: 1
-plugins: { odd: { path: ./odd, timeout: 3s } }
+plugins: { odd: { path: ./odd, timeout: 8s } }
 jobs: { all: { files: ["*.md"], output: out, mode: files, format: html } }
 '''
 "odd/md-export-plugin.yaml" = '''
@@ -36,8 +36,8 @@ for await (const line of createInterface({ input: process.stdin })) {
   console.error(`got ${value}`);
   if (value === "crash") process.exit(7);
   if (value === "late") await new Promise((done) => setTimeout(done, 60_000));
-  console.log(value === "wrong" ? "{}" : JSON.stringify({ contract: 1, replacements: [{ id, nodes: [] }] }));
-  if (value === "too much") console.log("more");
+  const answer = value === "wrong" ? "{}" : JSON.stringify({ contract: 1, replacements: [{ id, nodes: [] }] });
+  process.stdout.write(value === "too much" ? `${answer}\nmore\n` : `${answer}\n`);
 }
 '''
 
@@ -49,7 +49,7 @@ stderr = [
   ": got crash",
   "ERROR e.md: odd: invalid answer: missing field `contract`",
   ": got wrong",
-  "ERROR g.md: odd: took longer than 3s: got late",
+  "ERROR g.md: odd: took longer than 8s: got late",
   "ERROR i.md: odd: invalid answer: trailing characters",
   ": got too much",
   "ERROR all: nothing written, as 4 of 10 documents failed",

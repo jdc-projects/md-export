@@ -42,9 +42,10 @@ export async function* lines(input: AsyncIterable<Uint8Array>) {
   for await (const chunk of input) {
     let from = 0;
     for (let to = chunk.indexOf(10); to >= 0; to = chunk.indexOf(10, from)) {
-      yield Buffer.concat([...parts, chunk.subarray(from, to)]).toString();
-      parts = [];
+      const line = Buffer.concat([...parts, chunk.subarray(from, to)]).toString();
+      parts = []; // now, as the work with a line can need the memory
       from = to + 1;
+      yield line;
     }
     if (from < chunk.length) parts.push(chunk.subarray(from));
   }

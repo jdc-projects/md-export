@@ -55,10 +55,10 @@ Starting a program often takes longer than what it does for a document. So with 
 use more of the processor, and gives it one document after another. For hundreds of documents, that can be many times faster. Every plugin should have it, unless it can't work that way.
 
 - **Each request is a line, and so is each answer.** Read lines until the input ends, as above, and write each answer at once, without line breaks in it. In Python, that is
-  `for line in sys.stdin:` and `print(json.dumps(answer), flush=True)`.
+  `for line in sys.stdin.buffer:` and `print(json.dumps(answer), flush=True)`.
 - **Keep nothing from one document that could change the next**, such as a list that you add to. Make those inside the loop. What is the same for all can stay outside it, such as a library that you load.
 
-[The contract](contract.md#several-documents) has the details. It needs md-export 2.9 or later.
+[The contract](contract.md#several-documents) has the details. Versions before 2.9 refuse a plugin with `reuse`, so say in your README that it needs 2.9 or later.
 
 ## A sample
 

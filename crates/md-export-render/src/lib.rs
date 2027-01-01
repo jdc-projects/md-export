@@ -35,7 +35,10 @@ pub fn answer(render: Render, out: impl Write) -> io::Result<ExitCode> {
     }));
     let mut out = BufWriter::new(out);
     for line in io::stdin().lock().lines() {
-        let Some(response) = respond(render, serde_json::from_str(&line?)?)? else {
+        let line = line?;
+        let request = serde_json::from_str(&line)?;
+        drop(line); // as it can have large pictures
+        let Some(response) = respond(render, request)? else {
             return Ok(ExitCode::FAILURE);
         };
         serde_json::to_writer(&mut out, &response)?;

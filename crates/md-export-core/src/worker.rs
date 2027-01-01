@@ -4,13 +4,17 @@ use std::{
     io::{self, BufWriter, Read, Write},
     marker, mem,
     process::{ChildStdin, Command, ExitStatus},
-    sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError},
+    sync::{
+        Arc, Condvar, Mutex, MutexGuard, PoisonError,
+        atomic::{AtomicUsize, Ordering},
+    },
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
 
 use md_export_contract::CONTRACT;
-use serde::{Deserialize, de::DeserializeOwned};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde_json::{Serializer, ser::Formatter};
 use tracing::debug;
 
 use crate::running::Running;
@@ -32,9 +36,32 @@ const LOG_WIDTH: usize = 300;
 pub(crate) type Send =
     Arc<dyn Fn(&mut BufWriter<ChildStdin>) -> io::Result<()> + marker::Send + Sync>;
 
-/// The programs of one plugin that wait for a request.
-#[derive(Debug, Default)]
-pub(crate) struct Idle(Mutex<Vec<Worker>>);
+/// Programs of all plugins that wait for a request, each with the number of its plugin. The one that has waited longest is first.
+static WAITING: Mutex<Vec<(usize, Worker)>> = Mutex::new(vec![]);
+/// How many may wait, as each needs memory and four open files, of which some systems allow only 256.
+const MOST_WAITING: usize = 16;
+/// How many requests each answers, as some libraries keep a little of each.
+const MOST_ANSWERS: usize = 200;
+
+/// The programs of one plugin that wait for a request. They end with it.
+#[derive(Debug)]
+pub(crate) struct Idle(usize);
+
+impl Default for Idle {
+    fn default() -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        Self(NEXT.fetch_add(1, Ordering::Relaxed))
+    }
+}
+
+impl Drop for Idle {
+    fn drop(&mut self) {
+        let own: Vec<_> = lock(&WAITING)
+            .extract_if(.., |(plugin, _)| *plugin == self.0)
+            .collect();
+        drop(own); // once others can go on
+    }
+}
 
 pub(crate) struct Asking<'a> {
     pub(crate) plugin: &'a str,
@@ -80,7 +107,7 @@ impl Asking<'_> {
         if let Some(idle) = self.idle
             && worker.is_ready()
         {
-            lock(&idle.0).push(worker);
+            idle.keep(worker);
         }
     }
 
@@ -89,6 +116,12 @@ impl Asking<'_> {
         worker: &mut Worker,
         write: Send,
     ) -> Result<(R, usize), Failure> {
+        // What came after its last answer is not about this request.
+        let late = worker.log.take();
+        if !late.is_empty() {
+            let late = String::from_utf8_lossy(&late);
+            debug!(plugin = self.plugin, "after an earlier answer: {late}");
+        }
         worker.send(write, self.idle.is_some());
         let end = self.wait(worker);
         if !matches!(end, Ok(End::Answered)) {
@@ -157,12 +190,24 @@ impl Idle {
     /// One that still runs.
     fn take(&self) -> Option<Worker> {
         loop {
-            let mut worker = lock(&self.0).pop()?;
-            let running = worker.running.as_mut()?;
-            if matches!(running.try_wait(), Ok(None)) {
+            let mut waiting = lock(&WAITING);
+            let last = waiting.iter().rposition(|(plugin, _)| *plugin == self.0)?;
+            let (_, mut worker) = waiting.remove(last);
+            drop(waiting);
+            let is_running = worker.running.as_mut().map(Running::try_wait);
+            // More than one answer would be taken for that to the next request.
+            if matches!(is_running, Some(Ok(None))) && worker.output.is_empty() {
                 return Some(worker);
             }
         }
+    }
+
+    fn keep(&self, worker: Worker) {
+        let mut waiting = lock(&WAITING);
+        waiting.push((self.0, worker));
+        let longest = (waiting.len() > MOST_WAITING).then(|| waiting.remove(0));
+        drop(waiting);
+        drop(longest); // once others can go on
     }
 }
 
@@ -174,6 +219,8 @@ struct Worker {
     sending: Option<JoinHandle<io::Result<Option<BufWriter<ChildStdin>>>>>,
     output: Pipe,
     log: Pipe,
+    /// How many requests it has had.
+    requests: usize,
 }
 
 impl std::fmt::Debug for Worker {
@@ -196,11 +243,13 @@ impl Worker {
             sending: None,
             output: Pipe::read(pipes.stdout, LARGEST_ANSWER),
             log: Pipe::read(pipes.stderr, LARGEST_LOG),
+            requests: 0,
         })
     }
 
     /// A plugin that stops before reading it all says why itself. Its input ends after this, unless more may follow.
     fn send(&mut self, write: Send, more_may_follow: bool) {
+        self.requests += 1;
         let Some(mut stdin) = self.stdin.take() else {
             return;
         };
@@ -218,6 +267,9 @@ impl Worker {
 
     /// Whether it can get another request: it has read all of the last, and said nothing after its answer.
     fn is_ready(&mut self) -> bool {
+        if self.requests >= MOST_ANSWERS {
+            return false;
+        }
         let Some(sending) = self.sending.take() else {
             return false;
         };
@@ -315,6 +367,34 @@ pub(crate) fn lock<T>(data: &Mutex<T>) -> MutexGuard<'_, T> {
 #[derive(Deserialize)]
 struct Version {
     contract: u32,
+}
+
+/// Writes JSON without the two characters besides line breaks that some languages end a line at.
+struct OneLine;
+
+impl Formatter for OneLine {
+    fn write_string_fragment<W: Write + ?Sized>(
+        &mut self,
+        to: &mut W,
+        fragment: &str,
+    ) -> io::Result<()> {
+        // Most text, such as that of pictures, has none of the characters that start with this byte.
+        if !fragment.as_bytes().contains(&0xe2) {
+            return to.write_all(fragment.as_bytes());
+        }
+        for part in fragment.split_inclusive(['\u{2028}', '\u{2029}']) {
+            let text = part.trim_end_matches(['\u{2028}', '\u{2029}']);
+            to.write_all(text.as_bytes())?;
+            for end in part[text.len()..].chars() {
+                write!(to, "\\u{:04x}", u32::from(end))?;
+            }
+        }
+        Ok(())
+    }
+}
+
+pub(crate) fn write_line(to: impl Write, request: &impl Serialize) -> io::Result<()> {
+    Ok(request.serialize(&mut Serializer::with_formatter(to, OneLine))?)
 }
 
 fn read_answer<R: DeserializeOwned>(output: &[u8]) -> Result<R, String> {

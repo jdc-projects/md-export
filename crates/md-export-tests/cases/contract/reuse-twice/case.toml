@@ -1,0 +1,56 @@
+# A plugin that answers again later gets no other request, as that would be taken for the answer to it. Another plugin gives it the time.
+args = ["run", "all"]
+env = { MD_EXPORT_AT_ONCE = "1" }
+trust = ["."]
+
+[files]
+"a.md" = "```x\na\n```\n\n```wait\na\n```\n"
+"b.md" = "```x\nb\n```\n\n```wait\nb\n```\n"
+"c.md" = "```x\nc\n```\n\n```wait\nc\n```\n"
+"md-export.yaml" = '''
+version: 1
+plugins: { twice: { path: ./twice, priority: 2 }, wait: { path: ./wait, priority: 1 } }
+jobs: { all: { files: ["*.md"], output: out, mode: files, format: html } }
+'''
+"twice/md-export-plugin.yaml" = '''
+contract: 1
+name: twice
+kind: transform
+reuse: true
+runtime: bun
+main: twice.js
+match: [{ type: code, lang: x }]
+'''
+"twice/twice.js" = '''
+import { createInterface } from "node:readline";
+
+for await (const line of createInterface({ input: process.stdin })) {
+  const [{ id, node: { value } }] = JSON.parse(line).nodes;
+  const nodes = [{ type: "paragraph", children: [{ type: "text", value: `${value} of ${value}.md` }] }];
+  const answer = JSON.stringify({ contract: 1, replacements: [{ id, nodes }] });
+  console.log(answer);
+  setTimeout(() => console.log(answer), 100);
+}
+'''
+
+"wait/md-export-plugin.yaml" = '''
+contract: 1
+name: wait
+kind: transform
+runtime: bun
+main: wait.js
+match: [{ type: code, lang: wait }]
+'''
+"wait/wait.js" = '''
+const { nodes } = await Bun.stdin.json();
+await Bun.sleep(500);
+console.log(JSON.stringify({ contract: 1, replacements: nodes.map(({ id }) => ({ id, nodes: [] })) }));
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[expect.made]
+"out" = [["a.html", "a of a.md"], ["b.html", "b of b.md"], ["c.html", "c of c.md"]]

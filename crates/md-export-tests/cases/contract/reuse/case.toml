@@ -4,7 +4,7 @@ env = { MD_EXPORT_AT_ONCE = "1" }
 trust = ["."]
 
 [files]
-"a.md" = "```again\na\n```\n\n```once\na\n```\n"
+"a.md" = "```again\na\u2028b\u2029c\n```\n\n```once\na\n```\n"
 "b.md" = "```again\nb\n```\n\n```once\nb\n```\n"
 "c.md" = "```again\nc\n```\n\n```once\nc\n```\n"
 "md-export.yaml" = '''
@@ -68,7 +68,7 @@ stderr = []
 
 [expect.made]
 "out" = [
-  ["a.lines", "again a is 1; once a is 1; drawn 1"],
+  ["a.lines", "again a\u2028b\u2029c is 1; once a is 1; drawn 1"],
   ["b.lines", "again b is 2; once b is 1; drawn 2"],
   ["c.lines", "again c is 3; once c is 1; drawn 3"],
 ]

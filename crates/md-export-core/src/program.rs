@@ -22,7 +22,7 @@ use crate::{
     SettingsFormat, Transform,
     files::Listener,
     format::check_filled,
-    worker::{Asking, Idle, Send, lock},
+    worker::{Asking, Idle, Send, lock, write_line},
 };
 
 /// How many bytes of a transform's requests and answers to keep, which only helps if somebody asks the same again.
@@ -254,10 +254,9 @@ impl Program {
         asking.ask(|| self.command(), write)
     }
 
-    /// Lets go of the request once it is sent, as it can have large pictures.
+    /// Lets go of the request once it is sent, as it can have large pictures, unless it may have to be sent again.
     pub(crate) fn render(&self, request: RenderRequest) -> Result<RenderResponse, String> {
-        let write: Send =
-            Arc::new(move |to| Ok(serde_json::to_writer(to, &message("render", &request))?));
+        let write: Send = Arc::new(move |to| write_line(to, &message("render", &request)));
         let answer = self.ask(write, Duration::ZERO);
         answer.map(|(answer, _)| answer)
     }
@@ -283,8 +282,9 @@ impl Transform for Program {
     fn run(&self, request: &Request, used: Duration) -> Result<Response, String> {
         let key = serde_json::to_vec(request).map_err(|error| error.to_string())?;
         let ask = || {
-            let input = serde_json::to_vec(&message("transform", request));
-            let input = input.map_err(|error| error.to_string())?;
+            let mut input = vec![];
+            write_line(&mut input, &message("transform", request))
+                .map_err(|error| error.to_string())?;
             self.ask(Arc::new(move |to| to.write_all(&input)), used)
         };
         self.answers.get(key, ask)

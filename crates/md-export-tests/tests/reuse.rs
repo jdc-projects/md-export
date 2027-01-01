@@ -45,6 +45,44 @@ fn word() -> Result {
     check("docx")
 }
 
+/// As macOS allows only 256. Every plugin has work in every document, and many documents are converted at once.
+#[cfg(unix)]
+#[test]
+fn few_open_files_are_enough_for_all_plugins() -> Result {
+    let folder = tempfile::tempdir()?;
+    let folder = folder.path();
+    let all = write_documents(folder)?;
+    let mut text = String::new();
+    for document in &all {
+        text += &fs::read_to_string(folder.join(document))?;
+        text += "\n\n";
+    }
+    // Each plugin's own sample once is enough.
+    let text = text.replace(LEFT_BEHIND[11], "");
+    fs::create_dir(folder.join("many"))?;
+    for number in 0..40 {
+        let text = format!("{text}\n\nDocument {number} :tada:\n");
+        fs::write(folder.join(format!("many/{number}.md")), text)?;
+    }
+    let config = format!(
+        "{{ version: 1, plugins: {{ {} }}, jobs: {{ all: {{ files: ['many/*.md'], output: out, mode: files, format: docx }} }} }}",
+        all_plugins()?
+    );
+    fs::write(folder.join("md-export.yaml"), config)?;
+    let binary =
+        env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set: use `mise run test`")?;
+    let output = Command::new("sh")
+        .args(["-c", r#"ulimit -n 256 && exec "$@""#, "sh"])
+        .arg(binary)
+        .args(["run", "all"])
+        .current_dir(folder)
+        .env("MD_EXPORT_AT_ONCE", "16")
+        .output()?;
+    let log = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{log}");
+    Ok(())
+}
+
 /// The same bytes from one process for all, in two orders, as from one for each.
 fn check(format: &str) -> Result {
     let folder = tempfile::tempdir()?;
@@ -159,7 +197,7 @@ fn run(folder: &Path, files: &str, out: &str, format: &str) -> Result {
     let binary =
         env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set: use `mise run test`")?;
     let output = Command::new(binary)
-        .args(["run", "all", "--config"])
+        .args(["run", "all", "-vv", "--config"])
         .arg(path)
         .current_dir(folder)
         .env("MD_EXPORT_AT_ONCE", "1")
@@ -167,5 +205,7 @@ fn run(folder: &Path, files: &str, out: &str, format: &str) -> Result {
         .output()?;
     let log = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "{files}: {log}");
+    // Else a plugin that fails with its second document would not show.
+    assert!(!log.contains("asked again"), "{files}: {log}");
     Ok(())
 }

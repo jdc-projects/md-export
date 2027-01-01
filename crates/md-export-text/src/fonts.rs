@@ -96,6 +96,15 @@ enum Source {
     File(PathBuf, u32, OnceLock<Option<Font>>),
 }
 
+/// What makes one set of fonts of another.
+#[derive(PartialEq, Eq, Hash)]
+enum Change {
+    /// Without the letters that the font at this place only names.
+    Honest(usize),
+    /// With these before the others.
+    Named(Vec<Named>),
+}
+
 impl Fonts {
     fn shaper(&self, index: usize) -> Option<harfrust::Font> {
         let read = || {
@@ -115,14 +124,24 @@ impl Fonts {
         kept.map(|(info, source)| (info.clone(), source.clone()))
     }
 
-    /// For as long as the program runs, which is one document.
-    fn leaked(fonts: impl Iterator<Item = (FontInfo, Source)>) -> &'static Self {
-        let (infos, sources): (Vec<_>, Vec<_>) = fonts.unzip();
-        Box::leak(Box::new(Self {
-            book: LazyHash::new(FontBook::from_infos(infos)),
-            shapers: shapers(sources.len()),
-            sources,
-        }))
+    /// The set that `change` makes of these, for as long as the program runs. Documents mostly need the same few.
+    fn changed<I: Iterator<Item = (FontInfo, Source)>>(
+        &'static self,
+        change: Change,
+        make: impl FnOnce() -> I,
+    ) -> &'static Self {
+        static SETS: LazyLock<Mutex<HashMap<(usize, Change), &Fonts>>> =
+            LazyLock::new(Mutex::default);
+        let mut sets = SETS.lock().unwrap_or_else(PoisonError::into_inner);
+        let key = (std::ptr::from_ref(self).addr(), change);
+        sets.entry(key).or_insert_with(|| {
+            let (infos, sources): (Vec<_>, Vec<_>) = make().unzip();
+            Box::leak(Box::new(Self {
+                book: LazyHash::new(FontBook::from_infos(infos)),
+                shapers: shapers(sources.len()),
+                sources,
+            }))
+        })
     }
 
     pub fn get(&self, index: usize) -> Option<Font> {
@@ -137,7 +156,7 @@ impl Fonts {
 }
 
 /// A file of a font that the config names, which is not on the computer as others are.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Named {
     pub family: String,
     pub weight: u16,
@@ -150,8 +169,21 @@ impl Named {
         self.family.eq_ignore_ascii_case(family)
     }
 
-    /// The family and style are those that the config was promised, whatever the file says.
+    /// Reads each only once.
     fn load(&self) -> Result<(FontInfo, Font), String> {
+        static READ: LazyLock<Mutex<HashMap<Named, (FontInfo, Font)>>> =
+            LazyLock::new(Mutex::default);
+        let mut read = READ.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(font) = read.get(self) {
+            return Ok(font.clone());
+        }
+        let font = self.read()?;
+        read.insert(self.clone(), font.clone());
+        Ok(font)
+    }
+
+    /// The family and style are those that the config was promised, whatever the file says.
+    fn read(&self) -> Result<(FontInfo, Font), String> {
         let wrong = |message: &str| format!("{}: {message}", self.path.display());
         let data = std::fs::read(&self.path).map_err(|error| wrong(&error.to_string()))?;
         let font = Font::new(Bytes::new(data), 0).ok_or_else(|| wrong("not a font"))?;
@@ -287,7 +319,7 @@ fn honest(
         let own = Coverage::from_vec(own.collect());
         let mut all: Vec<_> = fonts.only(|_| true).collect();
         all[index].0.coverage = own;
-        fonts = Fonts::leaked(all.into_iter());
+        fonts = fonts.changed(Change::Honest(index), || all.into_iter());
     }
     fonts
 }
@@ -320,12 +352,13 @@ fn lacking<'a>(
 /// Named fonts that a document needs.
 #[derive(Default)]
 struct Loaded {
-    fonts: Vec<(FontInfo, Font)>,
+    fonts: Vec<(Named, FontInfo, Font)>,
 }
 
 impl Loaded {
     fn add<'a>(&mut self, fonts: impl Iterator<Item = &'a Named>) -> Result<(), NoChoice> {
-        let fonts: Result<Vec<_>, _> = fonts.map(Named::load).collect();
+        let load = |named: &Named| named.load().map(|(info, font)| (named.clone(), info, font));
+        let fonts: Result<Vec<_>, _> = fonts.map(load).collect();
         self.fonts.extend(fonts.map_err(NoChoice::Broken)?);
         Ok(())
     }
@@ -346,7 +379,7 @@ impl Loaded {
     }
 
     fn infos(&self) -> impl Iterator<Item = &FontInfo> {
-        self.fonts.iter().map(|(info, _)| info)
+        self.fonts.iter().map(|(_, info, _)| info)
     }
 
     /// These and the fonts of `base`, apart from any of the same name.
@@ -358,10 +391,12 @@ impl Loaded {
             let mut own = self.infos();
             !own.any(|own| own.family.eq_ignore_ascii_case(&info.family))
         };
-        let kept: Vec<_> = base.only(is_new).collect();
-        let own = self.fonts.into_iter();
-        let own = own.map(|(info, font)| (info, Source::Loaded(font)));
-        Fonts::leaked(own.chain(kept))
+        let names = self.fonts.iter().map(|(named, ..)| named.clone()).collect();
+        base.changed(Change::Named(names), || {
+            let own = self.fonts.iter();
+            let own = own.map(|(_, info, font)| (info.clone(), Source::Loaded(font.clone())));
+            own.chain(base.only(is_new))
+        })
     }
 }
 
