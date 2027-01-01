@@ -11,7 +11,8 @@ other two. `mermaid/` and `charts/` have a script for Mermaid and Vega-Lite, and
 `docx/` has scripts that write Word files, after `md-export-typst` has done what the PDF needs too,
 and `shared/` is not a plugin, but holds what several of them use. The add-on for text and `md-export-typst` end up there too.
 
-The scripts are [TypeScript](../docs/specs/testing/guardrails.md#typescript), which Bun runs as it is.
+The scripts are [TypeScript](../docs/specs/testing/guardrails.md#typescript). Each becomes one `plugin.js`, with its libraries and
+[bytecode](../docs/specs/architecture/plugins.md#starting-it). Bytecode allows no `await` outside a function.
 
-None runs from here. `mise run dist` puts the built programs, manifests, scripts and the libraries they need together in
+None runs from here. `mise run dist` makes those, and puts them, the built programs and the manifests together in
 `target/dist/plugins/`, which is what `target/dist/md-export` uses.

@@ -230,7 +230,7 @@ class Numbering {
   }
 }
 
-await serve<"root", Options>(({ nodes, options }) => {
+void serve<"root", Options>(({ nodes, options }) => {
   const replacements: Replacement[] = [];
   const warnings: Problem[] = [];
   const errors: Problem[] = [];

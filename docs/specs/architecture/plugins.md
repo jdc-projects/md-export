@@ -260,6 +260,9 @@ A plugin has either of these:
   empty settings file, told to do neither, and does not see `BUN_` variables. A document's directory therefore cannot
   affect a plugin that is elsewhere.
 - A plugin in JavaScript or TypeScript can use all that Bun has. It comes with its other dependencies, ideally bundled into one file.
+- **Ours are shipped as one file with bytecode**, `plugin.js` and `plugin.js.jsc`, which `scripts/assemble.ts` makes of their TypeScript. Otherwise Bun would translate
+  it and the libraries at every start, which was most of their work for a short document. Bytecode only suits the version of Bun that made it, so a test looks that it is used: with any other, Bun
+  reads the script and says nothing. The docs say how authors can do the same. MathJax is not in the file, as it loads parts of itself when a formula needs them.
 
 ### Downloads
 
@@ -389,7 +392,7 @@ It has the options of the [PDF](#pdf), with the same checks, except that `font` 
 
 ### Mermaid
 
-Runs Mermaid's own published bundle in Bun.
+Runs Mermaid's own published script in Bun.
 
 | Option    | Default    | Meaning                                                                                                     |
 | --------- | ---------- | ----------------------------------------------------------------------------------------------------------- |
@@ -410,7 +413,7 @@ Runs Mermaid's own published bundle in Bun.
 - **Mermaid's warnings** become md-export warnings. One about `config`, such as an unknown setting, is given once. So do layouts and icon packs
   that Mermaid publishes separately: they are not included, and it falls back to simpler ones.
 - **Dates** always work in UTC, whatever the computer's time zone.
-- **The bundle** is pinned in an npm lockfile, for updates. A `mise` task fetches it before the build.
+- **Mermaid** is pinned in an npm lockfile, for updates. A `mise` task fetches it before the build.
 
 ### Callouts
 

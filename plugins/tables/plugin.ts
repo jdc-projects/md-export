@@ -198,7 +198,7 @@ const table = (source: string, { columns, separator }: Settings, path: string): 
   };
 };
 
-await serve<"code">(({ nodes, files: given }) => {
+void serve<"code">(({ nodes, files: given }) => {
   const files = new Files(given);
   const replacements: Replacement[] = [];
   const errors: Problem[] = [];

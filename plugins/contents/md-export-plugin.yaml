@@ -6,6 +6,6 @@ enabled: false
 sample: sample.md
 priority: 50 # after what brings in headings, and before what draws the formulas in them
 runtime: bun
-main: plugin.ts
+main: plugin.js
 match:
   - type: root

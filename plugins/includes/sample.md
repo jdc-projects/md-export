@@ -1,6 +1,6 @@
 # Includes
 
 ```include
-file: plugin.ts
+file: md-export-plugin.yaml
 lines: 1
 ```

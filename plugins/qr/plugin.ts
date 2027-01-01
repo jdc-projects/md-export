@@ -118,7 +118,7 @@ const draw = (
   };
 };
 
-await serve<"code">(({ nodes, design }) => {
+void serve<"code">(({ nodes, design }) => {
   const assets: Record<string, Asset> = {};
   const warnings: Problem[] = [];
   const replacements: Replacement[] = [];

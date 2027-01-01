@@ -51,7 +51,7 @@ const draw = (node: Node, id: string, titles: Titles, warnings: Problem[]): NewN
   return withFields<NewNode>(node, { children: children(node.children) });
 };
 
-await serve<"blockquote", { titles: Titles }>(({ nodes, options }) => {
+void serve<"blockquote", { titles: Titles }>(({ nodes, options }) => {
   const warnings: Problem[] = [];
   const replacements = nodes.map(({ id, node }): Replacement => ({
     id,

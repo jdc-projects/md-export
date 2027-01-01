@@ -116,6 +116,24 @@ downloads:
 
 [The contract](contract.md#downloads) has the rules.
 
+## Start faster
+
+With `runtime: bun`, Bun translates your script and its libraries each time it starts. Bundle them into one file with bytecode, as
+the plugins that come with md-export are, and it need not:
+
+```sh
+bun build plugin.ts --target=bun --format=cjs --bytecode --outdir=dist
+```
+
+Put `plugin.js` and `plugin.js.jsc` of `dist` beside your manifest, and name the script there with `main: plugin.js`. The more libraries
+you use, the more it helps.
+
+- **Put any `await` in a function**, as bytecode does not allow one outside: `void run();` can start it.
+- **Find your files from the current directory**, which is your plugin's folder: `./data.json`. In a bundle, `import.meta.dir` and
+  `__dirname` are the folder on your computer where you built it.
+- **Use the version of Bun that md-export has**: `runtimes/bun` in its folder, with `--version`, says which. If a later md-export has
+  another, the plugin still works, but starts as slowly as without bytecode.
+
 ## Tips
 
 - **Write logs to standard error.** `-vv` shows them, and so does a failure.
@@ -124,7 +142,7 @@ downloads:
 - **Never read the clock.** Use the request's `date`, so that the same document gives the same result.
 - **Use what Bun has.** With `runtime: bun`, all of [Bun's own APIs](https://bun.com/docs/runtime/bun-apis) are there, such as
   `Bun.YAML`, `Bun.XML` and `Bun.color`, and so are [Node's modules](https://bun.com/docs/runtime/nodejs-compat) that it supports.
-- **Bring your other dependencies**, ideally bundled into one file. Nothing is installed for you.
+- **Bring your other dependencies**, ideally [bundled into one file](#start-faster). Nothing is installed for you.
 - **In a renderer, let users choose a font from their config's `fonts`.** The request says
   [where its files are](contract.md#fonts).
 - **Build with [parts](contract.md#parts)**, such as boxes in your own colours. They work in every format, with nothing to write for each. Here are [two examples](examples.md).

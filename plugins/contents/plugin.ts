@@ -91,7 +91,7 @@ const walk = (node: Node, after: Heading[], found: Found): NewNode[] => {
   return [withFields<NewNode>(node, { children })];
 };
 
-await serve<"root">(({ nodes }) => {
+void serve<"root">(({ nodes }) => {
   const replacements: Replacement[] = [];
   const warnings: Problem[] = [];
   const errors: Problem[] = [];

@@ -158,24 +158,27 @@ const write = async (prepared: Prepared, request: RenderRequest, id: string) => 
 };
 
 const preparing = new Preparing();
-for await (const line of lines(Bun.stdin.stream())) {
-  last = 0;
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- md-export made it, by the contract
-  const request = JSON.parse(line) as RenderRequest;
-  const { prepared, warnings, errors } = await preparing.prepare(line, request.assets);
-  const written =
-    prepared &&
-    (await write(prepared, request, Bun.hash(line).toString(36)).catch((error: unknown) => {
-      // As it is not the document's fault, the log says more.
-      console.error(error);
-      process.exit(1);
-    }));
-  const response: RenderResponse = {
-    contract: 1,
-    ...(written && { output: written.output }),
-    errors,
-    warnings: [...warnings, ...(written?.warnings ?? [])],
-  };
-  await answer(response);
-}
-process.exit(); // the other program waits for more
+const run = async () => {
+  for await (const line of lines(Bun.stdin.stream())) {
+    last = 0;
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- md-export made it, by the contract
+    const request = JSON.parse(line) as RenderRequest;
+    const { prepared, warnings, errors } = await preparing.prepare(line, request.assets);
+    const written =
+      prepared &&
+      (await write(prepared, request, Bun.hash(line).toString(36)).catch((error: unknown) => {
+        // As it is not the document's fault, the log says more.
+        console.error(error);
+        process.exit(1);
+      }));
+    const response: RenderResponse = {
+      contract: 1,
+      ...(written && { output: written.output }),
+      errors,
+      warnings: [...warnings, ...(written?.warnings ?? [])],
+    };
+    await answer(response);
+  }
+  process.exit(); // the other program waits for more
+};
+void run();

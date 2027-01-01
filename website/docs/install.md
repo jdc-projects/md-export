@@ -147,7 +147,7 @@ With no more than the name of the image, it runs the [jobs](jobs.md) of the conf
   docker run --rm -v "$PWD:/projects/report" -w /projects/report -v md-export:/home ghcr.io/jdc-projects/md-export-cli trust add .
   ```
 
-- **It is small**, about 130 MB to download and up to 275 MB on disk, as there is nothing else in it: no shell, no package manager, no fonts but [those of md-export](fonts.md) and
+- **It is small**, about 140 MB to download and up to 300 MB on disk, as there is nothing else in it: no shell, no package manager, no fonts but [those of md-export](fonts.md) and
   no offline docs. A plugin that needs Python or another program cannot run there. To add one, copy `/usr/lib/md-export` from it into an image of your own that has glibc.
 
 ## Upgrade

@@ -13,7 +13,7 @@ const shorten = (message: string) => {
     : characters.slice(0, LONGEST_MESSAGE).join("") + "…";
 };
 
-await serve<"code", Options>(async ({ options, date, nodes, design }) => {
+void serve<"code", Options>(async ({ options, date, nodes, design }) => {
   const { errors, possible, ...given } = await setUp(options, design?.pictures);
   const ofConfig = (message: string): Problem => ({ option: "config", message });
   const warnings = given.warnings.map(ofConfig);

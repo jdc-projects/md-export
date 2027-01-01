@@ -5,7 +5,7 @@ kind: transform
 enabled: false
 sample: sample.md
 runtime: bun
-main: plugin.ts
+main: plugin.js
 match:
   - type: blockquote
 defaults:
