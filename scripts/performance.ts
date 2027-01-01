@@ -1,7 +1,16 @@
 // Measures how md-export copes with documents of many kinds and sizes, on macOS and Linux:
 // bun scripts/performance.ts <md-export> [--before <another md-export>] [--quick] [--to <folder>] [scenario...]
 // It writes performance.json, and performance.md for people. A scenario that fails is a result too.
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { arch, cpus, platform, tmpdir, totalmem } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -30,6 +39,8 @@ const RUNS = 5;
 const WATCHED = 3;
 /** After this many seconds, a program has no more runs of a scenario. */
 const ENOUGH = options.quick ? 4 : 20;
+/** The same for watched runs: what takes long also takes much memory, which differs less. */
+const WATCHED_ENOUGH = 5;
 const PAUSE = 10;
 const MB = 1024 ** 2;
 
@@ -42,7 +53,7 @@ type Measured = {
   processor?: number;
   /** The most that md-export and its plugins had at the same time, in MB, in the run in the middle. */
   memory?: number;
-  /** The most that all processes of each program had at the same time, in MB. */
+  /** What all processes of each program had at that moment, in MB. */
   programs?: Record<string, number>;
   /** All that it wrote, in MB. */
   output?: number;
@@ -62,6 +73,18 @@ const env = {
 
 const sum = (sizes: Iterable<number>) => [...sizes].reduce((all, size) => all + size, 0);
 
+/** What counts the work of all processes in the same control group as this one, on Linux. */
+const counter = (() => {
+  if (platform() !== "linux") return undefined;
+  const group = /^0::(.*)$/m.exec(readFileSync("/proc/self/cgroup", "utf8"))?.[1];
+  const path = group && join("/sys/fs/cgroup", group, "cpu.stat");
+  return path && existsSync(path) ? path : undefined;
+})();
+
+/** The seconds that processors have worked for all of them so far. */
+const worked = () =>
+  Number(/^usage_usec (\d+)$/m.exec(counter ? readFileSync(counter, "utf8") : "")?.[1] ?? 0) / 1e6;
+
 /** The memory of each program that a process has started, in MB. */
 async function memoryOf(root: number): Promise<Map<string, number>> {
   const listed = await Bun.$`ps -A -o pid=,ppid=,rss=,comm=`.quiet().text();
@@ -71,7 +94,9 @@ async function memoryOf(root: number): Promise<Map<string, number>> {
     .map((line) => {
       const [pid, parent, size, ...path] = line.trim().split(/\s+/);
       // Linux says no more of a name than 15 characters.
-      const name = basename(path.join(" ")).slice(0, 15);
+      const short = basename(path.join(" ")).slice(0, 15);
+      // So does md-export call itself there when it starts itself again, from /proc/self/exe.
+      const name = short === "exe" ? "md-export" : short;
       return { pid: Number(pid), parent: Number(parent), size: Number(size) / 1024, name };
     });
   const family = new Set([root]);
@@ -104,6 +129,7 @@ async function run(
   rmSync(join(folder, "out"), { recursive: true, force: true });
   mkdirSync(join(folder, "out"));
   const start = performance.now();
+  const before = worked();
   const watched = [process.execPath, join(import.meta.dirname, "performance-peak.ts"), `${limit}`];
   const child = Bun.spawn([...(watch ? watched : []), md, ...args], {
     cwd: folder,
@@ -115,20 +141,24 @@ async function run(
   const said = new Response(child.stdout).text();
   const log = new Response(child.stderr).text();
   let memory = 0;
-  const programs: Record<string, number> = {};
+  let programs: Record<string, number> = {};
   while (watch && child.exitCode === null && child.signalCode === null) {
     const sizes = await memoryOf(child.pid);
-    memory = Math.max(memory, sum(sizes.values()));
-    for (const [name, size] of sizes)
-      programs[name] = Math.max(programs[name] ?? 0, Math.round(size));
+    const all = sum(sizes.values());
+    if (all > memory) {
+      memory = all;
+      programs = Object.fromEntries([...sizes].map(([name, size]) => [name, Math.round(size)]));
+    }
     await Promise.race([child.exited, Bun.sleep(PAUSE)]);
   }
   const code = await child.exited;
   // That of the largest process alone, as a short run is over before anybody has looked at it often enough.
   if (watch) memory = Math.max(memory, Number(await said) / MB);
   const seconds = (performance.now() - start) / 1000;
-  // With that of the programs that it waited for, which are its plugins.
-  const processor = Number(child.resourceUsage()?.cpuTime.total ?? 0) / 1e6;
+  // The other way leaves out a program that a plugin started and did not wait for.
+  const processor = counter
+    ? worked() - before
+    : Number(child.resourceUsage()?.cpuTime.total ?? 0) / 1e6;
   if (code === 0) return { seconds, processor, memory, programs };
   const why = child.signalCode
     ? `stopped after ${limit} s`
@@ -172,9 +202,11 @@ async function measure(scenario: Scenario, programs: string[]): Promise<Measured
       } else measured.failure = done.failure;
     }
   }
-  for (let count = 0; count < WATCHED; count++) {
+  spent = 0;
+  for (let count = 0; count < WATCHED && spent < WATCHED_ENOUGH * programs.length; count++) {
     for (const { md, measured, watched } of working()) {
       const done = await run(md, scenario, folder, true);
+      spent += done.seconds;
       if (done.failure !== undefined) measured.failure = done.failure;
       watched.push(done);
       measured.output = rounded(sizeOf(join(folder, "out")), 2);
@@ -183,10 +215,11 @@ async function measure(scenario: Scenario, programs: string[]): Promise<Measured
   for (const { measured, processor, watched } of results) {
     const most = middleOf(watched, ({ memory }) => memory);
     if (most) Object.assign(measured, { memory: Math.round(most.memory), programs: most.programs });
+    if (measured.failure !== undefined) continue;
     const seconds = middleOf(measured.runs, (run) => run);
     if (seconds !== undefined) measured.seconds = seconds;
-    const worked = middleOf(processor, (run) => run);
-    if (worked !== undefined) measured.processor = rounded(worked);
+    const work = middleOf(processor, (run) => run);
+    if (work !== undefined) measured.processor = rounded(work);
   }
   rmSync(folder, { recursive: true });
   return results.map(({ measured }) => measured);

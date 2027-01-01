@@ -1,4 +1,7 @@
 import { expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { worse } from "./performance-worse.ts";
 
@@ -36,8 +39,8 @@ test("more processor time is worse, whatever the clock says", () => {
 });
 
 test("a new failure is worse, but there is nothing to compare an old one with", () => {
-  expect(compare({ memory: 50 }, { failure: "exit code 1" })).toEqual([
-    "| One page (`page`) | Fails now | | | | |",
+  expect(compare({ memory: 50 }, { failure: "exit code 1: no `a`\nor a|b" })).toEqual([
+    "| One page (`page`) | Fails now | | | | `exit code 1: no 'a' or a\\|b` |",
   ]);
   expect(compare({ failure: "exit code 1" }, { memory: 500 })).toEqual([]);
   expect(compare(undefined, { memory: 500 })).toEqual([]);
@@ -45,4 +48,23 @@ test("a new failure is worse, but there is nothing to compare an old one with", 
 
 test("results without processor time, as of older versions, say nothing of it", () => {
   expect(compare({ memory: 50 }, { memory: 50, processor: 9 })).toEqual([]);
+});
+
+test("it reads the results from a file, and says nothing if all is well", () => {
+  const folder = mkdtempSync(join(tmpdir(), "performance-worse-"));
+  const say = (memory: number) => {
+    const path = join(folder, "performance.json");
+    const scenarios = [{ name: "page", about: "One page", memory, before: { memory: 100 } }];
+    writeFileSync(path, JSON.stringify({ version: "b 2", before: "b 1", scenarios }));
+    const script = join(import.meta.dirname, "performance-worse.ts");
+    return Bun.spawnSync([process.execPath, script, path]).stdout.toString();
+  };
+  expect(say(105)).toBe("");
+  expect(say(150)).toBe(`b 2 does worse than b 1, measured on the same computer:
+
+| What | Worse | Before | Now | Change | Details |
+| --- | --- | ---: | ---: | ---: | --- |
+| One page (\`page\`) | Memory | 100 MB | 150 MB | +50% |  |
+`);
+  rmSync(folder, { recursive: true });
 });

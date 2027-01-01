@@ -1,4 +1,4 @@
-// Says what takes meaningfully more memory or processor time than in the version before, if anything does:
+// Says what takes meaningfully more memory or processor time than in the version before, or fails now, if anything does:
 // bun scripts/performance-worse.ts <performance.json>
 import { readFileSync } from "node:fs";
 
@@ -33,7 +33,7 @@ const change = (now: number, before: number) => `+${Math.round((now / before - 1
 /** One that is ending has its name in brackets on some systems, and counts with the others then. */
 const isRunning = (name: string) => !/^[(<]/.test(name);
 
-/** The programs of md-export that have more than before, those with the most more first. */
+/** The programs of md-export that have more than before when all have the most, those with the most more first. */
 function growing(now: Record<string, number> = {}, before: Record<string, number> = {}): string {
   return Object.entries(now)
     .map(([name, size]) => ({ name, size, old: before[name] ?? 0 }))
@@ -43,13 +43,17 @@ function growing(now: Record<string, number> = {}, before: Record<string, number
     .join(", ");
 }
 
+/** As code in a cell of a table. */
+const quoted = (text: string) =>
+  `\`${text.replaceAll("`", "'").replaceAll("|", "\\|").replaceAll(/\s+/g, " ")}\``;
+
 /** A table in Markdown, or nothing. */
 export function worse({ before: last, scenarios, version }: Results): string {
   const rows = scenarios.flatMap(
     ({ about, before, failure, memory, name, processor, programs }) => {
       if (!before || before.failure !== undefined) return [];
       const what = `${about} (\`${name}\`)`;
-      if (failure !== undefined) return [`| ${what} | Fails now | | | | |`];
+      if (failure !== undefined) return [`| ${what} | Fails now | | | | ${quoted(failure)} |`];
       const found = [];
       if (memory && before.memory && isWorse("memory", memory, before.memory)) {
         const more = growing(programs, before.programs);
@@ -69,9 +73,9 @@ export function worse({ before: last, scenarios, version }: Results): string {
     },
   );
   if (rows.length === 0) return "";
-  return `${version} takes meaningfully more than ${last}, measured on the same computer:
+  return `${version} does worse than ${last}, measured on the same computer:
 
-| What | Of | Before | Now | Change | Programs with more memory |
+| What | Worse | Before | Now | Change | Details |
 | --- | --- | ---: | ---: | ---: | --- |
 ${rows.join("\n")}
 `;

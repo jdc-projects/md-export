@@ -63,3 +63,41 @@ test.skipIf(process.platform === "win32")("a failure is a result, and the rest g
     /^\| One page to HTML \| 0\.\d\d s \| [+-]?\d+% \| (?:\d\.\d+|[12]\d) MB \| [+-]?\d+% \| 2\.0 MB \|$/,
   );
 });
+
+test.skipIf(process.platform === "win32")(
+  "memory is that in the middle, and work in a program of its own counts",
+  () => {
+    const count = join(folder, "count");
+    // dd has a block in memory at once. The first five runs are not watched.
+    const uses = pretend(
+      "3.0.0",
+      `echo >> ${count}
+case $(($(wc -l < ${count}))) in 6) size=40 ;; 7) size=240 ;; *) size=120 ;; esac
+dd if=/dev/zero of=/dev/null bs=$((size * 1048576)) count=1
+sh -c 'i=0; while [ $i -lt 100000 ]; do i=$((i + 1)); done'`,
+    );
+    const to = join(folder, "middle");
+    Bun.spawnSync(
+      [
+        process.execPath,
+        join(import.meta.dirname, "performance.ts"),
+        uses,
+        "--to",
+        to,
+        "small-pdf",
+      ],
+      { stdout: "ignore", stderr: "ignore" },
+    );
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- performance.ts wrote it
+    const { scenarios } = JSON.parse(readFileSync(join(to, "performance.json"), "utf8")) as {
+      scenarios: Array<{ memory: number; processor: number; programs: Record<string, number> }>;
+    };
+    const [{ memory, processor, programs } = { memory: 0, processor: 0, programs: {} }] = scenarios;
+    expect(memory).toBeGreaterThanOrEqual(110);
+    expect(memory).toBeLessThan(230);
+    expect(processor).toBeGreaterThan(0.05);
+    // What they have at one moment, so no more than all together.
+    const all = Object.values(programs);
+    expect(all.reduce((one, other) => one + other, 0)).toBeLessThanOrEqual(memory + all.length);
+  },
+);
