@@ -49,7 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: jdc-projects/md-export@v2.8.0
+      - uses: jdc-projects/md-export@v2.9.0
       - uses: actions/upload-artifact@v7
         with:
           name: documents
@@ -74,7 +74,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: jdc-projects/md-export@v2.8.0
+      - uses: jdc-projects/md-export@v2.9.0
       - run: gh release upload "$TAG" dist/docs/*.pdf --clobber
         env:
           GH_TOKEN: ${{ github.token }}

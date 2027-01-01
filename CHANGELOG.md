@@ -6,6 +6,8 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+## [2.9.0] - 2027-01-01
+
 ### Added
 
 - [`authors`](https://md-export.jdc-projects.dev/front-matter/#authors) in the front matter of a document means the same as `author`, and each can be a table with a `name`, as other tools have them.
@@ -303,7 +305,8 @@ The first release. md-export turns a Markdown document into a PDF, with nothing 
 - **Jobs**, which convert a set of files, or combine them into one document with its own contents.
 - **Plugins in any language**, to change a document or write another format. A downloaded project can add them only once you trust it.
 
-[Unreleased]: https://github.com/jdc-projects/md-export/compare/v2.8.0...trunk
+[Unreleased]: https://github.com/jdc-projects/md-export/compare/v2.9.0...trunk
+[2.9.0]: https://github.com/jdc-projects/md-export/compare/v2.8.0...v2.9.0
 [2.8.0]: https://github.com/jdc-projects/md-export/compare/v2.7.0...v2.8.0
 [2.7.0]: https://github.com/jdc-projects/md-export/compare/v2.6.0...v2.7.0
 [2.6.0]: https://github.com/jdc-projects/md-export/compare/v2.5.1...v2.6.0
