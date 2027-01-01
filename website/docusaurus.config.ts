@@ -1,9 +1,11 @@
+import { join } from "node:path";
 import type { Options as Redirects } from "@docusaurus/plugin-client-redirects";
 import type { Options, ThemeConfig } from "@docusaurus/preset-classic";
 import type { Config } from "@docusaurus/types";
 import type { PluginOptions as Search } from "@easyops-cn/docusaurus-search-local";
 import type { PluginOptions as Pages } from "docusaurus-plugin-llms";
 import { themes } from "prism-react-renderer";
+import { withQuotes } from "./quote.mts";
 import released from "./versions.json";
 
 // Their docs are gone, as search engines went on showing them.
@@ -35,11 +37,12 @@ export default {
       fasterByDefault: true,
       mdx1CompatDisabledByDefault: true,
     },
-    faster: true,
+    faster: { rspackPersistentCache: false }, // it does not notice a change to a file that a page quotes
   },
   markdown: {
     format: "detect", // a .md file is ordinary Markdown, where < and { mean nothing
     mermaid: true,
+    preprocessor: ({ fileContent }) => withQuotes(fileContent, join(__dirname, "..")),
     hooks: { onBrokenMarkdownLinks: "throw", onBrokenMarkdownImages: "throw" },
   },
   themes: [

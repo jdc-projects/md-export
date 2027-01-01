@@ -1,5 +1,7 @@
 # Our own docs, made by md-export. `mise run docs` runs both jobs, with the md-export that was just built.
 version: 1
+plugins:
+  includes: { enabled: true }
 jobs:
   # Every release has this as docs.html, which `md-export docs` opens. In the order of website/sidebars.ts.
   website:
@@ -46,6 +48,7 @@ jobs:
     mode: combined
     strict: true
     title: md-export documentation
+    image_root: . # as some pages quote files from elsewhere
     design:
       extends: ./website/design
       logo: website/static/img/logo.svg

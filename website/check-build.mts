@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { withQuotes } from "./quote.mts";
 
 const root = import.meta.dirname;
 const site = "https://md-export.jdc-projects.dev/";
@@ -97,7 +98,9 @@ for (const [docs, prefix] of versions) {
 
   for (const { source, markdown, html } of expected) {
     const [, description, text] =
-      /^---\n[^]*?^description: (.+)\n[^]*?^---\n([^]*)/m.exec(read(source)) ?? [];
+      /^---\n[^]*?^description: (.+)\n[^]*?^---\n([^]*)/m.exec(
+        withQuotes(read(source), join(root, "..")),
+      ) ?? [];
     assert(description && text, `${source} has a description and text`);
     assert(
       listed.some((page) => page[1] === site + markdown && page[2] === description),

@@ -186,25 +186,8 @@ md-export designs new ./ferries --from modern
 
 A design is a folder with a `design.yaml`, which says what differs from the design that it extends:
 
-```yaml title="ferries/design.yaml"
-# A design of one's own. What it leaves out is as in the one that it extends.
-version: 1
-extends: modern
-options: [primary, secondary, cover]
-
-primary: "#0f4c5c"
-secondary: "#e36414"
-
-logo: { file: logo.svg, alt: Harbour Trust }
-header: { bar: { colour: secondary } }
-footer: { left: "{title} · {date}" }
-
-headings:
-  1: { size: 2.4, align: center, line_below: { width: 2pt, colour: secondary } }
-  3: { colour: secondary }
-tables:
-  lines: all
-  header: { fill: primary }
+```include
+file: ../../examples/designs/ferries/design.yaml
 ```
 
 Give the folder in your config, starting with `.` or with a `/` in it. The path starts from the config's folder:

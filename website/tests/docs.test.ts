@@ -12,6 +12,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
+import { withQuotes } from "../quote.mts";
 
 setDefaultTimeout(60_000); // some start the program many times, which is slow on Windows
 
@@ -59,9 +60,11 @@ const pages = pagesIn(docs);
 
 /** The code blocks of a page that have a title, which is the name of a file. */
 const files = (page: string) =>
-  [...read(docs, page).matchAll(/^(`{3,})\w+ title="([^"]+)"\n([\s\S]*?)^\1$/gm)].map(
-    ([, , name = "", text = ""]) => ({ name, text }),
-  );
+  [
+    ...withQuotes(read(docs, page), repository).matchAll(
+      /^(`{3,})\w+ title="([^"]+)"\n([\s\S]*?)^\1$/gm,
+    ),
+  ].map(([, , name = "", text = ""]) => ({ name, text }));
 
 test.each(pages.filter((page) => files(page).length))(
   "the files on %s work, in the order it gives them",
@@ -121,9 +124,29 @@ test("the versions to install are of the minor version that this will be", () =>
   expect(new Set(named.map(([, version]) => version))).toEqual(new Set([minor]));
 });
 
-test("the first page shows the example that the tests convert", () => {
-  expect(files("index.md")[0]?.text).toBe(read(example, "report.md"));
+test("the first page shows a picture of its example", () => {
   approve(join(docs, "images/report.png"), readFileSync(join(example, "page-1.png")));
+});
+
+test("an include that the website would leave out is an error", () => {
+  for (const page of [
+    "- a\n\n  ```include\n  file: a\n  ```\n",
+    "~~~include\nfile: a\n~~~\n",
+    "```include \nfile: a\n```\n\n``` include\nfile: a\n```\n",
+    "```include\nfile: README.md\nlines: 1\n```\n",
+  ])
+    expect(() => withQuotes(page, repository)).toThrow();
+  const example = "````md\n```include\nfile: a\n```\n````\n";
+  expect(withQuotes(example, repository)).toBe(example);
+});
+
+test("the docs of released versions keep the text of their time", () => {
+  const versions = join(docs, "../versioned_docs");
+  const quoting = pagesIn(versions).filter((page) => {
+    const text = read(versions, page);
+    return withQuotes(text, repository) !== text;
+  });
+  expect(quoting).toEqual([]);
 });
 
 test.each([

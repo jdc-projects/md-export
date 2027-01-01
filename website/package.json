@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "start": "node pictures.mts && docusaurus start",
-    "build": "node pictures.mts && docusaurus build && node check-build.mts",
+    "build": "node pictures.mts && docusaurus build && node put-quotes.mts build/trunk && node check-build.mts",
     "docusaurus": "docusaurus"
   },
   "dependencies": {
