@@ -266,6 +266,13 @@ cargo mutants --in-place --config .cargo/mutants-weekly.toml --output target --b
 """
 env = { CARGO_TARGET_DIR = "{{config_root}}/target", MD_EXPORT_BIN = "{{config_root}}/target/debug/md-export", NEXTEST_PROFILE = "mutation" }
 
+[tasks.mutation-plugins]
+description = "Look for changes to the plugins in TypeScript that no test notices: target/mutation/report.json"
+depends = ["dist"]
+usage = 'arg "[what]" var=#true help="Files, a part such as 3/12, or --since and a commit; all without it"'
+run = "bun scripts/mutation/plugins.ts {{usage.what | default(value=[]) | join(sep=' ')}}"
+env = { CARGO_TARGET_DIR = "{{config_root}}/target" }
+
 [tasks.unused]
 run = "cargo-machete"
 
