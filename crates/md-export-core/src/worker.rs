@@ -240,9 +240,9 @@ impl Idle {
 struct Worker {
     /// Until it is stopped.
     running: Option<Running>,
-    stdin: Option<BufWriter<ChildStdin>>,
+    stdin: Option<ChildStdin>,
     /// Gives stdin back once it has sent a request.
-    sending: Option<JoinHandle<io::Result<Option<BufWriter<ChildStdin>>>>>,
+    sending: Option<JoinHandle<io::Result<Option<ChildStdin>>>>,
     output: Pipe,
     log: Pipe,
     /// How many requests it has had.
@@ -263,9 +263,7 @@ impl Worker {
         let pipes = running.pipes();
         Ok(Self {
             running: Some(running),
-            stdin: pipes
-                .stdin
-                .map(|stdin| BufWriter::with_capacity(1 << 16, stdin)),
+            stdin: pipes.stdin,
             sending: None,
             output: Pipe::read(pipes.stdout, LARGEST_ANSWER),
             log: Pipe::read(pipes.stderr, LARGEST_LOG),
@@ -276,17 +274,19 @@ impl Worker {
     /// A plugin that stops before reading it all says why itself. Its input ends after this, unless more may follow.
     fn send(&mut self, write: Send, more_may_follow: bool) {
         self.requests += 1;
-        let Some(mut stdin) = self.stdin.take() else {
+        let Some(stdin) = self.stdin.take() else {
             return;
         };
         self.sending = Some(thread::spawn(move || {
+            // Made here, and not kept: behind the document, it would keep the memory of that from going back to the system on Linux.
+            let mut stdin = BufWriter::with_capacity(1 << 16, stdin);
             write(&mut stdin)?;
             // The request can have large pictures.
             drop(write);
             if more_may_follow {
                 stdin.write_all(b"\n")?;
             }
-            stdin.flush()?;
+            let stdin = stdin.into_inner()?; // once all is written
             Ok(more_may_follow.then_some(stdin))
         }));
     }
