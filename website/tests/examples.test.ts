@@ -147,13 +147,6 @@ test("each design has an example in each format, and is on the page on designs",
   }
 });
 
-test("the design that the docs show is the one in the examples", () => {
-  const own = readFileSync(join(examples, "designs/ferries/design.yaml"), "utf8");
-  expect(designsPage.replaceAll("\r\n", "\n")).toContain(
-    `title="ferries/design.yaml"\n${own.replaceAll("\r\n", "\n")}\`\`\``,
-  );
-});
-
 test("the pages on examples and designs have each output, and only those", () => {
   const linked = page.matchAll(/https:\/\/md-export\.jdc-projects\.dev\/examples\/files\/([^)]+)/g);
   expect([...linked].map(([, name = ""]) => name).sort()).toEqual(made);
@@ -211,15 +204,5 @@ test("the pictures on the page on examples are what they look like", async () =>
     const path = join(website, "docs/images/examples", `${name}.png`);
     if (process.env.MD_EXPORT_APPROVE) writeFileSync(path, picture);
     expect(readFileSync(path).equals(picture)).toBe(true);
-  }
-});
-
-test("the plugin of the cards is the one that the docs explain", () => {
-  const docs = readFileSync(join(website, "docs/plugins/examples.md"), "utf8");
-  for (const file of ["md-export-plugin.yaml", "plugin.js"]) {
-    const own = readFileSync(join(examples, "cards/plugins/cards", file), "utf8");
-    expect(docs.replaceAll("\r\n", "\n")).toContain(
-      `title="plugins/cards/${file}"\n${own.replaceAll("\r\n", "\n")}\`\`\``,
-    );
   }
 });

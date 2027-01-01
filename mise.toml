@@ -60,6 +60,7 @@ depends = ["packages", "website-packages"]
 usage = 'arg "<version>"'
 run = [
   "npm run --prefix website docusaurus docs:version {{usage.version}}",
+  "node website/put-quotes.mts website/versioned_docs/version-{{usage.version}}",
   "npx --no-install prettier --write website/versions.json website/versioned_sidebars",
 ]
 env = { DOCUSAURUS_TELEMETRY = "false" }

@@ -59,6 +59,7 @@ true of that release, for somebody who installs it today.
 | A feature, option, default or message that is not in that release                           | No: it comes with the next release |
 | What a patch release changes                                                                | With that release, not before      |
 
+- **The files that pages quote** are copied into them when the version is made, so they stay as they were.
 - **If in doubt, leave it out.** It then comes with the next release.
 - **Every change goes in `docs/` too**, if it still applies.
 - **The pull request says** which released versions it changes, and why.
