@@ -470,3 +470,73 @@ fn text_has_no_indent_that_leaves_too_little_of_a_line() {
     assert!(with_indent(Some(2.0)) != without, "no indent");
     assert!(with_indent(Some(4.0)) == without, "an indent");
 }
+
+/// Where the ink ends to the right on a small page whose text ends at 268, for a word of each length.
+fn no_word_goes_too_far(node: impl Fn(Value) -> Value) {
+    for letters in (6..36).step_by(2) {
+        let word = json!([{ "type": "text", "value": "W".repeat(letters) }]);
+        let file = png_of(&json!([node(word)]), on_small_paper);
+        let image = image::load_from_memory(&file).unwrap().into_luma8();
+        let [.., right, _] = edges(&image);
+        assert!(right <= 269, "{letters} letters end at {right}");
+    }
+}
+
+fn on_small_paper(request: &mut Value) {
+    request["options"]["paper"] = "a6".into();
+    request["options"]["margin"] = "30pt".into();
+    request["options"]["page_numbers"] = false.into();
+}
+
+#[test]
+fn a_long_word_breaks_where_its_line_ends() {
+    let paragraph = |children| json!({ "type": "paragraph", "children": children });
+    let item = |checked: Value, children| json!({ "type": "listItem", "spread": false, "checked": checked, "children": [paragraph(children)] });
+    let list = |start: Value, item: Value| json!({ "type": "list", "ordered": !start.is_null(), "start": start, "spread": false, "children": [item] });
+    no_word_goes_too_far(paragraph);
+    no_word_goes_too_far(|word| {
+        let mut text = word;
+        text[0]["data"] = json!({ "look": { "size": 2.0 } });
+        paragraph(text)
+    });
+    no_word_goes_too_far(|word| list(Value::Null, item(true.into(), word)));
+    no_word_goes_too_far(|word| list(123_456_789.into(), item(Value::Null, word)));
+}
+
+#[test]
+fn a_title_is_no_larger_than_suits_the_paper() {
+    let title = |size: f64| {
+        let text = json!([{ "type": "text", "value": "Title" }]);
+        let heading =
+            json!({ "type": "heading", "depth": 1, "data": { "id": "a" }, "children": text });
+        png_of(&json!([heading]), |request| {
+            on_small_paper(request);
+            request["design"] = json!({ "headings": { "1": { "size": size } } });
+        })
+    };
+    assert!(title(1.5) != title(2.0), "not as the design says");
+    assert!(
+        title(4.0) == title(6.0),
+        "larger than a small page has room for"
+    );
+}
+
+/// The first rows of its lines, of which none has a letter that is taller than the others.
+fn starts(children: &Value) -> Vec<u32> {
+    let file = png_of(children, on_small_paper);
+    let image = image::load_from_memory(&file).unwrap().into_luma8();
+    let inked = |y: &u32| (0..image.width()).any(|x| image.get_pixel(x, *y).0[0] < 200);
+    let rows = (1..image.height()).filter(inked);
+    rows.filter(|y| !inked(&(y - 1))).collect()
+}
+
+#[test]
+fn a_list_without_markers_is_apart_from_the_text_before() {
+    let paragraph =
+        json!({ "type": "paragraph", "children": [{ "type": "text", "value": "xxx" }] });
+    let item = json!({ "type": "listItem", "spread": false, "children": [paragraph] });
+    let list = json!({ "type": "list", "ordered": false, "spread": false, "data": { "marker": "" }, "children": [item, item] });
+    // As far as another paragraph is.
+    let of_paragraphs = starts(&json!([paragraph, paragraph]));
+    assert_eq!(starts(&json!([paragraph, list]))[..2], of_paragraphs);
+}
