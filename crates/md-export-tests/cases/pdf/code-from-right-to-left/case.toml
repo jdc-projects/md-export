@@ -1,0 +1,19 @@
+# Words of both directions in one piece of code would be in another order. Our reader of PDFs has the letters of each the other way round.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+```
+first שלום עולם last
+```
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["firstםולשםלועlast"]

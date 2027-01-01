@@ -123,11 +123,9 @@ impl Faces<'_> {
         {
             return Ok(own.clone());
         }
-        let count = self.css.iter().len() + self.named.len();
-        let own = if count == 0 {
-            fonts::NAME.into()
-        } else {
-            format!("{} {}", fonts::NAME, count + 1)
+        let own = match self.named.len() {
+            0 => fonts::NAME.into(),
+            count => format!("{} {}", fonts::NAME, count + 1),
         };
         let used = match fonts::embed(name, &self.request.fonts, self.shown, &own)? {
             Some(rules) => {

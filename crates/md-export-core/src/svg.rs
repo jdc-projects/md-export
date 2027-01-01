@@ -34,7 +34,8 @@ pub(crate) fn is_svg(data: &[u8]) -> bool {
     }
 }
 
-/// Removes everything an SVG would load from elsewhere, leaving `#fragment` and `data:` references, and gives it a size.
+/// Removes everything an SVG would load from elsewhere, leaving `#fragment` and `data:` references, and gives it a size
+/// and the namespace that browsers and Typst want.
 pub(crate) fn clean(data: &[u8]) -> Result<Cleaned, String> {
     clean_nested(data, 0)
 }
@@ -85,7 +86,7 @@ fn clean_nested(data: &[u8], depth: usize) -> Result<Cleaned, String> {
                 style = (tag.local_name().as_ref() == "style").then(String::new);
                 let tag = cleaner.tag(&tag)?;
                 Event::Start(if replace(&mut is_root, false) {
-                    size::complete(tag)
+                    size::complete(named(tag))
                 } else {
                     tag
                 })
@@ -99,6 +100,17 @@ fn clean_nested(data: &[u8], depth: usize) -> Result<Cleaned, String> {
         data: writer.into_inner(),
         removed: cleaner.removed,
     })
+}
+
+fn named(mut root: BytesStart<'static>) -> BytesStart<'static> {
+    let has_name = root
+        .attributes()
+        .flatten()
+        .any(|one| one.key.as_ref() == "xmlns");
+    if root.name().as_ref() == "svg" && !has_name {
+        root.push_attribute(("xmlns", "http://www.w3.org/2000/svg"));
+    }
+    root
 }
 
 struct Cleaner {

@@ -188,7 +188,6 @@ fn pdf(
     let mut options = PdfOptions {
         creator: Smart::Custom(Some("md-export".into())),
         timestamp: datetime(date).map(typst_pdf::Timestamp::new_utc),
-        tagged: true,
         ..PdfOptions::default()
     };
     let introspector = document.introspector();

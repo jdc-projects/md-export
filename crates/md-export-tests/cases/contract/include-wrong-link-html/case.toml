@@ -1,0 +1,19 @@
+# The file that has the link, not the one that includes it.
+args = ["convert", "page.md", "-o", "page.html"]
+trust = ["."]
+
+[files]
+"page.md" = '''
+Text
+
+```include
+file: part.md
+```
+'''
+"part.md" = "More\n\n[lost](#lost)\n"
+"md-export.yaml" = "{ version: 1, plugins: { includes: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = ['part.md line 3: link to a place that does not exist: #lost']

@@ -33,8 +33,11 @@ const TALL: f64 = 48.0;
 #[derive(Default)]
 pub(crate) struct Pictures(HashMap<Key, Option<Image>>);
 
-/// A picture, and its place on the pixels that it has.
+/// A picture, how many pixels it has, and its place on those.
 type Key = (u128, (u32, u32), [u64; 4]);
+
+/// Where a picture starts on its pixels, and its width and height.
+type Place = [f64; 4];
 
 impl Pictures {
     /// The same frame with its pictures as the pixels that it has for them, of which there are `scale` to a point.
@@ -77,12 +80,14 @@ impl Pictures {
     /// The text without its emoji, and those as pictures, each with where it starts.
     fn text(&mut self, text: &TextItem, at: Transform) -> Vec<(Point, FrameItem)> {
         let tables = text.font.ttf().tables();
-        let has_emoji = tables.colr.is_some()
-            || tables.svg.is_some()
-            || tables.sbix.is_some()
-            || tables.cbdt.is_some();
+        let of_emoji = [
+            tables.colr.is_some(),
+            tables.svg.is_some(),
+            tables.sbix.is_some(),
+            tables.cbdt.is_some(),
+        ];
         let mut start = Point::zero();
-        if !has_emoji {
+        if !of_emoji.contains(&true) {
             return vec![(start, FrameItem::Text(text.clone()))];
         }
         let items = text.glyphs.iter().map(|glyph| {
@@ -91,7 +96,7 @@ impl Pictures {
                 ..text.clone()
             };
             let from = start;
-            start += Point::new(glyph.width(), -glyph.height());
+            start.x += glyph.width(); // no text goes down
             let emoji = self.emoji(&glyph, from, at);
             emoji.unwrap_or_else(|| (from, FrameItem::Text(glyph)))
         });
@@ -121,10 +126,9 @@ impl Pictures {
         Some((start, FrameItem::Group(group)))
     }
 
-    /// What draws the picture on the pixels that it has, unless it is turned or of another kind.
+    /// What draws the picture on the pixels that it has, unless it is of another kind. Nothing on a page is turned.
     fn picture(&mut self, image: &Image, size: Size, at: Transform) -> Option<GroupItem> {
         let (x, y) = (at.sx.get(), at.sy.get());
-        let is_upright = at.kx.is_zero() && at.ky.is_zero() && x > 0.0 && y > 0.0;
         let (left, top) = (at.tx.to_pt(), at.ty.to_pt());
         let area = Area {
             left,
@@ -132,7 +136,7 @@ impl Pictures {
             right: left + size.x.to_pt() * x,
             bottom: top + size.y.to_pt() * y,
         };
-        if !is_upright || !area.is_fine() {
+        if !area.is_fine() {
             return None;
         }
         let (area, drawn) = match image.kind() {
@@ -150,18 +154,18 @@ impl Pictures {
             area.width(),
             area.height(),
         ];
-        let key = (hash128(image), whole(drawn), place.map(f64::to_bits));
-        let pixels = self.0.entry(key);
-        let image = pixels
-            .or_insert_with(|| pixels_of(image, area, drawn))
+        let pixels = whole(drawn);
+        let key = (hash128(image), pixels, place.map(f64::to_bits));
+        let known = self.0.entry(key);
+        let image = known
+            .or_insert_with(|| pixels_of(image, place, pixels))
             .clone()?;
 
         // Typst draws a picture with as many columns as its size rounded up, and with the rows that suit those. It only looks
-        // at the scale across the page for that, so that the one down the page can make up for a size that is certain not to
-        // matter.
+        // at the scale across the page for that, so that the one down the page can make up for a size too low to matter.
         let (columns, rows) = (image.width(), image.height());
         let width = (columns - SLACK) / x;
-        let height = width * rows / columns * 0.9;
+        let height = width / columns / 2.0;
         let transform = Transform {
             sy: Ratio::new(rows / (height * y)),
             ..Transform::translate(
@@ -180,11 +184,11 @@ impl Pictures {
     }
 }
 
-/// The picture in `area`, as the pixels of `on`.
-fn pixels_of(image: &Image, area: Area, on: Area) -> Option<Image> {
+/// The picture on this many pixels, at `place` of those.
+fn pixels_of(image: &Image, place: Place, size: (u32, u32)) -> Option<Image> {
     let pixels = match image.kind() {
-        ImageKind::Svg(svg) => vector(svg.tree(), area, on)?,
-        ImageKind::Raster(raster) => photo(raster.dynamic(), on),
+        ImageKind::Svg(svg) => vector(svg.tree(), place, size)?,
+        ImageKind::Raster(raster) => photo(raster.dynamic(), size),
         ImageKind::Pdf(_) => return None,
     };
     let pixels = padded(pixels)?;
@@ -236,8 +240,8 @@ impl Area {
     /// All the pixels that some of it is on.
     fn around(self) -> Self {
         Self {
-            left: (self.left + SLACK).floor(),
-            top: (self.top + SLACK).floor(),
+            left: self.left.floor(),
+            top: self.top.floor(),
             right: (self.right - SLACK).ceil(),
             bottom: (self.bottom - SLACK).ceil(),
         }
@@ -256,17 +260,20 @@ impl Area {
 }
 
 #[expect(clippy::cast_possible_truncation, reason = "as precise as it draws")]
-fn vector(drawing: &Tree, area: Area, on: Area) -> Option<RgbaImage> {
-    let (columns, rows) = whole(on);
+fn vector(
+    drawing: &Tree,
+    [left, top, width, height]: Place,
+    (columns, rows): (u32, u32),
+) -> Option<RgbaImage> {
     let mut pixels = Pixmap::new(columns, rows)?;
     let size = drawing.size();
     let place = tiny_skia::Transform::from_row(
-        area.width() as f32 / size.width(),
+        width as f32 / size.width(),
         0.0,
         0.0,
-        area.height() as f32 / size.height(),
-        (area.left - on.left) as f32,
-        (area.top - on.top) as f32,
+        height as f32 / size.height(),
+        left as f32,
+        top as f32,
     );
     resvg::render(drawing, place, &mut pixels.as_mut());
     let colours = pixels.pixels().iter().flat_map(|pixel| {
@@ -277,8 +284,7 @@ fn vector(drawing: &Tree, area: Area, on: Area) -> Option<RgbaImage> {
 }
 
 /// With the filters that Typst has.
-fn photo(photo: &DynamicImage, on: Area) -> RgbaImage {
-    let (columns, rows) = whole(on);
+fn photo(photo: &DynamicImage, (columns, rows): (u32, u32)) -> RgbaImage {
     if (columns, rows) == (photo.width(), photo.height()) {
         return photo.to_rgba8();
     }

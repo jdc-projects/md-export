@@ -28,10 +28,10 @@ jobs:
         run: |
           night=$(( $(date +%s) / 86400 % 7 )) # so that a week has all
           jq -nc --argjson night "$night" --arg all "$ALL" \
-            '"parts=\([range(48) | select($all == "true" or . % 7 == $night)])"' -r >> "$GITHUB_OUTPUT"
+            '"parts=\([range(63) | select($all == "true" or . % 7 == $night)])"' -r >> "$GITHUB_OUTPUT"
 
   change:
-    name: Change the code, part ${{ matrix.part }} of 48
+    name: Change the code, part ${{ matrix.part }} of 63
     needs: parts
     runs-on: ubuntu-latest
     timeout-minutes: 340
@@ -57,7 +57,7 @@ jobs:
         # Some changes make a loop go on for ever and take more memory each time, which would end the whole computer.
         run: >
           sudo --preserve-env systemd-run --quiet --scope --uid="$(id -u)" --gid="$(id -g)" --property=MemoryMax=12G --property=MemorySwapMax=0 --property=OOMPolicy=continue
-          env "PATH=$PATH" mise run mutation-weekly "$PART/48"
+          env "PATH=$PATH" mise run mutation-weekly "$PART/63"
       - name: Note that all of it was tried, also if there are gaps
         if: always()
         run: |

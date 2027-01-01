@@ -85,5 +85,10 @@ exclude_re = [
   "OTHER_BLOCKS.contains\\(&name\\) with true in role$", # the words of any other tag come out the same if it is in the tree
   "replace && with \\|\\| in Running<'a>::is_outdated", # only runs a job again that looked for a folder
   "Place::Global.* in Source::lock_failure", # for a config of the computer, which a test cannot have
+  "replace < with <= in Options::view$", # square paper is the same on its side
+  "replace > with >= in (Room::of|png)$", # exactly as long as the line, or as large as there can be
+  "delete ! in has_sizes$|replace && with \\|\\| in place_pieces$", # only saves work
+  "delete match arm Some\\(\"break\" \\| \"image\"\\) in place_pieces$", # only lets a word break that fits without that
+  "(delete -|replace \\+ with -) in Pictures::emoji$", # the font that we have moves no emoji from its place
   " keep_last( with \\(\\))?$", # only how much memory a long log takes, or an answer that is too long and refused in the end
 ]

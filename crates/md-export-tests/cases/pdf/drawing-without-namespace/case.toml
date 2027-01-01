@@ -1,0 +1,17 @@
+# As some are written by hand.
+args = ["convert", "page.md"]
+
+[files]
+"a.svg" = "<svg width='60' height='40'><rect width='60' height='40' fill='green'/></svg>"
+"page.md" = "![A](a.svg)"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = []
+alts = ["A"]

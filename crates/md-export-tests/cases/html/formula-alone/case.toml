@@ -1,0 +1,16 @@
+# A formula with nothing beside it is in the middle.
+args = ["convert", "page.md", "-o", "page.html"]
+trust = ["."]
+
+[files]
+"page.md" = "$$\nx\n$$\n"
+"md-export.yaml" = "{ version: 1, plugins: { maths: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ['<p class="formula"><img ']

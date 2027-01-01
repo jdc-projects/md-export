@@ -1,0 +1,10 @@
+# Only its height is too much.
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { docx: { options: { paper: a2 } } } }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["plugins.docx.options.paper: ", "is larger than the 22in that Word allows"]
