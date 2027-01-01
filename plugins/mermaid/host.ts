@@ -12,8 +12,6 @@ declare global {
 type Config = Record<string, unknown> & { themeVariables?: object };
 export type Options = { theme: string; shadows: boolean; config: Config };
 
-const { mermaid } = globalThis;
-
 const BOLD = 1;
 const ITALIC = 2;
 const MONO = 4;
