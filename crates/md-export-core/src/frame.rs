@@ -156,6 +156,9 @@ fn items(text: &str) -> Drawn<Vec<Item>> {
     if text.contains(char::is_control) {
         return Err("must be one line".into());
     }
+    let mut clean = text.to_owned();
+    controls::clean_all([&mut clean]);
+    let text = clean.as_str();
     let mut items = vec![];
     let mut rest = text;
     while let Some((before, after)) = rest.split_once('{') {

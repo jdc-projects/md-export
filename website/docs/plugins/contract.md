@@ -97,7 +97,7 @@ Each has a `url`, and optionally the archive's `sha256`. The names are `linux-ar
 - **An answer that is not valid**, such as an `inlineCode` without a `value`, stops the conversion, also with `on_error: warn`. So check what a document gives you.
 - **Names that md-export does not know** in `data` or `look`, such as `color`, are ignored without a word, as a later version may have them.
 - **Replacements must fit** where the node was: blocks for a block, and inline nodes within a line. They are never HTML.
-- **Text has no control characters**, other than tabs and line breaks. md-export leaves them out of what you get and of what you answer.
+- **The text of a node has no control characters**, other than tabs and line breaks. md-export leaves them out of what you get and of what you answer. Only a [file](#other-files) that you ask for as `text` is as it is.
 - **All matches come in one request.** Without any, the plugin is not started. Of matches inside each other, only the outermost
   comes, and the plugin handles those within.
 - **A request with no nodes** only checks the options. Report a bad one as

@@ -14,7 +14,7 @@ author: "An\\x03n"
 
 t&#2;ext form&#12;feed next&#x85;line return&#13;here {{ value }} `co\u0003de` in\u001Bside de\u007Flete no&#xffff;ne
 
-[pa&#4;th](https://a.example/x&#5;y?z&#x9f;#p&#6;q "ti&#7;p") [scheme](ht&#8;tps://b.example) [script](java&#8;script:x) [place](#he&#14;re) <a name="he&#14;re"></a>Here
+[pa&#4;th](https://a.example/x&#5;y?z&#x9f;#p&#6;q%07 "ti&#7;p") [scheme](ht&#8;tps://b.example) [script](java&#8;script:x) [place](#he&#14;re) [same](#he%0Ere) [line](java&#13;script:x) <a name="he&#14;re"></a>Here
 
 ![al&#15;t](a.svg "na&#16;me")
 
@@ -41,7 +41,7 @@ jobs:
 '''
 "design/design.yaml" = '''
 version: 1
-above_title: { left: "{{ value }} above" }
+above_title: { left: "{{ value }} ab\uFFFEove" }
 header: { left: "{{ value }} header", right: "{title} {authors}" }
 '''
 "say/md-export-plugin.yaml" = '''
@@ -71,7 +71,7 @@ if (!files) {
   console.log(JSON.stringify({ contract: 1, needs: [{ path: "part.md", as: "mdast" }] }));
 } else {
   const all = JSON.stringify([node, files]).replaceAll("\\n", "");
-  const heard = /\\u00|\x7f|[\x80-\x9f]/.test(all) ? "some" : "none";
+  const heard = /\\[bfru]|[\x7f-\x9f]/.test(all) ? "some" : "none";
   node.children.push({ type: "paragraph", children: [{ type: "text", value: `heard ${heard}` }] });
   console.log(JSON.stringify({ contract: 1, replacements: [{ id, nodes: [node] }] }));
 }
@@ -90,9 +90,10 @@ has = [
   "Subtitle",
   ">One two</h1>",
   "text form feed next line return here value <code>code</code> inside delete none",
-  "<a href=\"https://a.example/x%05y?z%C2%9F#pq\" title=\"tip\">path</a>",
+  "<a href=\"https://a.example/x%05y?z%C2%9F#p%06q%07\" title=\"tip\">path</a>",
   "<a href=\"https://b.example\">scheme</a>",
   "<a href=\"#here\">place</a>",
+  "<a href=\"#here\">same</a>",
   "id=\"here\"",
   "alt=\"alt\"",
   "<summary>Sum</summary>",
@@ -110,7 +111,7 @@ has = [">value<", ">One two<", "text form feed next line return here value ", ">
 file = "pdf/page.pdf"
 pages = 1
 text = ["value above", "value header", "Ann", "One two", "text form feed next line return here value code inside delete none", "plugin said"]
-urls = ["https://a.example/x%05y?z%C2%9F#pq", "https://b.example"]
+urls = ["https://a.example/x%05y?z%C2%9F#p%06q%07", "https://b.example"]
 alts = ["alt"]
 info = { Title = "Title", Author = "Ann" }
 look = false

@@ -98,30 +98,15 @@ fn shapes_of(item: usize, text: &TextItem) -> impl Iterator<Item = Shape> {
 
 /// As not every text tells where it is from, the same letter may be there again, such as in a second line that says the same.
 fn shapes_in_one(letters: &[Shape]) -> usize {
-    let is_first = |shape: &Shape| shape.id == letters[0].id;
-    let again = letters.iter().skip(1).position(is_first);
-    let count = again.map_or(letters.len(), |at| at + 1);
-    let mut all = letters.chunks(count);
-    let is_same = |one: &[Shape]| {
-        let ids = |shapes: &[Shape]| shapes.iter().map(|shape| shape.id).collect::<Vec<_>>();
-        ids(one) == ids(&letters[..count])
-    };
-    if all.all(is_same) {
-        count
-    } else {
-        letters.len()
-    }
+    let ids: Vec<_> = letters.iter().map(|shape| shape.id).collect();
+    let is_again = |count: &usize| ids.chunks(*count).all(|one| *one == ids[..*count]);
+    (1..ids.len()).find(is_again).unwrap_or(ids.len())
 }
 
 /// The last marks go to the shapes besides the letter, which is the first, or the last from right to left. The letter keeps
 /// the rest, such as an Arabic one that is joined to it. Nothing changes if there are fewer marks, or if marks may be what joins
 /// letters, as in Hindi.
 fn divide_letter(letter: &mut [Shape]) {
-    // Which mark is which shape is then not clear.
-    let is_again = |(at, shape): (usize, &Shape)| letter[..at].iter().any(|own| own.id == shape.id);
-    if letter.iter().enumerate().any(is_again) {
-        return;
-    }
     let text = &letter[0].text;
     let is_backwards = letter[0].width < letter[letter.len() - 1].width;
     let marks = text.char_indices().rev();

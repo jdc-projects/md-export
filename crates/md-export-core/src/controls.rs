@@ -1,9 +1,9 @@
 //! Leaves control characters out of what a document says: HTML and Word allow none, and no font has them.
 
 use md_export_contract::{Data, Kind, Node};
-use percent_encoding::{CONTROLS, utf8_percent_encode};
+use percent_encoding::{CONTROLS, percent_decode_str, utf8_percent_encode};
 
-use crate::Document;
+use crate::{Document, parts::UNSAFE};
 
 /// The same without them.
 pub(crate) fn cleaned(mut document: Document) -> Document {
@@ -66,25 +66,31 @@ fn clean_text(text: &mut String) {
     *text = kept.collect();
 }
 
-/// In a path they are part of it, so they stay, as browsers write them. What is before its colon is read without them, and so are
-/// the names of places.
+/// In an address they are part of it, so they stay, as browsers write them, but for what those leave out. What is before its
+/// colon is read without them, and so is the name of a place in a document, as the place itself has none.
 fn clean_address(url: &mut String) {
-    if !url.contains(is_wrong) {
+    let (address, place) = url.split_at(url.find('#').unwrap_or(url.len()));
+    let colon = address.find([':', '/', '?']);
+    let colon = colon.filter(|at| address[*at..].starts_with(':'));
+    let mut name = percent_decode_str(place).decode_utf8_lossy().into_owned();
+    let has_own_place = colon.is_none() && name.contains(is_wrong);
+    if !url.contains(is_wrong) && !has_own_place {
         return;
     }
-    let (address, place) = url.split_at(url.find('#').unwrap_or(url.len()));
-    let colon = address
-        .find([':', '/', '?'])
-        .filter(|at| address[*at..].starts_with(':'));
     let (scheme, path) = address.split_at(colon.unwrap_or_default());
-    let path = path.replace('\r', "");
-    let [mut scheme, mut place] = [scheme, place].map(String::from);
-    clean_all([&mut scheme, &mut place]);
-    *url = format!("{scheme}{}{place}", encoded(&path));
+    let scheme = scheme.replace(is_wrong, "");
+    let place = if has_own_place {
+        clean_text(&mut name);
+        format!("#{}", utf8_percent_encode(&name[1..], UNSAFE))
+    } else {
+        encoded(place)
+    };
+    *url = format!("{scheme}{}{place}", encoded(path));
 }
 
-fn encoded(path: &str) -> String {
-    let parts = path.split_inclusive(is_wrong).map(|part| {
+fn encoded(part: &str) -> String {
+    let part = part.replace('\r', "");
+    let parts = part.split_inclusive(is_wrong).map(|part| {
         let end = part.chars().next_back().filter(|c| is_wrong(*c));
         let (start, end) = part.split_at(part.len() - end.map_or(0, char::len_utf8));
         format!("{start}{}", utf8_percent_encode(end, CONTROLS))

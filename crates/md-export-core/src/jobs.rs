@@ -20,7 +20,7 @@ use crate::{
     check_design_text,
     combine::combine,
     config::{Steps, Table, default_options, kind, merge, put_over, read_on_error, wrong},
-    convert_source, designs, draw,
+    controls, convert_source, designs, draw,
     find::{Found, Pattern, find},
     fonts,
     format::join,
@@ -518,12 +518,14 @@ impl Job {
             let metadata = self.said()?;
             check_design_text(&steps, &self.values, &mut warnings)
                 .map_err(|error| self.own(error))?;
+            let mut variables = self.values.clone();
+            controls::clean_all(variables.values_mut());
             let whole = Prepared {
                 document: Document { root, metadata },
                 assets,
                 date: self.date.unwrap_or(date),
                 transforms: vec![],
-                variables: self.values.clone(),
+                variables,
             };
             let whole_design = steps.design.as_deref();
             let drawn = fonts::check_located(renderer).and_then(|()| {

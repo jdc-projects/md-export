@@ -1,0 +1,27 @@
+# A combined document has variables and titles of its own.
+args = ["run", "book"]
+
+[files]
+"a.md" = "# A\n\n[to](b.md#pl%0Eace) {{ value }}\n"
+"b.md" = "# B\n\n<a name=\"pl&#14;ace\"></a>Here\n"
+"md-export.yaml" = '''
+version: 1
+design: ./design
+variables: { value: "va\x01lue" }
+jobs:
+  book: { files: [a.md, b.md], output: book.html, mode: combined, title: "The\x01 book" }
+'''
+"design/design.yaml" = '''
+version: 1
+above_title: { left: "{{ value }} above" }
+header: { left: "{{ value }} header" }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "book.html"
+has = ["value above", "value header", "The book", "<a href=\"#b.md:place\">to</a>"]
