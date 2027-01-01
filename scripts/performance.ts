@@ -26,6 +26,8 @@ for (const name of names) {
 }
 
 const RUNS = 5;
+/** Apart from those, as watching slows it down. */
+const WATCHED = 3;
 /** After this many seconds, a program has no more runs of a scenario. */
 const ENOUGH = options.quick ? 4 : 20;
 const PAUSE = 10;
@@ -36,7 +38,9 @@ type Measured = {
   runs: number[];
   /** That in the middle. */
   seconds?: number;
-  /** The most that md-export and its plugins had at the same time, in MB. */
+  /** The seconds that processors worked for md-export and its plugins, in the run in the middle. */
+  processor?: number;
+  /** The most that md-export and its plugins had at the same time, in MB, in the run in the middle. */
   memory?: number;
   /** The most that all processes of each program had at the same time, in MB. */
   programs?: Record<string, number>;
@@ -85,6 +89,7 @@ async function memoryOf(root: number): Promise<Map<string, number>> {
 
 type Run = {
   seconds: number;
+  processor: number;
   memory: number;
   programs: Record<string, number>;
   failure?: string;
@@ -122,11 +127,13 @@ async function run(
   // That of the largest process alone, as a short run is over before anybody has looked at it often enough.
   if (watch) memory = Math.max(memory, Number(await said) / MB);
   const seconds = (performance.now() - start) / 1000;
-  if (code === 0) return { seconds, memory, programs };
+  // With that of the programs that it waited for, which are its plugins.
+  const processor = Number(child.resourceUsage()?.cpuTime.total ?? 0) / 1e6;
+  if (code === 0) return { seconds, processor, memory, programs };
   const why = child.signalCode
     ? `stopped after ${limit} s`
     : `exit code ${code}: ${(await log).trim().slice(-300)}`;
-  return { seconds, memory, programs, failure: why };
+  return { seconds, processor, memory, programs, failure: why };
 }
 
 function sizeOf(folder: string): number {
@@ -139,32 +146,47 @@ function sizeOf(folder: string): number {
 
 const rounded = (value: number, digits = 3) => Number(value.toFixed(digits));
 
+const middleOf = <T>(all: T[], value: (one: T) => number) =>
+  all.toSorted((a, b) => value(a) - value(b))[Math.floor((all.length - 1) / 2)];
+
 /** Measures each program in turn, so that what slows the computer down for a while slows both. */
 async function measure(scenario: Scenario, programs: string[]): Promise<Measured[]> {
   const folder = join(work, scenario.name);
   mkdirSync(folder);
   write(folder, scenario.files());
-  const results = programs.map((md) => ({ md, measured: { runs: [] } as Measured }));
+  const results = programs.map((md) => ({
+    md,
+    measured: { runs: [] } as Measured,
+    processor: [] as number[],
+    watched: [] as Run[],
+  }));
   const working = () => results.filter(({ measured }) => measured.failure === undefined);
   let spent = 0;
   for (let count = 0; count < RUNS && spent < ENOUGH * programs.length; count++) {
-    for (const { md, measured } of working()) {
-      const { seconds, failure } = await run(md, scenario, folder, false);
-      spent += seconds;
-      if (failure === undefined) measured.runs.push(rounded(seconds));
-      else measured.failure = failure;
+    for (const { md, measured, processor } of working()) {
+      const done = await run(md, scenario, folder, false);
+      spent += done.seconds;
+      if (done.failure === undefined) {
+        measured.runs.push(rounded(done.seconds));
+        processor.push(done.processor);
+      } else measured.failure = done.failure;
     }
   }
-  // Apart, as watching slows it down.
-  for (const { md, measured } of working()) {
-    const { memory, programs, failure } = await run(md, scenario, folder, true);
-    if (failure !== undefined) measured.failure = failure;
-    measured.memory = Math.round(memory);
-    measured.programs = programs;
-    measured.output = rounded(sizeOf(join(folder, "out")), 2);
-    const sorted = measured.runs.toSorted((a, b) => a - b);
-    const middle = sorted[Math.floor((sorted.length - 1) / 2)];
-    if (middle !== undefined) measured.seconds = middle;
+  for (let count = 0; count < WATCHED; count++) {
+    for (const { md, measured, watched } of working()) {
+      const done = await run(md, scenario, folder, true);
+      if (done.failure !== undefined) measured.failure = done.failure;
+      watched.push(done);
+      measured.output = rounded(sizeOf(join(folder, "out")), 2);
+    }
+  }
+  for (const { measured, processor, watched } of results) {
+    const most = middleOf(watched, ({ memory }) => memory);
+    if (most) Object.assign(measured, { memory: Math.round(most.memory), programs: most.programs });
+    const seconds = middleOf(measured.runs, (run) => run);
+    if (seconds !== undefined) measured.seconds = seconds;
+    const worked = middleOf(processor, (run) => run);
+    if (worked !== undefined) measured.processor = rounded(worked);
   }
   rmSync(folder, { recursive: true });
   return results.map(({ measured }) => measured);
