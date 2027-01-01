@@ -32,20 +32,30 @@ fn mine(weight: u16, file: &str) -> Named {
     }
 }
 
-/// One of this computer, if it has any that can be read.
+/// One of this computer, if it has any but ours and the one of a Mac that draws placeholders.
 fn of_this_computer() -> Option<String> {
     let mut all = fontdb::Database::new();
     all.load_system_fonts();
-    let mut names = all
+    let names = all
         .faces()
         .filter_map(|face| Some(face.families.first()?.0.clone()));
-    names.find(|name| {
-        let is_ours = ["arimo", "libertinus", "dejavu", "noto"];
-        !is_ours
-            .iter()
-            .any(|ours| name.to_lowercase().starts_with(ours))
-            && choose_for(name, &[], &[], &["a"], &[]).is_ok()
-    })
+    let others = names.filter(|name| {
+        let known = [
+            "arimo",
+            "libertinus",
+            "dejavu",
+            "noto",
+            "lastresort",
+            ".lastresort",
+        ];
+        let name = name.to_lowercase().replace(' ', "");
+        !known.iter().any(|known| name.starts_with(known))
+    });
+    let others: Vec<_> = others.collect();
+    let can_be_used = |name: &&String| choose_for(name, &[], &[], &["a"], &[]).is_ok();
+    let found = others.iter().find(can_be_used);
+    assert!(others.is_empty() || found.is_some(), "none of {others:?}");
+    found.cloned()
 }
 
 #[test]
@@ -104,4 +114,17 @@ fn a_diagram_has_letters_that_only_this_computer_has() {
         svg.contains("font-family=") && !ours.iter().any(|name| svg.contains(name)),
         "{svg}"
     );
+}
+
+#[test]
+fn a_mark_that_no_font_has_changes_no_font() {
+    let mark = '\u{10f46}';
+    let choice = choose(SERIF, &[], &[], &mark.to_string());
+    if !choice.from_system.is_empty() {
+        return;
+    }
+    let text = format!("<text>a{mark}</text>");
+    let svg = label(&format!("<svg>{text}</svg>")).expect("an SVG that can be read");
+    let svg = String::from_utf8(svg.svg).expect("text");
+    assert!(svg.contains(&text), "{svg}");
 }

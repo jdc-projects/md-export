@@ -15,7 +15,7 @@ use typst::{
     layout::{Abs, Frame, FrameItem, GroupItem, Point, Ratio, Size, Transform},
     syntax::Span,
     text::{
-        TextItem,
+        Glyph, TextItem,
         color::{GlyphFrameItem, glyph_frame},
     },
     utils::hash128,
@@ -119,8 +119,7 @@ impl Pictures {
         };
         // Its picture is in the units of the font.
         let scale = text.size / frame.upem;
-        let offset = Point::new(glyph.x_offset.at(text.size), -glyph.y_offset.at(text.size));
-        let start = start + offset + point * scale;
+        let start = moved(start, glyph, text.size) + point * scale;
         let at = at.pre_concat(Transform::translate(start.x, start.y));
         let group = self.picture(&image, size * scale, at)?;
         Some((start, FrameItem::Group(group)))
@@ -182,6 +181,11 @@ impl Pictures {
             ..GroupItem::new(frame)
         })
     }
+}
+
+/// Where a glyph is that the font moves from where it would be.
+fn moved(start: Point, glyph: &Glyph, size: Abs) -> Point {
+    start + Point::new(glyph.x_offset.at(size), -glyph.y_offset.at(size))
 }
 
 /// The picture on this many pixels, at `place` of those.

@@ -252,7 +252,7 @@ run = "cargo mutants --in-place --in-diff \"$MUTATION_DIFF\""
 [tasks.mutation-weekly]
 description = "Look for changes to the core and the programs that no test notices, in one part of all: target/mutants.out"
 depends = ["dist"]
-usage = 'arg "<part>" help="Such as 3/48, where the first is 0"'
+usage = 'arg "<part>" help="Such as 3/63, where the first is 0"'
 # The programs with a change are in target/debug, so what belongs beside them goes there too, with links to those for plugins.
 run = """
 for part in designs docs.html runtimes; do ln -sfn "../dist/$part" "target/debug/$part"; done
@@ -264,7 +264,7 @@ cargo build --locked --workspace
 cargo nextest run --locked --workspace --exclude md-export-install
 cargo mutants --in-place --config .cargo/mutants-weekly.toml --output target --baseline skip --timeout 900 --shard {{usage.part}} --sharding round-robin
 """
-env = { CARGO_TARGET_DIR = "{{config_root}}/target", MD_EXPORT_BIN = "{{config_root}}/target/debug/md-export" }
+env = { CARGO_TARGET_DIR = "{{config_root}}/target", MD_EXPORT_BIN = "{{config_root}}/target/debug/md-export", NEXTEST_PROFILE = "mutation" }
 
 [tasks.unused]
 run = "cargo-machete"

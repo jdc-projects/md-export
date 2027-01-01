@@ -88,14 +88,11 @@ exclude_re = [
   "replace < with <= in Options::view$", # square paper is the same on its side
   "replace > with >= in (Room::of|png)$", # exactly as long as the line, or as large as there can be
   "has_sizes -> bool with true|delete ! in has_sizes$|replace && with \\|\\| in place_pieces$", # only saves work
-  "delete match arm Some\\(\"break\" \\| \"image\"\\) in place_pieces$", # only lets a word break that fits without that
-  "(delete -|replace \\+ with -) in Pictures::emoji$", # the font that we have moves no emoji from its place
+  "(delete -|replace \\+ with -) in moved$", # the font that we have moves no emoji from its place
   "replace Area::is_fine -> bool with true", # a limit that no picture on a page gets to
   "replace > with >= in photo$", # which filter draws a photo that keeps its width
   "replace \\+ with \\* in padded$", # how far it looks for a size that is always near
   "word.rs:.*: replace > with >= in prepare$", # paper exactly as large as Word allows
-  "text/src/fonts.rs:[0-9:]+ delete !$", # only a Mac has such a font
   "replace >= with < in cover_once$", # only how much memory it takes
-  "replace && with \\|\\| in cover$", # only saves work
   " keep_last( with \\(\\))?$", # only how much memory a long log takes, or an answer that is too long and refused in the end
 ]

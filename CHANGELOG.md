@@ -33,7 +33,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 ### Fixed
 
 - A chart with a label that is too long, and so is cut, no longer has a wide empty space beside it.
-- An SVG without its `xmlns`, as some are written by hand, no longer makes a PDF or image fail, and shows on an HTML page.
+- An SVG without its `xmlns` or `xmlns:xlink`, such as one copied from an HTML page, no longer makes a PDF, image or Word file fail, and shows on an HTML page.
 - A link with a backslash in its path, such as `docs\page.md`, leads to the same place in a Word file as on an HTML page.
 - `{page} / {pages}` in the `above_title` of a design, where there are no page numbers, no longer leaves a lone `/`.
 - In a PDF, letters with marks above or below them, such as Arabic ones with vowels, are no longer there twice for a screen reader or in what is copied. The pages looked right already.

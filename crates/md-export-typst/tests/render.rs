@@ -396,6 +396,42 @@ fn emoji_are_beside_each_other() {
     );
 }
 
+#[test]
+fn emoji_are_as_high_as_letters() {
+    let of = |text: &str| {
+        let children = json!([{ "type": "text", "value": text }]);
+        let children = json!([{ "type": "paragraph", "children": children }]);
+        edges(&image_of(&children, json!({}), 3.0))
+    };
+    let [_, top, _, bottom] = of("H");
+    let [_, top_of_emoji, _, bottom_of_emoji] = of("H\u{1f600}");
+    // It is taller, but by less than half to each side.
+    let most = (bottom - top) / 2;
+    assert!(top.abs_diff(top_of_emoji) < most && bottom.abs_diff(bottom_of_emoji) < most);
+}
+
+/// Each fits in a line, but not both.
+#[test]
+fn words_around_a_picture_are_two() {
+    let word = json!({ "type": "text", "value": "W".repeat(13) });
+    let picture = json!({ "type": "image", "url": "asset:a", "alt": "" });
+    let second_line = |children: Value| {
+        let children = json!([{ "type": "paragraph", "children": children }]);
+        let file = png_of(&children, |request| {
+            on_small_paper(request);
+            request["assets"]["a"] = png(&GrayImage::from_pixel(2, 2, BLACK));
+        });
+        let image = image::load_from_memory(&file).unwrap().into_luma8();
+        let under = image::imageops::crop_imm(&image, 0, 44, image.width(), image.height() - 44);
+        edges(&under.to_image())
+    };
+    let apart = json!([word, { "type": "break" }, word]);
+    assert_eq!(
+        second_line(json!([word, picture, word])),
+        second_line(apart)
+    );
+}
+
 /// Or else programs show it at another size.
 #[test]
 fn an_image_says_how_many_pixels_are_in_a_metre() {

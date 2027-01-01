@@ -500,6 +500,12 @@ fn an_svg_says_that_it_is_one() {
             "<s:svg xmlns:s='a' width='9' height='5'></s:svg>",
             r#"<s:svg xmlns:s="a" width="9" height="5"></s:svg>"#.into(),
         ),
+        (
+            "<svg width='9' height='5'><use xlink:href='#a'/></svg>",
+            format!(
+                r##"<svg xmlns="{SVG}" xmlns:xlink="http://www.w3.org/1999/xlink" width="9" height="5"><use xlink:href="#a"/></svg>"##
+            ),
+        ),
     ] {
         let found = asset(&[], given.as_bytes()).unwrap();
         assert_eq!(String::from_utf8(found.data).unwrap(), expected);
