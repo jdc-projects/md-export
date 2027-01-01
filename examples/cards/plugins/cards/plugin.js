@@ -1,3 +1,5 @@
+import { createInterface } from "node:readline";
+
 const teal = { light: "#0f766e", dark: "#5eead4" };
 
 const text = (value, look) => ({ type: "text", value: String(value), data: { look } });
@@ -18,16 +20,18 @@ const card = (settings) =>
     paragraph(text(read(settings, "text"))),
   ]);
 
-const { nodes } = await Bun.stdin.json();
-const replacements = [];
-const errors = [];
-for (const { id, node } of nodes) {
-  try {
-    const cards = Bun.YAML.parse(node.value);
-    if (!Array.isArray(cards) || !cards.length) throw new Error("needs a list of cards");
-    replacements.push({ id, nodes: [box({ columns: [1, 1, 1] }, cards.map(card))] });
-  } catch (error) {
-    errors.push({ id, message: error.message });
+for await (const line of createInterface({ input: process.stdin })) {
+  const { nodes } = JSON.parse(line);
+  const replacements = [];
+  const errors = [];
+  for (const { id, node } of nodes) {
+    try {
+      const cards = Bun.YAML.parse(node.value);
+      if (!Array.isArray(cards) || !cards.length) throw new Error("needs a list of cards");
+      replacements.push({ id, nodes: [box({ columns: [1, 1, 1] }, cards.map(card))] });
+    } catch (error) {
+      errors.push({ id, message: error.message });
+    }
   }
+  console.log(JSON.stringify({ contract: 1, replacements, errors }));
 }
-await Bun.write(Bun.stdout, JSON.stringify({ contract: 1, replacements, errors }));
