@@ -14,10 +14,7 @@ export type Results = {
   scenarios: Array<Measured & { name: string; about: string; before?: Measured }>;
 };
 
-/**
- * Worse is only what is beyond both. On GitHub's computers, the same version differs from itself by up to 5% in memory and 4% in
- * processor time, and for a single page by up to 11% in memory, which is 10 MB.
- */
+/** Worse is only what is beyond both. On GitHub's computers, the same version differs from itself by up to 5% in memory and 3% in processor time. */
 const LIMITS = {
   processor: { percent: 10, least: 0.01 },
   memory: { percent: 10, least: 15 },
