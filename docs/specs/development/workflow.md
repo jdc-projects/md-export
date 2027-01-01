@@ -35,6 +35,8 @@ Sections, in order:
 - Pin packages to major versions (`"1"`); below 1.0 pin to the minor (`"0.15"`). Tools and
   actions are pinned exactly. The lockfile is committed.
 - Prefer well-used, well-supported libraries to custom code. Record any exception as a decision.
+- Use Rust, except for what is better off with a library in another language, as Word files, diagrams, charts and maths are, and
+  for small plugins. Those are in TypeScript: Rust would save only a few milliseconds each, and they show that the way we suggest to others works.
 - In what Bun runs, use its own library by default, and Node's where that is better, such as simpler.
 - Verify facts by reading, searching or running, not from memory.
 - Version every API, interface and file format.
