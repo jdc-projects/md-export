@@ -33,6 +33,7 @@ pub(super) fn read(data: &[u8], is_unknown: &dyn Fn(char) -> bool) -> Result<Pdf
     let mut walk = Walk {
         pdf: &pdf,
         marked: &marked,
+        pages: pdf.page_iter().collect(),
         reader: Reader::default(),
         depth: 0,
         is_note_start: false,
@@ -163,6 +164,8 @@ fn bytes(hex: &str) -> Result<Vec<u8>> {
 struct Walk<'a> {
     pdf: &'a Document,
     marked: &'a Marked,
+    /// In order.
+    pages: Vec<ObjectId>,
     reader: Reader,
     /// How many lists it is in.
     depth: usize,
@@ -184,9 +187,9 @@ impl<'a> Walk<'a> {
                 let Some((first, rest)) = children.split_first() else {
                     return Ok(());
                 };
-                // Typst has a caption first in what is around it, also below what it is of. That of a table is above.
+                // Typst has a caption first in what is around it, wherever it is on the page.
                 let is_below =
-                    self.is(first, b"Caption") && element.get(b"S")?.as_name()? != b"Table";
+                    self.is(first, b"Caption") && self.is_drawn_after(first, rest, page)?;
                 let (before, after) = if is_below {
                     (None, Some(first))
                 } else {
@@ -198,6 +201,47 @@ impl<'a> Walk<'a> {
             }
             child => self.child(child, page),
         }
+    }
+
+    fn is_drawn_after(
+        &self,
+        child: &'a Object,
+        others: &'a [Object],
+        page: Option<ObjectId>,
+    ) -> Result<bool> {
+        let mut first = None;
+        for other in others {
+            first = first.into_iter().chain(self.drawn(other, page)?).min();
+        }
+        let own = self.drawn(child, page)?;
+        Ok(first.is_some_and(|first| own > Some(first)))
+    }
+
+    /// Where its first part is drawn: on which page, and after how many others there.
+    fn drawn(&self, child: &'a Object, page: Option<ObjectId>) -> Result<Option<(usize, i64)>> {
+        let place = |page: Option<ObjectId>, number| {
+            let index = self.pages.iter().position(|own| Some(*own) == page);
+            index.map(|index| (index, number))
+        };
+        let child = match self.pdf.dereference(child)?.1 {
+            Object::Integer(number) => return Ok(place(page, *number)),
+            Object::Dictionary(child) => child,
+            _ => return Ok(None),
+        };
+        let own = child.get(b"Pg").and_then(Object::as_reference);
+        let page = own.map_or(page, Some);
+        if let Ok(number) = child.get(b"MCID") {
+            return Ok(place(page, number.as_i64()?));
+        }
+        let Ok(children) = child.get_deref(b"K", self.pdf) else {
+            return Ok(None);
+        };
+        let alone = std::slice::from_ref(children);
+        let mut first = None;
+        for child in children.as_array().map_or(alone, Vec::as_slice) {
+            first = first.into_iter().chain(self.drawn(child, page)?).min();
+        }
+        Ok(first)
     }
 
     fn is(&self, child: &Object, kind: &[u8]) -> bool {
@@ -291,10 +335,27 @@ impl<'a> Walk<'a> {
 
     fn item(&mut self, item: &'a Dictionary, page: Option<ObjectId>) -> Result<()> {
         let label = self.first(item, b"Lbl")?;
-        let label = label.map_or(Ok(String::new()), |label| self.text_of(label, page))?;
+        let mut label = label.map_or(Ok(String::new()), |label| self.text_of(label, page))?;
+        if label.is_empty() {
+            label = self.moved_label(item, page)?;
+        }
         self.reader
             .item(self.depth, label.trim_end_matches('.').parse().ok());
         self.children(item, page)
+    }
+
+    /// The label of an item whose first line is empty and goes to the next page with what follows. Typst then has it in that line.
+    fn moved_label(&self, item: &'a Dictionary, page: Option<ObjectId>) -> Result<String> {
+        let Some(body) = self.first(item, b"LBody")? else {
+            return Ok(String::new());
+        };
+        let line = self.inside(body)?.into_iter().next();
+        let in_line = line.map_or(Ok(vec![]), |line| self.inside(line))?;
+        let label = in_line.into_iter().next().filter(|first| {
+            let kind = first.get(b"S").and_then(Object::as_name);
+            kind.is_ok_and(|kind| kind == b"Lbl")
+        });
+        label.map_or(Ok(String::new()), |label| self.text_of(label, page))
     }
 
     fn link(&mut self, link: &'a Dictionary, page: Option<ObjectId>) -> Result<()> {

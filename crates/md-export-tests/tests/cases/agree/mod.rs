@@ -364,6 +364,9 @@ const REFUSED: [(&str, &str); 2] = [
     ("link to an email address that cannot be read: ", "mailto:"),
 ];
 
+/// How many at the end of a page tell that a place is there, and not on another.
+const FEWEST_LETTERS: usize = 4;
+
 /// In the place of a letter that no font has.
 const UNKNOWN: &str = "\u{fffd}";
 
@@ -476,7 +479,12 @@ fn compare_pdf(html: &Content, pdf: &pdf::Pdf, found: &mut Vec<String>) {
         let is_whole = *page == pdf.first_page
             && !page_letters.is_empty()
             && start_letters.starts_with(&page_letters);
-        let is_there = page_letters.contains(&start_letters) || is_whole;
+        // So does the page of a caption whose table starts on the next.
+        let ends_there = (FEWEST_LETTERS..start_letters.chars().count()).any(|count| {
+            let start: String = start_letters.chars().take(count).collect();
+            page_letters.ends_with(&start)
+        });
+        let is_there = page_letters.contains(&start_letters) || is_whole || ends_there;
         if is_there || start.chars().any(is_right_to_left) {
             return Some(expected);
         }

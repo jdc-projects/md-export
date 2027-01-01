@@ -1,0 +1,24 @@
+# On such small paper, a table with a caption goes over several pages.
+args = ["convert", "page.md"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { numbering: { enabled: true }, pdf: { options: { paper: a8 } } } }"
+"page.md" = '''
+See [Table 1](#trips) for the trips on each route.
+
+| Route | Trips |
+| ----- | ----: |
+| North |   412 |
+
+: <a id="trips"></a>Trips
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 4
+text = ["Trips"]

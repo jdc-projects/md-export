@@ -1,0 +1,22 @@
+# The number goes to the next page with the table, as nothing else is in its line.
+args = ["convert", "page.md"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { pdf: { options: { paper: a8 } } } }"
+"page.md" = '''
+31. First words that go on
+32. <br>
+
+    | head |
+    | ---- |
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 2
+text = ["32."]
