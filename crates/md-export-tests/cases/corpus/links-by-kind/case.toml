@@ -12,7 +12,7 @@ args = ["convert", "page.md"]
 [control](<java&#1;script:alert(1)>) [encoded](java%73cript:alert) [own](my-app:open)
 [mark](<&#65279;javascript:alert(1)>) [soft](<java&#173;script:alert(1)>) [narrow](<&#8203;file:///a>)
 
-[path](<my notes: today.md>) [other host](<ftp://[::1]/a>) [no slashes](ftp:example.com/a)
+[path](<my notes: today.md>) [other host](<ftp://[::1]/a>) [no slashes](ftp:example.com/a) [nor here](https:example.com/a) [in capitals](HTTP:example.com)
 '''
 
 [expect]

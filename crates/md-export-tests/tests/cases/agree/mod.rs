@@ -83,7 +83,8 @@ fn as_browsers_do(address: &str) -> String {
     if address.starts_with('#') {
         return address;
     }
-    let base = Url::parse("https://this.example/folder/page");
+    // That of a file, from which `https:name` leads to the site `name`, and not to a page beside this one.
+    let base = Url::parse("file:///folder/page");
     let whole = base.and_then(|base| base.join(&address));
     let whole = whole.map_or(address, String::from);
     // Some formats encode more signs than they must, but these mean something else when they are not.
