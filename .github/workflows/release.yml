@@ -501,7 +501,10 @@ jobs:
           tar -xzf "target/$NAME.tar.gz" -C target/now --strip-components 1
           gh release download --pattern 'md-export-*-x86_64-unknown-linux-gnu.tar.gz' --output target/before.tar.gz
           tar -xzf target/before.tar.gz -C target/before --strip-components 1
-      - run: bun scripts/performance.ts target/now/md-export --before target/before/md-export
+      # In a control group of its own, or the work of GitHub's own programs would count too.
+      - run: >
+          sudo --preserve-env systemd-run --quiet --scope --uid="$(id -u)" --gid="$(id -g)"
+          env "PATH=$PATH" bun scripts/performance.ts target/now/md-export --before target/before/md-export
         timeout-minutes: 30 # not that of the job, which would cancel the whole run
       - run: cat target/performance/performance.md >> "$GITHUB_STEP_SUMMARY"
       - name: Say what got worse
