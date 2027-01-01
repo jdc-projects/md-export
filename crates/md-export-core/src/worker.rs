@@ -1,6 +1,7 @@
 //! Asks a running plugin, and keeps it for the next request if it can take several.
 
 use std::{
+    fmt,
     io::{self, BufWriter, Read, Write},
     marker, mem,
     process::{ChildStdin, Command, ExitStatus},
@@ -44,8 +45,14 @@ const MOST_WAITING: usize = 16;
 const MOST_ANSWERS: usize = 200;
 
 /// The programs of one plugin that wait for a request. They end with it.
-#[derive(Debug)]
 pub(crate) struct Idle(usize);
+
+impl fmt::Debug for Idle {
+    /// Without the number, which says nothing about the plugin.
+    fn fmt(&self, to: &mut fmt::Formatter<'_>) -> fmt::Result {
+        to.write_str("Idle")
+    }
+}
 
 impl Default for Idle {
     fn default() -> Self {
@@ -223,8 +230,8 @@ struct Worker {
     requests: usize,
 }
 
-impl std::fmt::Debug for Worker {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Debug for Worker {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("Worker")
     }
 }
