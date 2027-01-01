@@ -250,13 +250,18 @@ description = "Check that tests notice changes to the lines in $MUTATION_DIFF"
 run = "cargo mutants --in-place --in-diff \"$MUTATION_DIFF\""
 
 [tasks.mutation-weekly]
-description = "Look for changes to the core and the program that no test notices, in one part of all: target/mutants.out"
+description = "Look for changes to the core and the programs that no test notices, in one part of all: target/mutants.out"
 depends = ["dist"]
 usage = 'arg "<part>" help="Such as 3/48, where the first is 0"'
-# The program with a change is in target/debug, so what belongs beside it goes there too.
+# The programs with a change are in target/debug, so what belongs beside them goes there too, with links to those for plugins.
 run = """
-for part in designs docs.html plugins runtimes; do ln -sfn "../dist/$part" "target/debug/$part"; done
-cargo nextest run --locked --package md-export-contract --package md-export-core --package md-export --package md-export-tests
+for part in designs docs.html runtimes; do ln -sfn "../dist/$part" "target/debug/$part"; done
+rm -rf target/debug/plugins
+cp -R target/dist/plugins target/debug/plugins
+ln -sf ../../md-export-html target/debug/plugins/html/md-export-html
+ln -sf ../../md-export-typst target/debug/plugins/shared/md-export-typst
+cargo build --locked --workspace
+cargo nextest run --locked --workspace --exclude md-export-install
 cargo mutants --in-place --config .cargo/mutants-weekly.toml --output target --baseline skip --timeout 900 --shard {{usage.part}} --sharding round-robin
 """
 env = { CARGO_TARGET_DIR = "{{config_root}}/target", MD_EXPORT_BIN = "{{config_root}}/target/debug/md-export" }
