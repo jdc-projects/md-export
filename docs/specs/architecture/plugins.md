@@ -252,7 +252,7 @@ A plugin has either of these:
 - Bun would otherwise load settings and scripts from the directory it starts in, and install missing packages. It is given an
   empty settings file, told to do neither, and does not see `BUN_` variables. A document's directory therefore cannot
   affect a plugin that is elsewhere.
-- A plugin in JavaScript or TypeScript comes with its dependencies, ideally bundled into one file.
+- A plugin in JavaScript or TypeScript can use all that Bun has. It comes with its other dependencies, ideally bundled into one file.
 
 ### Downloads
 

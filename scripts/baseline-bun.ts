@@ -1,6 +1,5 @@
 // Fetches the Bun that every x86-64 processor can run, as mise picks one for this computer's:
 // bun scripts/baseline-bun.ts <new folder>
-import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -21,7 +20,7 @@ const { url, checksum } = bun;
 const answer = await fetch(url);
 if (!answer.ok) throw new Error(`${url}: ${answer.status}`);
 const archive = new Uint8Array(await answer.arrayBuffer());
-const found = `sha256:${createHash("sha256").update(archive).digest("hex")}`;
+const found = `sha256:${new Bun.CryptoHasher("sha256").update(archive).digest("hex")}`;
 if (found !== checksum) throw new Error(`${url} has ${found}, not ${checksum}`);
 mkdirSync(to, { recursive: true });
 writeFileSync(join(to, "bun.zip"), archive);

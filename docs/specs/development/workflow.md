@@ -35,6 +35,7 @@ Sections, in order:
 - Pin packages to major versions (`"1"`); below 1.0 pin to the minor (`"0.15"`). Tools and
   actions are pinned exactly. The lockfile is committed.
 - Prefer well-used, well-supported libraries to custom code. Record any exception as a decision.
+- In what Bun runs, use its own library by default, and Node's where that is better, such as simpler.
 - Verify facts by reading, searching or running, not from memory.
 - Version every API, interface and file format.
 - Keep it simple; write one line where one will do.

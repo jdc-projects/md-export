@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -12,7 +11,7 @@ const RAW = "https://raw.githubusercontent.com/jdc-projects";
 const IMAGE = "https://ghcr.io/v2/jdc-projects/md-export-cli/manifests";
 const LATEST = `${RELEASES}/latest/download`;
 
-const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+const sha256 = (text: string) => new Bun.CryptoHasher("sha256").update(text).digest("hex");
 
 /** What users would reach, by address, if this version were the latest everywhere. */
 function release(version: string) {

@@ -2,12 +2,7 @@
 import { ImportedXmlComponent, type IRunPropertiesOptions, TextRun } from "docx";
 import { forXml } from "../shared/characters.ts";
 
-export const escape = (text: string) =>
-  forXml(text)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+export const escape = (text: string) => Bun.escapeHTML(forXml(text));
 
 /** Only for text of ours, as nothing is escaped. */
 export const xml = (text: string) => ImportedXmlComponent.fromXmlString(text);
