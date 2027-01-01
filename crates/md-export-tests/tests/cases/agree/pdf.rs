@@ -4,14 +4,17 @@ use pdf_extract::{
     Dictionary, Document, Object, ObjectId, content::Content as Operations, decode_text_string,
 };
 
-use super::{Content, Part, Reader, UNKNOWN, is_right_to_left};
+use super::{
+    Content, Part, Reader, UNKNOWN,
+    order::{self, Expected, Spot, Spots, is_right_to_left},
+};
 use crate::{
     Result,
     pdf::{places, squeeze},
 };
 
 /// The text of each marked part of a page, by page and number.
-type Marked = BTreeMap<(ObjectId, i64), String>;
+pub(super) type Marked = BTreeMap<(ObjectId, i64), String>;
 
 pub(super) struct Pdf {
     pub(super) content: Content,
@@ -21,15 +24,20 @@ pub(super) struct Pdf {
 }
 
 /// Reads it as a screen reader does: by its tags.
-pub(super) fn read(data: &[u8], is_unknown: &dyn Fn(char) -> bool) -> Result<Pdf> {
+pub(super) fn read(
+    data: &[u8],
+    is_unknown: &dyn Fn(char) -> bool,
+    expected: &Expected,
+) -> Result<Pdf> {
     let pdf = Document::load_mem(data)?;
-    let mut marked = Marked::new();
+    let (mut marked, mut spots) = (Marked::new(), Spots::new());
     for page in pdf.page_iter() {
-        read_page(&pdf, page, &mut marked)?;
+        read_page(&pdf, page, &mut marked, &mut spots)?;
     }
     for text in marked.values_mut() {
         *text = text.replace(is_unknown, UNKNOWN);
     }
+    order::sort(&pdf, &spots, &mut marked, expected);
     let mut walk = Walk {
         pdf: &pdf,
         marked: &marked,
@@ -56,31 +64,34 @@ pub(super) fn read(data: &[u8], is_unknown: &dyn Fn(char) -> bool) -> Result<Pdf
     })
 }
 
-fn read_page(pdf: &Document, page: ObjectId, marked: &mut Marked) -> Result<()> {
+fn read_page(pdf: &Document, page: ObjectId, marked: &mut Marked, spots: &mut Spots) -> Result<()> {
     let fonts = pdf.get_page_fonts(page)?;
     let content = Operations::decode(&pdf.get_page_content(page)?)?;
     let mut font = None;
-    let mut open: Vec<(Option<i64>, bool)> = vec![]; // and whether the text is given for all in it
     let mut encodings = BTreeMap::new();
+    let mut place = Place {
+        page,
+        marked,
+        spots,
+        open: vec![],
+        letters: vec![],
+        is_backwards: false,
+        moved: vec![[1., 0., 0.]],
+        size: 0.,
+    };
     for operation in &content.operations {
         let operands = &operation.operands;
-        let mut add = |text: &str, open: &[(Option<i64>, bool)]| {
-            if let Some(number) = open.iter().rev().find_map(|(number, _)| *number) {
-                marked.entry((page, number)).or_default().push_str(text);
-            }
-        };
         match &*operation.operator {
-            "BMC" => open.push((None, false)),
-            "BDC" => {
-                let given = operands.get(1).and_then(|given| given.as_dict().ok());
-                let number = given.and_then(|given| given.get(b"MCID").ok()?.as_i64().ok());
-                let text = given.and_then(|given| given.get(b"ActualText").ok());
-                open.push((number, text.is_some()));
-                if let Some(text) = text {
-                    add(&decode_text_string(text)?, &open);
-                }
-            }
-            "EMC" => drop(open.pop()),
+            "q" => place.moved.extend(place.moved.last().copied()),
+            "Q" => drop(place.moved.pop()),
+            "cm" => place.shift(operands)?,
+            "ET" => place.end_text(),
+            "BMC" => place.open.push(Mark {
+                is_backwards: operands[0].as_name()? == b"ReversedChars",
+                ..Mark::default()
+            }),
+            "BDC" => place.open(operands)?,
+            "EMC" => drop(place.open.pop()),
             "Tf" => {
                 let name = operands[0].as_name()?;
                 if !encodings.contains_key(name) {
@@ -88,28 +99,99 @@ fn read_page(pdf: &Document, page: ObjectId, marked: &mut Marked) -> Result<()> 
                     encodings.insert(name.to_vec(), Letters::of(font, pdf)?);
                 }
                 font = Some(name.to_vec());
+                place.size = operands[1].as_float()?;
             }
-            "Tj" | "TJ" if !open.iter().any(|(_, is_given)| *is_given) => {
+            "Tj" | "TJ" if place.open.iter().any(|mark| mark.given.is_some()) => place.add_given(),
+            "Tj" | "TJ" => {
                 let font = font.as_ref().and_then(|font| encodings.get(font));
                 let font = font.ok_or("text without a font")?;
                 let parts = match &operands[0] {
                     Object::Array(parts) => parts,
                     _ => operands,
                 };
-                let mut text = String::new();
-                for part in parts.iter().filter_map(|part| part.as_str().ok()) {
-                    text.push_str(&font.read(part));
-                }
-                // It is drawn from left to right in any script.
-                if text.chars().any(is_right_to_left) {
-                    text = text.chars().rev().collect();
-                }
-                add(&text, &open);
+                let parts = parts.iter().filter_map(|part| part.as_str().ok());
+                place.add(parts.flat_map(|part| font.read(part)).collect());
             }
             _ => {}
         }
     }
     Ok(())
+}
+
+/// What is around the text that is being read.
+#[derive(Default)]
+struct Mark {
+    /// That of a marked part.
+    number: Option<i64>,
+    /// The text of all in it, which is empty once it is read.
+    given: Option<String>,
+    /// Whether its letters go from right to left.
+    is_backwards: bool,
+}
+
+struct Place<'a> {
+    page: ObjectId,
+    marked: &'a mut Marked,
+    spots: &'a mut Spots,
+    open: Vec<Mark>,
+    /// Of the text that is being read, by shape.
+    letters: Vec<String>,
+    /// Whether any of it says that it goes from right to left.
+    is_backwards: bool,
+    /// The scale and place of all that is drawn now, which [nothing turns](Self::shift), and of what is around it.
+    moved: Vec<[f32; 3]>,
+    size: f32,
+}
+
+impl Place<'_> {
+    fn open(&mut self, operands: &[Object]) -> Result<()> {
+        let given = operands.get(1).and_then(|given| given.as_dict().ok());
+        let text = given.and_then(|given| given.get(b"ActualText").ok());
+        self.open.push(Mark {
+            number: given.and_then(|given| given.get(b"MCID").ok()?.as_i64().ok()),
+            given: text.map(decode_text_string).transpose()?,
+            is_backwards: false,
+        });
+        Ok(())
+    }
+
+    fn shift(&mut self, operands: &[Object]) -> Result<()> {
+        let number = |index: usize| operands[index].as_float();
+        let [scale, x, y] = self.moved.last_mut().ok_or("a place without a start")?;
+        *x += *scale * number(4)?;
+        *y += *scale * number(5)?;
+        *scale *= number(0)?;
+        Ok(())
+    }
+
+    fn add_given(&mut self) {
+        let given = self.open.iter_mut().find_map(|mark| mark.given.as_mut());
+        let given = given.map_or_default(std::mem::take);
+        self.add(vec![&given]);
+    }
+
+    fn add(&mut self, letters: Vec<&str>) {
+        self.is_backwards |= self.open.iter().any(|mark| mark.is_backwards);
+        self.letters.extend(letters.into_iter().map(Into::into));
+        let number = self.open.iter().rev().find_map(|mark| mark.number);
+        if let (Some(number), Some([scale, x, y])) = (number, self.moved.last()) {
+            let size = scale * self.size;
+            let spot = Spot { x: *x, y: *y, size };
+            self.spots.entry((self.page, number)).or_insert(spot);
+        }
+    }
+
+    /// Letters and words are drawn from left to right in any script, and only some say that they are to be read from the end.
+    fn end_text(&mut self) {
+        let mut letters = std::mem::take(&mut self.letters);
+        if std::mem::take(&mut self.is_backwards) || is_right_to_left(&letters.concat()) {
+            letters.reverse();
+        }
+        if let Some(number) = self.open.iter().rev().find_map(|mark| mark.number) {
+            let text = self.marked.entry((self.page, number)).or_default();
+            text.push_str(&letters.concat());
+        }
+    }
 }
 
 /// What the shapes of a font stand for, by code.
@@ -146,11 +228,10 @@ impl Letters {
         Ok(Self { width, texts })
     }
 
-    fn read(&self, codes: &[u8]) -> String {
+    /// One text for each shape, which can stand for several letters.
+    fn read<'a>(&'a self, codes: &'a [u8]) -> impl Iterator<Item = &'a str> {
         let texts = codes.chunks(self.width).map(|code| self.texts.get(code));
-        texts
-            .map(|text| text.map_or(UNKNOWN, String::as_str))
-            .collect()
+        texts.map(|text| text.map_or(UNKNOWN, String::as_str))
     }
 }
 

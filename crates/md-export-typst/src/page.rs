@@ -29,6 +29,7 @@ use crate::{
     fonts::{DEFAULT_FONT, choose_fonts, is_only_named, other_fonts},
     image,
     links::Links,
+    marks,
     notes::take_notes,
     options::{Options, band, texts_of},
     sources::Sources,
@@ -101,7 +102,7 @@ pub(crate) fn render(
     )?;
     match image {
         Some((scale, is_separate)) => image::draw(&document, scale, is_separate),
-        None => pdf(&document, &names, date, warnings).map(Drawn::File),
+        None => pdf(&marks::once(document), &names, date, warnings).map(Drawn::File),
     }
 }
 

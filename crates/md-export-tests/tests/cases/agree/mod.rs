@@ -1,6 +1,7 @@
 //! Checks that a document says the same in every format.
 
 mod html;
+mod order;
 mod pdf;
 mod source;
 mod word;
@@ -10,6 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use percent_encoding::percent_decode_str;
 use url::Url;
 
+use self::order::{Anew, Expected};
 use crate::{Result, pdf::squeeze};
 
 /// What a document, or a footnote in it, says, without how it looks.
@@ -33,12 +35,8 @@ struct Content {
     notes: Vec<Content>,
     /// That of a note.
     number: Option<String>,
-    /// Where paragraphs and the like start.
-    paragraphs: Vec<usize>,
     /// Whether something in it has a side of its own, such as a quote.
     has_frames: bool,
-    /// Whether characters that cannot be seen change the direction of text.
-    is_reordered: bool,
 }
 
 /// Of a list.
@@ -125,7 +123,6 @@ impl Refused {
 
 impl Reader {
     fn text(&mut self, text: &str) {
-        self.found.is_reordered |= text.contains(is_direction);
         self.found
             .text
             .push_str(&squeeze(text).replace(is_unseen, ""));
@@ -146,10 +143,6 @@ impl Reader {
     fn reference(&mut self, number: &str) {
         let at = self.found.text.len();
         self.found.references.push((number.into(), at));
-    }
-
-    fn paragraph(&mut self) {
-        self.found.paragraphs.push(self.found.text.len());
     }
 
     fn tick(&mut self, is_done: bool) {
@@ -403,9 +396,22 @@ pub(crate) fn differences(files: &Files) -> Result<Vec<String>> {
     let unknown = warned.filter_map(|line| Some(line.split_once(OF_FONTS[1])?.1));
     let unknown: String = unknown.collect();
     let is_unknown = |character: char| unknown.contains(character) && !": ".contains(character);
-    let mut html = html::read(&files.html.0.replace(is_unknown, UNKNOWN))?;
+    let page = order::join(&files.html.0.replace(is_unknown, UNKNOWN));
+    let mut html = html::read(&page)?;
     html.leave_out_decoration();
-    let mut pdf = pdf::read(files.pdf.0, &is_unknown)?;
+    let notes = html.notes.iter().map(|note| &*note.text);
+    let texts: Vec<_> = [&*html.text].into_iter().chain(notes).collect();
+    let expected = Expected {
+        text: texts.join("\n"),
+        anew: if files.html.0.contains(is_direction) {
+            Anew::Anywhere
+        } else if files.html.0.contains(" dir=\"rtl\"") {
+            Anew::Nowhere
+        } else {
+            Anew::AtSigns
+        },
+    };
+    let mut pdf = pdf::read(files.pdf.0, &is_unknown, &expected)?;
     pdf.content.replace(&is_unknown);
     compare_pdf(&html, &pdf, &mut found);
 
@@ -485,7 +491,7 @@ fn compare_pdf(html: &Content, pdf: &pdf::Pdf, found: &mut Vec<String>) {
             page_letters.ends_with(&start)
         });
         let is_there = page_letters.contains(&start_letters) || is_whole || ends_there;
-        if is_there || start.chars().any(is_right_to_left) {
+        if is_there {
             return Some(expected);
         }
         Some(format!("something on another page, with {page:?}"))
@@ -508,13 +514,8 @@ type Side<'a> = (&'a Content, &'a Content, &'a dyn Fn(&str) -> Option<String>);
 
 fn compare(name: &str, html: Side, other: Side, found: &mut Vec<String>) {
     let ((here, here_whole, here_at), (there, there_whole, there_at)) = (html, other);
-    let text = text_difference(here, there, name == "PDF");
+    let text = text_difference(here, there);
     found.extend(text.map(|what| format!("{name}: {what}")));
-    let is_reordered =
-        here_whole.is_reordered || here_whole.notes.iter().any(|note| note.is_reordered);
-    if name == "PDF" && is_reordered {
-        return; // the letters are there, in the order in which they are drawn
-    }
     let there_facts = there.facts(there_whole, there_at);
     for ((what, here), (_, there)) in here.facts(here_whole, here_at).iter().zip(&there_facts) {
         let count = here.len().max(there.len());
@@ -541,20 +542,8 @@ fn compare(name: &str, html: Side, other: Side, found: &mut Vec<String>) {
     }
 }
 
-fn text_difference(here: &Content, there: &Content, is_pdf: bool) -> Option<String> {
-    let mut starts = here.paragraphs.clone();
-    starts.push(0);
-    starts.push(here.text.len());
-    starts.sort_unstable();
-    let is_same = here.text == there.text
-        || is_pdf
-            && here.text.len() == there.text.len()
-            && starts.windows(2).all(|ends| {
-                let part =
-                    |content: &Content| content.text.get(ends[0]..ends[1]).map(str::to_owned);
-                is_same_drawn(part(here), part(there), here.is_reordered)
-            });
-    if is_same {
+fn text_difference(here: &Content, there: &Content) -> Option<String> {
+    if here.text == there.text {
         return None;
     }
     let same = here.text.chars().zip(there.text.chars());
@@ -567,30 +556,14 @@ fn text_difference(here: &Content, there: &Content, is_pdf: bool) -> Option<Stri
     Some(format!("text: {there:?}, but in HTML {here:?}"))
 }
 
-/// A PDF has the shapes of letters: a paragraph with some from right to left is in the order in which it is drawn.
-fn is_same_drawn(here: Option<String>, there: Option<String>, is_reordered: bool) -> bool {
-    let (Some(here), Some(there)) = (here, there) else {
-        return false;
-    };
-    let sorted = |text: &str| {
-        let mut letters: Vec<_> = text.chars().collect();
-        letters.sort_unstable();
-        letters
-    };
-    let may_differ = is_reordered || here.chars().any(is_right_to_left);
-    here == there || may_differ && sorted(&here) == sorted(&there)
-}
-
 /// Formats keep these or not, which nobody can see.
 fn is_unseen(character: char) -> bool {
-    matches!(character, '\u{ad}' | '\u{200b}' | '\u{2060}' | '\u{feff}') || is_direction(character)
+    matches!(
+        character,
+        '\u{ad}' | '\u{200b}' | '\u{2060}' | '\u{feff}' | '\u{fe0f}'
+    ) || is_direction(character)
 }
 
 fn is_direction(character: char) -> bool {
     matches!(character, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
-}
-
-fn is_right_to_left(character: char) -> bool {
-    matches!(character, '\u{590}'..='\u{8ff}' | '\u{fb1d}'..='\u{fdff}' | '\u{fe70}'..='\u{fefc}')
-        && !character.is_numeric()
 }
