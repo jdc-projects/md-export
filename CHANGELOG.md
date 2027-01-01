@@ -25,6 +25,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 - A chart with a label that is too long, and so is cut, no longer has a wide empty space beside it.
 - A link with a backslash in its path, such as `docs\page.md`, leads to the same place in a Word file as on an HTML page.
 - `{page} / {pages}` in the `above_title` of a design, where there are no page numbers, no longer leaves a lone `/`.
+- In a PDF, letters with marks above or below them, such as Arabic ones with vowels, are no longer there twice for a screen reader or in what is copied. The pages looked right already.
 - A document with a heading that is longer than a page and has a footnote, in a list, quote or other block, becomes a PDF without tags, with a warning, instead of failing.
 
 ## [2.8.0] - 2026-12-31

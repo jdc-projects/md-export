@@ -4,6 +4,7 @@ mod code;
 mod fonts;
 mod image;
 mod links;
+mod marks;
 mod notes;
 mod options;
 mod page;

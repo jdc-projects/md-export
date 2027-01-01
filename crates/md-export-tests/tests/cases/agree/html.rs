@@ -6,8 +6,8 @@ use quick_xml::{
     events::{BytesStart, Event},
 };
 
-use super::{Content, Part, Reader, is_right_to_left};
-use crate::{Result, html::PHRASING, pdf::squeeze};
+use super::{Content, Part, Reader};
+use crate::{Result, pdf::squeeze};
 
 /// Elements that are of the page, not of the document, by name and by class or role.
 const LEFT_OUT: [(&str, &str); 7] = [
@@ -69,9 +69,6 @@ pub(super) fn read(html: &str) -> Result<Content> {
                 reader.text(&unescape(&format!("&{};", &*name))?);
             }
             Event::Eof => {
-                // Signs alone are drawn from right to left there too, which nothing in the PDF tells.
-                let has_letters = reader.found.text.chars().any(is_right_to_left);
-                reader.found.is_reordered |= html.contains(" dir=\"rtl\"") && !has_letters;
                 return Ok(reader.finish());
             }
             _ => {}
@@ -153,9 +150,6 @@ fn start(tag: &BytesStart, reader: &mut Reader, lists: &mut [Option<u32>]) -> Re
     let is_note = name.as_ref() == "li" && id.as_ref().is_some_and(|id| id.starts_with("note:"));
     if let Some(id) = id.filter(|_| !is_note) {
         reader.place(&id);
-    }
-    if !PHRASING.contains(&name.as_ref()) {
-        reader.paragraph();
     }
     reader.found.has_frames |= ["blockquote", "details", "div"].contains(&name.as_ref());
     let part = match name.as_ref() {
