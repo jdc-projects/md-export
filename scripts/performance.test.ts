@@ -65,7 +65,7 @@ test.skipIf(process.platform === "win32")("a failure is a result, and the rest g
 });
 
 test.skipIf(process.platform === "win32")(
-  "memory is that in the middle, and work in a program of its own counts",
+  "memory is the most of all runs, and work in a program of its own counts",
   () => {
     const count = join(folder, "count");
     // dd has a block in memory at once. The first five runs are not watched.
@@ -76,7 +76,7 @@ case $(($(wc -l < ${count}))) in 6) size=40 ;; 7) size=240 ;; *) size=120 ;; esa
 dd if=/dev/zero of=/dev/null bs=$((size * 1048576)) count=1
 sh -c 'i=0; while [ $i -lt 100000 ]; do i=$((i + 1)); done'`,
     );
-    const to = join(folder, "middle");
+    const to = join(folder, "most");
     Bun.spawnSync(
       [
         process.execPath,
@@ -93,8 +93,8 @@ sh -c 'i=0; while [ $i -lt 100000 ]; do i=$((i + 1)); done'`,
       scenarios: Array<{ memory: number; processor: number; programs: Record<string, number> }>;
     };
     const [{ memory, processor, programs } = { memory: 0, processor: 0, programs: {} }] = scenarios;
-    expect(memory).toBeGreaterThanOrEqual(110);
-    expect(memory).toBeLessThan(230);
+    expect(memory).toBeGreaterThanOrEqual(230);
+    expect(memory).toBeLessThan(300);
     expect(processor).toBeGreaterThan(0.05);
     // What they have at one moment, so no more than all together.
     const all = Object.values(programs);

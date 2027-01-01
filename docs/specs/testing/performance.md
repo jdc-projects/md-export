@@ -7,8 +7,8 @@ only informs: nothing fails if md-export becomes slower, but [a release that got
   of drawings, large pictures, thousands of short files, many files as one document, and many small jobs. `scripts/performance-scenarios.ts` has them all.
 - **As a user has it:** the whole program with its plugins, through the command line, with a configuration folder of its own.
 - **Time** is that of the middle one of up to five runs, or fewer for what takes long. **Memory** is the most that md-export and its plugins had at the same moment,
-  that in the middle of up to three runs of their own, as watching slows them down. `performance.json` also has what each program had at that moment, and the time that
-  processors worked for all of them together. On Linux that is the work of the whole control group, so the workflow gives it one of its own. On macOS it leaves out a program that a plugin started and did not wait for. Memory that programs share counts for each, and a peak of a few milliseconds can be missed. **Output** is the size of what it wrote.
+  in any of up to ten runs of their own, as watching slows them down and can miss a short peak. `performance.json` also has what each program had at that moment, and the time that
+  processors worked for all of them together. On Linux that is the work of the whole control group, so the workflow gives it one of its own. On macOS it leaves out a program that a plugin started and did not wait for. Memory that programs share counts for each. **Output** is the size of what it wrote.
 - **A failure is a result**, as is taking longer than the scenario's limit. The others still run.
 - **Only results of the same run can be compared**, as computers differ, and so do GitHub's from day to day. So the version before is measured
   in turn with the new one. Differences of a few percent mean nothing.
