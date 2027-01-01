@@ -18,6 +18,7 @@ on:
       - rust-toolchain.toml
       - scripts/assemble.ts
       - scripts/baseline-bun.ts
+      - scripts/bundle.ts
       - scripts/gather-release.sh
       - scripts/homebrew.ts
       - scripts/image.sh

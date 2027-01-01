@@ -3,6 +3,7 @@
 import { join } from "node:path";
 import { $, Glob } from "bun";
 import { changedLines } from "./changed.ts";
+import { isOnlyForWord, ONLY_WORD } from "./parts.ts";
 import config from "./stryker.config.ts";
 
 const root = join(import.meta.dirname, "../..");
@@ -16,6 +17,8 @@ const files = () => {
   return all.filter((file) => !skipped.some((pattern) => pattern.match(file))).toSorted();
 };
 
+const part = /^\d+\/\d+$/.test(first) ? first : "";
+
 const chosen = async () => {
   if (first === "--since") {
     const diff = await $`git diff --unified=0 --no-color --no-ext-diff ${second}...HEAD -- plugins`
@@ -23,12 +26,7 @@ const chosen = async () => {
       .text();
     return changedLines(diff, new Set(files()));
   }
-  const part = /^(\d+)\/(\d+)$/.exec(first);
-  if (!part) return first ? process.argv.slice(2) : files();
-  // By size, so that no part has all of the large ones.
-  const sizes = files().map((file) => ({ file, size: Bun.file(join(root, file)).size }));
-  const sorted = sizes.toSorted((a, b) => b.size - a.size);
-  return sorted.filter((_, at) => at % Number(part[2]) === Number(part[1])).map(({ file }) => file);
+  return first && !part ? process.argv.slice(2) : files();
 };
 
 const mutate = await chosen();
@@ -45,6 +43,11 @@ if (!found?.[1]) throw new Error("the tests were not built");
 const { exitCode } =
   await $`npx --no-install stryker run scripts/mutation/stryker.config.ts --mutate ${mutate.join(",")}`
     .cwd(root)
-    .env({ ...process.env, MUTATION_CASES: found[1] })
+    .env({
+      ...process.env,
+      MUTATION_CASES: found[1],
+      MUTATION_PART: part,
+      ...(mutate.every(isOnlyForWord) && ONLY_WORD),
+    })
     .nothrow();
 process.exit(exitCode);

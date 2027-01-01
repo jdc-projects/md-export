@@ -15,6 +15,8 @@ import {
   type TestRunner,
   TestStatus,
 } from "@stryker-mutator/api/test-runner";
+import { Gaps } from "./gaps.ts";
+import { isInPart, isOnlyForWord, ONLY_WORD } from "./parts.ts";
 
 const root = join(import.meta.dirname, "../..");
 const cases = process.env["MUTATION_CASES"] ?? "";
@@ -88,7 +90,9 @@ class Cases implements TestRunner {
             ? { ...test, status: TestStatus.Success }
             : { ...test, status: TestStatus.Failed, failureMessage: log.slice(-2000) },
         );
-        perTest[name] = Object.fromEntries(reached.map((id) => [id, 1]));
+        // What nothing reaches is not tried, so this leaves out the other parts.
+        const ours = reached.filter((id) => isInPart(id, process.env["MUTATION_PART"] ?? ""));
+        perTest[name] = Object.fromEntries(ours.map((id) => [id, 1]));
       }
     };
     await Promise.all(Array.from({ length: availableParallelism() }, work));
@@ -116,7 +120,10 @@ class Cases implements TestRunner {
     const cost = (name: string) => (name === OWN ? 0 : (this.#times?.[name] ?? 0));
     const names = testFilter.toSorted((a, b) => cost(a) - cost(b));
     for (const [at, name] of names.entries()) {
-      const env = { __STRYKER_ACTIVE_MUTANT__: activeMutant.id };
+      const env = {
+        __STRYKER_ACTIVE_MUTANT__: activeMutant.id,
+        ...(isOnlyForWord(activeMutant.fileName) && ONLY_WORD),
+      };
       const limit = Math.max(AT_LEAST, timeout);
       const { code, output, isLate } = await start([name, "--exact"], limit, env);
       if (isLate) return { status: MutantRunStatus.Timeout };
@@ -132,4 +139,7 @@ class Cases implements TestRunner {
   }
 }
 
-export const strykerPlugins = [declareClassPlugin(PluginKind.TestRunner, "md-export", Cases)];
+export const strykerPlugins = [
+  declareClassPlugin(PluginKind.TestRunner, "md-export", Cases),
+  declareClassPlugin(PluginKind.Reporter, "gaps", Gaps),
+];

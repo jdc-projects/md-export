@@ -93,13 +93,17 @@ at what no test runs, in Rust and in the plugins, finds errors that nobody tried
 
 ## Mutation tests
 
-`cargo-mutants` changes the code in one place, such as `>` to `>=`, and looks whether a test fails. If none does, a test is missing.
+`cargo-mutants` changes the code in Rust in one place, such as `>` to `>=`, and looks whether a test fails. If none does, a
+test is missing. StrykerJS does the same for the plugins in TypeScript, with a runner of our own (`scripts/mutation`), as the
+tests start md-export, which starts the plugin.
 
 - **Each pull request:** matching, replacing and contract validation only, on the lines that it changes. A gap stops it.
+  The lines that it changes in plugins are tried too, but a gap there is only in the summary of the run.
 - **Each night:** a seventh of the core, the contract, the command-line program, the renderers and what measures text, so
-  all of it in a week, by all tests that run the program or use the core. A gap stops nothing, but is in an issue, with the file, the line and the change.
+  all of it in a week, by all tests that run the program or use the core. So are the plugins, by the cases and their own tests.
+  A gap stops nothing, but is in an issue, with the file, the line and the change.
 - **For each gap** we write a test through the command line or the contract. If nobody can notice the change,
-  `.cargo/mutants-weekly.toml` leaves it out by name, with the reason.
+  `.cargo/mutants-weekly.toml` leaves it out by name, with the reason, or `scripts/mutation/no-difference.ts` for a plugin.
 - **There is no percentage to reach.**
 - **By hand:** `mise run mutation-weekly 3/400` tries about 13 changes. `cargo-mutants` has no build for a Mac, so install it there with
-  `cargo install`.
+  `cargo install`. `mise run mutation-plugins plugins/docx/links.ts:10-25` tries those lines of a plugin.
