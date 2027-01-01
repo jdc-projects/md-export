@@ -73,3 +73,11 @@ args = ["convert", "page.md", "-o", "page.pdf"]
 code = 0
 stdout = []
 stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 2
+text = ["To it"]
+look = false
+# For links from other files too.
+places = { here = 1 }

@@ -165,7 +165,7 @@ impl Pictures {
         // at the scale across the page for that, so that the one down the page can make up for a size too low to matter.
         let (columns, rows) = (image.width(), image.height());
         let width = (columns - SLACK) / x;
-        let height = width / columns / 2.0;
+        let height = width / columns;
         let transform = Transform {
             sy: Ratio::new(rows / (height * y)),
             ..Transform::translate(
@@ -242,8 +242,8 @@ impl Area {
         Self {
             left: self.left.floor(),
             top: self.top.floor(),
-            right: (self.right - SLACK).ceil(),
-            bottom: (self.bottom - SLACK).ceil(),
+            right: self.right.ceil(),
+            bottom: self.bottom.ceil(),
         }
     }
 

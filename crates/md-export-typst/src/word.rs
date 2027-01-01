@@ -272,7 +272,6 @@ fn drawing(
     let options = WriteOptions {
         coordinates_precision: 4,
         indent: Indent::None,
-        attributes_indent: Indent::None,
         ..WriteOptions::default()
     };
     Ok(json!({

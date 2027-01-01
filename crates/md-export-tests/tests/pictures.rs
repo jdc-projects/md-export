@@ -15,6 +15,8 @@ type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
 /// A photo is turned a quarter to the right.
 const TURNED: &[u8] = b"II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0\x06\0\0\0\0\0\0\0";
+/// And this one is not.
+const UPRIGHT: &[u8] = b"II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0\x01\0\0\0\0\0\0\0";
 const PROFILE: &[u8] = b"what a colour profile says";
 
 /// Red to the left and blue at the bottom, with some grain.
@@ -365,6 +367,20 @@ fn a_job_can_have_its_own() -> Result {
     Ok(())
 }
 
+fn media(file: Vec<u8>) -> Result<Vec<Vec<u8>>> {
+    let mut archive = zip::ZipArchive::new(Cursor::new(file))?;
+    let mut found = vec![];
+    for at in 0..archive.len() {
+        let mut file = archive.by_index(at)?;
+        if file.name()?.starts_with("word/media/") {
+            let mut data = vec![];
+            file.read_to_end(&mut data)?;
+            found.push(data);
+        }
+    }
+    Ok(found)
+}
+
 #[test]
 fn a_word_file_has_the_files_of_its_pictures() -> Result {
     let [first, second] = [photo(300, 200), photo(200, 300)];
@@ -383,16 +399,7 @@ fn a_word_file_has_the_files_of_its_pictures() -> Result {
     let page = "![a](a.png) ![b](b.png) ![a](a.png) ![c](c.jpg) ![d](d.svg)";
     let folder = start(page, &files)?;
     let file = convert(folder.path(), "page.docx", "original")?;
-    let mut archive = zip::ZipArchive::new(Cursor::new(file))?;
-    let mut found = vec![];
-    for at in 0..archive.len() {
-        let mut file = archive.by_index(at)?;
-        if file.name()?.starts_with("word/media/") {
-            let mut data = vec![];
-            file.read_to_end(&mut data)?;
-            found.push(data);
-        }
-    }
+    let found = media(file)?;
     // Word does not turn a photo, and shows a PNG where it cannot draw the SVG.
     assert_eq!(found.len(), 5);
     assert!(
@@ -405,5 +412,47 @@ fn a_word_file_has_the_files_of_its_pictures() -> Result {
     let sizes: Vec<_> = sizes.map(|image| image.dimensions()).collect();
     assert_eq!(sizes[0], (300, 200));
     assert_eq!(sizes.len(), 2);
+    Ok(())
+}
+
+#[test]
+fn a_photo_that_is_upright_stays_as_it_is_in_word() -> Result {
+    let mut upright = vec![];
+    with(
+        JpegEncoder::new_with_quality(&mut upright, 95),
+        &photo(300, 200),
+        UPRIGHT,
+    )?;
+    let folder = start("![a](a.jpg)", &[("a.jpg", upright.clone())])?;
+    let files = media(convert(folder.path(), "page.docx", "original")?)?;
+    assert!(files == [upright], "it is another file");
+    Ok(())
+}
+
+/// Word shows it where it cannot draw the SVG.
+#[test]
+fn a_drawing_in_a_header_has_twice_the_pixels_of_its_place() -> Result {
+    let svg = b"<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><rect width='9' height='9'/></svg>";
+    let folder = start("Text", &[("logo.svg", svg.into())])?;
+    let config = "{ version: 1, design: { logo: { file: logo.svg, height: 72pt }, header: { left: '{logo}' } } }";
+    fs::write(folder.path().join("original.yaml"), config)?;
+    let files = media(convert(folder.path(), "page.docx", "original")?)?;
+    let sizes = files
+        .iter()
+        .filter_map(|file| image::load_from_memory(file).ok());
+    let sizes: Vec<_> = sizes.map(|image| image.dimensions()).collect();
+    assert_eq!(sizes, [(192, 192)]);
+    Ok(())
+}
+
+#[test]
+fn a_drawing_in_word_is_written_as_short_as_its_looks_allow() -> Result {
+    let svg = b"<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><g><path d='M0 0L1.23456789 9L9 0Z'/></g></svg>";
+    let folder = start("![a](a.svg)", &[("a.svg", svg.into())])?;
+    let files = media(convert(folder.path(), "page.docx", "original")?)?;
+    let drawing = files.iter().find(|file| file.starts_with(b"<svg"));
+    let drawing = str::from_utf8(drawing.ok_or("no drawing")?)?;
+    assert!(drawing.contains("1.2346 "), "{drawing}");
+    assert!(!drawing.contains("\n "), "{drawing}");
     Ok(())
 }

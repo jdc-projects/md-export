@@ -306,6 +306,9 @@ fn edges(image: &GrayImage) -> [u32; 4] {
     ]
 }
 
+const BLACK: Luma<u8> = Luma([0]);
+const GREY: Luma<u8> = Luma([100]);
+
 /// A photo between two pixels would be blurred, and one with a row too many would lose one.
 #[test]
 fn a_photo_is_on_whole_pixels() {
@@ -321,7 +324,8 @@ fn a_photo_is_on_whole_pixels() {
         (14, 46),
     ] {
         for (margin, start) in [(15.0, 15), (15.3, 15), (15.7, 16)] {
-            let photo = GrayImage::from_pixel(columns, rows, Luma([0]));
+            // Every row differs from those beside it.
+            let photo = GrayImage::from_fn(columns, rows, |_, y| [BLACK, GREY][y as usize % 2]);
             let image = alone(png(&photo), columns.into(), margin);
             let what = format!("{columns} by {rows} at {margin}");
             assert_eq!(
@@ -329,15 +333,17 @@ fn a_photo_is_on_whole_pixels() {
                 [start, start, start + columns, start + rows],
                 "{what}"
             );
-            let inside = image.enumerate_pixels().filter(|(x, y, _)| {
-                (start..start + columns).contains(x) && (start..start + rows).contains(y)
-            });
-            assert!(inside.clone().all(|(.., pixel)| pixel.0[0] == 0), "{what}");
+            let is_same = photo
+                .enumerate_pixels()
+                .all(|(x, y, pixel)| image.get_pixel(start + x, start + y) == pixel);
+            assert!(is_same, "{what}");
         }
     }
     // Less than one pixel.
     let photo = GrayImage::from_pixel(9, 9, Luma([0]));
-    assert_eq!(edges(&alone(png(&photo), 0.3, 15.0)), [15, 15, 16, 16]);
+    let image = alone(png(&photo), 0.3, 15.1);
+    assert_eq!(edges(&image), [15, 15, 16, 16]);
+    assert_eq!(image.get_pixel(15, 15).0[0], 0);
 }
 
 /// The filter for larger ones looks at fewer pixels around each, as the other would draw waves beside an edge.
@@ -346,8 +352,8 @@ fn an_enlarged_photo_has_no_waves() {
     let photo = GrayImage::from_fn(12, 12, |x, _| Luma([if x < 6 { 60 } else { 180 }]));
     let image = alone(png(&photo), 96.0, 15.0);
     let row: Vec<_> = (15..111).map(|x| image.get_pixel(x, 60).0[0]).collect();
-    assert!(row[..28].iter().all(|light| *light == 60), "{row:?}");
-    assert!(row[68..].iter().all(|light| *light == 180), "{row:?}");
+    assert!(row[..31].iter().all(|light| *light == 60), "{row:?}");
+    assert!(row[65..].iter().all(|light| *light == 180), "{row:?}");
 }
 
 /// What is as low as a formula is where the text around it is. Others have clear edges.
@@ -442,4 +448,25 @@ fn start_under(words: usize) -> u32 {
 fn a_long_header_has_more_room() {
     assert_eq!(start_under(2), start_under(20));
     assert!(start_under(40) > start_under(20));
+}
+
+fn with_indent(indent: Option<f64>) -> Vec<u8> {
+    let text = json!([{ "type": "text", "value": "Some text" }]);
+    let children = json!([{ "type": "paragraph", "children": text }]);
+    png_of(&children, |request| {
+        // A line of 238pt.
+        request["options"]["paper"] = "a6".into();
+        request["options"]["margin"] = "30pt".into();
+        if let Some(indent) = indent {
+            request["design"] = json!({ "body": { "indent": indent } });
+        }
+    })
+}
+
+#[test]
+fn text_has_no_indent_that_leaves_too_little_of_a_line() {
+    let without = with_indent(None);
+    // 22pt and 44pt.
+    assert!(with_indent(Some(2.0)) != without, "no indent");
+    assert!(with_indent(Some(4.0)) == without, "an indent");
 }
