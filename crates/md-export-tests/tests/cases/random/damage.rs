@@ -72,7 +72,11 @@ pub(super) enum Damage {
     Insert(Index, &'static str),
 }
 
-/// The pages of the corpus without diagrams, as a mistake in one is an error, and rightly so.
+/// The most common of these vowels.
+const FATHA: char = '\u{64e}';
+
+/// The pages of the corpus without diagrams, as a mistake in one is an error, and rightly so, and without Arabic vowels, as
+/// Typst draws a sign that gets one twice.
 pub(super) fn pages(cases: &Path) -> Result<Vec<String>> {
     let mut found = vec![];
     for suite in ["corpus", "designs"] {
@@ -87,7 +91,7 @@ pub(super) fn pages(cases: &Path) -> Result<Vec<String>> {
                 continue;
             }
             let text = fs::read_to_string(path)?;
-            if text.len() < LONGEST && !text.contains("mermaid") {
+            if text.len() < LONGEST && !text.contains("mermaid") && !text.contains(FATHA) {
                 found.push(text);
             }
         }

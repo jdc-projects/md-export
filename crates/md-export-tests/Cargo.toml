@@ -31,6 +31,7 @@ image.workspace = true
 tempfile.workspace = true
 toml.workspace = true
 unicode-bidi.workspace = true
+unicode-normalization.workspace = true
 url.workspace = true
 vt100.workspace = true
 zip.workspace = true

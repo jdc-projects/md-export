@@ -6,6 +6,11 @@ use md_export_text::{
     fonts::{Choice, Named, choose_for},
     labels::label,
 };
+use typst::{
+    foundations::Bytes,
+    layout::Abs,
+    text::{Font, FontVariant, FontVariations},
+};
 
 const SERIF: &str = "Libertinus Serif";
 const MONO: &str = "DejaVu Sans Mono";
@@ -95,14 +100,42 @@ fn fonts_of_this_computer_are_there_only_if_one_is_asked_for() {
     assert!(has(&choose(&theirs, &[MONO], &[], "a")));
 }
 
+/// A few fonts only say that they have a letter.
+fn can_draw(font: &Font, letter: char) -> bool {
+    let (variant, variations) = (FontVariant::default(), FontVariations::default());
+    let font = font
+        .clone()
+        .instantiate(variant, Abs::pt(10.0), &variations);
+    let shape = font.ttf().glyph_index(letter);
+    shape.is_some_and(|shape| shape.0 != 0)
+}
+
+/// A letter that a font of this computer has, but none of ours.
+fn letter_of_this_computer() -> Option<char> {
+    let mut all = fontdb::Database::new();
+    all.load_system_fonts();
+    let is_theirs = |letter: &char| {
+        let choice = choose(SERIF, &[], &[], &letter.to_string());
+        letter.is_alphabetic() && !(choice.from_system.is_empty() && choice.missing.is_empty())
+    };
+    let letters = ('\u{1200}'..'\u{9fff}').step_by(16).filter(is_theirs);
+    let letters: Vec<_> = letters.collect();
+    let first_in = |data: &[u8], index| {
+        let font = Font::new(Bytes::new(data.to_vec()), index)?;
+        letters
+            .iter()
+            .copied()
+            .find(|letter| can_draw(&font, *letter))
+    };
+    // The one of a Mac that draws placeholders has all.
+    let is_real = |face: &&fontdb::FaceInfo| !face.post_script_name.contains("LastResort");
+    let mut ids = all.faces().filter(is_real).map(|face| face.id);
+    ids.find_map(|id| all.with_face_data(id, first_in).flatten())
+}
+
 #[test]
 fn a_diagram_has_letters_that_only_this_computer_has() {
-    let is_theirs = |c: &char| {
-        !choose(SERIF, &[], &[], &c.to_string())
-            .from_system
-            .is_empty()
-    };
-    let Some(letter) = ('\u{1200}'..'\u{9fff}').step_by(16).find(is_theirs) else {
+    let Some(letter) = letter_of_this_computer() else {
         return;
     };
     let svg = format!("<svg><text>a{letter}</text></svg>");
@@ -113,6 +146,26 @@ fn a_diagram_has_letters_that_only_this_computer_has() {
     assert!(
         svg.contains("font-family=") && !ours.iter().any(|name| svg.contains(name)),
         "{svg}"
+    );
+}
+
+#[test]
+fn a_letter_comes_from_a_font_that_can_draw_it() {
+    let Some(letter) = letter_of_this_computer() else {
+        return;
+    };
+    let text = letter.to_string();
+    let fonts = choose(SERIF, &[], &[], &text).fonts;
+    let chosen = fonts
+        .book
+        .select_fallback(None, FontVariant::default(), &text);
+    let font = chosen
+        .and_then(|index| fonts.get(index))
+        .expect("a font for it");
+    assert!(
+        can_draw(&font, letter),
+        "{letter} in {}",
+        font.info().family
     );
 }
 

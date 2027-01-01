@@ -6,8 +6,7 @@ use std::collections::BTreeMap;
 use pdf_extract::{Dictionary, Document, Object, ObjectId};
 use unicode_bidi::{BidiClass, bidi_class};
 
-use super::{is_unseen, pdf::Marked};
-use crate::pdf::squeeze;
+use super::{is_unseen, marks_apart, pdf::Marked};
 
 /// How far a mark can be above or below its letter, for each unit of the size of the font.
 const SAME_LINE: f32 = 0.8;
@@ -138,7 +137,7 @@ impl Order<'_> {
     fn in_parts<'a>(&self, texts: &[&'a str], found: Vec<&'a str>) -> Option<Vec<&'a str>> {
         let after = if texts.is_empty() { self.after } else { "" };
         let whole = [self.before, &found.concat(), after].concat();
-        let whole = squeeze(&whole).replace(is_unseen, "");
+        let whole = marks_apart(&whole).replace(is_unseen, "");
         if !self.expected.text.contains(&whole) {
             return None;
         }

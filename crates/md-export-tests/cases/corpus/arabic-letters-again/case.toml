@@ -1,0 +1,13 @@
+# The same Arabic letter next to itself, where it has another shape: both are in the text once, each with its mark.
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = []
+look = false

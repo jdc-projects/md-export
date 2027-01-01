@@ -87,7 +87,7 @@ exclude_re = [
   "Place::Global.* in Source::lock_failure", # for a config of the computer, which a test cannot have
   "replace < with <= in Options::view$", # square paper is the same on its side
   "replace > with >= in (Room::of|png)$", # exactly as long as the line, or as large as there can be
-  "has_sizes -> bool with true|delete ! in has_sizes$|replace && with \\|\\| in place_pieces$", # only saves work
+  "has_pieces -> bool with true|replace (== with !=|&& with \\|\\|) in has_pieces$|has_sizes -> bool with true|delete ! in has_sizes$|replace && with \\|\\| in place_pieces$", # only saves work
   "(delete -|replace \\+ with -) in moved$", # the font that we have moves no emoji from its place
   "replace Area::is_fine -> bool with true", # a limit that no picture on a page gets to
   "replace > with >= in photo$", # which filter draws a photo that keeps its width
