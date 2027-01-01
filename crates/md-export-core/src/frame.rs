@@ -13,6 +13,7 @@ use serde_json::Value;
 use crate::{
     Assets, Directory, Error, Metadata, boxes,
     colours::Colours,
+    controls,
     designs::{Drawn, SIZES, line, within},
     headings::{collect_ids, text},
     html::is_note,
@@ -155,6 +156,9 @@ fn items(text: &str) -> Drawn<Vec<Item>> {
     if text.contains(char::is_control) {
         return Err("must be one line".into());
     }
+    let mut clean = text.to_owned();
+    controls::clean_all([&mut clean]);
+    let text = clean.as_str();
     let mut items = vec![];
     let mut rest = text;
     while let Some((before, after)) = rest.split_once('{') {
@@ -245,9 +249,11 @@ fn logo(given: Option<&Logo>) -> Drawn<Option<Picture>> {
         error => fail(&error.to_string()),
     })?;
     let asset = assets.into_values().next();
+    let mut alt = alt.unwrap_or_default();
+    controls::clean_all([&mut alt]);
     Ok(Some(Picture {
         asset: asset.ok_or_else(|| fail("not a picture that every format can show"))?,
-        alt: alt.unwrap_or_default(),
+        alt,
         height: height.unwrap_or(LOGO_HEIGHT),
     }))
 }

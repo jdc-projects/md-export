@@ -70,6 +70,7 @@ fn without_data(html: &str) -> String {
 
 /// What must be true of any page: it is well formed, nothing in it runs or loads, and every link inside it leads somewhere.
 pub(crate) fn check(html: &str) -> Result<()> {
+    check_characters(html)?;
     let mut reader = Reader::from_str(html);
     let mut found = Found::default();
     let mut open = vec![];
@@ -105,6 +106,22 @@ pub(crate) fn check(html: &str) -> Result<()> {
         return Err("there must be one title".into());
     }
     Ok(())
+}
+
+/// None may be one that HTML and XML do not allow, or that nobody can see but programs act on.
+pub(crate) fn check_characters(text: &str) -> Result<()> {
+    let is_wrong = |c: char| {
+        c.is_control() && !matches!(c, '\t' | '\n') || matches!(c, '\u{fffe}' | '\u{ffff}')
+    };
+    text.find(is_wrong).map_or(Ok(()), |at| {
+        let start = text[..at]
+            .char_indices()
+            .rev()
+            .nth(30)
+            .map_or(0, |(at, _)| at);
+        let near: String = text[start..].chars().take(50).collect();
+        Err(format!("a control character in {near:?}").into())
+    })
 }
 
 /// Fails unless each text is there, in the page or an SVG in it.

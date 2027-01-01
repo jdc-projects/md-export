@@ -55,6 +55,11 @@ const MEANT_IN_WORD: &Meant = &[
         "corpus-long-blocks: ",
         "has no \"a-long-word-of-a-paragraph-95\"",
     ),
+    // The file is right, but LibreOffice's PDF does not say a letter with the same mark twice as it is there.
+    (
+        "corpus-marks-between-directions: ",
+        "has no \"and\" after \"x\\u{323}\\u{323}\"",
+    ),
     // Cells side by side go on to the next page.
     ("designs-options-tight: ", "has no \"here\" after \"And\""),
 ];

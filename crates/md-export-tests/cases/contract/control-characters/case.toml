@@ -1,0 +1,117 @@
+# No format has them in what it says, wherever they are from. Those that are spaces stay one.
+args = []
+trust = ["."]
+
+[files]
+"page.md" = """
+---
+title: "Ti\\x01tle"
+subtitle: "Sub\\x02title"
+author: "An\\x03n"
+---
+
+# One &#1;two
+
+t&#2;ext form&#12;feed next&#x85;line return&#13;here {{ value }} `co\u0003de` in\u001Bside de\u007Flete no&#xffff;ne
+
+[pa&#4;th](https://a.example/x&#5;y?z&#x9f;#p&#6;q%07 "ti&#7;p") [scheme](ht&#8;tps://b.example) [script](java&#8;script:x) [place](#he&#14;re) [same](#he%0Ere) [line](java&#13;script:x) <a name="he&#14;re"></a>Here
+
+![al&#15;t](a.svg "na&#16;me")
+
+<details><summary>Su&#17;m</summary>Inside</details>
+
+```js
+let \u001B[0m = 1;
+```
+
+```say
+a
+```
+"""
+"a.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>"
+"md-export.yaml" = '''
+version: 1
+design: ./design
+variables: { value: "va\x01lue" }
+plugins: { say: { path: ./say, priority: 2 }, hear: { path: ./hear, priority: 1 } }
+jobs:
+  html: { files: [page.md], output: html, mode: files, format: html }
+  pdf: { files: [page.md], output: pdf, mode: files, format: pdf }
+  docx: { files: [page.md], output: docx, mode: files, format: docx }
+'''
+"design/design.yaml" = '''
+version: 1
+above_title: { left: "{{ value }} ab\uFFFEove" }
+header: { left: "{{ value }} header", right: "{title} {authors}" }
+'''
+"say/md-export-plugin.yaml" = '''
+contract: 1
+name: say
+kind: transform
+command: [node, say.cjs]
+match: [{ type: code, lang: say }]
+'''
+"say/say.cjs" = '''
+const { nodes } = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const text = { type: "paragraph", children: [{ type: "text", value: "plug\u0001in\u000bsaid" }] };
+console.log(JSON.stringify({ contract: 1, replacements: nodes.map(({ id }) => ({ id, nodes: [text] })) }));
+'''
+
+"part.md" = "p&#1;art"
+"hear/md-export-plugin.yaml" = '''
+contract: 1
+name: hear
+kind: transform
+command: [node, hear.cjs]
+match: [{ type: root }]
+'''
+"hear/hear.cjs" = '''
+const { nodes: [{ id, node }], files } = JSON.parse(require("fs").readFileSync(0, "utf8"));
+if (!files) {
+  console.log(JSON.stringify({ contract: 1, needs: [{ path: "part.md", as: "mdast" }] }));
+} else {
+  const all = JSON.stringify([node, files]).replaceAll("\\n", "");
+  const heard = /\\[bfru]|[\x7f-\x9f]/.test(all) ? "some" : "none";
+  node.children.push({ type: "paragraph", children: [{ type: "text", value: `heard ${heard}` }] });
+  console.log(JSON.stringify({ contract: 1, replacements: [{ id, nodes: [node] }] }));
+}
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = ["link that may run code or start a program: javascript:"]
+
+[html]
+file = "html/page.html"
+has = [
+  "<title>Title</title>",
+  "value above",
+  "Subtitle",
+  ">One two</h1>",
+  "text form feed next line return here value <code>code</code> inside delete none",
+  "<a href=\"https://a.example/x%05y?z%C2%9F#p%06q%07\" title=\"tip\">path</a>",
+  "<a href=\"https://b.example\">scheme</a>",
+  "<a href=\"#here\">place</a>",
+  "<a href=\"#here\">same</a>",
+  "id=\"here\"",
+  "alt=\"alt\"",
+  "<summary>Sum</summary>",
+  "</span> [0m ",
+  "<figcaption>name</figcaption>",
+  "plugin said",
+  "heard none",
+]
+
+[docx]
+file = "docx/page.docx"
+has = [">value<", ">One two<", "text form feed next line return here value ", ">code<", " inside delete none", ">plugin said<"]
+
+[pdf]
+file = "pdf/page.pdf"
+pages = 1
+text = ["value above", "value header", "Ann", "One two", "text form feed next line return here value code inside delete none", "plugin said"]
+urls = ["https://a.example/x%05y?z%C2%9F#p%06q%07", "https://b.example"]
+alts = ["alt"]
+info = { Title = "Title", Author = "Ann" }
+look = false

@@ -48,6 +48,8 @@ What mdast has no place for is in a node's `data`. All of it is optional, and a 
 the same without it. It never holds words, so nothing is lost. New parts of a document are added there, not as new types of node, which would need a new
 version of the contract.
 
+The text of a node has no [control characters](overview.md#document-handling) when a transform or renderer gets it. A [file](#files) asked for as `text` is as it is.
+
 | `data`                          | On                                     | Means                                                                                                                                               |
 | ------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `file`                          | Any                                    | The [file](#files) it is from, if not the main document                                                                                             |

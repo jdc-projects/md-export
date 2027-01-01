@@ -9,6 +9,7 @@ mod colours;
 mod combine;
 mod config;
 mod contents;
+mod controls;
 mod counts;
 mod designs;
 mod files;
@@ -196,11 +197,14 @@ fn prepare(
         .collect();
     let markdown = markdown.strip_prefix('\u{feff}').unwrap_or(markdown);
     let markdown = &markdown.replace('\0', "\u{fffd}"); // as CommonMark asks for
-    let (mut document, variables) = info_span!("parse", nodes = Empty).in_scope(|| {
+    let (mut document, mut variables) = info_span!("parse", nodes = Empty).in_scope(|| {
         let read = read_filled(markdown, &syntax, steps, warnings)?;
         Span::current().record("nodes", count(&read.0.root));
         Ok::<_, Error>(read)
     })?;
+    // Also after each transform, and in `draw` for what the config says.
+    document = controls::cleaned(document);
+    controls::clean_all(variables.values_mut()); // for headers
     images::check_names(&document.root)?;
     let created = document.metadata.date.unwrap_or(source.date);
     document.metadata.date = document.metadata.date.or(source.stated);
@@ -307,6 +311,7 @@ fn transform_all(
                 )
             })?;
         if had_work {
+            controls::clean(root);
             names.give(root, &assets);
             counts::fill(root); // for the transforms after it
             transforms.push(transform.name().into());
@@ -328,7 +333,7 @@ fn draw(
     let name = step.program.name();
     let _span = info_span!("render", plugin = name).entered();
     let design = whole.and_then(designs::Whole::look);
-    let Document { mut root, metadata } = prepared.document;
+    let Document { mut root, metadata } = controls::cleaned(prepared.document);
     let mut assets = prepared.assets;
     counts::fill(&mut root);
     counts::check(&root, warnings);
