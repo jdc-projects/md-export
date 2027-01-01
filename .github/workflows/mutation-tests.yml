@@ -2,11 +2,11 @@ name: Mutation tests
 
 on:
   schedule:
-    - cron: "23 1 * * 4"
+    - cron: "23 1 * * *"
   workflow_dispatch:
     inputs:
       all:
-        description: All of it, not only this week's quarter
+        description: All of it, not only this night's part
         type: boolean
 
 permissions: {}
@@ -26,9 +26,9 @@ jobs:
         env:
           ALL: ${{ inputs.all }}
         run: |
-          week=$(( $(date +%s) / 604800 % 4 ))
-          jq -nc --argjson week "$week" --arg all "$ALL" \
-            '"parts=\([range(48) | select($all == "true" or . % 4 == $week)])"' -r >> "$GITHUB_OUTPUT"
+          night=$(( $(date +%s) / 86400 % 7 )) # so that a week has all
+          jq -nc --argjson night "$night" --arg all "$ALL" \
+            '"parts=\([range(48) | select($all == "true" or . % 7 == $night)])"' -r >> "$GITHUB_OUTPUT"
 
   change:
     name: Change the code, part ${{ matrix.part }} of 48
