@@ -3668,7 +3668,7 @@ dependencies = [
  "md-export-contract",
  "percent-encoding",
  "process-wrap",
- "quick-xml 0.42.0",
+ "quick-xml 0.43.0",
  "rustix",
  "serde",
  "serde-saphyr",
@@ -3699,7 +3699,7 @@ dependencies = [
  "md-export-contract",
  "md-export-heap",
  "md-export-render",
- "quick-xml 0.42.0",
+ "quick-xml 0.43.0",
  "read-fonts 0.47.0",
  "serde",
  "serde_json",
@@ -3751,7 +3751,7 @@ dependencies = [
  "png",
  "portable-pty",
  "proptest",
- "quick-xml 0.42.0",
+ "quick-xml 0.43.0",
  "rcgen",
  "rqrr",
  "serde",
@@ -3774,7 +3774,7 @@ version = "2.9.1"
 dependencies = [
  "fontdb",
  "harfrust",
- "quick-xml 0.42.0",
+ "quick-xml 0.43.0",
  "typst",
  "unicode-bidi",
  "unicode-segmentation",
@@ -4601,6 +4601,15 @@ name = "quick-xml"
 version = "0.42.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "41b1177fdf999d2321d3fb46ff47159d9c1fb9ad66a4879f8c50a0b504615e9b"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
+name = "quick-xml"
+version = "0.43.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d2163a4eb88ec81db00536d33b0a98bc395555c95c6df9da1e5e12b9733b40d7"
 dependencies = [
  "memchr",
 ]
