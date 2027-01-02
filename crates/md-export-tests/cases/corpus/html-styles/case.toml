@@ -1,4 +1,5 @@
 args = ["convert", "page.md", "--strict"]
+approved_word = ["document", "footnotes"]
 
 [expect]
 code = 0

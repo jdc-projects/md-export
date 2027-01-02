@@ -1,5 +1,6 @@
 # A list starts at its own number, the next one starts again, and one that starts with code still has its number.
 args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document", "footer", "footnotes", "header", "numbering", "settings"]
 
 [files]
 "page.md" = '''

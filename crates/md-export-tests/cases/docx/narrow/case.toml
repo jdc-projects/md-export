@@ -1,5 +1,6 @@
 # Cells have less padding where columns are narrow, then smaller text, and boxes less where there are many.
 args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document", "footer", "footnotes", "header", "settings"]
 
 [files]
 "page.md" = '''

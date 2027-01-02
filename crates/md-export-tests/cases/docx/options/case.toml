@@ -1,4 +1,5 @@
 args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document", "footer", "footnotes", "header", "settings"]
 
 [files]
 "md-export.yaml" = "{ version: 1, plugins: { docx: { options: { paper: a5, margin: 1in, font: Arial, font_size: 12pt, page_numbers: false, code_theme: dark } } } }"

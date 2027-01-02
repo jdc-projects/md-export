@@ -1,5 +1,6 @@
 # A role is only a hint, so nothing is lost of a list that Word's own table of contents could not hold. Dots work in any line.
 args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document", "footnotes"]
 trust = ["."]
 
 [files]

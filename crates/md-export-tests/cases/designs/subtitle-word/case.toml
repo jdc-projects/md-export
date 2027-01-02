@@ -1,5 +1,6 @@
 # With a look of its own, on a cover, and in the footer.
 args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document", "footer", "footnotes", "header", "settings"]
 
 [files]
 "page.md" = '''

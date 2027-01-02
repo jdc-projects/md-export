@@ -1,5 +1,6 @@
 # The bitmap of a drawing, for programs that show no SVG, has no side of more than 2,000 pixels.
 args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document", "footer", "footnotes", "header", "settings"]
 
 [expect]
 code = 0

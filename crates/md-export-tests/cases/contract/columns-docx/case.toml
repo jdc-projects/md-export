@@ -1,5 +1,6 @@
 # A table for each row, whose cells are the boxes in it.
 args = ["convert", "page.md", "--format", "docx"]
+approved_word = ["document", "footer", "footnotes", "header", "settings"]
 trust = ["."]
 
 [files]

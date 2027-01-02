@@ -1,6 +1,7 @@
 # Each note is followed by those that only it leads to, and has the same number in every format, which the check of all
 # pages of the corpus sees.
 args = ["convert", "page.md"]
+approved_word = ["document", "footnotes"]
 
 [files]
 "md-export.yaml" = "{ version: 1, plugins: { numbering: { enabled: true } } }"

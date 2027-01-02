@@ -36,6 +36,10 @@ has = ["<h1 id="]                       # as they are, with `…` for data in ba
 that Word would repair, refuse or load, by our own rules in [`docx/`](tests/cases/docx/mod.rs). `mise run test-looks` also checks the Word files
 of the cases, the examples and the random documents by the [rules of the format](tests/looks/word_format.rs).
 
+`approved_word = ["document", "styles"]` compares these parts of the Word file, by how their names start, with `approved-word.xml` beside the
+`case.toml`, as [approved pages](#approved-pages) do with a PDF. It shows a change of any size, colour or distance that Word is told. In
+`corpus/` and `designs/` it needs no `[docx]`. Name only the parts that the case is about, as each change to those changes the file.
+
 A `user/` directory in the case fills its user config directory, which is empty otherwise. In the output, `USER/` stands
 for the path of that directory, and `HERE` for the current one. The tests fail on a computer with a global config, as every case would use it.
 
@@ -82,6 +86,7 @@ licence. Those that give warnings, such as for layouts it publishes separately, 
 Each PDF's pages must look like `page-1.png` and so on beside its `case.toml`, unless it has
 `look = false`. Pages that do not are saved under `target/tmp/cases`. To accept them, run `mise run approve`,
 then look at every changed image before committing it.
+The same goes for each `approved-word.xml`, whose changes show as text.
 
 How HTML looks in a browser is in `looks/html`, and how Word files look in LibreOffice in `looks/word`. `mise run test-looks` compares them, and `approve` replaces them too, so both need
 [Podman](https://podman.io) or Docker to be running. `MD_EXPORT_APPROVE=1 mise run test` replaces the rest without it.

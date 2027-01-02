@@ -1,0 +1,173 @@
+word/document.xml
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document mc:Ignorable="w14 w15 wp14" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:aink="http://schemas.microsoft.com/office/drawing/2016/ink" xmlns:am3d="http://schemas.microsoft.com/office/drawing/2017/model3d" xmlns:w16cex="http://schemas.microsoft.com/office/word/2018/wordml/cex" xmlns:w16cid="http://schemas.microsoft.com/office/word/2016/wordml/cid" xmlns:w16="http://schemas.microsoft.com/office/word/2018/wordml" xmlns:w16sdtdh="http://schemas.microsoft.com/office/word/2020/wordml/sdtdatahash" xmlns:w16se="http://schemas.microsoft.com/office/word/2015/wordml/symex"><w:body>
+<w:tbl><w:tblPr><w:tblStyle w:val="DocumentTable"/><w:tblW w:type="dxa" w:w="1869"/><w:tblLook w:firstRow="true" w:noHBand="true" w:noVBand="true"/></w:tblPr><w:tblGrid><w:gridCol w:w="1075"/><w:gridCol w:w="794"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:t xml:space="preserve">Name</w:t></w:r><w:bookmarkStart w:name="_Ref_note_1" w:id="1"/><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteReference w:id="1"/></w:r><w:bookmarkEnd w:id="1"/></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:t xml:space="preserve">More</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 1</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">1</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 2</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">2</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 3</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">3</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 4</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">4</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 5</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">5</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 6</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">6</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 7</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">7</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 8</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">8</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 9</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">9</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 10</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">10</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 11</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">11</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 12</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">12</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 13</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">13</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 14</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">14</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 15</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">15</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 16</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">16</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 17</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">17</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 18</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">18</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 19</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">19</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 20</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">20</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 21</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">21</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 22</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">22</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 23</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">23</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 24</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">24</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 25</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">25</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 26</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">26</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 27</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">27</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 28</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">28</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 29</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">29</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1075"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Row 30</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="794"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">30</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">After</w:t></w:r><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> NOTEREF _Ref_note_1 \f \h </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:t xml:space="preserve">1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r><w:r><w:t xml:space="preserve">, and next</w:t></w:r><w:bookmarkStart w:name="_Ref_note_2" w:id="2"/><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteReference w:id="2"/></w:r><w:bookmarkEnd w:id="2"/><w:r><w:t xml:space="preserve">.</w:t></w:r></w:p>
+<w:sectPr><w:footerReference w:type="default" r:id="rId6"/><w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="437" w:gutter="0"/><w:pgNumType/><w:docGrid w:linePitch="360"/></w:sectPr></w:body></w:document>
+
+word/footnotes.xml
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" mc:Ignorable="w14 w15 wp14">
+<w:footnote w:type="separator" w:id="-1">
+<w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r><w:r><w:separator/></w:r></w:p></w:footnote>
+<w:footnote w:type="continuationSeparator" w:id="0">
+<w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>
+<w:footnote w:id="1">
+<w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r><w:r><w:t xml:space="preserve">The header&apos;s note, see</w:t></w:r><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> NOTEREF _Ref_note_1 \f \h </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:t xml:space="preserve">1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r><w:r><w:t xml:space="preserve">.</w:t></w:r></w:p></w:footnote>
+<w:footnote w:id="2">
+<w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r><w:r><w:t xml:space="preserve">The next note.</w:t></w:r></w:p></w:footnote></w:footnotes>
+

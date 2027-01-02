@@ -1,5 +1,6 @@
 # The space between is that of the design, not that below the title.
 args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document", "footer", "footnotes", "header", "settings"]
 
 [files]
 "page.md" = '''

@@ -1,5 +1,6 @@
 # Figures and tables are counted apart, and links and lists say their numbers, before and after what they refer to.
 args = ["convert", "page.md"]
+approved_word = ["document", "footnotes", "numbering"]
 
 [files]
 "md-export.yaml" = "{ version: 1, plugins: { numbering: { enabled: true }, includes: { enabled: true }, tables: { enabled: true } } }"

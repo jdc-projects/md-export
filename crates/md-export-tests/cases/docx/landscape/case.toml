@@ -1,5 +1,6 @@
 # A section for each way that pages are turned, each with a header of its own width. A cover before a page on its side is on one too.
 args = ["convert", "page.md", "--format", "docx"]
+approved_word = ["document", "footer", "footnotes", "header", "settings"]
 
 [files]
 "page.md" = '''

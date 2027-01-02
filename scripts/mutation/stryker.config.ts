@@ -13,6 +13,7 @@ export default {
   ignorePatterns: ["**", "!plugins/**"],
   buildCommand: `bun ${join(import.meta.dirname, "build.ts")}`,
   tempDirName: "target/stryker",
+  cleanTempDir: "always", // also after a failure, as the check of links would look in it
   symlinkNodeModules: false,
   disableTypeChecks: false,
   reporters: ["gaps", "json"],
