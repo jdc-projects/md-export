@@ -1,11 +1,11 @@
 // Headers and footers.
 #import "design.typ": *
 #import "pictures.typ": described
-#import "words.typ": in-font
+#import "words.typ": in-font, slack
 
 #let first-role = {
   let first = doc.root.at("children", default: ()).at(0, default: (:))
-  if first.at("type", default: none) == "part" { none } else { first.at("data", default: (:)).at("role", default: none) }
+  data-of(first, "role")
 }
 // Whether the first page is a cover, which has no header or footer.
 #let has-cover = {
@@ -13,15 +13,16 @@
 }
 #let thickness(line) = line.at("width", default: 0.75) * 1pt
 
-// What is in a header or footer. `room` says how much it has.
-#let band-at(band, room, is-footer, scale) = {
+// What is in a header or footer. `room` says how much it has, and `numbers` are those of the page and of all pages: to look
+// them up in what is measured would take Typst more attempts than it makes. Words may break anywhere if they cannot fit.
+#let band-at(band, room, is-footer, numbers, scale, is-breaking: false) = {
   set text(size: band.size * size * scale, weight: band.at("weight", default: "regular"), fill: colour(band, "colour", default: colour("colours", "quiet", default: rgb("#59636e"))))
   set par(leading: 0.5em, justify: false)
   let draw-piece(piece) = {
     if "pieces" in piece {
-      for (_, value, font) in piece.pieces { in-font(font, value) }
+      for (_, value, font, _) in piece.pieces { in-font(font, if is-breaking { value.clusters().join(box()) } else { value }) }
     }
-    else if "page" in piece { if options.is_whole { } else { context str((if piece.page == "number" { counter(page).get() } else { counter(page).final() }).first()) } }
+    else if "page" in piece { numbers.at(piece.page) }
     else {
       let logo = image.with(piece.image.url.trim("asset:", at: start), alt: piece.image.alt)
       context {
@@ -35,19 +36,29 @@
   }
   let slots = ("left", "middle", "right").map(side => band.at(side, default: ()))
   // Lines of text are beside a logo and not below it.
+  let beside-logo = 0.6em
+  let is-logo(piece) = "image" in piece
+  let is-beside(slot) = slot.len() > 1 and is-logo(slot.first()) and not slot.slice(1).any(is-logo)
   let cells = slots.map(slot => {
-    let is-logo(piece) = "image" in piece
-    if slot.len() > 1 and is-logo(slot.first()) and not slot.slice(1).any(is-logo) {
+    if is-beside(slot) {
       let (next, ..others) = slot.slice(1)
       if "pieces" in next { next.pieces.first().at(1) = next.pieces.first().at(1).trim(at: start) }
       let text = (next, ..others).map(draw-piece).join()
-      std.grid(columns: (auto, auto), column-gutter: 0.6em, align: horizon, draw-piece(slot.first()), text)
+      std.grid(columns: (auto, auto), column-gutter: beside-logo, align: horizon, draw-piece(slot.first()), text)
     } else { slot.map(draw-piece).join() }
   })
   context {
-    // Each has at least its logo, or what is short, and shares the rest by what it takes.
-    let own = cells.map(cell => measure(cell).width / 1pt)
-    let least = slots.map(slot => slot.filter(piece => "image" in piece).map(piece => measure(draw-piece(piece)).width / 1pt).sum(default: 0))
+    let width(body) = measure(body).width / 1pt
+    let widest-word(slot) = {
+      let pieces = slot.map(piece => piece.at("pieces", default: ())).join(default: ())
+      calc.max(0, ..pieces.map(((_, _, font, words)) => (if is-breaking { words.join().clusters() } else { words }).map(word => width(in-font(font, word)))).flatten())
+    }
+    // Each has at least its logo and its longest word, or what is short, and shares the rest by what it takes.
+    let own = cells.map(width)
+    let least = slots.map(slot => {
+      let (logos, word) = (slot.filter(is-logo).map(piece => width(draw-piece(piece))).sum(default: 0), widest-word(slot))
+      if is-beside(slot) { logos + beside-logo.to-absolute() / 1pt + word } else { calc.max(logos, word) }
+    })
     let least = own.zip(least).map(((own, least)) => calc.max(least, calc.min(own, 0.2 * page-line())))
     let has-middle = slots.at(1).len() > 0
     if has-middle {
@@ -70,17 +81,22 @@
 #let band-of(band, room, is-footer) = {
   let line = line-of(band.at("line", default: none))
   let gap = 5pt
-  block(width: 100%, above: 0pt, below: 0pt, stroke: if line != none { if is-footer { (top: line) } else { (bottom: line) } },
+  block(width: 100%, stroke: if is-footer { (top: line) } else { (bottom: line) },
     inset: if line != none { if is-footer { (top: gap) } else { (bottom: gap) } } else { 0pt },
     block(width: 100%, height: room.height * 1pt, context {
+      let numbers = (number: counter(page).get(), count: counter(page).final()).pairs().map(((key, all)) => (key, str(all.first()))).to-dict()
       // On small paper, all of it is as small as it has to be.
-      let fits(scale) = measure(width: page-line() * 1pt, band-at(band, room, is-footer, scale)).height <= room.height * 1pt + 0.5pt
+      let gaps = if band.at("middle", default: ()).len() > 0 { 2 } else { 1 }
+      let fits(scale) = {
+        let own = measure(band-at(band, room, is-footer, numbers, scale))
+        own.height <= room.height * 1pt + slack and own.width + gaps * band.size * size * scale <= page-line() * 1pt + slack
+      }
       let scale = (1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3).find(fits)
-      std.align(horizon, band-at(band, room, is-footer, if scale == none { 0.2 } else { scale }))
+      std.align(horizon, if scale == none { band-at(band, room, is-footer, numbers, 0.2, is-breaking: true) } else { band-at(band, room, is-footer, numbers, scale) })
     }))
 }
 #let on-each-page(body) = context if not (has-cover and here().page() == 1) { body }
 #let bar-of(band, edge) = {
   let bar = band.at("bar", default: none)
-  if bar != none and thickness(bar) > 0pt { place(edge, rect(width: 100%, height: thickness(bar), stroke: none, fill: colour(bar, "colour", default: ink))) }
+  if bar != none { place(edge, rect(width: 100%, height: thickness(bar), stroke: none, fill: colour(bar, "colour", default: ink))) }
 }

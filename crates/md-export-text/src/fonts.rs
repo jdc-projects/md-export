@@ -18,7 +18,7 @@ use unicode_bidi::{BidiClass, bidi_class};
 use unicode_segmentation::UnicodeSegmentation;
 
 pub(crate) const SANS: &str = "Arimo";
-pub(crate) const MONO: &str = "DejaVu Sans Mono";
+pub const MONO: &str = "DejaVu Sans Mono";
 const SERIF: &str = "Libertinus Serif";
 pub const EMOJI: &str = "Noto Color Emoji";
 

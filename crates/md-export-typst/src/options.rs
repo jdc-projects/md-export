@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Number, Value, json};
 use typst::layout::{Abs, Paper};
 
-use crate::words::{Whole, apart};
+use crate::words::{Whole, apart, unbroken};
 
 /// The least width and height that margins may leave, in millimetres.
 const LEAST_SPACE: f64 = 10.0;
@@ -173,18 +173,30 @@ impl Room {
     }
 }
 
-/// A header or footer whose text is in pieces.
+/// A header or footer whose text is in pieces, each with what a line cannot break in it.
 pub(crate) fn band(band: &Band, fonts: &Whole) -> Value {
     let mut view = json!(band);
     for side in ["left", "middle", "right"] {
         let pieces = view.get_mut(side).and_then(Value::as_array_mut);
         for piece in pieces.into_iter().flatten() {
             if let Some(text) = piece["text"].as_str() {
-                piece["pieces"] = apart(text, 0, fonts);
+                piece["pieces"] = with_words(apart(text, 0, fonts));
             }
         }
     }
     view
+}
+
+fn with_words(mut pieces: Value) -> Value {
+    for piece in pieces.as_array_mut().into_iter().flatten() {
+        let text = piece[1].as_str().unwrap_or_default();
+        let words: Vec<_> = unbroken(text).map(|(_, word)| word.to_owned()).collect();
+        piece
+            .as_array_mut()
+            .into_iter()
+            .for_each(|piece| piece.push(json!(words)));
+    }
+    pieces
 }
 
 pub(crate) fn texts_of(band: &Band) -> impl Iterator<Item = &str> {

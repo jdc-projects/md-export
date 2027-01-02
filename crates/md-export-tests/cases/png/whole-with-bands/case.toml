@@ -1,0 +1,57 @@
+# A header and footer on an image of all, each alone too, and with text that is set in.
+args = []
+
+[files]
+"page.md" = "---\ndate: 2026-03-04\n---\n# Title\n\nText\n"
+"md-export.yaml" = """
+version: 1
+plugins: { png: { options: { paper: a5, margin: 10mm, scale: 1 } } }
+jobs:
+  both: { files: [page.md], output: both.png, mode: combined, design: ./both }
+  footer: { files: [page.md], output: footer.png, mode: combined, design: ./footer }
+  header: { files: [page.md], output: header.png, mode: combined, design: ./header }
+  bars: { files: [page.md], output: bars.png, mode: combined, design: ./bars }
+  set-in: { files: [page.md], output: set-in.png, mode: combined, design: ./set-in }
+"""
+"both/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+header: { left: "Top", right: "{date}", line: { width: 2pt, colour: primary }, bar: { width: 9pt, colour: primary } }
+footer: { left: "Below", line: { width: 2pt, colour: primary }, bar: { width: 9pt, colour: primary } }
+'''
+"footer/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+footer: { middle: "Only below" }
+'''
+"header/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+header: { middle: "Only above" }
+'''
+"bars/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+header: { bar: { width: 9pt, colour: primary } }
+footer: { bar: { width: 9pt, colour: primary } }
+'''
+"set-in/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+body: { indent: 4 }
+header: { left: "Top" }
+footer: { left: "Below" }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[png]
+files = ["both.png", "footer.png", "header.png", "bars.png", "set-in.png"]

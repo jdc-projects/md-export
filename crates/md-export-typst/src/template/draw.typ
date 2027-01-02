@@ -42,7 +42,7 @@
   }
   else if kind == "paragraph" {
     if node.children.len() == 1 and node.children.first().type == "image" {
-      let picture = { anchor(node); anchor(node.children.first()); picture(node.children.first(), width: width) }
+      let picture = { anchor(node); anchor(node.children.first()); picture(node.children.first(), width) }
       if node.children.first().url in doc.inline and side-of(node) == none { align(center, block(picture)) } // a formula of its own
       else { aligned(node, block(picture)) }
     }
@@ -52,24 +52,28 @@
       let is-out = node.at("is-out", default: false)
       let is-on-block = node.at("is-on-block", default: false)
       let most = if is-out { width + indent } else if is-on-block { width - 0.6 * scale-of(1) * size - 8pt } else { width }
+      let beside = if is-on-block { 0.3em * scale-of(1) + 4pt } else { 0pt } // as the title has
       let scale = largest(node)
       let line = context {
-        // As that of the title, it is smaller on small paper, but no smaller than text.
-        let own = calc.max(calc.min(scale * text.size.to-absolute(), line-width / 16), size)
+        // As that of the title, it is smaller on small paper, but no smaller than the text there.
+        let text-size = text.size.to-absolute()
+        let own = calc.max(calc.min(scale * text-size, line-width / 16), text-size)
         set text(size: own / scale, ..heading-font)
         set par(leading: 0.5em, justify: false)
         par(fit(most, node.text, { anchor(node); inner() }, scale: scale))
       }
       block(width: 100%, sticky: true, below: space-of("subtitle", "below", 1) + around-lines(1) * size, pad(
         ..if is-out { ((side): -indent) },
-        ..if is-on-block { (x: 0.3 * scale-of(1) * size + 4pt, bottom: 0.4 * size) }, // as the title has
-        aligned(node, line),
+        ..if is-on-block { (bottom: 0.4 * size) },
+        aligned(node, [#block(width: 100%, inset: (x: beside), line)#subtitle-line]),
       ))
     }
     else { aligned(node, spaced(node, par(fit(width, node.text, { anchor(node); inner() }, scale: largest(node))))) }
   }
   else if kind == "heading" {
     // Inside the heading, `fit` would keep the text out of its bookmark.
+    // Nothing but space may be before a title, so to keep it with what follows would leave a page empty before a very long one.
+    show heading: set block(sticky: false) if data.at("role", default: none) in ("title", "cover")
     aligned(node, spaced(node, fit(width, node.text, [#heading(level: node.depth, inner())#label(node.id)], scale: calc.max(1.4, scale-of(node.depth)) * largest(node))))
   }
   else if kind == "emphasis" { emph(inner()) }
@@ -80,7 +84,7 @@
     let is-key = "kbd" in node.at("data", default: (:)).at("style", default: ())
     let words = if "pieces" in node { in-pieces(node.pieces, is-italic: node.is_italic) }
     styled(node, if words == none { starts(node.at("from", default: 0), if is-key { node.value } else { raw(node.value) }) }
-    else if is-key { words } else { show raw: words; raw(node.value) })
+    else { show raw: words; raw(node.value) })
   }
   else if kind == "code" {
     let code = raw(node.value, block: true)
@@ -91,7 +95,7 @@
     let edge = line-of(of("code", "line", default: (:)))
     let border = of("code", "border")
     let stroke = if border == "all" { edge } else if border == "ends" { (y: edge) }
-    set par(leading: 0.65em, justify: false)
+    set par(leading: 0.65em)
     block(fill: fill, stroke: stroke, inset: 8pt, radius: of("code", "radius", default: 3) * 1pt, width: 100%, { code; anchor(node, key: "end") })
   }
   else if kind == "break" { [ ]; linebreak() }
@@ -119,7 +123,7 @@
   else if kind == "link" {
     if node.target != none { link(label(node.target), inner()) } else { link(node.url, inner()) }
   }
-  else if kind == "image" { box(picture(node, width: width)) }
+  else if kind == "image" { box(picture(node, width)) }
   else if kind == "list" and data.at("role", default: none) == "contents" {
     let _ = node.data.remove("role")
     show link: set text(fill: ink)
@@ -175,7 +179,7 @@
         calc.max(..heights) / page-height()
       }
       let height = tallest(widths)
-      if height >= most { height = tallest(shared-columns(node.children, columns, width)) }
+      if height >= most { height = tallest(shared-columns(node.children, head, width)) }
       // Typst cuts off a header longer than a page.
       if not has-header or height > 0.9 { head } else { (table.header(repeat: height < most, ..head),) }
     }
@@ -213,10 +217,10 @@
         if child.type == "heading" and is-out(child.depth) {
           // Only here, as one in a box is not.
           show heading: it => block(width: 100%, sticky: true,
-            pad(..((side): -indent), block(width: 100%, ..room-of(look-of(it.level), scale-of(it.level)), above: 0pt, below: 0pt, on-block(look-of(it.level), it.body))))
+            pad(..((side): -indent), block(..room-of(look-of(it.level), scale-of(it.level)), on-block(look-of(it.level), it.body))))
           draw(child, width: width + indent)
         }
-        else if data-of(child, "role") == "subtitle" { draw((..child, is-out: indent > 0pt), width: width) }
+        else if data-of(child, "role") == "subtitle" { draw((..child, is-out: true), width: width) }
         else if lead != none and before == 1 and child.type == "paragraph" {
           set text(size: lead.at("size", default: 1) * size, fill: colour(lead, "colour", default: ink))
           draw(child, width: width)

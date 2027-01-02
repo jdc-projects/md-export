@@ -1,5 +1,5 @@
 #import "design.typ": *
-#import "words.typ": largest
+#import "words.typ": largest, slack
 
 #let cell-inset = 6pt
 #let inline = ("text", "emphasis", "strong", "delete", "span", "inlineCode", "link", "break", "footnoteReference")
@@ -9,7 +9,7 @@
   let size = text.size.to-absolute() // larger in some quotes
   let longest = node.text.words.fold(0, (most, (start, end)) => calc.max(most, end - start))
   let is-inline = node.at("children", default: ()).all(child => child.type in inline)
-  is-inline and longest * 1.4 * largest(node) * size <= column - 2 * cell-inset - 1pt
+  is-inline and longest * 1.4 * largest(node) * size <= column - 2 * cell-inset
 }
 
 #let table-line(key, usual) = {
@@ -24,17 +24,17 @@
   let edge = table-line("line", 0.75pt + line-colour(luma(200)))
   let below = line-of(header.at("line", default: none))
   let (head, stripe) = (light(header.at("fill", default: none)), colour("tables", "stripes"))
-  let back(y) = if y == 0 and head != none { head } else if calc.even(y + int(not has-header)) and y > 0 { stripe }
-  (:
-    ..if lines != none or of("tables", "line") != none or below != none or head != none or stripe != none { (stroke: (x, y) => {
+  let back(y) = if y == 0 and head != none { head } else if calc.even(y) == has-header and y > 0 { stripe }
+  (
+    stroke: (x, y) => {
       if lines == "all" or lines == none { (rest: if lines == none { table-line("line", 0.5pt + line-colour(luma(200))) } else { edge }) }
       if lines == "rows" { (bottom: edge) }
       if lines == "ends" and y == 0 { (top: edge) }
       if y == 0 and below != none { (bottom: below) }
       // Some programs show a seam between two cells of one colour.
       if x > 0 and lines not in (none, "all") and back(y) != none { (left: 0.5pt + back(y)) }
-    }) },
-    ..if head != none or stripe != none { (fill: (_, y) => back(y)) },
+    },
+    fill: (_, y) => back(y),
   )
 }
 
@@ -42,7 +42,7 @@
 #let full-width(rows, count) = range(count).map(index => {
   let texts = rows.map(row => row.children.at(index, default: (text: (whole: ""))).text.whole)
   let longest = texts.fold("", (longest, text) => if text.len() > longest.len() { text } else { longest })
-  measure(strong(longest)).width + 2 * cell-inset + 1pt
+  measure(strong(longest)).width + 2 * cell-inset + slack
 })
 
 // The widths of columns that together are as wide as the page. Those of a table with more in it are left to Typst, which then
@@ -56,8 +56,9 @@
 }
 
 // The widths that Typst gives columns, about: those that need less than their share have what they need, and others the rest.
-#let shared-columns(rows, count, width) = {
-  let own = full-width(rows, count)
+#let shared-columns(rows, head, width) = {
+  let count = head.len()
+  let own = full-width(rows, count).zip(head).map(((own, cell)) => calc.max(own, measure(cell).width + 2 * cell-inset + slack))
   let share = width / count
   for _ in range(count) {
     let narrow = own.filter(own => own <= share)

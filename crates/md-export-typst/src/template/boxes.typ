@@ -45,7 +45,7 @@
   let around = of("boxes", "border")
   if around != none and border == none and accent != none {
     let own = line-of((colour: accent.to-hex(), ..around), width: 0.75pt)
-    if own != none { stroke.rest = own }
+    stroke.rest = own
   }
   let bar = of("boxes", "bar", default: 3) * 1pt
   if accent != none and bar > 0pt { stroke.insert(side, std.stroke(paint: accent, thickness: bar, cap: "butt")) }
@@ -64,8 +64,8 @@
     if title != none and "fill" in title-style { v(-5pt) }
     if title != none { block(sticky: true, ..title-style, text(fill: title-colour, strong(fit-text(width - 20pt, title)))) }
     for child in node.at("children", default: ()) {
-      let is-subtitle = fill != none and data-of(child, "role") == "subtitle"
-      draw(if is-subtitle { (..child, is-on-block: true) } else { child }, width: width - 20pt)
+      // Which only a subtitle looks at.
+      draw((..child, is-on-block: fill != none), width: width - 20pt)
     }
   })
 }
@@ -75,20 +75,29 @@
 #let whole(body) = { set block(breakable: false); body }
 #let fits(width, body) = measure(width: width, body).height < 0.9 * page-height()
 
+// No heading has such a label, as it has a space.
+#let subtitle-line = label("the subtitle")
+
 #let grouped(node, style, body) = {
   let drawn = block(width: 100%, ..style, body)
   if data-of(node, "group") == none or options.is_whole { return drawn }
   // Typst fails to write the PDF if a title goes on to the next page, and that has a footnote.
   if data-of(node, "role") in ("title", "cover") {
     // Large letters on small paper could fill the page, so these are smaller then.
-    let at(scale) = { show heading: set text(size: scale * scale-of(1) * size); set text(size: calc.max(scale, 0.65) * size); whole(drawn) }
+    let at(scale) = {
+      show heading: set block(sticky: false)
+      show heading: set text(size: scale * scale-of(1) * size)
+      show subtitle-line: set text(size: scale * size)
+      set text(size: calc.max(scale, 0.65) * size)
+      drawn
+    }
     let has-subtitle = node.children.any(child => data-of(child, "role") == "subtitle")
     let is-lower(it, most) = measure(width: page-line() * 1pt, it).height < most * page-height()
     return context {
-      let scale = (1, 0.8, 0.65, 0.5, 0.35).find(scale => is-lower(at(scale), if has-subtitle { 0.42 } else { 0.5 }))
-      // With many authors, only what is above the title may be too high for that.
-      let scale = if scale == none and is-lower(at(0.5), 0.8) { 0.5 } else { scale }
-      if scale != none { at(scale) } else { drawn }
+      let scale = (1, 0.8, 0.65).find(scale => is-lower(whole(at(scale)), if has-subtitle { 0.42 } else { 0.5 }))
+      // A very long title, or many authors, may have most of the page.
+      let scale = if scale == none and is-lower(whole(at(0.5)), 0.8) { 0.5 } else { scale }
+      if scale != none { whole(at(scale)) } else { at(0.35) }
     }
   }
   context if not block.breakable { drawn } else {

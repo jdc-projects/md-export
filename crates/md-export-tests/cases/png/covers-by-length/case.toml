@@ -1,0 +1,676 @@
+# A cover is one page, however small the paper and long its title.
+args = []
+
+[files]
+"title-1.md" = '''
+---
+author: Ana Brown
+---
+# Quarterly
+
+Text
+'''
+"title-1-subtitle.md" = '''
+---
+author: Ana Brown
+subtitle: What the first year of it has brought
+---
+# Quarterly
+
+Text
+'''
+"title-3.md" = '''
+---
+author: Ana Brown
+---
+# Quarterly review of
+
+Text
+'''
+"title-3-subtitle.md" = '''
+---
+author: Ana Brown
+subtitle: What the first year of it has brought
+---
+# Quarterly review of
+
+Text
+'''
+"title-5.md" = '''
+---
+author: Ana Brown
+---
+# Quarterly review of the harbour
+
+Text
+'''
+"title-5-subtitle.md" = '''
+---
+author: Ana Brown
+subtitle: What the first year of it has brought
+---
+# Quarterly review of the harbour
+
+Text
+'''
+"title-7.md" = '''
+---
+author: Ana Brown
+---
+# Quarterly review of the harbour ferries and
+
+Text
+'''
+"title-7-subtitle.md" = '''
+---
+author: Ana Brown
+subtitle: What the first year of it has brought
+---
+# Quarterly review of the harbour ferries and
+
+Text
+'''
+"title-9.md" = '''
+---
+author: Ana Brown
+---
+# Quarterly review of the harbour ferries and of the
+
+Text
+'''
+"title-9-subtitle.md" = '''
+---
+author: Ana Brown
+subtitle: What the first year of it has brought
+---
+# Quarterly review of the harbour ferries and of the
+
+Text
+'''
+"title-11.md" = '''
+---
+author: Ana Brown
+---
+# Quarterly review of the harbour ferries and of the new terminal
+
+Text
+'''
+"title-11-subtitle.md" = '''
+---
+author: Ana Brown
+subtitle: What the first year of it has brought
+---
+# Quarterly review of the harbour ferries and of the new terminal
+
+Text
+'''
+"title-14.md" = '''
+---
+author: Ana Brown
+---
+# Quarterly review of the harbour ferries and of the new terminal building with all
+
+Text
+'''
+"title-14-subtitle.md" = '''
+---
+author: Ana Brown
+subtitle: What the first year of it has brought
+---
+# Quarterly review of the harbour ferries and of the new terminal building with all
+
+Text
+'''
+"title-17.md" = '''
+---
+author: Ana Brown
+---
+# Quarterly review of the harbour ferries and of the new terminal building with all of its piers
+
+Text
+'''
+"title-17-subtitle.md" = '''
+---
+author: Ana Brown
+subtitle: What the first year of it has brought
+---
+# Quarterly review of the harbour ferries and of the new terminal building with all of its piers
+
+Text
+'''
+"title-22.md" = '''
+---
+author: Ana Brown
+---
+# Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board
+
+Text
+'''
+"title-22-subtitle.md" = '''
+---
+author: Ana Brown
+subtitle: What the first year of it has brought
+---
+# Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board
+
+Text
+'''
+"title-30-subtitle.md" = '''
+---
+author: Ana Brown
+subtitle: What the first year of it has brought
+---
+# Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour
+
+Text
+'''
+"title-40-subtitle.md" = '''
+---
+author: Ana Brown
+subtitle: What the first year of it has brought
+---
+# Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of
+
+Text
+'''
+"title-50-subtitle.md" = '''
+---
+author: Ana Brown
+subtitle: What the first year of it has brought
+---
+# Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour
+
+Text
+'''
+"title-80-subtitle.md" = '''
+---
+author: Ana Brown
+subtitle: What the first year of it has brought
+---
+# Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour
+
+Text
+'''
+"title-110-subtitle.md" = '''
+---
+author: Ana Brown
+subtitle: What the first year of it has brought
+---
+# Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new
+
+Text
+'''
+"title-140-subtitle.md" = '''
+---
+author: Ana Brown
+subtitle: What the first year of it has brought
+---
+# Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of
+
+Text
+'''
+"title-250-subtitle.md" = '''
+---
+author: Ana Brown
+subtitle: What the first year of it has brought
+---
+# Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour
+
+Text
+'''
+"authors-3.md" = '''
+---
+author: [Author Number 1, Author Number 2, Author Number 3]
+---
+# Quarterly review of the harbour
+
+Text
+'''
+"authors-5.md" = '''
+---
+author: [Author Number 1, Author Number 2, Author Number 3, Author Number 4, Author Number 5]
+---
+# Quarterly review of the harbour
+
+Text
+'''
+"authors-7.md" = '''
+---
+author: [Author Number 1, Author Number 2, Author Number 3, Author Number 4, Author Number 5, Author Number 6, Author Number 7]
+---
+# Quarterly review of the harbour
+
+Text
+'''
+"authors-9.md" = '''
+---
+author: [Author Number 1, Author Number 2, Author Number 3, Author Number 4, Author Number 5, Author Number 6, Author Number 7, Author Number 8, Author Number 9]
+---
+# Quarterly review of the harbour
+
+Text
+'''
+"authors-11.md" = '''
+---
+author: [Author Number 1, Author Number 2, Author Number 3, Author Number 4, Author Number 5, Author Number 6, Author Number 7, Author Number 8, Author Number 9, Author Number 10, Author Number 11]
+---
+# Quarterly review of the harbour
+
+Text
+'''
+"authors-13.md" = '''
+---
+author: [Author Number 1, Author Number 2, Author Number 3, Author Number 4, Author Number 5, Author Number 6, Author Number 7, Author Number 8, Author Number 9, Author Number 10, Author Number 11, Author Number 12, Author Number 13]
+---
+# Quarterly review of the harbour
+
+Text
+'''
+"authors-15.md" = '''
+---
+author: [Author Number 1, Author Number 2, Author Number 3, Author Number 4, Author Number 5, Author Number 6, Author Number 7, Author Number 8, Author Number 9, Author Number 10, Author Number 11, Author Number 12, Author Number 13, Author Number 14, Author Number 15]
+---
+# Quarterly review of the harbour
+
+Text
+'''
+"subtitle-word-40.md" = '''
+---
+subtitle: A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+---
+# Quarterly
+
+Text
+'''
+"subtitle-word-45.md" = '''
+---
+subtitle: A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+---
+# Quarterly
+
+Text
+'''
+"subtitle-word-50.md" = '''
+---
+subtitle: A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+---
+# Quarterly
+
+Text
+'''
+"subtitle-word-55.md" = '''
+---
+subtitle: A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+---
+# Quarterly
+
+Text
+'''
+"subtitle-word-60.md" = '''
+---
+subtitle: A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+---
+# Quarterly
+
+Text
+'''
+"subtitle-word-65.md" = '''
+---
+subtitle: A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+---
+# Quarterly
+
+Text
+'''
+"subtitle-word-70.md" = '''
+---
+subtitle: A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+---
+# Quarterly
+
+Text
+'''
+"subtitle-word-75.md" = '''
+---
+subtitle: A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+---
+# Quarterly
+
+Text
+'''
+"subtitle-word-80.md" = '''
+---
+subtitle: A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+---
+# Quarterly
+
+Text
+'''
+"subtitle-word-85.md" = '''
+---
+subtitle: A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+---
+# Quarterly
+
+Text
+'''
+"authors.md" = '''
+---
+author: [Author Number 1, Author Number 2, Author Number 3, Author Number 4, Author Number 5, Author Number 6, Author Number 7, Author Number 8, Author Number 9, Author Number 10, Author Number 11, Author Number 12, Author Number 13, Author Number 14, Author Number 15, Author Number 16, Author Number 17, Author Number 18]
+---
+# Quarterly review of the harbour
+
+Text
+'''
+"only-subtitle-1.md" = '''
+---
+subtitle: Before i
+---
+Text
+'''
+"only-subtitle-60.md" = '''
+---
+subtitle: Before iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+---
+Text
+'''
+"only-subtitle-65.md" = '''
+---
+subtitle: Before iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+---
+Text
+'''
+"only-subtitle-70.md" = '''
+---
+subtitle: Before iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+---
+Text
+'''
+"only-subtitle-75.md" = '''
+---
+subtitle: Before iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+---
+Text
+'''
+"only-subtitle-80.md" = '''
+---
+subtitle: Before iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+---
+Text
+'''
+"long-title.md" = '''
+---
+author: Ana Brown
+---
+# Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of
+
+Text
+'''
+"long-title-subtitle.md" = '''
+---
+author: Ana Brown
+subtitle: What the first year of it has brought
+---
+# Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of its piers and bridges for the board of the harbour Quarterly review of the harbour ferries and of the new terminal building with all of
+
+Text
+'''
+"above/design.yaml" = '''
+version: 1
+extends: bold
+above_title: { left: Report, right: Harbour }
+'''
+"set-in/design.yaml" = '''
+version: 1
+extends: modern
+cover: true
+body: { indent: 2 }
+'''
+"md-export.yaml" = '''
+version: 1
+design: { extends: modern, cover: true }
+plugins: { png: { options: { paper: a7, margin: 8mm, scale: 1, pages: separate } } }
+jobs:
+  above: { files: ['title-*.md'], exclude: ['title-[58]0*', 'title-[12][145]0*'], output: above, mode: files, format: png, design: ./above }
+  set-in: { files: ['title-5.md', 'title-5-*.md', 'subtitle*.md', 'only*.md'], output: set-in, mode: files, format: png, design: ./set-in, options: { png: { paper: a6, margin: 10mm } } }
+  block: { files: ['*.md'], output: block, mode: files, format: png, design: { extends: bold, cover: true } }
+  block-upright: { files: ['*.md'], output: block-upright, mode: files, format: png, design: { extends: bold, cover: true }, options: { png: { paper: a6, margin: 10mm } } }
+  low: { files: ['*.md'], exclude: ['title-[3458]0*', 'title-[12][145]0*'], output: low, mode: files, format: png }
+  upright: { files: ['*.md'], exclude: ['title-[3458]0*', 'title-[12][145]0*'], output: upright, mode: files, format: png, options: { png: { paper: a6, margin: 10mm } } }
+  plain: { files: ['long-title*.md'], output: plain, mode: files, format: png, design: { extends: plain, cover: true } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[png]
+files = [
+  "above/title-1-1.png",
+  "above/title-1-subtitle-1.png",
+  "above/title-3-1.png",
+  "above/title-3-subtitle-1.png",
+  "above/title-5-1.png",
+  "above/title-5-subtitle-1.png",
+  "above/title-7-1.png",
+  "above/title-7-subtitle-1.png",
+  "above/title-9-1.png",
+  "above/title-9-subtitle-1.png",
+  "above/title-11-1.png",
+  "above/title-11-subtitle-1.png",
+  "above/title-14-1.png",
+  "above/title-14-subtitle-1.png",
+  "above/title-17-1.png",
+  "above/title-17-subtitle-1.png",
+  "above/title-22-1.png",
+  "above/title-22-subtitle-1.png",
+  "above/title-30-subtitle-1.png",
+  "above/title-40-subtitle-1.png",
+  "set-in/title-5-1.png",
+  "set-in/title-5-subtitle-1.png",
+  "set-in/subtitle-word-40-1.png",
+  "set-in/subtitle-word-45-1.png",
+  "set-in/subtitle-word-50-1.png",
+  "set-in/subtitle-word-55-1.png",
+  "set-in/subtitle-word-60-1.png",
+  "set-in/subtitle-word-65-1.png",
+  "set-in/subtitle-word-70-1.png",
+  "set-in/subtitle-word-75-1.png",
+  "set-in/subtitle-word-80-1.png",
+  "set-in/subtitle-word-85-1.png",
+  "set-in/only-subtitle-1-1.png",
+  "set-in/only-subtitle-60-1.png",
+  "set-in/only-subtitle-65-1.png",
+  "set-in/only-subtitle-70-1.png",
+  "set-in/only-subtitle-75-1.png",
+  "set-in/only-subtitle-80-1.png",
+  "block/title-1-1.png",
+  "block/title-1-subtitle-1.png",
+  "block/title-3-1.png",
+  "block/title-3-subtitle-1.png",
+  "block/title-5-1.png",
+  "block/title-5-subtitle-1.png",
+  "block/title-7-1.png",
+  "block/title-7-subtitle-1.png",
+  "block/title-9-1.png",
+  "block/title-9-subtitle-1.png",
+  "block/title-11-1.png",
+  "block/title-11-subtitle-1.png",
+  "block/title-14-1.png",
+  "block/title-14-subtitle-1.png",
+  "block/title-17-1.png",
+  "block/title-17-subtitle-1.png",
+  "block/title-22-1.png",
+  "block/title-22-subtitle-1.png",
+  "block/title-30-subtitle-1.png",
+  "block/title-40-subtitle-1.png",
+  "block/title-50-subtitle-1.png",
+  "block/title-80-subtitle-1.png",
+  "block/title-110-subtitle-1.png",
+  "block/title-140-subtitle-1.png",
+  "block/title-250-subtitle-1.png",
+  "block/title-250-subtitle-2.png",
+  "block/authors-3-1.png",
+  "block/authors-5-1.png",
+  "block/authors-7-1.png",
+  "block/authors-9-1.png",
+  "block/authors-11-1.png",
+  "block/authors-13-1.png",
+  "block/authors-15-1.png",
+  "block/subtitle-word-40-1.png",
+  "block/subtitle-word-45-1.png",
+  "block/subtitle-word-50-1.png",
+  "block/subtitle-word-55-1.png",
+  "block/subtitle-word-60-1.png",
+  "block/subtitle-word-65-1.png",
+  "block/subtitle-word-70-1.png",
+  "block/subtitle-word-75-1.png",
+  "block/subtitle-word-80-1.png",
+  "block/subtitle-word-85-1.png",
+  "block/authors-1.png",
+  "block/only-subtitle-1-1.png",
+  "block/only-subtitle-60-1.png",
+  "block/only-subtitle-65-1.png",
+  "block/only-subtitle-70-1.png",
+  "block/only-subtitle-75-1.png",
+  "block/only-subtitle-80-1.png",
+  "block/long-title-1.png",
+  "block/long-title-subtitle-1.png",
+  "block-upright/title-1-1.png",
+  "block-upright/title-1-subtitle-1.png",
+  "block-upright/title-3-1.png",
+  "block-upright/title-3-subtitle-1.png",
+  "block-upright/title-5-1.png",
+  "block-upright/title-5-subtitle-1.png",
+  "block-upright/title-7-1.png",
+  "block-upright/title-7-subtitle-1.png",
+  "block-upright/title-9-1.png",
+  "block-upright/title-9-subtitle-1.png",
+  "block-upright/title-11-1.png",
+  "block-upright/title-11-subtitle-1.png",
+  "block-upright/title-14-1.png",
+  "block-upright/title-14-subtitle-1.png",
+  "block-upright/title-17-1.png",
+  "block-upright/title-17-subtitle-1.png",
+  "block-upright/title-22-1.png",
+  "block-upright/title-22-subtitle-1.png",
+  "block-upright/title-30-subtitle-1.png",
+  "block-upright/title-40-subtitle-1.png",
+  "block-upright/title-50-subtitle-1.png",
+  "block-upright/title-80-subtitle-1.png",
+  "block-upright/title-110-subtitle-1.png",
+  "block-upright/title-140-subtitle-1.png",
+  "block-upright/title-250-subtitle-1.png",
+  "block-upright/title-250-subtitle-2.png",
+  "block-upright/authors-3-1.png",
+  "block-upright/authors-5-1.png",
+  "block-upright/authors-7-1.png",
+  "block-upright/authors-9-1.png",
+  "block-upright/authors-11-1.png",
+  "block-upright/authors-13-1.png",
+  "block-upright/authors-15-1.png",
+  "block-upright/subtitle-word-40-1.png",
+  "block-upright/subtitle-word-45-1.png",
+  "block-upright/subtitle-word-50-1.png",
+  "block-upright/subtitle-word-55-1.png",
+  "block-upright/subtitle-word-60-1.png",
+  "block-upright/subtitle-word-65-1.png",
+  "block-upright/subtitle-word-70-1.png",
+  "block-upright/subtitle-word-75-1.png",
+  "block-upright/subtitle-word-80-1.png",
+  "block-upright/subtitle-word-85-1.png",
+  "block-upright/authors-1.png",
+  "block-upright/only-subtitle-1-1.png",
+  "block-upright/only-subtitle-60-1.png",
+  "block-upright/only-subtitle-65-1.png",
+  "block-upright/only-subtitle-70-1.png",
+  "block-upright/only-subtitle-75-1.png",
+  "block-upright/only-subtitle-80-1.png",
+  "low/title-1-1.png",
+  "low/title-1-subtitle-1.png",
+  "low/title-3-1.png",
+  "low/title-3-subtitle-1.png",
+  "low/title-5-1.png",
+  "low/title-5-subtitle-1.png",
+  "low/title-7-1.png",
+  "low/title-7-subtitle-1.png",
+  "low/title-9-1.png",
+  "low/title-9-subtitle-1.png",
+  "low/title-11-1.png",
+  "low/title-11-subtitle-1.png",
+  "low/title-14-1.png",
+  "low/title-14-subtitle-1.png",
+  "low/title-17-1.png",
+  "low/title-17-subtitle-1.png",
+  "low/title-22-1.png",
+  "low/title-22-subtitle-1.png",
+  "low/authors-3-1.png",
+  "low/authors-5-1.png",
+  "low/authors-7-1.png",
+  "low/authors-9-1.png",
+  "low/authors-11-1.png",
+  "low/authors-13-1.png",
+  "low/authors-15-1.png",
+  "low/subtitle-word-40-1.png",
+  "low/subtitle-word-45-1.png",
+  "low/subtitle-word-50-1.png",
+  "low/subtitle-word-55-1.png",
+  "low/subtitle-word-60-1.png",
+  "low/subtitle-word-65-1.png",
+  "low/subtitle-word-70-1.png",
+  "low/subtitle-word-75-1.png",
+  "low/subtitle-word-80-1.png",
+  "low/subtitle-word-85-1.png",
+  "low/authors-1.png",
+  "low/only-subtitle-1-1.png",
+  "low/only-subtitle-60-1.png",
+  "low/only-subtitle-65-1.png",
+  "low/only-subtitle-70-1.png",
+  "low/only-subtitle-75-1.png",
+  "low/only-subtitle-80-1.png",
+  "upright/title-1-1.png",
+  "upright/title-1-subtitle-1.png",
+  "upright/title-3-1.png",
+  "upright/title-3-subtitle-1.png",
+  "upright/title-5-1.png",
+  "upright/title-5-subtitle-1.png",
+  "upright/title-7-1.png",
+  "upright/title-7-subtitle-1.png",
+  "upright/title-9-1.png",
+  "upright/title-9-subtitle-1.png",
+  "upright/title-11-1.png",
+  "upright/title-11-subtitle-1.png",
+  "upright/title-14-1.png",
+  "upright/title-14-subtitle-1.png",
+  "upright/title-17-1.png",
+  "upright/title-17-subtitle-1.png",
+  "upright/title-22-1.png",
+  "upright/title-22-subtitle-1.png",
+  "upright/authors-3-1.png",
+  "upright/authors-5-1.png",
+  "upright/authors-7-1.png",
+  "upright/authors-9-1.png",
+  "upright/authors-11-1.png",
+  "upright/authors-13-1.png",
+  "upright/authors-15-1.png",
+  "upright/subtitle-word-40-1.png",
+  "upright/subtitle-word-45-1.png",
+  "upright/subtitle-word-50-1.png",
+  "upright/subtitle-word-55-1.png",
+  "upright/subtitle-word-60-1.png",
+  "upright/subtitle-word-65-1.png",
+  "upright/subtitle-word-70-1.png",
+  "upright/subtitle-word-75-1.png",
+  "upright/subtitle-word-80-1.png",
+  "upright/subtitle-word-85-1.png",
+  "upright/authors-1.png",
+  "upright/only-subtitle-1-1.png",
+  "upright/only-subtitle-60-1.png",
+  "upright/only-subtitle-65-1.png",
+  "upright/only-subtitle-70-1.png",
+  "upright/only-subtitle-75-1.png",
+  "upright/only-subtitle-80-1.png",
+  "plain/long-title-1.png",
+  "plain/long-title-subtitle-1.png",
+]

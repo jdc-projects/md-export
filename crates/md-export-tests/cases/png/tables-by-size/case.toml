@@ -1,0 +1,1134 @@
+# The header of a table is on each page unless it is too tall, and columns are as wide as they need.
+args = []
+trust = ["."]
+
+[files]
+"header-9.md" = '''
+| Head 1<br>Head 2<br>Head 3<br>Head 4<br>Head 5<br>Head 6<br>Head 7<br>Head 8<br>Head 9 | Two |
+| --- | --- |
+| Row 1 | b |
+| Row 2 | b |
+| Row 3 | b |
+| Row 4 | b |
+| Row 5 | b |
+| Row 6 | b |
+| Row 7 | b |
+| Row 8 | b |
+| Row 9 | b |
+| Row 10 | b |
+| Row 11 | b |
+| Row 12 | b |
+| Row 13 | b |
+| Row 14 | b |
+| Row 15 | b |
+| Row 16 | b |
+| Row 17 | b |
+| Row 18 | b |
+| Row 19 | b |
+| Row 20 | b |
+| Row 21 | b |
+| Row 22 | b |
+| Row 23 | b |
+| Row 24 | b |
+| Row 25 | b |
+'''
+"header-10.md" = '''
+| Head 1<br>Head 2<br>Head 3<br>Head 4<br>Head 5<br>Head 6<br>Head 7<br>Head 8<br>Head 9<br>Head 10 | Two |
+| --- | --- |
+| Row 1 | b |
+| Row 2 | b |
+| Row 3 | b |
+| Row 4 | b |
+| Row 5 | b |
+| Row 6 | b |
+| Row 7 | b |
+| Row 8 | b |
+| Row 9 | b |
+| Row 10 | b |
+| Row 11 | b |
+| Row 12 | b |
+| Row 13 | b |
+| Row 14 | b |
+| Row 15 | b |
+| Row 16 | b |
+| Row 17 | b |
+| Row 18 | b |
+| Row 19 | b |
+| Row 20 | b |
+| Row 21 | b |
+| Row 22 | b |
+| Row 23 | b |
+| Row 24 | b |
+| Row 25 | b |
+'''
+"header-11.md" = '''
+| Head 1<br>Head 2<br>Head 3<br>Head 4<br>Head 5<br>Head 6<br>Head 7<br>Head 8<br>Head 9<br>Head 10<br>Head 11 | Two |
+| --- | --- |
+| Row 1 | b |
+| Row 2 | b |
+| Row 3 | b |
+| Row 4 | b |
+| Row 5 | b |
+| Row 6 | b |
+| Row 7 | b |
+| Row 8 | b |
+| Row 9 | b |
+| Row 10 | b |
+| Row 11 | b |
+| Row 12 | b |
+| Row 13 | b |
+| Row 14 | b |
+| Row 15 | b |
+| Row 16 | b |
+| Row 17 | b |
+| Row 18 | b |
+| Row 19 | b |
+| Row 20 | b |
+| Row 21 | b |
+| Row 22 | b |
+| Row 23 | b |
+| Row 24 | b |
+| Row 25 | b |
+'''
+"header-20.md" = '''
+| Head 1<br>Head 2<br>Head 3<br>Head 4<br>Head 5<br>Head 6<br>Head 7<br>Head 8<br>Head 9<br>Head 10<br>Head 11<br>Head 12<br>Head 13<br>Head 14<br>Head 15<br>Head 16<br>Head 17<br>Head 18<br>Head 19<br>Head 20 | Two |
+| --- | --- |
+| Row 1 | b |
+| Row 2 | b |
+| Row 3 | b |
+| Row 4 | b |
+| Row 5 | b |
+| Row 6 | b |
+| Row 7 | b |
+| Row 8 | b |
+| Row 9 | b |
+| Row 10 | b |
+| Row 11 | b |
+| Row 12 | b |
+| Row 13 | b |
+| Row 14 | b |
+| Row 15 | b |
+| Row 16 | b |
+| Row 17 | b |
+| Row 18 | b |
+| Row 19 | b |
+| Row 20 | b |
+| Row 21 | b |
+| Row 22 | b |
+| Row 23 | b |
+| Row 24 | b |
+| Row 25 | b |
+'''
+"header-26.md" = '''
+| Head 1<br>Head 2<br>Head 3<br>Head 4<br>Head 5<br>Head 6<br>Head 7<br>Head 8<br>Head 9<br>Head 10<br>Head 11<br>Head 12<br>Head 13<br>Head 14<br>Head 15<br>Head 16<br>Head 17<br>Head 18<br>Head 19<br>Head 20<br>Head 21<br>Head 22<br>Head 23<br>Head 24<br>Head 25<br>Head 26 | Two |
+| --- | --- |
+| Row 1 | b |
+| Row 2 | b |
+| Row 3 | b |
+| Row 4 | b |
+| Row 5 | b |
+| Row 6 | b |
+| Row 7 | b |
+| Row 8 | b |
+| Row 9 | b |
+| Row 10 | b |
+| Row 11 | b |
+| Row 12 | b |
+| Row 13 | b |
+| Row 14 | b |
+| Row 15 | b |
+| Row 16 | b |
+| Row 17 | b |
+| Row 18 | b |
+| Row 19 | b |
+| Row 20 | b |
+| Row 21 | b |
+| Row 22 | b |
+| Row 23 | b |
+| Row 24 | b |
+| Row 25 | b |
+'''
+"header-picture-1.md" = '''
+| Head 1 | Two |
+| --- | --- |
+| Row 1 | ![Dot](dot.svg) |
+| Row 2 | b |
+| Row 3 | b |
+| Row 4 | b |
+| Row 5 | b |
+| Row 6 | b |
+| Row 7 | b |
+| Row 8 | b |
+| Row 9 | b |
+| Row 10 | b |
+| Row 11 | b |
+| Row 12 | b |
+| Row 13 | b |
+| Row 14 | b |
+| Row 15 | b |
+| Row 16 | b |
+| Row 17 | b |
+| Row 18 | b |
+| Row 19 | b |
+| Row 20 | b |
+| Row 21 | b |
+| Row 22 | b |
+| Row 23 | b |
+| Row 24 | b |
+| Row 25 | b |
+'''
+"header-picture-3.md" = '''
+| Head 1<br>Head 2<br>Head 3 | Two |
+| --- | --- |
+| Row 1 | ![Dot](dot.svg) |
+| Row 2 | b |
+| Row 3 | b |
+| Row 4 | b |
+| Row 5 | b |
+| Row 6 | b |
+| Row 7 | b |
+| Row 8 | b |
+| Row 9 | b |
+| Row 10 | b |
+| Row 11 | b |
+| Row 12 | b |
+| Row 13 | b |
+| Row 14 | b |
+| Row 15 | b |
+| Row 16 | b |
+| Row 17 | b |
+| Row 18 | b |
+| Row 19 | b |
+| Row 20 | b |
+| Row 21 | b |
+| Row 22 | b |
+| Row 23 | b |
+| Row 24 | b |
+| Row 25 | b |
+'''
+"header-picture-4.md" = '''
+| Head 1<br>Head 2<br>Head 3<br>Head 4 | Two |
+| --- | --- |
+| Row 1 | ![Dot](dot.svg) |
+| Row 2 | b |
+| Row 3 | b |
+| Row 4 | b |
+| Row 5 | b |
+| Row 6 | b |
+| Row 7 | b |
+| Row 8 | b |
+| Row 9 | b |
+| Row 10 | b |
+| Row 11 | b |
+| Row 12 | b |
+| Row 13 | b |
+| Row 14 | b |
+| Row 15 | b |
+| Row 16 | b |
+| Row 17 | b |
+| Row 18 | b |
+| Row 19 | b |
+| Row 20 | b |
+| Row 21 | b |
+| Row 22 | b |
+| Row 23 | b |
+| Row 24 | b |
+| Row 25 | b |
+'''
+"header-words-15.md" = '''
+| iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii | words words words words words words words words words words words words words words words |
+| --- | --- |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+'''
+"header-words-20.md" = '''
+| iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii | words words words words words words words words words words words words words words words words words words words words |
+| --- | --- |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+'''
+"header-words-26.md" = '''
+| iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii | words words words words words words words words words words words words words words words words words words words words words words words words words words |
+| --- | --- |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+'''
+"header-words-32.md" = '''
+| iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii | words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words |
+| --- | --- |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+'''
+"narrow-words-50.md" = '''
+| One | words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words |
+| --- | --- |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+'''
+"narrow-words-60.md" = '''
+| One | words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words |
+| --- | --- |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+'''
+"narrow-words-70.md" = '''
+| One | words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words |
+| --- | --- |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+'''
+"narrow-words-80.md" = '''
+| One | words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words |
+| --- | --- |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+'''
+"narrow-words-90.md" = '''
+| One | words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words |
+| --- | --- |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+| a | b |
+'''
+"narrow.md" = '''
+| WW | WW | WW | WW | WW |
+| --- | --- | --- | --- | --- |
+| WW | WW | WW | WW | WW |
+
+
+| WWW | WWW | WWW | WWW | WWW |
+| --- | --- | --- | --- | --- |
+| WWW | WWW | WWW | WWW | WWW |
+
+
+| WWWW | WWWW | WWWW | WWWW | WWWW |
+| --- | --- | --- | --- | --- |
+| WWWW | WWWW | WWWW | WWWW | WWWW |
+
+
+| WW | WW | WW | WW | WW | WW |
+| --- | --- | --- | --- | --- | --- |
+| WW | WW | WW | WW | WW | WW |
+
+
+| WWW | WWW | WWW | WWW | WWW | WWW |
+| --- | --- | --- | --- | --- | --- |
+| WWW | WWW | WWW | WWW | WWW | WWW |
+
+
+| WWWW | WWWW | WWWW | WWWW | WWWW | WWWW |
+| --- | --- | --- | --- | --- | --- |
+| WWWW | WWWW | WWWW | WWWW | WWWW | WWWW |
+
+
+| WW | WW | WW | WW | WW | WW | WW |
+| --- | --- | --- | --- | --- | --- | --- |
+| WW | WW | WW | WW | WW | WW | WW |
+
+
+| WWW | WWW | WWW | WWW | WWW | WWW | WWW |
+| --- | --- | --- | --- | --- | --- | --- |
+| WWW | WWW | WWW | WWW | WWW | WWW | WWW |
+
+
+| WWWW | WWWW | WWWW | WWWW | WWWW | WWWW | WWWW |
+| --- | --- | --- | --- | --- | --- | --- |
+| WWWW | WWWW | WWWW | WWWW | WWWW | WWWW | WWWW |
+
+
+| WW | WW | WW | WW | WW | WW | WW | WW |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| WW | WW | WW | WW | WW | WW | WW | WW |
+
+
+| WWW | WWW | WWW | WWW | WWW | WWW | WWW | WWW |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| WWW | WWW | WWW | WWW | WWW | WWW | WWW | WWW |
+
+
+| WWWW | WWWW | WWWW | WWWW | WWWW | WWWW | WWWW | WWWW |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| WWWW | WWWW | WWWW | WWWW | WWWW | WWWW | WWWW | WWWW |
+'''
+"widths.md" = '''
+| iiiiiiiiiiiiiiiiiiiiiiiii | iiiiiiiiiiiiiiiiiiiiiiiii |
+| --- | --- |
+| a | b |
+
+
+| iiiiiiiiiiiiiiiiiiiiiiiiii | iiiiiiiiiiiiiiiiiiiiiiiiii |
+| --- | --- |
+| a | b |
+
+
+| iiiiiiiiiiiiiiiiiiiiiiiiiii | iiiiiiiiiiiiiiiiiiiiiiiiiii |
+| --- | --- |
+| a | b |
+
+
+| iiiiiiiiiiiiiiiiiiiiiiiiiiii | iiiiiiiiiiiiiiiiiiiiiiiiiiii |
+| --- | --- |
+| a | b |
+
+
+| iiiiiiiiiiiiiiiiiiiiiiiiiiiii | iiiiiiiiiiiiiiiiiiiiiiiiiiiii |
+| --- | --- |
+| a | b |
+
+
+| iiiiiiiiiiiiiiiiiiiiiiiiiiiiii | iiiiiiiiiiiiiiiiiiiiiiiiiiiiii |
+| --- | --- |
+| a | b |
+
+
+| iiiiiiiiiiiiiiiiiiiiiiiiiiiiiii | iiiiiiiiiiiiiiiiiiiiiiiiiiiiiii |
+| --- | --- |
+| a | b |
+
+
+| iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii | iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii |
+| --- | --- |
+| a | b |
+
+
+| iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii | iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii |
+| --- | --- |
+| a | b |
+
+
+| iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii | iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii |
+| --- | --- |
+| a | b |
+
+
+| One | Two |
+| --- | --- |
+| ![Dot](dot.svg) | b |
+'''
+"kinds.md" = '''
+```nodes
+[table(["One", "Two"], ["a", "b"], ["c", "d"], ["e", "f"]), table(["a", "b"], ["c", "d"], ["e", "f"], ["g", "h"], headless=True)]
+```
+
+| Left | Right |
+| :--- | ---: |
+| a | b |
+'''
+"right-to-left.md" = '''
+---
+lang: ar
+---
+
+| One and more | Two and more |
+| :--- | --- |
+| a | b |
+
+<details>
+<summary>Title</summary>
+
+In it
+
+</details>
+'''
+"dot.svg" = '''
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="10"/></svg>
+'''
+"code.md" = '''
+| a | b | c | d |
+| --- | --- | --- | --- |
+| `abcdefghijklmn` | b | c | d |
+'''
+"wide.md" = '''
+| Name of it xxxxxxx | Another name | The third one |
+| --- | --- | --- |
+| a | b | c |
+'''
+"code-columns.md" = '''
+```nodes
+[box({"columns": [1, 1, 1, 1]}, *[box({}, {"type": "code", "value": value}) for value in ("abcdefghijklmn", "abcdefgh", "abc", "a")])]
+```
+'''
+"head-WWW-1.md" = '''
+| WWW | b | b |
+| --- | --- | --- |
+| iiiiii | ![Dot](dot.svg) | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+'''
+"head-WWW-2.md" = '''
+| WWW | WWW | b |
+| --- | --- | --- |
+| iiiiii | iiiiii | ![Dot](dot.svg) |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+'''
+"head-WWWi-1.md" = '''
+| WWWi | b | b |
+| --- | --- | --- |
+| iiiiii | ![Dot](dot.svg) | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+'''
+"head-WWWi-2.md" = '''
+| WWWi | WWWi | b |
+| --- | --- | --- |
+| iiiiii | iiiiii | ![Dot](dot.svg) |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+'''
+"head-WWWii-1.md" = '''
+| WWWii | b | b |
+| --- | --- | --- |
+| iiiiii | ![Dot](dot.svg) | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+'''
+"head-WWWii-2.md" = '''
+| WWWii | WWWii | b |
+| --- | --- | --- |
+| iiiiii | iiiiii | ![Dot](dot.svg) |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+'''
+"head-WWWiii-1.md" = '''
+| WWWiii | b | b |
+| --- | --- | --- |
+| iiiiii | ![Dot](dot.svg) | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+'''
+"head-WWWiii-2.md" = '''
+| WWWiii | WWWiii | b |
+| --- | --- | --- |
+| iiiiii | iiiiii | ![Dot](dot.svg) |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+'''
+"head-WWWW-1.md" = '''
+| WWWW | b | b |
+| --- | --- | --- |
+| iiiiii | ![Dot](dot.svg) | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+'''
+"head-WWWW-2.md" = '''
+| WWWW | WWWW | b |
+| --- | --- | --- |
+| iiiiii | iiiiii | ![Dot](dot.svg) |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+'''
+"head-WWWWi-1.md" = '''
+| WWWWi | b | b |
+| --- | --- | --- |
+| iiiiii | ![Dot](dot.svg) | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+'''
+"head-WWWWi-2.md" = '''
+| WWWWi | WWWWi | b |
+| --- | --- | --- |
+| iiiiii | iiiiii | ![Dot](dot.svg) |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+| b | b | b |
+'''
+"nodes/md-export-plugin.yaml" = '''
+{ contract: 1, name: nodes, kind: transform, command: [python, nodes.py], match: [{ type: code, lang: nodes }] }
+'''
+"nodes/nodes.py" = '''
+import json, sys
+
+
+def text(value, **look):
+    return {"type": "text", "value": value, **({"data": {"look": look}} if look else {})}
+
+
+def line(*children, **data):
+    children = [text(child) if isinstance(child, str) else child for child in children]
+    return {"type": "paragraph", "children": children, "data": data}
+
+
+def heading(depth, value, **data):
+    return {"type": "heading", "depth": depth, "children": [text(value)], "data": data}
+
+
+def box(data, *children, title=None):
+    attributes = {"title": title} if title else {}
+    return {"type": "containerDirective", "name": "card", "attributes": attributes, "data": data, "children": children}
+
+
+def items(*children, start=None, **data):
+    children = [{"type": "listItem", "children": child} for child in children]
+    return {"type": "list", "ordered": start is not None, "start": start, "children": children, "data": data}
+
+
+def table(*rows, **data):
+    cells = [[{"type": "tableCell", "children": [text(cell)]} for cell in row] for row in rows]
+    return {"type": "table", "align": [None] * len(rows[0]), "children": [{"type": "tableRow", "children": row} for row in cells], "data": data}
+
+
+def lines(count):
+    return [line(f"Line {number} of {count}") for number in range(1, count + 1)]
+
+
+request = json.load(sys.stdin.buffer)
+replacements = [{"id": node["id"], "nodes": eval(node["node"]["value"])} for node in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+"full/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+tables: { width: full, lines: all, stripes: "#9ec5fe", header: { fill: primary, colour: "#ffffff", line: { width: 3pt, colour: "#000000" } } }
+'''
+"md-export.yaml" = '''
+version: 1
+plugins:
+  nodes: { path: nodes }
+  png: { options: { paper: a6, margin: 10mm, scale: 1 } }
+jobs:
+  pages: { files: ['header*.md', 'narrow*.md'], output: pages, mode: files, format: png, options: { png: { pages: separate } } }
+  plain: { files: [narrow.md, widths.md, kinds.md, right-to-left.md], output: plain, mode: files, format: png }
+  full: { files: [widths.md, kinds.md, right-to-left.md, wide.md], output: full, mode: files, format: png, design: ./full }
+  small: { files: [narrow.md, code.md, code-columns.md], output: small, mode: files, format: png, options: { png: { paper: a7 } } }
+  heads: { files: ['head-*.md'], output: heads, mode: files, format: png, options: { png: { paper: a8, margin: 5mm, pages: separate } } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[png]
+files = [
+  "pages/header-9-1.png",
+  "pages/header-9-2.png",
+  "pages/header-10-1.png",
+  "pages/header-10-2.png",
+  "pages/header-11-1.png",
+  "pages/header-11-2.png",
+  "pages/header-20-1.png",
+  "pages/header-20-2.png",
+  "pages/header-26-1.png",
+  "pages/header-26-2.png",
+  "pages/header-picture-1-1.png",
+  "pages/header-picture-1-2.png",
+  "pages/header-picture-3-1.png",
+  "pages/header-picture-3-2.png",
+  "pages/header-picture-4-1.png",
+  "pages/header-picture-4-2.png",
+  "pages/header-words-15-2.png",
+  "pages/header-words-20-2.png",
+  "pages/header-words-26-2.png",
+  "pages/header-words-32-2.png",
+  "pages/narrow-words-50-2.png",
+  "pages/narrow-words-60-2.png",
+  "pages/narrow-words-70-2.png",
+  "pages/narrow-words-80-2.png",
+  "pages/narrow-words-90-2.png",
+  "heads/head-WWW-1-2.png",
+  "heads/head-WWW-2-2.png",
+  "heads/head-WWWi-1-2.png",
+  "heads/head-WWWi-2-2.png",
+  "heads/head-WWWii-1-2.png",
+  "heads/head-WWWii-2-2.png",
+  "heads/head-WWWiii-1-2.png",
+  "heads/head-WWWiii-2-2.png",
+  "heads/head-WWWW-1-2.png",
+  "heads/head-WWWW-2-2.png",
+  "heads/head-WWWWi-1-2.png",
+  "heads/head-WWWWi-2-2.png",
+  "small/code-columns.png",
+  "plain/narrow.png",
+  "small/narrow.png",
+  "small/code.png",
+  "full/wide.png",
+  "plain/widths.png",
+  "plain/kinds.png",
+  "plain/right-to-left.png",
+  "full/widths.png",
+  "full/kinds.png",
+  "full/right-to-left.png",
+]

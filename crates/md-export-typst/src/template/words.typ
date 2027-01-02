@@ -25,14 +25,15 @@
   let words = words.filter(((start, end)) => end - start > most).map(((start, end)) => (start, end, is-wide(start, end)))
   if words.len() == 0 { return body }
   show text: it => context {
-    let from = text.features.at("from", default: 0)
+    // Such as the number of a note, which has no place, or what this rule has made.
+    let from = text.features.at("from", default: none)
+    if from in (none, 0) { return it }
     let to = from + it.text.len()
     let is-wide((start, end, is-wide)) = {
       if start < from or end > to { is-wide } else { measure(starts(0, it.text.slice(start - from, end - from))).width > width + slack }
     }
-    let wide = if from == 0 { () } else { words.filter(((start, end, _)) => start < to and end > from).filter(is-wide) }
+    let wide = words.filter(((start, end, _)) => start < to and end > from).filter(is-wide)
     if wide.len() == 0 { return it }
-    // The rule applies to its own result too, so that has no place.
     starts(0, {
       let done = 0
       for (start, end, _) in wide {
@@ -87,7 +88,7 @@
 }
 // A highlight, unlike a box, can go on in the next line. One that may have to break, or has several fonts, has no
 // line around it, as each of its pieces would.
-#let key(body, is-long: false) = {
+#let key(body, is-long) = {
   h(0.25em)
   highlight(
     fill: luma(246), stroke: if not is-long { 0.5pt + luma(180) }, radius: 2pt, extent: if is-long { 0pt } else { 0.2em }, top-edge: 0.95em, bottom-edge: -0.3em,
@@ -103,7 +104,7 @@
     // Not the font's own letters, as it lacks some in bold.
     body = if style == "sub" { sub(typographic: false, body) }
     else if style == "sup" { super(typographic: false, body) }
-    else if style == "kbd" { key(on-light(body), is-long: node.value.len() > 40 or node.at("pieces", default: ()).len() > 1) }
+    else if style == "kbd" { key(on-light(body), node.value.len() > 40 or node.at("pieces", default: ()).len() > 1 or node.is_mixed) }
     else { highlight(fill: rgb("#fff3a8"), on-light(body)) }
   }
   let look = data-of(node, "look")

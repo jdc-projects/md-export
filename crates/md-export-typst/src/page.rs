@@ -12,6 +12,7 @@ use md_export_contract::{Asset, Drawn, ImageFormat, Kind, Node, Problem, RenderR
 use md_export_render::{
     collect_text, inline_images, is_right_to_left, problem, problem_at, title_of,
 };
+use md_export_text::fonts::{Choice, EMOJI, Fonts, MONO};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use typst::{
@@ -27,7 +28,7 @@ use typst_pdf::PdfOptions;
 
 use crate::{
     code::Colours,
-    fonts::{DEFAULT_FONT, choose_fonts, is_only_named, other_fonts},
+    fonts::{DEFAULT_FONT, choose_fonts, has_character, is_only_named, other_fonts},
     image,
     links::Links,
     marks,
@@ -35,7 +36,7 @@ use crate::{
     options::{Options, band, texts_of},
     sources::Sources,
     word,
-    words::{LONG_WORD, has_sizes, place_text, placed},
+    words::{LONG_WORD, has_sizes, place_keys, place_text, placed},
 };
 
 pub(crate) type Assets = BTreeMap<String, Asset>;
@@ -64,7 +65,7 @@ pub(crate) fn render(
         request,
         warnings,
     )?;
-    view["fallbacks"] = choice.fallbacks.into();
+    view["fallbacks"] = json!(choice.fallbacks);
 
     let inline = inline_images(request);
     let Tree {
@@ -75,7 +76,7 @@ pub(crate) fn render(
     } = Tree::of(request, warnings);
     let colours = Colours::of(request, view["dark_code"] == true, &choice.whole);
     for view in notes.values_mut().chain([&mut root]) {
-        place_text(view, &choice.whole);
+        place(view, request, &choice);
         colours.place(view);
     }
     let input = json!({
@@ -104,6 +105,22 @@ pub(crate) fn render(
         Some((scale, is_separate)) => image::draw(&document, scale, is_separate),
         None => pdf(&marks::once(document), &names, date, warnings).map(Drawn::File),
     }
+}
+
+fn place(view: &mut Value, request: &RenderRequest, choice: &Choice) {
+    place_text(view, &choice.whole);
+    place_keys(view, &|character| {
+        key_font(request, choice.fonts, character)
+    });
+}
+
+/// Which font draws it in a key, by its place among those to try.
+fn key_font(request: &RenderRequest, fonts: &Fonts, character: char) -> usize {
+    let design = request.design.as_ref();
+    let own = design.and_then(|design| design.code_font.as_deref());
+    let mut all = [own.unwrap_or(MONO), EMOJI].into_iter();
+    all.position(|font| has_character(fonts, font, character))
+        .unwrap_or(usize::MAX)
 }
 
 /// All that it says, for choosing fonts.

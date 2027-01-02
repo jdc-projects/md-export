@@ -273,6 +273,13 @@ usage = 'arg "[what]" var=#true help="Files, a part such as 3/12, or --since and
 run = "bun scripts/mutation/plugins.ts {{usage.what | default(value=[]) | join(sep=' ')}}"
 env = { CARGO_TARGET_DIR = "{{config_root}}/target" }
 
+[tasks.mutation-template]
+description = "Look for changes to the template of PDFs and images that no test notices: target/mutation/missed.txt"
+depends = ["dist"]
+usage = 'arg "[what]" help="A part such as 3/7, a file such as tables.typ, or lines of it such as tables.typ:10-25; all without it"'
+run = "bun scripts/mutation/template.ts {{usage.what | default(value='')}}"
+env = { CARGO_TARGET_DIR = "{{config_root}}/target" }
+
 [tasks.unused]
 run = "cargo-machete"
 

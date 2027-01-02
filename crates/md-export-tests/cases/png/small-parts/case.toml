@@ -1,0 +1,169 @@
+# Keys, pills, boxes to tick and others, large enough to see where each part is, and what is never justified.
+args = []
+trust = ["."]
+
+[files]
+"page.md" = '''
+Keys <kbd>Ctrl</kbd>+<kbd>🎉</kbd> and <kbd>A 🎉 b</kbd>, <kbd>A🎉</kbd>, <kbd>A-َ</kbd>, <kbd>🖱️ click</kbd>, <kbd>⌨️ A</kbd>, <kbd>A 1️⃣</kbd>, <kbd>⏯️</kbd>, <kbd>👩‍❤️‍👨</kbd>, `code 🎉`, *`code 🎉 in italics`*, <mark>marked</mark>. Of two fonts: <kbd>q̇</kbd>, `q̇`, *`q̇`*.
+
+- [ ] Not done
+- [x] Done
+
+A formula $x^2_1$ in text, and ![Dot](dot.svg) a picture.
+
+```md
+# Head
+[a](https://example.com/with/a/long/address)
+short
+	after a tab
+```
+
+```nodes
+[line("A ", text("pill", fill="#c8102e", colour="#ffffff"), " and ", text("one 🎉 more", fill="#9ec5fe"), ".", space=1), line(text("Large and long enough to need more than one line of it", size=1.6)), line(text("Large ", size=1.6), "and not"), line("After it"), box({}, line("In it"), title="-َ and q̇ in a title")]
+```
+'''
+"right-to-left.md" = '''
+---
+lang: ar
+---
+
+مفتاح <kbd>👩‍❤️‍👨</kbd>, <kbd>👩‍❤️‍👨 A</kbd>, <kbd>-َ A</kbd>, `a 👩‍❤️‍👨 b`, *`a -َ b`* و *-َ*.
+
+```nodes
+[box({}, line("In it"), title="-َ in a title")]
+```
+'''
+"formula.md" = '''
+A tall one: $\begin{matrix}a \\ b \\ c \\ d \\ e \\ f \\ g \\ h \\ i \\ j \\ k \\ l \\ m \\ n \\ o \\ p \\ q \\ r \\ s \\ t\end{matrix}$.
+'''
+"aligned.md" = '''
+<p align="center">In the middle, in words enough for more than one line, so here are some more of them.</p>
+
+## <kbd>Key</kbd> and <mark>mark</mark> in a heading
+
+> [!NOTE]
+> In a box
+
+![Dot](dot.svg)
+
+: The caption of it, in words enough for more than one line, so here are some more of them.
+
+The end, in words enough for more than one line, so here are some more of them too.
+
+```js
+const name = "a long line of code that needs more than one line of it" + "a long line of code";
+```
+'''
+"headings.md" = '''
+# A long first heading
+
+## A long second heading
+
+Text
+'''
+"boxed.md" = '''
+```nodes
+[box({}, line("In it"), title="Title")]
+```
+'''
+"arrow.md" = '''
+```nodes
+[box({"marker": "→"}, heading(1, "First"), line("In it"))]
+```
+'''
+"pill.md" = '''
+```nodes
+[line(text("pill", fill="#c8102e", colour="#ffffff")), line(text("A", fill="#c8102e", colour="#ffffff", size=4))]
+```
+'''
+"dot.svg" = '''
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="10"/></svg>
+'''
+"nodes/md-export-plugin.yaml" = '''
+{ contract: 1, name: nodes, kind: transform, command: [python, nodes.py], match: [{ type: code, lang: nodes }] }
+'''
+"nodes/nodes.py" = '''
+import json, sys
+
+
+def text(value, **look):
+    return {"type": "text", "value": value, **({"data": {"look": look}} if look else {})}
+
+
+def line(*children, **data):
+    children = [text(child) if isinstance(child, str) else child for child in children]
+    return {"type": "paragraph", "children": children, "data": data}
+
+
+def heading(depth, value, **data):
+    return {"type": "heading", "depth": depth, "children": [text(value)], "data": data}
+
+
+def box(data, *children, title=None):
+    attributes = {"title": title} if title else {}
+    return {"type": "containerDirective", "name": "card", "attributes": attributes, "data": data, "children": children}
+
+
+def items(*children, start=None, **data):
+    children = [{"type": "listItem", "children": child} for child in children]
+    return {"type": "list", "ordered": start is not None, "start": start, "children": children, "data": data}
+
+
+def table(*rows, **data):
+    cells = [[{"type": "tableCell", "children": [text(cell)]} for cell in row] for row in rows]
+    return {"type": "table", "align": [None] * len(rows[0]), "children": [{"type": "tableRow", "children": row} for row in cells], "data": data}
+
+
+def lines(count):
+    return [line(f"Line {number} of {count}") for number in range(1, count + 1)]
+
+
+request = json.load(sys.stdin.buffer)
+replacements = [{"id": node["id"], "nodes": eval(node["node"]["value"])} for node in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+"one-setting/design.yaml" = '''
+{ version: 1, headings: { 1: { size: 3 } } }
+'''
+"own/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+body: { align: justify }
+headings: { 2: { fill: primary, colour: "#ffffff" } }
+captions: { italic: true }
+'''
+"md-export.yaml" = '''
+version: 1
+plugins:
+  nodes: { path: nodes }
+  callouts: { enabled: true }
+  maths: { enabled: true }
+  png: { options: { paper: a7, margin: 5mm, scale: 3 } }
+jobs:
+  one-setting: { files: [boxed.md, headings.md], output: one-setting.png, mode: combined, title: A title of more than one line, options: { png: { paper: a8 } }, design: ./one-setting }
+  tiny: { files: [headings.md, arrow.md], output: tiny, mode: files, format: png, options: { png: { paper: a8 } } }
+  tiny-design: { files: [headings.md], output: tiny-design, mode: files, format: png, options: { png: { paper: a8 } }, design: modern }
+  large: { files: [pill.md], output: large, mode: files, format: png, options: { png: { paper: a8, scale: 8, page_numbers: false } } }
+  small: { files: ['*.md'], exclude: [pill.md, headings.md, boxed.md, arrow.md], output: small, mode: files, format: png, design: { extends: plain, header: { left: "-َ" } } }
+  justified: { files: [aligned.md], output: justified, mode: files, format: png, design: ./own }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[png]
+files = [
+  "one-setting.png",
+  "tiny/headings.png",
+  "tiny/arrow.png",
+  "tiny-design/headings.png",
+  "large/pill.png",
+  "small/page.png",
+  "small/formula.png",
+  "small/right-to-left.png",
+  "small/aligned.png",
+  "justified/aligned.png",
+]

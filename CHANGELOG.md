@@ -27,6 +27,11 @@ What changed for those who use md-export or write plugins for it, in the format 
 - A chart that reads a part of something that is not in the data, such as `datum.a.b`, now gives an error that says so. It was about Vega's own code.
 - A chart whose `title` only has a `subtitle` has that as its alternative text, not “[object Object]”.
 - In a PDF or PNG with text from right to left, a sign with a vowel that its font lacks, such as `-َ`, is no longer drawn twice. In keys and code, neither is a part of a joined emoji, such as the heart in 👩‍❤️‍👨.
+- In the header or footer of a PDF or PNG on very small paper, texts beside each other no longer touch, and words too long for the line break instead of running off the page.
+- On small paper, the subtitle of a long title on a block of colour, as in the design `bold`, is no longer larger than the title, and starts where the title does.
+- In a PDF or PNG, a very long title on small paper, as on a cover, no longer leaves the page before it empty. On a block of colour, one with a subtitle is smaller, to be on one page.
+- A PDF or PNG of ten pages or more, with a page number in a header or footer that has to be smaller to fit, no longer warns that the “document did not converge”.
+- In a PDF or PNG, a key with an emoji in its text, such as `<kbd>A 🎉 b</kbd>`, no longer has lines through the middle.
 
 ## [2.9.1] - 2027-01-01
 

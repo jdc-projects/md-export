@@ -10,6 +10,8 @@ publish.workspace = true
 [features]
 # What `mise run profile` needs, and no release has.
 profile = ["dep:md-export-heap", "dep:typst-timing"]
+# What `mise run mutation-template` needs, and no release has: the template is read from $MUTATION_TEMPLATE.
+other-template = []
 
 [dependencies]
 base64.workspace = true
