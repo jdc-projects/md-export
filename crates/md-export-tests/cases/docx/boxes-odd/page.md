@@ -112,6 +112,12 @@ In one group:
 [{"type": "containerDirective", "children": [{"type": "paragraph", "children": [{"type": "text", "value": "a"}]}, {"type": "paragraph", "children": [{"type": "text", "value": "b"}]}], "name": "box", "attributes": {}, "data": {"group": true, "marker": "", "names": ["grouped"]}}, {"type": "containerDirective", "children": [{"type": "paragraph", "children": [{"type": "text", "value": "c"}]}], "name": "box", "attributes": {}, "data": {"group": true}}]
 ```
 
+Titles on columns and groups:
+
+```tree
+[{"type": "containerDirective", "children": [{"type": "paragraph", "children": [{"type": "text", "value": "a"}]}, {"type": "paragraph", "children": [{"type": "text", "value": "b"}]}], "name": "box", "attributes": {"title": "On columns"}, "data": {"columns": [1, 1]}}, {"type": "containerDirective", "children": [{"type": "paragraph", "children": [{"type": "text", "value": "c"}]}], "name": "box", "attributes": {"title": "On a group"}, "data": {"group": true}}, {"type": "containerDirective", "children": [{"type": "paragraph", "children": [{"type": "text", "value": "d"}]}], "name": "box", "attributes": {}, "data": {"look": {"accent": {"light": "quiet", "dark": "#ffffff"}, "fill": {"light": "line", "dark": "#000000"}}}}, {"type": "paragraph", "children": [{"type": "text", "value": "In two colours", "data": {"look": {"colour": {"light": "link", "dark": "#ffffff"}}}}]}]
+```
+
 Names of looks:
 
 ```tree

@@ -12,6 +12,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 - In a PDF, more letters with marks are there once for a screen reader and in what is copied: one with a mark of its own and another one, such as `Ǜ` with a dot below, a Hebrew one with its vowel, and an Arabic one that comes again in another shape. They were there twice.
 - In a PDF, an accent typed as a character of its own no longer loses its letter where the same one is next to it in italics or bold, as in a table. The page looked right already.
 - In a design of your own with `title_fill` and no `colour` for boxes, the title of a box without a colour is no longer in the colour that it is on.
+- A box of a plugin that has columns and a title, or that is kept on one page, has the design's `colour` for boxes too.
 - A Word file in Urdu, Kashmiri or Punjabi of Pakistan runs from right to left, as one in Arabic does.
 - On a runner of your own, jobs that install md-export with the GitHub action at the same time no longer delete each other's install, which could make one fail with “cannot install md-export”.
 

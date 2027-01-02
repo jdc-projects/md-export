@@ -63,3 +63,9 @@ Many columns:
 ```tree
 [{"type": "containerDirective", "children": [{"type": "paragraph", "children": [{"type": "text", "value": "0"}]}, {"type": "paragraph", "children": [{"type": "text", "value": "1"}]}, {"type": "paragraph", "children": [{"type": "text", "value": "2"}]}, {"type": "paragraph", "children": [{"type": "text", "value": "3"}]}, {"type": "paragraph", "children": [{"type": "text", "value": "4"}]}, {"type": "paragraph", "children": [{"type": "text", "value": "5"}]}, {"type": "paragraph", "children": [{"type": "text", "value": "6"}]}, {"type": "paragraph", "children": [{"type": "text", "value": "7"}]}, {"type": "paragraph", "children": [{"type": "text", "value": "8"}]}, {"type": "paragraph", "children": [{"type": "text", "value": "9"}]}, {"type": "paragraph", "children": [{"type": "text", "value": "10"}]}, {"type": "paragraph", "children": [{"type": "text", "value": "11"}]}], "name": "box", "attributes": {}, "data": {"columns": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}}]
 ```
+
+Titles on columns and groups:
+
+```tree
+[{"type": "containerDirective", "children": [{"type": "paragraph", "children": [{"type": "text", "value": "a"}]}, {"type": "paragraph", "children": [{"type": "text", "value": "b"}]}], "name": "box", "attributes": {"title": "On columns"}, "data": {"columns": [1, 1]}}, {"type": "containerDirective", "children": [{"type": "paragraph", "children": [{"type": "text", "value": "c"}]}], "name": "box", "attributes": {"title": "On a group"}, "data": {"group": true}}, {"type": "containerDirective", "children": [{"type": "paragraph", "children": [{"type": "text", "value": "d"}]}], "name": "box", "attributes": {}, "data": {"look": {"accent": {"light": "quiet", "dark": "#ffffff"}, "fill": {"light": "line", "dark": "#000000"}}}}, {"type": "paragraph", "children": [{"type": "text", "value": "In two colours", "data": {"look": {"colour": {"light": "link", "dark": "#ffffff"}}}}]}]
+```

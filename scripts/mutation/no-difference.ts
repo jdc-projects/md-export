@@ -49,7 +49,7 @@ export const NO_DIFFERENCE: Known[] = [
   {
     why: "the list itself has no depth, so it counts for nothing among the headings",
     file: "plugins/docx/contents.ts",
-    change: /place\.type === "heading"/,
+    change: /place\.type === "heading" -> true$/,
   },
   always("docx/blocks.ts", /if \(!first\) return \[\]/, /-> (false|\["Stryker was here"\])$/),
   always("docx/contents.ts", /\?\? \[\]/),
@@ -64,14 +64,22 @@ export const NO_DIFFERENCE: Known[] = [
   always(
     "docx/write.ts",
     /notes\[name\]|data\?\.number|"children" in first/,
-    /^OptionalChaining|-> true$/,
+    /^OptionalChaining|: "children" in first -> true$/,
   ),
   always("docx/write.ts", /!\("paragraph" in block\)\) return block/, /-> false$/),
   always("docx/write.ts", /this\.turn\(false\)/, /false -> true$/),
-  always("docx/write.ts", /node\.type === "heading" && node\.depth/, /-> true$/),
+  always(
+    "docx/write.ts",
+    /node\.type === "heading" && node\.depth/,
+    /: node\.type === "heading" -> true$/,
+  ),
   always("docx/write/boxes.ts", /children\[0\]\?\.type/, /^OptionalChaining/),
   always("docx/write/boxes.ts", /data\?\.columns\?\.length/, /"containerDirective" -> true$/),
-  always("docx/write/lists.ts", /top\?\.|^ +head &&$/, /^OptionalChaining|-> true$/),
+  always(
+    "docx/write/lists.ts",
+    /top\?\.|^ +head &&$/,
+    /^OptionalChaining|"paragraph" in head -> true$/,
+  ),
   always("docx/write/lists.ts", /return drawItem/, /"listItem" -> ""$/),
   always("docx/write/running.ts", /theme\.edge\(band\.bar/, /^OptionalChaining/),
   always(
@@ -161,6 +169,6 @@ export const NO_DIFFERENCE: Known[] = [
   {
     why: "whoever reads the message sees only that the font does not work",
     file: "plugins/docx/fonts.ts",
-    change: /`no \$\{name\}`|=== undefined -> false$/,
+    change: /`no \$\{name\}`|entry === undefined -> false$/,
   },
 ];

@@ -239,6 +239,33 @@ word/document.xml
 <w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
 <w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">c</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
 <w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">Titles on columns and groups:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="Callout"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="CalloutTitle"/></w:pPr><w:r><w:rPr><w:color w:val="59636E"/></w:rPr><w:t xml:space="preserve">On columns</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="Columns"/><w:tblW w:type="dxa" w:w="9278"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="4529"/><w:gridCol w:w="220"/><w:gridCol w:w="4529"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="4529"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">a</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="220"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="4529"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">b</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/><w:spacing w:after="0"/></w:pPr></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="Callout"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="CalloutTitle"/></w:pPr><w:r><w:rPr><w:color w:val="59636E"/></w:rPr><w:t xml:space="preserve">On a group</w:t></w:r></w:p>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">c</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox2"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">d</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:rPr><w:color w:val="0550AE"/></w:rPr><w:t xml:space="preserve">In two colours</w:t></w:r></w:p>
 <w:p><w:r><w:t xml:space="preserve">Names of looks:</w:t></w:r></w:p>
 <w:tbl><w:tblPr><w:tblStyle w:val="CalloutTwoWords"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
 <w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
@@ -292,6 +319,7 @@ word/styles.xml
 <w:style w:type="table" w:customStyle="1" w:styleId="Columns"><w:name w:val="Columns"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="99"/><w:tblPr><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
 <w:style w:type="table" w:customStyle="1" w:styleId="CalloutBox"><w:name w:val="Callout Box"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="99"/><w:tblPr><w:tblBorders><w:left w:val="single" w:sz="24" w:space="0" w:color="8250DF"/></w:tblBorders><w:tblCellMar><w:top w:w="120" w:type="dxa"/><w:left w:w="180" w:type="dxa"/><w:bottom w:w="120" w:type="dxa"/><w:right w:w="180" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="F6F3FD"/></w:tcPr></w:style>
 <w:style w:type="table" w:customStyle="1" w:styleId="Callout"><w:name w:val="Callout"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="99"/><w:tblPr><w:tblBorders><w:left w:val="single" w:sz="24" w:space="0" w:color="59636E"/></w:tblBorders><w:tblCellMar><w:top w:w="120" w:type="dxa"/><w:left w:w="180" w:type="dxa"/><w:bottom w:w="120" w:type="dxa"/><w:right w:w="180" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="F3F4F5"/></w:tcPr></w:style>
+<w:style w:type="table" w:customStyle="1" w:styleId="CalloutBox2"><w:name w:val="Callout Box 2"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="99"/><w:tblPr><w:tblBorders><w:left w:val="single" w:sz="24" w:space="0" w:color="59636E"/></w:tblBorders><w:tblCellMar><w:top w:w="120" w:type="dxa"/><w:left w:w="180" w:type="dxa"/><w:bottom w:w="120" w:type="dxa"/><w:right w:w="180" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="D1D9E0"/></w:tcPr></w:style>
 <w:style w:type="table" w:customStyle="1" w:styleId="CalloutTwoWords"><w:name w:val="Callout Two Words"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="99"/><w:tblPr><w:tblBorders><w:left w:val="single" w:sz="24" w:space="0" w:color="8250DF"/></w:tblBorders><w:tblCellMar><w:top w:w="120" w:type="dxa"/><w:left w:w="180" w:type="dxa"/><w:bottom w:w="120" w:type="dxa"/><w:right w:w="180" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="F6F3FD"/></w:tcPr></w:style>
 <w:style w:type="table" w:customStyle="1" w:styleId="CalloutWwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"><w:name w:val="Callout Wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="99"/><w:tblPr><w:tblCellMar><w:top w:w="120" w:type="dxa"/><w:left w:w="180" w:type="dxa"/><w:bottom w:w="120" w:type="dxa"/><w:right w:w="180" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="EEEEEE"/></w:tcPr></w:style>
 <w:style w:type="table" w:customStyle="1" w:styleId="CalloutWwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww2"><w:name w:val="Callout Wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww 2"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="99"/><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="6" w:space="0" w:color="123456"/><w:left w:val="single" w:sz="6" w:space="0" w:color="123456"/><w:bottom w:val="single" w:sz="6" w:space="0" w:color="123456"/><w:right w:val="single" w:sz="6" w:space="0" w:color="123456"/></w:tblBorders><w:tblCellMar><w:top w:w="120" w:type="dxa"/><w:left w:w="180" w:type="dxa"/><w:bottom w:w="120" w:type="dxa"/><w:right w:w="180" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>

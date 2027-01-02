@@ -58,9 +58,13 @@ fn follow_design(node: &mut Node, design: &Design) {
     let is_filled = boxes.is_some_and(|boxes| boxes.title_fill == Some(true));
     // What renderers draw a plain box in anyway.
     let usual = || is_filled.then(|| Colour::One(tone("quiet")));
-    let is_plain = node.marker().is_none()
-        && !node.has_columns()
-        && !node.is_group()
+    let is_box = if node.is_group() {
+        has_box(node)
+    } else {
+        !node.has_columns() || has_box(node) || node.children().first().is_some_and(Node::is_label)
+    };
+    let is_plain = is_box
+        && node.marker().is_none()
         && node.look().is_none_or(|look| *look == Look::default());
     if is_plain && let Some(colour) = boxes.and_then(|boxes| boxes.colour.clone().or_else(usual)) {
         node.data.get_or_insert_default().look = Some(Look {
@@ -238,7 +242,7 @@ fn settle_group(node: &mut Node) {
     }
 }
 
-/// Whether a group says that it has a box.
+/// Whether a group, or what has columns, says that it has a box.
 fn has_box(node: &Node) -> bool {
     let is_titled = matches!(&node.kind, Kind::ContainerDirective { attributes, .. } if attributes.title.is_some());
     is_titled || node.look().is_some()

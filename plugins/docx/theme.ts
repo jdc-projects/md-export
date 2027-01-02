@@ -66,7 +66,8 @@ export class Theme {
 
   /** As Word writes it. Paper is always light. */
   colour(colour: Colour) {
-    return typeof colour === "string" && this.#isTone(colour) ? this.tones[colour] : hex(colour);
+    const tone = typeof colour === "string" ? colour : colour.light;
+    return this.#isTone(tone) ? this.tones[tone] : hex(tone);
   }
 
   #isTone(tone: string): tone is keyof Theme["tones"] {
