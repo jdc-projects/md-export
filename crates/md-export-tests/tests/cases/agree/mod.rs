@@ -379,9 +379,12 @@ pub(crate) struct Files<'a> {
     pub(crate) png: Option<&'a str>,
 }
 
-/// Takes out what is meant for a case, and adds what was meant but is no longer there.
-pub(crate) fn leave_out_meant(case: &str, found: &mut Vec<String>) {
-    for (_, start) in MEANT.iter().filter(|(name, _)| *name == case) {
+/// Takes out what is meant for a case, and adds what was meant but is no longer there, of the format `Word:` or of all.
+pub(crate) fn leave_out_meant(case: &str, format: &str, found: &mut Vec<String>) {
+    let meant = MEANT
+        .iter()
+        .filter(|(name, start)| *name == case && start.starts_with(format));
+    for (_, start) in meant {
         let count = found.len();
         found.retain(|what| !what.starts_with(start));
         if found.len() == count {
@@ -389,14 +392,6 @@ pub(crate) fn leave_out_meant(case: &str, found: &mut Vec<String>) {
                 "no longer differs, so take it off the list: {start}"
             ));
         }
-    }
-}
-
-/// The same for the differences in Word alone.
-pub(crate) fn leave_out_meant_in_word(case: &str, found: &mut Vec<String>) {
-    let meant = MEANT.iter().filter(|(name, _)| *name == case);
-    for (_, start) in meant {
-        found.retain(|what| !what.starts_with(start));
     }
 }
 

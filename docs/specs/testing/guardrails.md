@@ -23,7 +23,7 @@ An exception names the single finding it covers and says why.
 | Dependencies            | `cargo-deny`: advisories, licences, sources, duplicate versions                                                                    |
 | Code security           | CodeQL, in CI only                                                                                                                 |
 | Secrets                 | `gitleaks`; GitHub push protection                                                                                                 |
-| Mutation                | `cargo-mutants`, in CI only: see the [strategy](strategy.md#mutation-tests)                                                        |
+| Mutation                | `cargo-mutants`, in CI only, and StrykerJS for the plugins in TypeScript: see the [strategy](strategy.md#mutation-tests)           |
 
 **If the project gains containers or infrastructure as code, their gates come with them in the same
 change:** at least `hadolint` and `trivy` for images, and `checkov` with the tool's own validation for

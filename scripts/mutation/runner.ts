@@ -25,8 +25,9 @@ if (!cases) throw new Error("needs $MUTATION_CASES");
 const times = join(root, "target/mutation/times.json");
 const exe = process.platform === "win32" ? ".exe" : "";
 const OWN = "the plugins' own tests";
-/** Longer than any case takes, on a computer that is busy. */
+/** A change can make a test go on for ever. Each has this long, or this many times as long as without a change. */
 const AT_LEAST = 20_000;
+const TIMES = 5;
 
 const start = (args: string[], limit: number, env: NodeJS.ProcessEnv = {}) =>
   new Promise<{ code: number | null; output: string; isLate: boolean }>((done) => {
@@ -124,7 +125,7 @@ class Cases implements TestRunner {
         __STRYKER_ACTIVE_MUTANT__: activeMutant.id,
         ...(isOnlyForWord(activeMutant.fileName) && ONLY_WORD),
       };
-      const limit = Math.max(AT_LEAST, timeout);
+      const limit = Math.min(timeout, Math.max(AT_LEAST, TIMES * (this.#times[name] ?? 0)));
       const { code, output, isLate } = await start([name, "--exact"], limit, env);
       if (isLate) return { status: MutantRunStatus.Timeout };
       if (code !== 0)

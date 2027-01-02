@@ -8,6 +8,7 @@ flowchart LR
   pr([Pull request]) --> gates[Static gates: Linux]
   pr -- changes more than documentation --> tests[Build and all tests: Linux, macOS, Windows]
   pr -- changes more than documentation --> mutation[Mutation, changed lines: Linux]
+  pr -- changes a plugin in TypeScript --> plugins[Mutation of plugins, changed lines: Linux] --> summary[Summary of the run]
   pr -- "changes only documentation, and the website's docs" --> website[Build and the website's tests: Linux]
   pr --> codeql[CodeQL: Linux] --> alerts[Code scanning rule] --> trunk
   gates --> required[Required check]
@@ -25,7 +26,7 @@ flowchart LR
 - **Each platform builds and tests on its own runner.** Cross-compiling could build most binaries from Linux,
   but fonts, paths, processes and plugins must be tested on the real system.
 - **One required check** always runs, and fails if any job failed, was cancelled or was skipped, except for tests that the change does not need. Adding
-  a job needs no change to the branch rules.
+  a job needs no change to the branch rules. Only the mutation tests of plugins are not part of it, as not every gap there needs a test.
 - **Branches must be up to date with `trunk` to merge.** What was tested is then what lands, so
   `trunk` does not repeat the tests. It only saves the caches that pull requests restore, and runs
   CodeQL to keep its alerts current.
@@ -48,6 +49,7 @@ flowchart LR
   pull request needs a reason: that it often finds what nothing else there does.
 - **The [GitHub action](../operations/releases.md#github-action) is tried on Linux, and only if its own files change**, with the md-export released last. Nothing is built for it.
 - **A pull request finishes within 15 minutes** once the caches are warm. Going over is a bug, except when it also builds the release archives.
+  The mutation tests of plugins, for which nobody has to wait, stop after 30 minutes and say so.
 - **Failures leave evidence:** the PDFs, page images and visual differences are kept as artefacts.
 
 ## Security

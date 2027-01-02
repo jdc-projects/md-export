@@ -246,7 +246,7 @@ fn check_formats(case: &Case, source: &Path, home: &Path) -> Result<()> {
         .file_name()
         .and_then(OsStr::to_str)
         .unwrap_or_default();
-    agree::leave_out_meant(name, &mut found);
+    agree::leave_out_meant(name, "", &mut found);
     if found.is_empty() {
         return Ok(());
     }
@@ -266,7 +266,7 @@ fn check_word(case: &Case, source: &Path, home: &Path) -> Result<()> {
     let html = (&*page, &*html.warnings);
     let mut found = agree::differences_in_word(html, (&word.data, &word.warnings))?;
     let name = source.file_name().and_then(OsStr::to_str);
-    agree::leave_out_meant_in_word(name.unwrap_or_default(), &mut found);
+    agree::leave_out_meant(name.unwrap_or_default(), "Word:", &mut found);
     if found.is_empty() {
         return Ok(());
     }

@@ -99,6 +99,7 @@ tests start md-export, which starts the plugin.
 
 - **Each pull request:** matching, replacing and contract validation only, on the lines that it changes. A gap stops it.
   The lines that it changes in plugins are tried too, but a gap there is only in the summary of the run.
+  A change to an expression of several lines is tried only if all of them are new.
 - **Each night:** a seventh of the core, the contract, the command-line program, the renderers and what measures text, so
   all of it in a week, by all tests that run the program or use the core. So are the plugins, by the cases and their own tests.
   A gap stops nothing, but is in an issue, with the file, the line and the change.
