@@ -26,7 +26,7 @@ figures
 [My Table 9](#trips) [Table 9 here](#trips) [Table](#trips) [Table x](#trips) [Table 1.x](#trips) [Tables 9](#trips) [No. 9](#trips)
 [`Table 9`](#trips) [**`Table 9`**](#trips) [Table `9`](#trips) [**Table `9`**](#trips) [~~Table 9~~](#trips)
 
-[Table 9](https://example.com) [Table 9](HTTPS://example.com) [Table 9](mailto:a@example.com) [Table 9](#a:b) <a id="a:b"></a>
+[Table 9](https://example.com) [Table 9](HTTPS://example.com) [Table 9](mailto:a@example.com) [Table 9](#a:b) <a id="a:b"></a> [Table 9 ](#the-same)stays
 
 | A |
 | - |

@@ -201,13 +201,21 @@ fn a_word_file_holds_the_font_if_it_may() -> Result {
     let mut old = good[first..first + 8].to_vec();
     old[..2].copy_from_slice(&[0, 1]);
     old[6..].copy_from_slice(&[0, 1]);
+    // And each as a name that is not for Windows, so that it has none for Word.
+    let names = first - 6;
+    let count = usize::from(u16::from_be_bytes([good[names + 2], good[names + 3]]));
+    let mut none = good[first..first + 12 * count].to_vec();
+    for name in none.chunks_mut(12) {
+        name[..4].copy_from_slice(&[0, 0, 0, 3]);
+    }
     let list = find(b"OS/2").ok_or("no OS/2")?;
-    let changes: [(usize, &[u8], usize); 6] = [
+    let changes: [(usize, &[u8], usize); 7] = [
         (uses, &[0, 0x2], 0),
         (uses, &[0, 0x4], 0),
         (uses, &[0, 0x8], 4),
         (uses, &[0x2, 0x8], 0),
         (first, &old, 4),
+        (first, &none, 0),
         (0, b"OTTO", 0),
     ];
     let convert = |at: usize, bytes: &[u8]| -> Result {
