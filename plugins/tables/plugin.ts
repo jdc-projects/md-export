@@ -45,7 +45,7 @@ const parseCsv = (text: string, separator: string, line: number) => {
     row.cells.push(cell);
     if (text[at] === separator) {
       at++;
-      if (at < text.length && text[at] !== "\n") continue;
+      if (at < text.length) continue;
       row.cells.push(""); // the last one is empty
     }
     row.isBlank = !isQuoted && row.cells.length === 1 && cell.trim() === "";
@@ -175,7 +175,7 @@ const table = (source: string, { columns, separator }: Settings, path: string): 
   const extension = posix.extname(path).toLowerCase();
   if (separator !== undefined && (extension === ".json" || !/^[^"\r\n]$/.test(separator)))
     throw new Error('separator must be one character, such as ";" or "\\t", and is only for CSV');
-  const text = source.replace(/^\ufeff/, "").replace(/\r\n?/g, "\n");
+  const text = source.replace(/\r\n?/g, "\n");
   const { names, rows } =
     extension === ".json"
       ? fromJson(text, path)

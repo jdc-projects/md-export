@@ -1,0 +1,23 @@
+# The option that is wrong is named, and why.
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = '''
+version: 1
+plugins:
+  mermaid:
+    options:
+      config:
+        flowchart: { theme: dark, curve: linear }
+        sequence: { theme: 5 }
+        fontSize: 12
+        pie: { theme: gone }
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = [
+  "ERROR md-export.yaml: plugins.mermaid.options.config.pie.theme: unknown theme \"gone\"",
+]
+stderr_lines = 1

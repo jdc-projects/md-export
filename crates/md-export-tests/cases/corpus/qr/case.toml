@@ -1,5 +1,6 @@
 # A code with an address is a link too.
 args = ["convert", "page.md", "--design", "modern"]
+approved_page = true
 
 [files]
 "page.md" = '''

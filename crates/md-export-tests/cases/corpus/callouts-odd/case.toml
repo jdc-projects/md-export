@@ -1,0 +1,74 @@
+# What is nearly a callout stays a quote, and what is one may have little in it.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+> **[!NOTE]**
+> Bold, so not one
+
+> Text [!NOTE]
+> Not at the start
+
+> - [!NOTE]
+
+> - [!NOTE]
+>   In a list in a quote
+
+> `[!NOTE]`\
+> As code
+
+> [!NOTE]
+
+> [!NOTE]
+>
+> Apart
+
+> [!NOTE]	 
+> With space after it
+
+> [!NOTE]  
+> With a line break
+
+> [!NOTE]*with more*
+> on its line
+
+> [!noTE]
+> In small letters
+>
+> > [!TIP]
+> > In another
+>
+> > [!NOTE]
+>
+> > A quote
+
+> [!toString]
+> Not a type
+
+- > [!TIP]
+  > In a list
+
+> ```text
+> [!NOTE]
+> ```
+
+> [!WARNING]
+> Its title is space
+
+> [!CAUTION]
+> Its title has space around it
+'''
+"md-export.yaml" = '''
+version: 1
+plugins:
+  callouts: { enabled: true, options: { titles: { warning: '  ', caution: ' Mind ' } } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 40: callouts: unknown type of callout [!toString] is left as a quote\n",
+]
+stderr_lines = 1

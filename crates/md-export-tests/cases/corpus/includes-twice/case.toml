@@ -1,5 +1,6 @@
 # What a file holds is the same each time, one that is not good Markdown can still be shown, and later errors know their place.
 args = ["convert", "page.md"]
+approved_page = true
 
 [files]
 "page.md" = '''

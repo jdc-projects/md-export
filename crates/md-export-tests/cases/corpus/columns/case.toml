@@ -1,5 +1,6 @@
 # Columns with all that can be in them. A row that does not fit goes to the next page.
 args = ["convert", "page.md"]
+approved_page = true
 trust = ["."]
 
 [files]

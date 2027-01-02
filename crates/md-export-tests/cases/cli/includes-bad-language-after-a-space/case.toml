@@ -1,0 +1,9 @@
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { includes: { enabled: true, options: { languages: { mmd: ' b' } } } } }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["plugins.includes.options.languages.mmd: must be the name of a language, such as mermaid\n"]

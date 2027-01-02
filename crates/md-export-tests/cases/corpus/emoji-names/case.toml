@@ -1,5 +1,6 @@
 # The list of contents has them too, and so has what comes from another file.
 args = ["convert", "page.md"]
+approved_page = true
 
 [files]
 "page.md" = '''

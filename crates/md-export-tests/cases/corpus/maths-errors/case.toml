@@ -1,5 +1,6 @@
 # Each stays as it was written, and the rest is drawn.
 args = ["convert", "page.md"]
+approved_page = true
 
 [files]
 "page.md" = """

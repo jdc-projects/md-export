@@ -1,0 +1,67 @@
+# How many levels there are, and what has headings that are not listed.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+# Title
+
+```contents
+depth: 1
+```
+
+```Contents
+depth: 2
+```
+
+```contents
+depth: 6
+```
+
+```contents
+```
+
+```text
+Not a list
+```
+
+    Nor this
+
+> ```contents
+> ```
+>
+> ## In a quote
+>
+> Text[^1]
+
+### Starts lower
+
+## Second
+
+#### Deep
+
+##### Deeper
+
+###### Deepest
+
+## **Bold** [link](https://example.com) and `code`
+
+[^1]: Of a note
+
+    # In a note
+
+    ```contents
+    ```
+
+    # Also in it
+'''
+"md-export.yaml" = '''
+version: 1
+plugins:
+  contents: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []

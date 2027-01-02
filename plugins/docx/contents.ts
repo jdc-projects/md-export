@@ -116,7 +116,6 @@ type Drawing = {
 /** `nodes` is all of the document that the list is in, or of its part of a combined one. */
 type Around = {
   nodes: View[];
-  isPart: boolean;
   /** How many levels to list, if that is known. */
   depth: number | undefined;
 };
@@ -141,7 +140,7 @@ export class ContentsLists {
     const usual = isCut ? last : Math.min(6, Math.max(last, top + USUAL_LEVELS - 1));
     const levels = `${top}-${around.depth ?? usual}`;
     // Word would list the headings before it too, such as the title of the document, and those of other parts.
-    const isLimited = around.isPart || at > 0;
+    const isLimited = at > 0;
     const scope = `contents_${this.#count + 1}`;
     const field = `TOC \\o "${levels}" ${isLimited ? `\\b ${scope} ` : ""}\\h \\z \\u`;
     // Word replaces all that is in the list, so links to it need a place before it.

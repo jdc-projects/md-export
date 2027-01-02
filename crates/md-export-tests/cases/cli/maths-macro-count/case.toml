@@ -1,0 +1,13 @@
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "$x$\n"
+"md-export.yaml" = "{ version: 1, on_error: warn, plugins: { maths: { enabled: true, options: { macros: { b: [b, 1.5] } } } } }"
+
+[expect]
+code = 2
+stdout = []
+stderr = [
+  "ERROR md-export.yaml: plugins.maths.options.macros.b: must be text, or a list of the text, how many arguments it takes, and the default of the first",
+]
+stderr_lines = 1

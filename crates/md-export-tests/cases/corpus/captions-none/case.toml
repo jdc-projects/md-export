@@ -1,6 +1,7 @@
 # What only looks like one stays text, and of two for one thing, the last way to write it counts.
 args = ["convert", "page.md", "--config", "config.yaml"]
 approved_word = ["document", "footnotes"]
+approved_page = true
 
 [files]
 "config.yaml" = "{ version: 1, plugins: { includes: { enabled: true } } }"

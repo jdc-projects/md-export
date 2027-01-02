@@ -1,0 +1,22 @@
+# A bullet beside a heading leaves no room for Word's own number, also if the heading is in a quote.
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document"]
+
+[files]
+"page.md" = '''
+# Title
+
+- > ## In a quote in a list
+
+## After it
+'''
+"md-export.yaml" = "{ version: 1, design: { numbered_headings: true } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = []

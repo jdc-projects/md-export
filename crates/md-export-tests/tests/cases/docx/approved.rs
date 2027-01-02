@@ -1,9 +1,9 @@
 //! Compares what Word is told with an approved text, as no other test looks at each size, colour and distance.
 
-use std::{env, fmt::Write, fs, path::Path};
+use std::{fmt::Write, path::Path};
 
 use super::Word;
-use crate::{Result, look};
+use crate::{Result, approved::compare};
 
 const NAME: &str = "approved-word.xml";
 /// Each starts a line, so that a change shows where it is.
@@ -31,21 +31,7 @@ pub(crate) fn approve(data: &[u8], parts: &[String], source: &Path) -> Result<()
     if made.is_empty() {
         return Err(format!("the Word file has no part that starts with any of {parts:?}").into());
     }
-    let approved = source.join(NAME);
-    let before = fs::read_to_string(&approved).unwrap_or_default();
-    if made == before {
-        return Ok(());
-    }
-    if env::var_os("MD_EXPORT_APPROVE").is_some() {
-        return Ok(fs::write(approved, made)?);
-    }
-    let folder = look::made(source);
-    fs::create_dir_all(&folder)?;
-    fs::write(folder.join(NAME), &made)?;
-    let other = made.lines().zip(before.lines()).find(|(a, b)| a != b);
-    let (now, before) = other.unwrap_or(("more or fewer lines", "the approved ones"));
-    let folder = folder.display();
-    Err(format!("Word is told something else: see {folder}\n{now}\ninstead of\n{before}").into())
+    compare(&made, NAME, source)
 }
 
 /// The parts whose names start with one of these, such as `header` for `word/header1.xml`, each under its name.

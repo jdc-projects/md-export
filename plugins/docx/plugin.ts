@@ -118,9 +118,8 @@ const write = async (prepared: Prepared, request: RenderRequest, id: string) => 
       const next = pieces[index + 1]?.node;
       const blocks = writer.blocks([node], writer.page, isEnd ? undefined : next);
       if (isEnd) blocks.push(...writer.end());
-      // A section starts a page anyway.
-      const isFirst = index === 0 && (at > 0 || !front.length);
-      return isStart && !isFirst ? onNewPage(blocks) : blocks;
+      // A section starts a page anyway, and the first has the list of contents before any document.
+      return isStart && index > 0 ? onNewPage(blocks) : blocks;
     });
     if (at === runs.length - 1) body.push(...writer.end());
     return {

@@ -1,6 +1,7 @@
 [files]
 extend-exclude = [
   "crates/md-export-tests/cases/corpus/mermaid-examples-*/", # from Mermaid's documentation
+  "crates/md-export-tests/cases/corpus/*/approved-page.html", # has pictures and names made from numbers
   "website/static/linux/md-export.asc", # a key
   "website/static/linux/md-export.sources",
 ]

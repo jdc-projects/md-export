@@ -1,5 +1,6 @@
 # What comes in is drawn as the rest is, and names in it do not clash.
 args = ["convert", "--image-root", ".", "docs/page.md"]
+approved_page = true
 
 [files]
 "docs/page.md" = '''

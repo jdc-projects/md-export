@@ -1,5 +1,6 @@
 # In every format alike.
 args = ["convert", "page.md", "--set", "version=2.60"]
+approved_page = true
 
 [files]
 "page.md" = '''

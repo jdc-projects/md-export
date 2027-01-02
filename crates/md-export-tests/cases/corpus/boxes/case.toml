@@ -1,5 +1,6 @@
 # Boxes and lists with every look and marker, by a plugin that is not ours.
 args = ["convert", "page.md"]
+approved_page = true
 trust = ["."]
 
 [files]

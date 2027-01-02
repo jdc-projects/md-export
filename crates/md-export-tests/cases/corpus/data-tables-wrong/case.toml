@@ -1,0 +1,186 @@
+# What is nearly a table of data is refused, with what is wrong.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```table
+file: not-sep.csv
+```
+
+```table
+file: numbers.json
+```
+
+```table
+file: nulls.json
+```
+
+```table
+file: lists.json
+```
+
+```table
+file: texts.json
+```
+
+```table
+file: dots.csv.txt
+```
+
+```table
+file: two-names.csv
+```
+
+```table
+file: open.csv
+```
+
+```table
+file: only-sep.csv
+```
+
+```table
+file: blank.csv
+```
+
+```table
+file: good.csv
+columns: [{a: A, b: B}]
+```
+
+```table
+file: good.csv
+columns: [{a: [A]}]
+```
+
+```table
+file: good.csv
+columns: [[a, A]]
+```
+
+```table
+file: good.csv
+columns: [{}]
+```
+
+```table
+file: good.csv
+separator: ";;"
+```
+
+```table
+file: good.csv
+separator: "\""
+```
+
+```table
+file: good.csv
+separator: "\n"
+```
+
+```table
+file: pipes.csv
+```
+
+```table
+file: tabs.csv
+```
+
+```table
+file: commas.tsv
+```
+
+```table
+file: long.csv
+```
+
+```table
+file: yaml.json
+```
+'''
+"not-sep.csv" = '''
+xsep=|
+1
+'''
+"yaml.json" = "[{ a: 1 }]"
+"numbers.json" = "[1]"
+"nulls.json" = "[{ \"a\": 1 }, null]"
+"lists.json" = "[[1]]"
+"texts.json" = "[\"a\"]"
+"dots.csv.txt" = '''
+a
+'''
+"two-names.csv" = '''
+
+
+,a,
+1,2,3
+'''
+"open.csv" = '''
+a
+1
+"2
+
+'''
+"only-sep.csv" = "sep=;"
+"blank.csv" = '''
+ 
+
+'''
+"good.csv" = '''
+a,b
+1,2
+'''
+"pipes.csv" = '''
+a|b
+'''
+"tabs.csv" = '''
+a	b
+'''
+"commas.tsv" = '''
+a,b
+'''
+"long.csv" = '''
+a,b
+"1
+
+2",3
+
+4,5,6
+'''
+"md-export.yaml" = '''
+version: 1
+on_error: warn
+plugins:
+  tables: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: not-sep.csv line 1: tables: left as it was: has one column, \"xsep=|\"; if it should have more, set `separator`\n",
+  "WARN page.md: line 5: tables: left as it was: numbers.json: must be a list of records, such as [{ \"name\": 1 }]\n",
+  "WARN page.md: line 9: tables: left as it was: nulls.json: must be a list of records, such as [{ \"name\": 1 }]\n",
+  "WARN page.md: line 13: tables: left as it was: lists.json: must be a list of records, such as [{ \"name\": 1 }]\n",
+  "WARN page.md: line 17: tables: left as it was: texts.json: must be a list of records, such as [{ \"name\": 1 }]\n",
+  "WARN page.md: line 21: tables: left as it was: takes files that end in .csv, .tsv or .json\n",
+  "WARN page.md: two-names.csv line 3: tables: left as it was: columns 1, 3 have no name\n",
+  "WARN page.md: open.csv line 3: tables: left as it was: a quote is not closed\n",
+  "WARN page.md: line 33: tables: left as it was: only-sep.csv: is empty\n",
+  "WARN page.md: line 37: tables: left as it was: blank.csv: is empty\n",
+  "WARN page.md: line 41: tables: left as it was: each of `columns` must be a name, or `name: Heading`\n",
+  "WARN page.md: line 46: tables: left as it was: each of `columns` must be a name, or `name: Heading`\n",
+  "WARN page.md: line 51: tables: left as it was: each of `columns` must be a name, or `name: Heading`\n",
+  "WARN page.md: line 56: tables: left as it was: each of `columns` must be a name, or `name: Heading`\n",
+  "WARN page.md: line 61: tables: left as it was: separator must be one character, such as \";\" or \"\\t\", and is only for CSV\n",
+  "WARN page.md: line 66: tables: left as it was: separator must be one character, such as \";\" or \"\\t\", and is only for CSV\n",
+  "WARN page.md: line 71: tables: left as it was: separator must be one character, such as \";\" or \"\\t\", and is only for CSV\n",
+  "WARN page.md: pipes.csv line 1: tables: left as it was: has one column, \"a|b\"; if it should have more, set `separator`\n",
+  "WARN page.md: tabs.csv line 1: tables: left as it was: has one column, \"a b\"; if it should have more, set `separator`\n",
+  "WARN page.md: commas.tsv line 1: tables: left as it was: has one column, \"a,b\"; if it should have more, set `separator`\n",
+  "WARN page.md: long.csv line 6: tables: left as it was: the number of cells is 3, but 2 in the first row; is `separator` right?\n",
+  "WARN page.md: line 92: tables: left as it was: yaml.json: is not JSON: Expected '}'\n",
+]
+stderr_lines = 22

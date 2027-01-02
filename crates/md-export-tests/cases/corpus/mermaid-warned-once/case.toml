@@ -1,0 +1,41 @@
+# What is wrong with the config is said once, and not for each diagram.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```mermaid
+flowchart LR
+  a --> b
+```
+
+```mermaid
+flowchart LR
+  a --> b
+```
+
+```mermaid
+pie
+ "a": 1
+```
+
+```mermaid
+flowchart LR
+  a --> b
+```
+'''
+"md-export.yaml" = '''
+version: 1
+plugins:
+  mermaid: { options: { config: { nope: 1, flowchart: { gone: 1, curve: 5 } } } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: mermaid: Unknown config key \"nope\".\n",
+  "WARN page.md: mermaid: Unknown config key \"flowchart.gone\".\n",
+  "WARN page.md: line 1: mermaid: Unknown curve \"5\": edges are drawn with the default curve (curve: rounded)\n",
+]
+stderr_lines = 3

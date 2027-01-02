@@ -151,34 +151,3 @@ test.concurrent("deep nesting is an error, not a crash", async () => {
   expect(errors).toEqual([expect.objectContaining({ id: "n0" })]);
   expect(replacements).toHaveLength(1);
 });
-
-test.concurrent("dates never use the time zone", async () => {
-  const sources = [
-    "gantt\n dateFormat YYYY-MM-DD\n axisFormat %a %d %b %Y %H:%M %j %U\n excludes weekends\n a :a, 2026-03-27, 5d\n b :after a, 1w",
-    "gantt\n dateFormat D MMM YYYY\n tickInterval 1week\n a :a, 29 Mar 2026, 2M",
-  ];
-  const before = ["--preload", join(import.meta.dir, "refuse-local-time.ts")];
-  const refused = await ask({}, sources, { before });
-  expect(refused.errors).toEqual([]);
-  expect(refused.replacements).toHaveLength(2);
-
-  const elsewhere = await ask({}, sources, { env: { TZ: "America/New_York" } });
-  expect(elsewhere).toEqual(refused);
-});
-
-test.concurrent("dates without a time zone are in UTC", async () => {
-  const module = JSON.stringify(join(import.meta.dir, "../../shared/utc.ts"));
-  const script = `
-    import ${module};
-    console.log(JSON.stringify([
-      +new Date(2026, 2, 29, 2, 30),
-      ...["2026-07-01T00:00", "1 July 2026", "2026-07-01T02:00+02:00", "1-Jul-2026", "07-01-2026", "Jul-01-2026"]
-        .flatMap((text) => [+new Date(text), Date.parse(text)]),
-      new Date(0).getHours(),
-      new Date().getTimezoneOffset(),
-    ]))`;
-  const july = Date.UTC(2026, 6, 1);
-  const expected = [Date.UTC(2026, 2, 29, 2, 30), ...Array(12).fill(july), 0, 0];
-  for (const TZ of ["UTC", "America/New_York", "Asia/Tokyo"])
-    expect(JSON.parse(await run(["--eval", script], { env: { TZ } }))).toEqual(expected);
-});

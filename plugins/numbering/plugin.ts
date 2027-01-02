@@ -48,19 +48,26 @@ const isPlain = (node: Node | NewNode): boolean =>
     (node.children as NewNode[]).every(isPlain));
 
 /** Whether a link is to say what the caption it leads to is called. */
-const isReference = (node: Node | NewNode, options: Options) =>
+const isReference = <Any extends Node | NewNode>(
+  node: Any,
+  options: Options,
+): node is Extract<Any, { type: "link" }> =>
   node.type === "link" &&
   !node.data?.page &&
   !/^[a-z][a-z\d+.-]*:/i.test(node.url) &&
   (!node.children.length ||
     ((node.children as NewNode[]).every(isPlain) && isLabel(wordsIn(node), options)));
 
+/** A space at its end is the only one before the next word. */
+const labelled = (said: string) =>
+  /\s$/.test(said) ? [label(said.trimEnd()), text(" ")] : [label(said)];
+
 /** With the looks of what it said, if that is all in one. */
 const relabelled = (children: NewNode[]): NewNode[] => {
   const [only, ...others] = children;
   return !others.length && (only?.type === "strong" || only?.type === "emphasis")
     ? [withFields<NewNode>(only, { children: relabelled(only.children) })]
-    : [label(children.map(wordsIn).join(""))];
+    : labelled(children.map(wordsIn).join(""));
 };
 
 const hasReference = (node: Node, options: Options): boolean =>
@@ -69,7 +76,7 @@ const hasReference = (node: Node, options: Options): boolean =>
 /** For a list. References stay links, for the core to say what they lead to. */
 const titleOf = (node: Node, options: Options): NewNode[] => {
   if (!hasReference(node, options)) return brief(node);
-  return node.type === "link" && isReference(node, options)
+  return isReference(node, options)
     ? [{ type: "link", url: node.url, children: [label(wordsIn(node))] }]
     : childrenOf(node).flatMap((child) => titleOf(child, options));
 };
@@ -145,6 +152,7 @@ class Numbering {
   number(node: Node): NewNode {
     if (!("children" in node)) return node;
     if (node.type === "footnoteDefinition") {
+      // Its captions would take the names of others.
       if (!this.#notes.has(node.identifier)) return node;
       this.#note = node.identifier;
     }
@@ -170,10 +178,7 @@ class Numbering {
       value: word && `${word}${GAP}`,
       data: { count: { of: kind, byChapter } },
     };
-    const start: NewNode[] = [
-      { type: "strong", children: title.length ? [count, text(separator)] : [count] },
-      ...(title.length ? [text(" ")] : []),
-    ];
+    const start: NewNode[] = [{ type: "strong", children: [count, text(separator)] }, text(" ")];
     return withFields<NewNode>(node, {
       data: { ...node.data, names },
       children: [...start, ...childrenOf(node)],
@@ -200,7 +205,7 @@ class Numbering {
       }
     }
     if (!("children" in node)) return [node];
-    if (node.type === "link" && isReference(node, this.#options))
+    if (isReference(node, this.#options))
       return [withFields<NewNode>(node, { children: relabelled(node.children) })];
     const children = (node.children as NewNode[]).flatMap((child) => this.refer(child));
     return [withFields<NewNode>(node, { children })];
@@ -217,8 +222,8 @@ class Numbering {
       .flatMap((note) => captions.get(note) ?? [])
       .filter((caption) => caption.kind === kind)
       .map(({ name, title }): NewNode => {
-        const rest = title.length ? [text(`${this.#options.separator} `), ...title] : [];
-        const line = entry(`#${encodeURIComponent(name)}`, [label(), ...rest]);
+        const words = [label(), text(`${this.#options.separator} `), ...title];
+        const line = entry(`#${encodeURIComponent(name)}`, words);
         return { type: "listItem", children: [line] };
       });
     if (items.length) {

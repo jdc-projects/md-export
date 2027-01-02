@@ -9,7 +9,7 @@ import {
 } from "../shared/messages.ts";
 import { forXml, hasRightToLeft } from "../shared/characters.ts";
 import { addPicture } from "../shared/pictures.ts";
-import { bounds, clean, EM, MOST_EMS, needed, viewBoxOf } from "./svg.ts";
+import { alignOf, bounds, clean, EM, MOST_EMS, needed, viewBoxOf } from "./svg.ts";
 
 type Type = "inlineMath" | "math";
 type Options = { macros: Record<string, unknown> };
@@ -100,9 +100,9 @@ const finish = (svg: Part, type: Type) => {
   const offset = scale === 1 ? 0 : top;
   const page = {
     left: left * scale,
-    top: (top - offset) * scale,
+    top: top - offset,
     right: (left + width) * scale,
-    bottom: (top - offset) * scale + height * scale,
+    bottom: top - offset + height * scale,
   };
   adaptor.setAttribute(
     svg,
@@ -124,18 +124,18 @@ const finish = (svg: Part, type: Type) => {
   const tall = (box.bottom - box.top) / scale / EM;
   if (!(wide < MOST_EMS && tall < MOST_EMS)) throw new Error("is too large to draw");
 
-  for (const part of adaptor.tags(svg, "svg")) adaptor.setAttribute(part, "overflow", "visible");
+  for (const part of adaptor.tags(svg, "svg"))
+    if (alignOf(part, adaptor)) adaptor.setAttribute(part, "overflow", "visible");
   // Parts of a formula with a tag are placed by the size of the picture, so that cannot change.
   const inner = adaptor
     .childNodes(svg)
     .map((child) => adaptor.serializeXML(child))
     .join("");
   const size = (side: number) => side * scale * EM;
-  const xmlns = 'xmlns="http://www.w3.org/2000/svg"';
   const view = (box: number[]) => `viewBox="${box.join(" ")}"`;
   const nested = [page.left, page.top, page.right - page.left, page.bottom - page.top];
   const [x, y, w, h] = nested;
-  const text = `<svg ${xmlns} width="${wide * 16}" height="${tall * 16}" ${view([box.left, box.top, size(wide), size(tall)])}><svg x="${x}" y="${y}" width="${w}" height="${h}" ${view(nested)} overflow="visible">${inner}</svg></svg>`;
+  const text = `<svg width="${wide * 16}" height="${tall * 16}" ${view([box.left, box.top, size(wide), size(tall)])}><svg x="${x}" y="${y}" width="${w}" height="${h}" ${view(nested)} overflow="visible">${inner}</svg></svg>`;
   if (forXml(text) !== text) throw new Error("has a character that no font can have");
   const depth = box.bottom / scale / EM + offset / EM;
   return { svg: text, inline: { height: tall, depth } };
@@ -145,8 +145,7 @@ const draw = async (node: { type: Type; value: string }) => {
   check(node);
   const adaptor = MathJax.startup.adaptor;
   const drawn = await MathJax.tex2svgPromise(node.value, { display: node.type === "math" });
-  const [svg] = adaptor.tags(drawn, "svg");
-  if (!svg) throw new Error("MathJax gives no picture");
+  const svg = needed(adaptor.tags(drawn, "svg")[0], "picture");
   for (const link of adaptor.tags(svg, "a")) {
     if (adaptor.getAttribute(link, "href") === "#")
       throw new Error("refers to a label that is not above it, or that has no \\tag");

@@ -1,0 +1,110 @@
+# What a formula draws outside its own room is not cut off, whatever shape it is.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+$$\rlap{\rule{6em}{.5em}}x$$
+
+$$\llap{S}x$$
+
+$$\rlap{S}x$$
+
+$$\rlap{\mathcal{W}}x$$
+
+$$\smash{S}x$$
+
+$$x\smash{N}x$$
+
+$$\llap{N}x$$
+
+$$x\rlap{N}$$
+
+$$a\smash{\enclose{circle}{\rule{1em}{3em}}}b$$
+
+$$a\smash{\enclose{roundedbox}{\rule{1em}{3em}}}b$$
+
+$$a\smash{\enclose{longdiv}{\dfrac{\dfrac{a}{b}}{c}}}b$$
+
+$$a\smash{\enclose{phasorangle}{\dfrac{\dfrac{a}{b}}{c}}}b$$
+
+$$a\smash{\enclose{updiagonalarrow}{\rule{2em}{4em}}}b$$
+
+$$a\smash{\enclose{updownarrow}{\rule{1em}{3em}}}b$$
+
+$$a\smash{\enclose{box}{\rule{1em}{3em}}}b$$
+
+$$a\smash{\enclose{madruwb}{\rule{1em}{3em}}}b$$
+
+$$a\smash{\enclose{radical}{\rule{1em}{3em}}}b$$
+
+$$a\smash{\rule{1em}{4em}}b$$
+
+$$a\smash{\rule[-3em]{1em}{1em}}b$$
+
+$$a\smash{\xcancel{\rule{1em}{4em}}}b$$
+
+$$a\smash{\cancelto{x}{\rule{1em}{4em}}}b$$
+
+$$a\smash{\colorbox{yellow}{\rule{1em}{4em}}}b$$
+
+$$a\smash{\fcolorbox{red}{yellow}{\rule{1em}{4em}}}b$$
+
+$$a\smash{\begin{array}{|c:c|}\hline 1&2\\\hdashline 3&4\\5&6\\\hline\end{array}}b$$
+
+$$a\smash{\left(\begin{matrix}1\\2\\3\\4\\5\\6\\7\end{matrix}\right\}}b$$
+
+$$a\smash{\left\{\rule{0em}{5em}\right\updownarrow}b$$
+
+$$a\smash{\underbrace{\overbrace{abc}^{\dfrac12}}_{\dfrac12}}b$$
+
+$$a\smash{\sqrt[3]{\rule{1em}{5em}}}b$$
+
+$$a\smash{\raise{3em}{x}}b$$
+
+$$a\smash{\lower{3em}{x}}b$$
+
+$$a\smash{\text{\Huge 🎉}}b$$
+
+$$a\smash{\text{🎉}}b$$
+
+$$a\smash{\int}b$$
+
+$$\mathclap{\overbrace{abcdefghijklmnop}^{x}}$$
+
+$$\mathclap{\text{🎉🎉🎉🎉}}$$
+
+$$\mathclap{\xrightarrow{abcdefghijkl}}$$
+
+$$\mathclap{\enclose{circle}{abcdefghijk}}$$
+
+$$\mathclap{\cancel{abcdefghijk}}$$
+
+$$\mathclap{\enclose{horizontalstrike}{abcdefghijk}}$$
+
+$$\mathclap{\text{ꜲꜲꜲꜲ}}$$
+
+$$\llap{abcdefgh}x$$
+
+$$x\rlap{abcdefgh}$$
+
+$$\llap{\rule{.02em}{1em}}x$$
+
+$$x \tag{$\smash{\rule{1em}{4em}}$}$$
+
+$$\smash{\rule{1em}{4em}} \tag{1}$$
+
+$$\begin{align}a &= b \tag{1}\\ \smash{\rule{1em}{4em}} &= \rlap{abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz} \tag{2}\end{align}$$
+
+$$\require{bussproofs}\begin{prooftree}\AxiomC{A}\dashedLine\UnaryInfC{\smash{\rule{1em}{4em}}}\end{prooftree}$$
+'''
+"md-export.yaml" = '''
+version: 1
+plugins:
+  maths: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []

@@ -1,0 +1,27 @@
+# A design without colours leaves diagrams as they are.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```mermaid
+flowchart LR
+  a --> b
+```
+
+```mermaid
+pie
+  "a": 1
+```
+'''
+"md-export.yaml" = '''
+version: 1
+design: plain
+plugins:
+  mermaid: { options: { theme: design } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []

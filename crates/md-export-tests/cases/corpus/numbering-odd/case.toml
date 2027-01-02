@@ -1,0 +1,139 @@
+# Links that nearly say a number, captions of few or the same words, and those in notes.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+# The same
+
+```figures
+```
+
+```figures
+of: tables
+```
+
+```FIGURES
+```
+
+```
+figures
+```
+
+[Table 9](#trips) [table9](#trips) [ TABLE  12 ](#trips) [Table 1.12](#trips) [Figure 3.1](#trips) [**Table 9**](#trips)
+[***Table 9***](#trips) [**Table** 9](#trips) [Table *9*](#trips)
+
+[My Table 9](#trips) [Table 9 here](#trips) [Table](#trips) [Table x](#trips) [Table 1.x](#trips) [Tables 9](#trips) [No. 9](#trips)
+[`Table 9`](#trips) [**`Table 9`**](#trips) [Table `9`](#trips) [**Table `9`**](#trips) [~~Table 9~~](#trips)
+
+[Table 9](https://example.com) [Table 9](HTTPS://example.com) [Table 9](mailto:a@example.com) [Table 9](#a:b) <a id="a:b"></a>
+
+| A |
+| - |
+| 1 |
+
+: <a id="trips"></a>Trips
+
+| A |
+| - |
+| 2 |
+
+: [](#trips) again
+
+| A |
+| - |
+| 3 |
+
+: <a id="no-words"></a>
+
+![One](icon.svg "The same")
+
+![Two](icon.svg "The same")
+
+![Three](icon.svg "The same")
+
+| A |
+| - |
+| 2, in a caption of a picture only |
+
+: <a id="bare"></a>![](icon.svg)
+
+| A |
+| - |
+| 3 |
+
+: ![](icon.svg)
+
+| A |
+| - |
+| 4 |
+
+: Été 2² a_b-c (d), *with* `code`, [a link](https://example.com), [](#trips) and ![a picture](icon.svg)
+
+| A |
+| - |
+| 5 |
+
+: <a id="twice"></a>One of two
+
+| A |
+| - |
+| 6 |
+
+: <a id="twice"></a>Two of two
+
+[](#twice) Notes[^b] and[^a] and[^b] and[^none]
+
+<a id="in-a-paragraph"></a>Text
+
+[^a]: First there, but second in the text
+
+    | A |
+    | - |
+    | 7 |
+
+    : Of a
+
+[^b]: Leads to another[^c]
+
+    | A |
+    | - |
+    | 8 |
+
+    : Of b
+
+[^c]: Of a note, and back to[^b]
+
+    | A |
+    | - |
+    | 9 |
+
+    : Of c
+
+[^none]: Without any
+
+[^never]: Not drawn
+
+    | A |
+    | - |
+    | 10 |
+
+    : Of never
+'''
+"icon.svg" = '''
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30"><rect width="60" height="30" fill="#2b6a99"/></svg>
+'''
+"md-export.yaml" = '''
+version: 1
+on_error: warn
+plugins:
+  numbering: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 109: footnote is left out, as nothing in the text refers to it\n",
+]
+stderr_lines = 1

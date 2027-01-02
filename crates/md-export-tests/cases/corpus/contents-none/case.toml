@@ -1,4 +1,5 @@
 args = ["convert", "page.md", "-o", "page.html"]
+approved_page = true
 
 [files]
 "md-export.yaml" = "{ version: 1, plugins: { contents: { enabled: true } } }"

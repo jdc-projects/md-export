@@ -48,6 +48,23 @@ word/document.xml
 <w:tc><w:tcPr><w:tcW w:type="dxa" w:w="8072"/></w:tcPr>
 <w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Wide</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
 <w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">Text after a list:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="Callout"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="ListBullet"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="3"/></w:numPr></w:pPr><w:r><w:t xml:space="preserve">Item</w:t></w:r></w:p>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Text</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="Columns"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="4709"/><w:gridCol w:w="220"/><w:gridCol w:w="4709"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="4709"/><w:tcBorders><w:left w:val="single" w:color="59636E" w:sz="24"/></w:tcBorders><w:shd w:fill="F3F4F5" w:color="auto" w:val="clear"/><w:tcMar><w:top w:type="dxa" w:w="120"/><w:left w:type="dxa" w:w="180"/><w:bottom w:type="dxa" w:w="120"/><w:right w:type="dxa" w:w="180"/></w:tcMar></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="ListBullet"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="3"/></w:numPr></w:pPr><w:r><w:t xml:space="preserve">Item</w:t></w:r></w:p>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Text</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="220"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="4709"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Wide</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
 <w:p><w:r><w:t xml:space="preserve">A quote with a wide formula:</w:t></w:r></w:p>
 <w:p><w:pPr><w:pStyle w:val="Quote"/></w:pPr><w:r><w:t xml:space="preserve">Text </w:t></w:r><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="5967730" cy="298386"/><wp:effectExtent t="0" r="0" b="0" l="0"/><wp:docPr id="1" name="Picture 1" descr="An icon"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="" descr=""/><pic:cNvPicPr><a:picLocks noChangeAspect="1" noChangeArrowheads="1"/></pic:cNvPicPr></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId9" cstate="none"><a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="rId8"/></a:ext></a:extLst></a:blip><a:srcRect/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr bwMode="auto"><a:xfrm><a:off x="0" y="0"/><a:ext cx="5967730" cy="298386"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r><w:r><w:t xml:space="preserve"> and more</w:t></w:r></w:p>
 <w:sectPr><w:footerReference w:type="default" r:id="rId6"/><w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="437" w:gutter="0"/><w:pgNumType/><w:docGrid w:linePitch="360"/></w:sectPr></w:body></w:document>

@@ -1,0 +1,24 @@
+# Names beside each other and in addresses.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+x :tada: :nope: :nope:tada: :tada::tada: :tada:tada: :constructor: :+1: :-1: tada: :tada :tada
+
+http://example.com/:tada:/a https://example.com/:tada: www.example.com/:tada: HTTPS://EXAMPLE.COM/:tada: see www.example.com/:tada:
+
+[https://example.com/:tada: and more](https://example.com) [see https://a.b/:tada:](https://example.com) [http://a.b/:tada:](http://a.b/) [WWW.a.b/:tada:](http://a.b/)
+
+`:tada:` **:tada:**
+'''
+"md-export.yaml" = '''
+version: 1
+plugins:
+  emoji: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []

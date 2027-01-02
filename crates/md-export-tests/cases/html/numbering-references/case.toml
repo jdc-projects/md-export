@@ -54,7 +54,7 @@ stderr = ["WARN page.md: line 5: link to #results has no words, as what it leads
 [html]
 file = "page.html"
 has = [
-  '<a href="#t"><strong>Table 2.1</strong></a>, <a href="#boats"><em>Figure 1.1</em></a>, <a href="#t">Table 2.1</a>, <a href="#t">Table 2.1</a>, <a href="#results"></a>, <a href="#boats-1">Figure 2.1</a>.',
+  '<a href="#t"><strong>Table 2.1</strong></a>, <a href="#boats"><em>Figure 1.1</em></a>, <a href="#t">Table 2.1</a>, <a href="#t">Table 2.1 </a>, <a href="#results"></a>, <a href="#boats-1">Figure 2.1</a>.',
   '</span>See <a href="#boats">Figure 1.1</a> and <strong><a href="#in-a">Figure 1.4</a>, bold</strong>, math</figcaption>',
   '<figcaption id="results-1"><strong>Figure 2.2.</strong> Results</figcaption>',
   '''<li><a href="#results-1">Figure 2.2. Results</a>

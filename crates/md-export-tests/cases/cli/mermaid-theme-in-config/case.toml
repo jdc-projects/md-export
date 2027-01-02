@@ -1,0 +1,20 @@
+# The option that is wrong is named, and why.
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = '''
+version: 1
+plugins:
+  mermaid:
+    options:
+      config:
+        theme: dark
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = [
+  "ERROR md-export.yaml: plugins.mermaid.options.config.theme: belongs in the option `theme`",
+]
+stderr_lines = 1

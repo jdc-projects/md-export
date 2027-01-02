@@ -1,0 +1,47 @@
+# The theme of the option has its own colours, whatever the design. Text has the room that it takes.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```mermaid
+flowchart LR
+  a --> b
+```
+
+```mermaid
+flowchart LR
+  a["x<sub>a long index, below the line</sub>"] --> b["x<sup>a long index, above the line</sup>"]
+  c["`*Wavy, of a slant, for widths*`"]
+```
+
+```mermaid
+sequenceDiagram
+  A->>B: x<sub>a long index that is below the line of the text</sub>
+  B->>A: x<sup>a long index that is above the line of the text, and more</sup>
+  C->>D: <i>Wavy, of a slant, for widths that are of a slant too</i>
+```
+
+```mermaid
+flowchart LR
+  a --> b
+
+  style unknown fill:red
+
+  c --> d
+```
+'''
+"md-export.yaml" = '''
+version: 1
+design: { extends: modern, primary: "#ffd400", secondary: "#8fe3ff", accent: "#ffb3c7" }
+plugins:
+  mermaid: { options: { theme: forest, config: { fontFamily: serif } } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 23: mermaid: Style applied to unknown node \"unknown\". This may indicate a typo. The node will be created automatically.\n",
+]
+stderr_lines = 1

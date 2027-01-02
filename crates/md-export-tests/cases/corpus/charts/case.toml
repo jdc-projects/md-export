@@ -1,5 +1,6 @@
 # With data from files, random numbers and the time, which are the same each time.
 args = ["convert", "page.md"]
+approved_page = true
 env = { SOURCE_DATE_EPOCH = "1767225600", TZ = "America/New_York" }
 
 [files]

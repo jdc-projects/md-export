@@ -1,0 +1,1686 @@
+<h1 id="from-mermaids-documentation-with-warnings">From Mermaid's documentation, with warnings</h1>
+<h2 id="agentflow-10">agentflow 10</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-agentflow" viewBox="0 0 434 97" role="img" aria-roledescription="agentflow" data-mermaid-version="13.0.0" style="max-width:434px" font-family="Arimo" font-size="14" width="434" height="97">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="clusters">
+<g class="cluster flow-cluster" data-id="tools" data-ast="s:tools" data-color-id="color-7">
+<rect x="8" y="8" width="418" height="80.17" rx="10" fill="#fefce8" stroke="#facc15" stroke-width="0.75"/>
+<text class="cluster-label" fill="#1f2240" x="217" y="28.67" text-anchor="middle">Tools</text>
+</g>
+</g>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round"/>
+<g class="edgeLabels"/>
+<g class="nodes" fill="#1f2240">
+<g class="node default af-kind-tool" data-id="a" data-ast="n:a" transform="translate(110,54.13)">
+<rect x="-82" y="-14.04" width="164" height="28.09" fill="#fdf4ff" stroke="#e879f9" stroke-width="2"/>
+<path d="M-74,-14.04L-74,14.04M74,-14.04L74,14.04" stroke="#e879f9" stroke-width="2" fill="none"/>
+<text x="0" y="4.63" text-anchor="middle">a</text>
+</g>
+<g class="node default af-kind-tool" data-id="b" data-ast="n:b" transform="translate(324,54.13)">
+<rect x="-82" y="-14.04" width="164" height="28.09" fill="#fdf4ff" stroke="#e879f9" stroke-width="2"/>
+<path d="M-74,-14.04L-74,14.04M74,-14.04L74,14.04" stroke="#e879f9" stroke-width="2" fill="none"/>
+<text x="0" y="4.63" text-anchor="middle">b</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (agentflow)"/></p>
+<h2 id="architecture-6">architecture 6</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-architecture" viewBox="0 0 380 427" role="img" aria-roledescription="architecture" data-mermaid-version="13.0.0" style="max-width:380px" font-family="Arimo" font-size="14" width="380" height="427">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="architecture-edges">
+<g>
+<path class="edge" data-id="edge:db-&gt;server" data-ast="edge:db-&gt;server" d="M220,122L160,122" fill="none" stroke="#1f2240" stroke-width="3"/>
+</g>
+<g>
+<path class="edge" data-id="edge:disk1-&gt;server" data-ast="edge:disk1-&gt;server" d="M120,244.04L120,184.04" fill="none" stroke="#1f2240" stroke-width="3"/>
+</g>
+<g>
+<path class="edge" data-id="edge:disk2-&gt;db" data-ast="edge:disk2-&gt;db" d="M260,244.04L260,184.04" fill="none" stroke="#1f2240" stroke-width="3"/>
+</g>
+</g>
+<g class="architecture-services">
+<g class="architecture-service" data-id="service:db" data-ast="service:db" transform="translate(220,82)">
+<g class="architecture-service-label" data-id="service:db">
+<text fill="#1f2240" x="40" y="98.63" text-anchor="middle">Database</text>
+</g>
+<g>
+<rect width="80" height="80" fill="#087ebf" stroke-width="0"/>
+<text x="21.16" y="64.67" fill="#fff" font-family="Arimo" font-size="67.75">?</text>
+</g>
+</g>
+<g class="architecture-service" data-id="service:disk1" data-ast="service:disk1" transform="translate(80,244.04)">
+<g class="architecture-service-label" data-id="service:disk1">
+<text fill="#1f2240" x="40" y="98.63" text-anchor="middle">Storage</text>
+</g>
+<g>
+<rect width="80" height="80" fill="#087ebf" stroke-width="0"/>
+<text x="21.16" y="64.67" fill="#fff" font-family="Arimo" font-size="67.75">?</text>
+</g>
+</g>
+<g class="architecture-service" data-id="service:disk2" data-ast="service:disk2" transform="translate(220,244.04)">
+<g class="architecture-service-label" data-id="service:disk2">
+<text fill="#1f2240" x="40" y="98.63" text-anchor="middle">Storage</text>
+</g>
+<g>
+<rect width="80" height="80" fill="#087ebf" stroke-width="0"/>
+<text x="21.16" y="64.67" fill="#fff" font-family="Arimo" font-size="67.75">?</text>
+</g>
+</g>
+<g class="architecture-service" data-id="service:server" data-ast="service:server" transform="translate(80,82)">
+<g class="architecture-service-label" data-id="service:server">
+<text fill="#1f2240" x="40" y="98.63" text-anchor="middle">Server</text>
+</g>
+<g>
+<rect width="80" height="80" fill="#087ebf" stroke-width="0"/>
+<text x="21.16" y="64.67" fill="#fff" font-family="Arimo" font-size="67.75">?</text>
+</g>
+</g>
+</g>
+<g class="architecture-groups">
+<g class="architecture-group" data-id="group:api" data-ast="group:api">
+<rect class="node-bkg" x="40" y="40" width="300" height="346.09" fill="none" stroke="#171717" stroke-width="2" stroke-dasharray="8"/>
+<g transform="translate(50,46) scale(0.38,0.38)">
+<rect width="80" height="80" fill="#087ebf" stroke-width="0"/>
+<text x="21.16" y="64.67" fill="#fff" font-family="Arimo" font-size="67.75">?</text>
+</g>
+<g class="architecture-service-label" data-id="group:api">
+<text fill="#1f2240" x="84" y="65.63" text-anchor="start">API</text>
+</g>
+</g>
+</g>
+</svg>
+" alt="Diagram (architecture)"/></p>
+<h2 id="block-29">block 29</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-block" viewBox="-5 -25.04 54 51" role="img" aria-roledescription="block" data-mermaid-version="13.0.0" style="max-width:54px" font-family="Arimo" font-size="14" width="54" height="51">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="block">
+<g class="node default flowchart-label" data-id="A" data-ast="block:A" transform="translate(22,0)">
+<rect class="label-container" x="-22" y="-20.04" width="44" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<g class="label" data-id="A">
+<text fill="#1f2240" x="0" y="4.63" text-anchor="middle">A</text>
+</g>
+</g>
+</g>
+</svg>
+" alt="Diagram (block)"/></p>
+<h2 id="classdiagram-29">classDiagram 29</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-class" viewBox="0 0 206 93" role="img" aria-roledescription="classDiagram" data-mermaid-version="13.0.0" style="max-width:206px" font-family="Arimo" font-size="14" width="206" height="93">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round"/>
+<g class="edgeLabels"/>
+<g class="nodes" fill="#1f2240">
+<g class="node default clickable" data-id="Shape" data-ast="n:Shape" data-color-id="color-0" transform="translate(8,8)" cursor="pointer">
+<title>This is a tooltip for a callback</title>
+<rect class="outer-path" x="0" y="0" width="66.01" height="76.09" fill="#fdf4ff" stroke="#e879f9" stroke-width="2"/>
+<path class="divider" d="M0,40.09L66.01,40.09" fill="none" stroke="#e879f9" stroke-width="2"/>
+<path class="divider" d="M0,58.09L66.01,58.09" fill="none" stroke="#e879f9" stroke-width="2"/>
+<text class="title" text-anchor="middle" xml:space="preserve">
+<tspan x="33.01" y="24.67" font-weight="bold">Shape</tspan>
+</text>
+</g>
+<g class="node default clickable" data-id="Shape2" data-ast="n:Shape2" data-color-id="color-1" transform="translate(124.01,8)" cursor="pointer">
+<title>This is a tooltip for a callback</title>
+<rect class="outer-path" x="0" y="0" width="73.8" height="76.09" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<path class="divider" d="M0,40.09L73.8,40.09" fill="none" stroke="#2dd4bf" stroke-width="2"/>
+<path class="divider" d="M0,58.09L73.8,58.09" fill="none" stroke="#2dd4bf" stroke-width="2"/>
+<text class="title" text-anchor="middle" xml:space="preserve">
+<tspan x="36.9" y="24.67" font-weight="bold">Shape2</tspan>
+</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (classDiagram)"/></p>
+<h2 id="classdiagram-30">classDiagram 30</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-class" viewBox="0 0 474 93" role="img" aria-roledescription="classDiagram" data-mermaid-version="13.0.0" style="max-width:474px" font-family="Arimo" font-size="14" width="474" height="93">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round"/>
+<g class="edgeLabels"/>
+<g class="nodes" fill="#1f2240">
+<g class="node default clickable" data-id="Class01" data-ast="n:Class01" data-color-id="color-0" transform="translate(8,8)" cursor="pointer">
+<title>Callback tooltip</title>
+<rect class="outer-path" x="0" y="0" width="76.93" height="76.09" fill="#fdf4ff" stroke="#e879f9" stroke-width="2"/>
+<path class="divider" d="M0,40.09L76.93,40.09" fill="none" stroke="#e879f9" stroke-width="2"/>
+<path class="divider" d="M0,58.09L76.93,58.09" fill="none" stroke="#e879f9" stroke-width="2"/>
+<text class="title" text-anchor="middle" xml:space="preserve">
+<tspan x="38.47" y="24.67" font-weight="bold">Class01</tspan>
+</text>
+</g>
+<g class="node default clickable" data-id="Class02" data-ast="n:Class02" data-color-id="color-1" transform="translate(134.93,8)" cursor="pointer">
+<title>This is a link</title>
+<a href="https://www.github.com" target="_blank" rel="noopener noreferrer">
+<rect class="outer-path" x="0" y="0" width="76.93" height="76.09" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<path class="divider" d="M0,40.09L76.93,40.09" fill="none" stroke="#2dd4bf" stroke-width="2"/>
+<path class="divider" d="M0,58.09L76.93,58.09" fill="none" stroke="#2dd4bf" stroke-width="2"/>
+<text class="title" text-anchor="middle" xml:space="preserve">
+<tspan x="38.47" y="24.67" font-weight="bold">Class02</tspan>
+</text>
+</a>
+</g>
+<g class="node default clickable" data-id="Class03" data-ast="n:Class03" data-color-id="color-2" transform="translate(261.86,8)" cursor="pointer">
+<title>Callback tooltip</title>
+<rect class="outer-path" x="0" y="0" width="76.93" height="76.09" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+<path class="divider" d="M0,40.09L76.93,40.09" fill="none" stroke="#fb923c" stroke-width="2"/>
+<path class="divider" d="M0,58.09L76.93,58.09" fill="none" stroke="#fb923c" stroke-width="2"/>
+<text class="title" text-anchor="middle" xml:space="preserve">
+<tspan x="38.47" y="24.67" font-weight="bold">Class03</tspan>
+</text>
+</g>
+<g class="node default clickable" data-id="Class04" data-ast="n:Class04" data-color-id="color-3" transform="translate(388.79,8)" cursor="pointer">
+<title>This is a link</title>
+<a href="https://www.github.com" target="_blank" rel="noopener noreferrer">
+<rect class="outer-path" x="0" y="0" width="76.93" height="76.09" fill="#ecfeff" stroke="#22d3ee" stroke-width="2"/>
+<path class="divider" d="M0,40.09L76.93,40.09" fill="none" stroke="#22d3ee" stroke-width="2"/>
+<path class="divider" d="M0,58.09L76.93,58.09" fill="none" stroke="#22d3ee" stroke-width="2"/>
+<text class="title" text-anchor="middle" xml:space="preserve">
+<tspan x="38.47" y="24.67" font-weight="bold">Class04</tspan>
+</text>
+</a>
+</g>
+</g>
+</svg>
+" alt="Diagram (classDiagram)"/></p>
+<h2 id="entityrelationshipdiagram-23">entityRelationshipDiagram 23</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-er erDiagram" viewBox="0 -46 283 449" role="img" aria-roledescription="er" data-mermaid-version="13.0.0" style="max-width:283px" font-family="Arimo" font-size="14" width="283" height="449">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none">
+<g class="edge relationshipLine edge-thickness-normal edge-pattern-solid" data-id="id_CUSTOMER_ORDER_0" data-ast="e:CUSTOMER&gt;ORDER">
+<path d="M127.59,66.09L127.59,81.09Q127.59,86.09 122.59,86.09L75,86.09Q70,86.09 70,91.09L70,178.21" stroke="#1f2240" stroke-width="2"/>
+<g class="marker onlyOne">
+<path d="M136.59,75.09L118.59,75.09M136.59,81.09L118.59,81.09" fill="none" stroke="#1f2240" stroke-width="2"/>
+</g>
+<g class="marker zeroOrMore">
+<path d="M61,178.21Q61,169.21 70,160.21M79,178.21Q79,169.21 70,160.21" fill="none" stroke="#1f2240" stroke-width="2"/>
+<circle cx="70" cy="150.21" r="6" fill="#f0f1fe" stroke="#1f2240" stroke-width="2"/>
+</g>
+</g>
+<g class="edge relationshipLine edge-thickness-normal edge-pattern-solid" data-id="id_ORDER_LINE-ITEM_1" data-ast="e:ORDER&gt;LINE-ITEM">
+<path d="M70,224.3L70,336.43" stroke="#1f2240" stroke-width="2"/>
+<g class="marker onlyOne">
+<path d="M79,233.3L61,233.3M79,239.3L61,239.3" fill="none" stroke="#1f2240" stroke-width="2"/>
+</g>
+<g class="marker oneOrMore">
+<path d="M61,336.43Q61,327.43 70,318.43M79,336.43Q79,327.43 70,318.43M61,312.43L79,312.43" fill="none" stroke="#1f2240" stroke-width="2"/>
+</g>
+</g>
+<g class="edge relationshipLine edge-thickness-normal edge-pattern-dashed" data-id="id_CUSTOMER_DELIVERY-ADDRESS_2" data-ast="e:CUSTOMER&gt;DELIVERY-ADDRESS">
+<path d="M153.59,66.09L153.59,81.09Q153.59,86.09 158.59,86.09L206.19,86.09Q211.19,86.09 211.19,91.09L211.19,170.17" stroke="#1f2240" stroke-width="2" stroke-dasharray="8,8"/>
+<g class="marker oneOrMore">
+<path d="M162.59,66.09Q162.59,75.09 153.59,84.09M144.59,66.09Q144.59,75.09 153.59,84.09M162.59,90.09L144.59,90.09" fill="none" stroke="#1f2240" stroke-width="2"/>
+</g>
+<g class="marker oneOrMore">
+<path d="M202.19,170.17Q202.19,161.17 211.19,152.17M220.19,170.17Q220.19,161.17 211.19,152.17M202.19,146.17L220.19,146.17" fill="none" stroke="#1f2240" stroke-width="2"/>
+</g>
+</g>
+</g>
+<g class="edgeLabels">
+<g class="edgeLabel" data-id="id_CUSTOMER_ORDER_0">
+<rect x="41.77" y="106.09" width="56.47" height="24.09" rx="6" fill="#ffffff" stroke="#1f2240" stroke-width="1"/>
+<text fill="#1f2240" x="70" y="122.76" text-anchor="middle">places</text>
+</g>
+<g class="edgeLabel" data-id="id_ORDER_LINE-ITEM_1">
+<rect x="35.93" y="272.34" width="68.14" height="24.09" rx="6" fill="#ffffff" stroke="#1f2240" stroke-width="1"/>
+<text fill="#1f2240" x="70" y="289.01" text-anchor="middle">contains</text>
+</g>
+<g class="edgeLabel" data-id="id_CUSTOMER_DELIVERY-ADDRESS_2">
+<rect x="188.4" y="106.09" width="45.57" height="24.09" rx="6" fill="#ffffff" stroke="#1f2240" stroke-width="1"/>
+<text fill="#1f2240" x="211.19" y="122.76" text-anchor="middle">uses</text>
+</g>
+</g>
+<g class="nodes" fill="#1f2240">
+<g class="node default" data-id="CUSTOMER" data-ast="n:CUSTOMER" data-color-id="color-0" transform="translate(140.59,43.04)">
+<rect class="outer-path" x="-54.93" y="-23.04" width="109.86" height="46.09" fill="#fdf4ff" stroke="#e879f9" stroke-width="2"/>
+<text class="name" x="0" y="4.63" text-anchor="middle">CUSTOMER</text>
+</g>
+<g class="node default" data-id="ORDER" data-ast="n:ORDER" data-color-id="color-1" transform="translate(70,201.26)">
+<rect class="outer-path" x="-50" y="-23.04" width="100" height="46.09" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="name" x="0" y="4.63" text-anchor="middle">ORDER</text>
+</g>
+<g class="node default" data-id="LINE-ITEM" data-ast="n:LINE-ITEM" data-color-id="color-2" transform="translate(70,359.47)">
+<rect class="outer-path" x="-50" y="-23.04" width="100" height="46.09" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+<text class="name" x="0" y="4.63" text-anchor="middle">LINE-ITEM</text>
+</g>
+<g class="node default" data-id="DELIVERY-ADDRESS" data-ast="n:DELIVERY-ADDRESS" data-color-id="color-3" transform="translate(211.19,201.26)">
+<rect class="outer-path" x="-51.19" y="-31.09" width="102.37" height="62.17" fill="#ecfeff" stroke="#22d3ee" stroke-width="2"/>
+<text class="name" text-anchor="middle" xml:space="preserve">
+<tspan x="0" y="-3.42">DELIVERY-</tspan>
+<tspan x="0" y="12.67">ADDRESS</tspan>
+</text>
+</g>
+</g>
+<text class="erDiagramTitleText" fill="#1f2240" x="141.19" y="-25" text-anchor="middle">Order example</text>
+</svg>
+" alt="Diagram (er)"/></p>
+<h2 id="flowchart-70">flowchart 70</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-flowchart" viewBox="0 0 84 108" role="img" aria-roledescription="flowchart" data-mermaid-version="13.0.0" style="max-width:84px" font-family="Arimo" font-size="14" width="84" height="108">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round"/>
+<g class="edgeLabels"/>
+<g class="nodes" fill="#1f2240">
+<g class="node default" data-id="A" data-ast="n:A" transform="translate(41.96,53.79)">
+<rect x="-33.75" y="-21.71" width="67.5" height="67.5" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="-33.12" text-anchor="middle">User Icon</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (flowchart)"/></p>
+<h2 id="flowchart-71">flowchart 71</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-flowchart" viewBox="0 0 142 115" role="img" aria-roledescription="flowchart" data-mermaid-version="13.0.0" style="max-width:142px" font-family="Arimo" font-size="14" width="142" height="115">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round"/>
+<g class="edgeLabels"/>
+<g class="nodes" fill="#1f2240">
+<g class="node default" data-id="A" data-ast="n:A" transform="translate(70.74,57.09)">
+<image x="-40" y="-10.91" width="80" height="60" preserveAspectRatio="xMidYMid meet"/>
+<text text-anchor="middle" xml:space="preserve">
+<tspan x="0" y="-36.42">My example image</tspan>
+<tspan x="0" y="-20.33">label</tspan>
+</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (flowchart)"/></p>
+<h2 id="flowchart-90">flowchart 90</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-flowchart" viewBox="0 0 370 57" role="img" aria-roledescription="flowchart" data-mermaid-version="13.0.0" style="max-width:370px" font-family="Arimo" font-size="14" width="370" height="57">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round">
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid animate" data-id="e1" data-ast="e:A&gt;B">
+<path d="M160,28.04L196.5,28.04" stroke-dasharray="9" stroke-dashoffset="900" fill="none"/>
+<path class="marker" d="M206,28.04L195.5,34.43L195.5,21.65Z" fill="#1f2240" stroke="none"/>
+</g>
+</g>
+<g class="edgeLabels"/>
+<g class="nodes" fill="#1f2240">
+<g class="node default" data-id="A" data-ast="n:A" transform="translate(84,28.04)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">A</text>
+</g>
+<g class="node default" data-id="B" data-ast="n:B" transform="translate(286,28.04)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">B</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (flowchart)"/></p>
+<h2 id="flowchart-107">flowchart 107</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-flowchart" viewBox="0 0 774 57" role="img" aria-roledescription="flowchart" data-mermaid-version="13.0.0" style="max-width:774px" font-family="Arimo" font-size="14" width="774" height="57">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round">
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_A_B_0" data-ast="e:A&gt;B">
+<path d="M160,28.04L196.5,28.04" fill="none"/>
+<path class="marker" d="M206,28.04L195.5,34.43L195.5,21.65Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_B_C_0" data-ast="e:B&gt;C">
+<path d="M362,28.04L398.5,28.04" fill="none"/>
+<path class="marker" d="M408,28.04L397.5,34.43L397.5,21.65Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_C_D_0" data-ast="e:C&gt;D">
+<path d="M564,28.04L600.5,28.04" fill="none"/>
+<path class="marker" d="M610,28.04L599.5,34.43L599.5,21.65Z" fill="#1f2240" stroke="none"/>
+</g>
+</g>
+<g class="edgeLabels"/>
+<g class="nodes" fill="#1f2240">
+<g class="node default clickable" data-id="A" data-ast="n:A" transform="translate(84,28.04)" cursor="pointer">
+<title>Tooltip for a callback</title>
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">A</text>
+</g>
+<g class="node default clickable" data-id="B" data-ast="n:B" transform="translate(286,28.04)" cursor="pointer">
+<title>This is a tooltip for a link</title>
+<a href="https://www.github.com">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">B</text>
+</a>
+</g>
+<g class="node default clickable" data-id="C" data-ast="n:C" transform="translate(488,28.04)" cursor="pointer">
+<title>Tooltip for a callback</title>
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">C</text>
+</g>
+<g class="node default clickable" data-id="D" data-ast="n:D" transform="translate(690,28.04)" cursor="pointer">
+<title>This is a tooltip for a link</title>
+<a href="https://www.github.com">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">D</text>
+</a>
+</g>
+</g>
+</svg>
+" alt="Diagram (flowchart)"/></p>
+<h2 id="flowchart-115">flowchart 115</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-flowchart" viewBox="0 0 568 185" role="img" aria-roledescription="flowchart" data-mermaid-version="13.0.0" style="max-width:568px" font-family="Arimo" font-size="14" width="568" height="185">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round">
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_B_C_0" data-ast="e:B&gt;C">
+<path d="M261,64.17L261,84.17A5,5 0 0,1 256,89.17L89,89.17A5,5 0 0,0 84,94.17L84,100.67" fill="none"/>
+<path class="marker" d="M84,110.17L77.61,99.67L90.39,99.67Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_B_D_0" data-ast="e:B&gt;D">
+<path d="M285,64.17L285,100.67" fill="none"/>
+<path class="marker" d="M285,110.17L278.61,99.67L291.39,99.67Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_B_E_0" data-ast="e:B&gt;E">
+<path d="M309,64.17L309,84.17A5,5 0 0,0 314,89.17L480,89.17A5,5 0 0,1 485,94.17L485,100.67" fill="none"/>
+<path class="marker" d="M485,110.17L478.61,99.67L491.39,99.67Z" fill="#1f2240" stroke="none"/>
+</g>
+</g>
+<g class="edgeLabels"/>
+<g class="nodes" fill="#1f2240">
+<g class="node default" data-id="B" data-ast="n:B" transform="translate(285,36.09)">
+<rect x="-76" y="-28.09" width="152" height="56.17" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text text-anchor="middle" xml:space="preserve">
+<tspan x="0" y="-3.42">fa:fa-twitter for</tspan>
+<tspan x="0" y="12.67">peace</tspan>
+</text>
+</g>
+<g class="node default" data-id="C" data-ast="n:C" transform="translate(84,134.22)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">fa:fa-ban forbidden</text>
+</g>
+<g class="node default" data-id="D" data-ast="n:D" transform="translate(285,137.22)">
+<rect x="-75" y="-23.04" width="150" height="46.09" rx="12" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">fa:fa-spinner</text>
+</g>
+<g class="node default" data-id="E" data-ast="n:E" transform="translate(485,145.26)">
+<rect x="-75" y="-31.09" width="150" height="62.17" rx="12" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text text-anchor="middle" xml:space="preserve">
+<tspan x="0" y="-3.42">A fa:fa-camera-</tspan>
+<tspan x="0" y="12.67">retro perhaps?</tspan>
+</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (flowchart)"/></p>
+<h2 id="flowchart-116">flowchart 116</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-flowchart" viewBox="0 0 168 179" role="img" aria-roledescription="flowchart" data-mermaid-version="13.0.0" style="max-width:168px" font-family="Arimo" font-size="14" width="168" height="179">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round">
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_B_C_0" data-ast="e:B&gt;C">
+<path d="M84,64.17L84,100.67" fill="none"/>
+<path class="marker" d="M84,110.17L77.61,99.67L90.39,99.67Z" fill="#1f2240" stroke="none"/>
+</g>
+</g>
+<g class="edgeLabels"/>
+<g class="nodes" fill="#1f2240">
+<g class="node default" data-id="B" data-ast="n:B" transform="translate(84,36.09)">
+<rect x="-76" y="-28.09" width="152" height="56.17" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text text-anchor="middle" xml:space="preserve">
+<tspan x="0" y="-3.42">fa:fa-twitter for</tspan>
+<tspan x="0" y="12.67">peace</tspan>
+</text>
+</g>
+<g class="node default" data-id="C" data-ast="n:C" transform="translate(84,142.26)">
+<rect x="-76" y="-28.09" width="152" height="56.17" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text text-anchor="middle" xml:space="preserve">
+<tspan x="0" y="-3.42">fab:fa-truck-bold a</tspan>
+<tspan x="0" y="12.67">custom icon</tspan>
+</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (flowchart)"/></p>
+<h2 id="gitgraph-15">gitgraph 15</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-gitGraph" viewBox="-141.05 -36.94 900 273" role="img" aria-roledescription="gitGraph" data-mermaid-version="13.0.0" style="max-width:900px" font-family="Arimo" font-size="16" width="900" height="273">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="branches">
+<g class="branch-lane" data-id="MetroLine1">
+<line class="branch branch0" x1="0" y1="-2" x2="750" y2="-2" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="2"/>
+<rect class="branchLabelBkg label0" x="-133.05" y="-13.19" width="98.05" height="22.38" rx="4" ry="4" fill="#ffcb5d"/>
+<g class="branchLabel">
+<text class="label branch-label0" fill="#333333" x="-124.05" y="2.81" text-anchor="start">MetroLine1</text>
+</g>
+</g>
+<g class="branch-lane" data-id="MetroLine2" data-ast="b:MetroLine2">
+<line class="branch branch1" x1="0" y1="88" x2="750" y2="88" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="2"/>
+<rect class="branchLabelBkg label1" x="-133.05" y="76.81" width="98.05" height="22.38" rx="4" ry="4" fill="#cb5dff"/>
+<g class="branchLabel">
+<text class="label branch-label1" fill="#333333" x="-124.05" y="92.81" text-anchor="start">MetroLine2</text>
+</g>
+</g>
+<g class="branch-lane" data-id="MetroLine3" data-ast="b:MetroLine3">
+<line class="branch branch2" x1="0" y1="178" x2="750" y2="178" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="2"/>
+<rect class="branchLabelBkg label2" x="-133.05" y="166.81" width="98.05" height="22.38" rx="4" ry="4" fill="#77a3ff"/>
+<g class="branchLabel">
+<text class="label branch-label2" fill="#333333" x="-124.05" y="182.81" text-anchor="start">MetroLine3</text>
+</g>
+</g>
+</g>
+<g class="commit-arrows">
+<path class="arrow arrow0" data-id="NewYork&gt;Dallas" d="M10,-2L60,-2" fill="none" stroke="#ffcb5d" stroke-width="8" stroke-linecap="round"/>
+<path class="arrow arrow1" data-id="Dallas&gt;LosAngeles" d="M60,-2L60,68A20,20 0 0,0 80,88L110,88" fill="none" stroke="#cb5dff" stroke-width="8" stroke-linecap="round"/>
+<path class="arrow arrow1" data-id="LosAngeles&gt;Chicago" d="M110,88L160,88" fill="none" stroke="#cb5dff" stroke-width="8" stroke-linecap="round"/>
+<path class="arrow arrow1" data-id="Chicago&gt;Houston" d="M160,88L210,88" fill="none" stroke="#cb5dff" stroke-width="8" stroke-linecap="round"/>
+<path class="arrow arrow2" data-id="Houston&gt;Phoenix" d="M210,88L210,158A20,20 0 0,0 230,178L260,178" fill="none" stroke="#77a3ff" stroke-width="8" stroke-linecap="round"/>
+<path class="arrow arrow2" data-id="Phoenix&gt;Denver" d="M260,178L310,178" fill="none" stroke="#77a3ff" stroke-width="8" stroke-linecap="round"/>
+<path class="arrow arrow0" data-id="Dallas&gt;Atlanta" d="M60,-2L360,-2" fill="none" stroke="#ffcb5d" stroke-width="8" stroke-linecap="round"/>
+<path class="arrow arrow0" data-id="Atlanta&gt;9-2e2ac0e" d="M360,-2L410,-2" fill="none" stroke="#ffcb5d" stroke-width="8" stroke-linecap="round"/>
+<path class="arrow arrow0" data-id="Boston&gt;9-2e2ac0e" d="M610,-2L410,-2" fill="none" stroke="#ffcb5d" stroke-width="8" stroke-linecap="round"/>
+<path class="arrow arrow0" data-id="9-2e2ac0e&gt;Miami" d="M410,-2L460,-2" fill="none" stroke="#ffcb5d" stroke-width="8" stroke-linecap="round"/>
+<path class="arrow arrow0" data-id="Miami&gt;Washington" d="M460,-2L510,-2" fill="none" stroke="#ffcb5d" stroke-width="8" stroke-linecap="round"/>
+<path class="arrow arrow0" data-id="Washington&gt;12-08d12df" d="M510,-2L560,-2" fill="none" stroke="#ffcb5d" stroke-width="8" stroke-linecap="round"/>
+<path class="arrow arrow1" data-id="Houston&gt;12-08d12df" d="M210,88L540,88A20,20 0 0,0 560,68L560,-2" fill="none" stroke="#cb5dff" stroke-width="8" stroke-linecap="round"/>
+<path class="arrow arrow0" data-id="12-08d12df&gt;Boston" d="M560,-2L610,-2" fill="none" stroke="#ffcb5d" stroke-width="8" stroke-linecap="round"/>
+<path class="arrow arrow0" data-id="Boston&gt;Detroit" d="M610,-2L660,-2" fill="none" stroke="#ffcb5d" stroke-width="8" stroke-linecap="round"/>
+<path class="arrow arrow0" data-id="Detroit&gt;SanFrancisco" d="M660,-2L710,-2" fill="none" stroke="#ffcb5d" stroke-width="8" stroke-linecap="round"/>
+</g>
+<g class="commit-bullets">
+<g class="commit-bullet commit-normal" data-id="NewYork" data-ast="c:NewYork">
+<circle class="commit commit0" cx="10" cy="-2" r="10" fill="#ffcb5d" stroke="#ffcb5d"/>
+</g>
+<g class="commit-bullet commit-normal" data-id="Dallas" data-ast="c:Dallas">
+<circle class="commit commit0" cx="60" cy="-2" r="10" fill="#ffcb5d" stroke="#ffcb5d"/>
+</g>
+<g class="commit-bullet commit-normal" data-id="LosAngeles" data-ast="c:LosAngeles">
+<circle class="commit commit1" cx="110" cy="88" r="10" fill="#cb5dff" stroke="#cb5dff"/>
+</g>
+<g class="commit-bullet commit-normal" data-id="Chicago" data-ast="c:Chicago">
+<circle class="commit commit1" cx="160" cy="88" r="10" fill="#cb5dff" stroke="#cb5dff"/>
+</g>
+<g class="commit-bullet commit-normal" data-id="Houston" data-ast="c:Houston">
+<circle class="commit commit1" cx="210" cy="88" r="10" fill="#cb5dff" stroke="#cb5dff"/>
+</g>
+<g class="commit-bullet commit-normal" data-id="Phoenix" data-ast="c:Phoenix">
+<circle class="commit commit2" cx="260" cy="178" r="10" fill="#77a3ff" stroke="#77a3ff"/>
+</g>
+<g class="commit-bullet commit-highlight" data-id="Denver" data-ast="c:Denver">
+<rect class="commit commit-highlight2 commit-highlight-outer" x="300" y="168" width="20" height="20" fill="#885c00" stroke="#885c00"/>
+<rect class="commit commit2 commit-highlight-inner" x="304" y="172" width="12" height="12" fill="#fff4dd" stroke="#fff4dd"/>
+</g>
+<g class="commit-bullet commit-normal" data-id="Atlanta" data-ast="c:Atlanta">
+<circle class="commit commit0" cx="360" cy="-2" r="10" fill="#ffcb5d" stroke="#ffcb5d"/>
+</g>
+<g class="commit-bullet commit-merge" data-id="9-2e2ac0e" data-ast="m:MetroLine3#1">
+<circle class="commit commit0" cx="410" cy="-2" r="10" fill="#ffcb5d" stroke="#ffcb5d"/>
+<circle class="commit commit-merge commit0" cx="410" cy="-2" r="6" fill="#fff4dd" stroke="#fff4dd"/>
+</g>
+<g class="commit-bullet commit-normal" data-id="Miami" data-ast="c:Miami">
+<circle class="commit commit0" cx="460" cy="-2" r="10" fill="#ffcb5d" stroke="#ffcb5d"/>
+</g>
+<g class="commit-bullet commit-normal" data-id="Washington" data-ast="c:Washington">
+<circle class="commit commit0" cx="510" cy="-2" r="10" fill="#ffcb5d" stroke="#ffcb5d"/>
+</g>
+<g class="commit-bullet commit-merge" data-id="12-08d12df" data-ast="m:MetroLine2#1">
+<circle class="commit commit0" cx="560" cy="-2" r="10" fill="#ffcb5d" stroke="#ffcb5d"/>
+<circle class="commit commit-merge commit0" cx="560" cy="-2" r="6" fill="#fff4dd" stroke="#fff4dd"/>
+</g>
+<g class="commit-bullet commit-normal" data-id="Boston" data-ast="c:Boston@2">
+<circle class="commit commit0" cx="610" cy="-2" r="10" fill="#ffcb5d" stroke="#ffcb5d"/>
+</g>
+<g class="commit-bullet commit-normal" data-id="Detroit" data-ast="c:Detroit">
+<circle class="commit commit0" cx="660" cy="-2" r="10" fill="#ffcb5d" stroke="#ffcb5d"/>
+</g>
+<g class="commit-bullet commit-reverse" data-id="SanFrancisco" data-ast="c:SanFrancisco">
+<circle class="commit commit0" cx="710" cy="-2" r="10" fill="#ffcb5d" stroke="#ffcb5d"/>
+<path class="commit commit-reverse commit0" d="M705,-7L715,3M705,3L715,-7" fill="none" stroke="#fff4dd" stroke-width="3"/>
+</g>
+</g>
+<g class="commit-labels">
+<g data-id="NewYork" transform="translate(-26.37,23.48) rotate(-45,0,-2)">
+<rect class="commit-label-bkg" x="-11.82" y="11.5" width="43.65" height="15.49" fill="#f4ddff" opacity="0.5"/>
+<text class="commit-label" fill="#0b2200" font-size="10" x="-9.82" y="23" text-anchor="start">NewYork</text>
+</g>
+<g data-id="Dallas" transform="translate(-21.86,19.45) rotate(-45,50,-2)">
+<rect class="commit-label-bkg" x="44.11" y="11.5" width="31.79" height="15.49" fill="#f4ddff" opacity="0.5"/>
+<text class="commit-label" fill="#0b2200" font-size="10" x="46.11" y="23" text-anchor="start">Dallas</text>
+</g>
+<g data-id="LosAngeles" transform="translate(-31.16,27.77) rotate(-45,100,88)">
+<rect class="commit-label-bkg" x="81.87" y="101.5" width="56.26" height="15.49" fill="#f4ddff" opacity="0.5"/>
+<text class="commit-label" fill="#0b2200" font-size="10" x="83.87" y="113" text-anchor="start">LosAngeles</text>
+</g>
+<g data-id="Chicago" transform="translate(-25.24,22.47) rotate(-45,150,88)">
+<rect class="commit-label-bkg" x="139.66" y="101.5" width="40.69" height="15.49" fill="#f4ddff" opacity="0.5"/>
+<text class="commit-label" fill="#0b2200" font-size="10" x="141.66" y="113" text-anchor="start">Chicago</text>
+</g>
+<g data-id="Houston" transform="translate(-25.45,22.66) rotate(-45,200,88)">
+<rect class="commit-label-bkg" x="189.38" y="101.5" width="41.25" height="15.49" fill="#f4ddff" opacity="0.5"/>
+<text class="commit-label" fill="#0b2200" font-size="10" x="191.38" y="113" text-anchor="start">Houston</text>
+</g>
+<g data-id="Phoenix" transform="translate(-25.03,22.29) rotate(-45,250,178)">
+<rect class="commit-label-bkg" x="239.93" y="191.5" width="40.14" height="15.49" fill="#f4ddff" opacity="0.5"/>
+<text class="commit-label" fill="#0b2200" font-size="10" x="241.93" y="203" text-anchor="start">Phoenix</text>
+</g>
+<g data-id="Denver" transform="translate(-23.55,20.96) rotate(-45,300,178)">
+<rect class="commit-label-bkg" x="291.88" y="191.5" width="36.24" height="15.49" fill="#f4ddff" opacity="0.5"/>
+<text class="commit-label" fill="#0b2200" font-size="10" x="293.88" y="203" text-anchor="start">Denver</text>
+</g>
+<g data-id="Atlanta" transform="translate(-23.13,20.59) rotate(-45,350,-2)">
+<rect class="commit-label-bkg" x="342.43" y="11.5" width="35.13" height="15.49" fill="#f4ddff" opacity="0.5"/>
+<text class="commit-label" fill="#0b2200" font-size="10" x="344.43" y="23" text-anchor="start">Atlanta</text>
+</g>
+<g data-id="Miami" transform="translate(-21.43,19.07) rotate(-45,450,-2)">
+<rect class="commit-label-bkg" x="444.67" y="11.5" width="30.67" height="15.49" fill="#f4ddff" opacity="0.5"/>
+<text class="commit-label" fill="#0b2200" font-size="10" x="446.67" y="23" text-anchor="start">Miami</text>
+</g>
+<g data-id="Washington" transform="translate(-31.23,27.83) rotate(-45,500,-2)">
+<rect class="commit-label-bkg" x="481.78" y="11.5" width="56.44" height="15.49" fill="#f4ddff" opacity="0.5"/>
+<text class="commit-label" fill="#0b2200" font-size="10" x="483.78" y="23" text-anchor="start">Washington</text>
+</g>
+<polygon class="tag-label-bkg" data-id="12-08d12df" points="513.93,-19.2 513.93,-23.2 521.93,-28.94 598.07,-28.94 598.07,-13.45 521.93,-13.45" fill="#fff4dd" stroke="#d9cfbc"/>
+<circle class="tag-hole" data-id="12-08d12df" cx="517.93" cy="-21.2" r="1.5" fill="#333333"/>
+<text class="tag-label" data-id="12-08d12df" fill="#333333" font-size="10" x="525.93" y="-18" text-anchor="start">MY JUNCTION</text>
+<g data-id="Boston" transform="translate(-23.13,20.59) rotate(-45,600,-2)">
+<rect class="commit-label-bkg" x="592.43" y="11.5" width="35.13" height="15.49" fill="#f4ddff" opacity="0.5"/>
+<text class="commit-label" fill="#0b2200" font-size="10" x="594.43" y="23" text-anchor="start">Boston</text>
+</g>
+<g data-id="Detroit" transform="translate(-22.49,20.01) rotate(-45,650,-2)">
+<rect class="commit-label-bkg" x="643.27" y="11.5" width="33.45" height="15.49" fill="#f4ddff" opacity="0.5"/>
+<text class="commit-label" fill="#0b2200" font-size="10" x="645.27" y="23" text-anchor="start">Detroit</text>
+</g>
+<g data-id="SanFrancisco" transform="translate(-34.53,30.79) rotate(-45,700,-2)">
+<rect class="commit-label-bkg" x="677.43" y="11.5" width="65.14" height="15.49" fill="#f4ddff" opacity="0.5"/>
+<text class="commit-label" fill="#0b2200" font-size="10" x="679.43" y="23" text-anchor="start">SanFrancisco</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (gitGraph)"/></p>
+<h2 id="grid-layout-1">grid layout 1</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-flowchart" viewBox="0 0 168 237" role="img" aria-roledescription="flowchart" data-mermaid-version="13.0.0" style="max-width:168px" font-family="Arimo" font-size="14" width="168" height="237">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round">
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_A_B_0" data-ast="e:A&gt;B">
+<path d="M84,48.09L84,84.59" fill="none"/>
+<path class="marker" d="M84,94.09L77.61,83.59L90.39,83.59Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_B_C_0" data-ast="e:B&gt;C">
+<path d="M84,138.17L84,174.67" fill="none"/>
+<path class="marker" d="M84,184.17L77.61,173.67L90.39,173.67Z" fill="#1f2240" stroke="none"/>
+</g>
+</g>
+<g class="edgeLabels"/>
+<g class="nodes" fill="#1f2240">
+<g class="node default" data-id="A" data-ast="n:A" transform="translate(84,28.04)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">A</text>
+</g>
+<g class="node default" data-id="B" data-ast="n:B" transform="translate(84,118.13)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">B</text>
+</g>
+<g class="node default" data-id="C" data-ast="n:C" transform="translate(84,208.22)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">C</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (flowchart)"/></p>
+<h2 id="grid-layout-2">grid layout 2</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-agentflow" viewBox="0 0 234 320" role="img" aria-roledescription="agentflow" data-mermaid-version="13.0.0" style="max-width:234px" font-family="Arimo" font-size="14" width="234" height="320">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round">
+<path class="flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_request_plan_0" data-ast="e:request&gt;plan" d="M116.74,39.09L116.74,75.59" fill="none"/>
+<path class="marker" d="M116.74,85.09L110.35,74.59L123.13,74.59Z" fill="#1f2240" stroke="none"/>
+<path class="flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_plan_run_0" data-ast="e:plan&gt;run" d="M116.74,135.17L116.74,171.67" fill="none"/>
+<path class="marker" d="M116.74,181.17L110.35,170.67L123.13,170.67Z" fill="#1f2240" stroke="none"/>
+<path class="flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_run_publish_0" data-ast="e:run&gt;publish" d="M116.74,213.26L116.74,249.76" fill="none"/>
+<path class="marker" d="M116.74,259.26L110.35,248.76L123.13,248.76Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="edgeLabels"/>
+<g class="nodes" fill="#1f2240">
+<g class="node default af-kind-input" data-id="request" data-ast="n:request" transform="translate(116.74,23.54)">
+<polygon points="-75,-15.54 82.77,-15.54 75,15.54 -82.77,15.54" fill="#ecfeff" stroke="#22d3ee" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">Receive request</text>
+</g>
+<g class="node default af-kind-task" data-id="plan" data-ast="n:plan" transform="translate(116.74,112.13)">
+<rect x="-75" y="-23.04" width="150" height="46.09" rx="12" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">Plan work</text>
+</g>
+<g class="node default af-kind-tool" data-id="run" data-ast="n:run" transform="translate(116.74,199.21)">
+<rect x="-82" y="-14.04" width="164" height="28.09" fill="#fdf4ff" stroke="#e879f9" stroke-width="2"/>
+<path d="M-74,-14.04L-74,14.04M74,-14.04L74,14.04" stroke="#e879f9" stroke-width="2" fill="none"/>
+<text x="0" y="4.63" text-anchor="middle">Run tool</text>
+</g>
+<g class="node default af-kind-action" data-id="publish" data-ast="n:publish" transform="translate(116.74,287.3)">
+<polygon points="-95,-24.04 95,-24.04 108.74,0 95,24.04 -95,24.04 -108.74,0" fill="#fef2f2" stroke="#f87171" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">Publish result</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (agentflow)"/></p>
+<h2 id="grid-layout-3">grid layout 3</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-state statediagram" viewBox="0 0 196 237" role="img" aria-roledescription="stateDiagram" data-mermaid-version="13.0.0" style="max-width:196px" font-family="Arimo" font-size="14" width="196" height="237">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="clusters"/>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round">
+<g class="transition edge-thickness-normal edge-pattern-solid" data-id="edge0" data-ast="e:Draft&gt;Review">
+<path d="M42.23,40.09L42.23,100.67"/>
+<path class="marker" d="M42.23,110.17L35.84,99.67L48.62,99.67Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="transition edge-thickness-normal edge-pattern-solid" data-id="edge1" data-ast="e:Review&gt;Published">
+<path d="M76,146.26L76,182.76"/>
+<path class="marker" d="M76,192.26L69.61,181.76L82.39,181.76Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="transition edge-thickness-normal edge-pattern-solid" data-id="edge2" data-ast="e:Review&gt;Draft">
+<path d="M119.77,114.17L119.77,53.59"/>
+<path class="marker" d="M119.77,44.09L126.16,54.59L113.38,54.59Z" fill="#1f2240" stroke="none"/>
+</g>
+</g>
+<g class="edgeLabels">
+<g class="edgeLabel" data-id="edge2">
+<rect x="52.23" y="68.59" width="135.09" height="24.09" rx="6" fill="#ffffff" stroke="#1f2240" stroke-width="1"/>
+<text fill="#1f2240" x="119.77" y="85.26" text-anchor="middle">changes requested</text>
+</g>
+</g>
+<g class="nodes" fill="#1f2240">
+<g class="node statediagram-state" data-id="Draft" data-ast="n:Draft" transform="translate(76,24.04)">
+<rect x="-68" y="-16.04" width="136" height="32.09" rx="5" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">Draft</text>
+</g>
+<g class="node statediagram-state" data-id="Review" data-ast="n:Review" transform="translate(76,130.21)">
+<rect x="-68" y="-16.04" width="136" height="32.09" rx="5" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">Review</text>
+</g>
+<g class="node statediagram-state" data-id="Published" data-ast="n:Published" transform="translate(76,212.3)">
+<rect x="-68" y="-16.04" width="136" height="32.09" rx="5" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">Published</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (stateDiagram)"/></p>
+<h2 id="grid-layout-4">grid layout 4</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-class" viewBox="0 0 249 429" role="img" aria-roledescription="classDiagram" data-mermaid-version="13.0.0" style="max-width:249px" font-family="Arimo" font-size="14" width="249" height="429">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round">
+<g class="edge relation edge-thickness-normal edge-pattern-solid" data-id="id_Customer_Order_1" data-ast="e:Customer&gt;Order">
+<path d="M112.71,84.09L112.71,97.09A5,5 0 0,0 117.71,102.09L147.05,102.09A5,5 0 0,1 152.05,107.09L152.05,164.67"/>
+<path class="marker dependency" d="M152.05,168.67L146.05,159.67L152.05,164.67L158.05,159.67Z" fill="#1f2240" stroke="none" stroke-linejoin="miter"/>
+</g>
+<g class="edge relation edge-thickness-normal edge-pattern-solid" data-id="id_Customer_Payment_2" data-ast="e:Customer&gt;Payment">
+<path d="M96.71,84.09L96.71,97.09A5,5 0 0,1 91.71,102.09L42.18,102.09A5,5 0 0,0 37.18,107.09L37.18,336.84"/>
+<path class="marker dependency" d="M37.18,340.84L31.18,331.84L37.18,336.84L43.18,331.84Z" fill="#1f2240" stroke="none" stroke-linejoin="miter"/>
+</g>
+<g class="edge relation edge-thickness-normal edge-pattern-solid" data-id="id_Order_Payment_3" data-ast="e:Order&gt;Payment">
+<path d="M144.05,248.76L144.05,261.76A5,5 0 0,1 139.05,266.76L89.36,266.76A5,5 0 0,0 84.36,271.76L84.36,321.84A5,5 0 0,1 79.36,326.84L58.18,326.84A5,5 0 0,0 53.18,331.84L53.18,336.84"/>
+<path class="marker dependency" d="M53.18,340.84L47.18,331.84L53.18,336.84L59.18,331.84Z" fill="#1f2240" stroke="none" stroke-linejoin="miter"/>
+</g>
+<g class="edge relation edge-thickness-normal edge-pattern-solid" data-id="id_Order_Shipment_4" data-ast="e:Order&gt;Shipment">
+<path d="M160.05,248.76L160.05,261.76A5,5 0 0,0 165.05,266.76L191.12,266.76A5,5 0 0,1 196.12,271.76L196.12,336.84"/>
+<path class="marker dependency" d="M196.12,340.84L190.12,331.84L196.12,336.84L202.12,331.84Z" fill="#1f2240" stroke="none" stroke-linejoin="miter"/>
+</g>
+</g>
+<g class="edgeLabels">
+<g class="edgeLabel" data-id="id_Customer_Order_1">
+<rect x="123.82" y="120.09" width="56.47" height="24.09" rx="6" fill="#ffffff" stroke="#1f2240" stroke-width="1"/>
+<text fill="#1f2240" x="152.05" y="136.76" text-anchor="middle">places</text>
+</g>
+<g class="edgeLabel" data-id="id_Customer_Payment_2">
+<rect x="8.56" y="198.67" width="57.23" height="24.09" rx="6" fill="#ffffff" stroke="#1f2240" stroke-width="1"/>
+<text fill="#1f2240" x="37.18" y="215.34" text-anchor="middle">makes</text>
+</g>
+<g class="edgeLabel" data-id="id_Order_Payment_3">
+<rect x="47.18" y="284.76" width="74.36" height="24.09" rx="6" fill="#ffffff" stroke="#1f2240" stroke-width="1"/>
+<text fill="#1f2240" x="84.36" y="301.43" text-anchor="middle">pays with</text>
+</g>
+<g class="edgeLabel" data-id="id_Order_Shipment_4">
+<rect x="165.17" y="284.76" width="61.91" height="24.09" rx="6" fill="#ffffff" stroke="#1f2240" stroke-width="1"/>
+<text fill="#1f2240" x="196.12" y="301.43" text-anchor="middle">creates</text>
+</g>
+</g>
+<g class="nodes" fill="#1f2240">
+<g class="node default" data-id="Customer" data-ast="n:Customer" data-color-id="color-0" transform="translate(60.04,8)">
+<rect class="outer-path" x="0" y="0" width="89.34" height="76.09" fill="#fdf4ff" stroke="#e879f9" stroke-width="2"/>
+<path class="divider" d="M0,40.09L89.34,40.09" fill="none" stroke="#e879f9" stroke-width="2"/>
+<path class="divider" d="M0,58.09L89.34,58.09" fill="none" stroke="#e879f9" stroke-width="2"/>
+<text class="title" text-anchor="middle" xml:space="preserve">
+<tspan x="44.67" y="24.67" font-weight="bold">Customer</tspan>
+</text>
+</g>
+<g class="node default" data-id="Order" data-ast="n:Order" data-color-id="color-1" transform="translate(120.99,172.67)">
+<rect class="outer-path" x="0" y="0" width="62.12" height="76.09" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<path class="divider" d="M0,40.09L62.12,40.09" fill="none" stroke="#2dd4bf" stroke-width="2"/>
+<path class="divider" d="M0,58.09L62.12,58.09" fill="none" stroke="#2dd4bf" stroke-width="2"/>
+<text class="title" text-anchor="middle" xml:space="preserve">
+<tspan x="31.06" y="24.67" font-weight="bold">Order</tspan>
+</text>
+</g>
+<g class="node default" data-id="Payment" data-ast="n:Payment" data-color-id="color-2" transform="translate(8,344.84)">
+<rect class="outer-path" x="0" y="0" width="82.36" height="76.09" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+<path class="divider" d="M0,40.09L82.36,40.09" fill="none" stroke="#fb923c" stroke-width="2"/>
+<path class="divider" d="M0,58.09L82.36,58.09" fill="none" stroke="#fb923c" stroke-width="2"/>
+<text class="title" text-anchor="middle" xml:space="preserve">
+<tspan x="41.18" y="24.67" font-weight="bold">Payment</tspan>
+</text>
+</g>
+<g class="node default" data-id="Shipment" data-ast="n:Shipment" data-color-id="color-3" transform="translate(152.23,344.84)">
+<rect class="outer-path" x="0" y="0" width="87.78" height="76.09" fill="#ecfeff" stroke="#22d3ee" stroke-width="2"/>
+<path class="divider" d="M0,40.09L87.78,40.09" fill="none" stroke="#22d3ee" stroke-width="2"/>
+<path class="divider" d="M0,58.09L87.78,58.09" fill="none" stroke="#22d3ee" stroke-width="2"/>
+<text class="title" text-anchor="middle" xml:space="preserve">
+<tspan x="43.89" y="24.67" font-weight="bold">Shipment</tspan>
+</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (classDiagram)"/></p>
+<h2 id="grid-layout-5">grid layout 5</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-er erDiagram" viewBox="0 0 283 387" role="img" aria-roledescription="er" data-mermaid-version="13.0.0" style="max-width:283px" font-family="Arimo" font-size="14" width="283" height="387">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none">
+<g class="edge relationshipLine edge-thickness-normal edge-pattern-solid" data-id="id_CUSTOMER_ORDER_0" data-ast="e:CUSTOMER&gt;ORDER">
+<path d="M141.76,66.09L141.76,170.17" stroke="#1f2240" stroke-width="2"/>
+<g class="marker onlyOne">
+<path d="M150.76,75.09L132.76,75.09M150.76,81.09L132.76,81.09" fill="none" stroke="#1f2240" stroke-width="2"/>
+</g>
+<g class="marker zeroOrMore">
+<path d="M132.76,170.17Q132.76,161.17 141.76,152.17M150.76,170.17Q150.76,161.17 141.76,152.17" fill="none" stroke="#1f2240" stroke-width="2"/>
+<circle cx="141.76" cy="142.17" r="6" fill="#f0f1fe" stroke="#1f2240" stroke-width="2"/>
+</g>
+</g>
+<g class="edge relationshipLine edge-thickness-normal edge-pattern-solid" data-id="id_ORDER_LINE_ITEM_1" data-ast="e:ORDER&gt;LINE_ITEM">
+<path d="M128.76,216.26L128.76,231.26Q128.76,236.26 123.76,236.26L76.18,236.26Q71.18,236.26 71.18,241.26L71.18,320.34" stroke="#1f2240" stroke-width="2"/>
+<g class="marker onlyOne">
+<path d="M137.76,225.26L119.76,225.26M137.76,231.26L119.76,231.26" fill="none" stroke="#1f2240" stroke-width="2"/>
+</g>
+<g class="marker oneOrMore">
+<path d="M62.18,320.34Q62.18,311.34 71.18,302.34M80.18,320.34Q80.18,311.34 71.18,302.34M62.18,296.34L80.18,296.34" fill="none" stroke="#1f2240" stroke-width="2"/>
+</g>
+</g>
+<g class="edge relationshipLine edge-thickness-normal edge-pattern-solid" data-id="id_ORDER_PAYMENT_2" data-ast="e:ORDER&gt;PAYMENT">
+<path d="M154.76,216.26L154.76,231.26Q154.76,236.26 159.76,236.26L207.35,236.26Q212.35,236.26 212.35,241.26L212.35,320.34" stroke="#1f2240" stroke-width="2"/>
+<g class="marker onlyOne">
+<path d="M163.76,225.26L145.76,225.26M163.76,231.26L145.76,231.26" fill="none" stroke="#1f2240" stroke-width="2"/>
+</g>
+<g class="marker zeroOrOne">
+<path d="M203.35,311.34L221.35,311.34" fill="none" stroke="#1f2240" stroke-width="2"/>
+<circle cx="212.35" cy="299.34" r="6" fill="#f0f1fe" stroke="#1f2240" stroke-width="2"/>
+</g>
+</g>
+</g>
+<g class="edgeLabels">
+<g class="edgeLabel" data-id="id_CUSTOMER_ORDER_0">
+<rect x="113.53" y="106.09" width="56.47" height="24.09" rx="6" fill="#ffffff" stroke="#1f2240" stroke-width="1"/>
+<text fill="#1f2240" x="141.76" y="122.76" text-anchor="middle">places</text>
+</g>
+<g class="edgeLabel" data-id="id_ORDER_LINE_ITEM_1">
+<rect x="37.1" y="256.26" width="68.14" height="24.09" rx="6" fill="#ffffff" stroke="#1f2240" stroke-width="1"/>
+<text fill="#1f2240" x="71.18" y="272.93" text-anchor="middle">contains</text>
+</g>
+<g class="edgeLabel" data-id="id_ORDER_PAYMENT_2">
+<rect x="193.07" y="256.26" width="38.57" height="24.09" rx="6" fill="#ffffff" stroke="#1f2240" stroke-width="1"/>
+<text fill="#1f2240" x="212.35" y="272.93" text-anchor="middle">has</text>
+</g>
+</g>
+<g class="nodes" fill="#1f2240">
+<g class="node default" data-id="CUSTOMER" data-ast="n:CUSTOMER" data-color-id="color-0" transform="translate(141.76,43.04)">
+<rect class="outer-path" x="-54.93" y="-23.04" width="109.86" height="46.09" fill="#fdf4ff" stroke="#e879f9" stroke-width="2"/>
+<text class="name" x="0" y="4.63" text-anchor="middle">CUSTOMER</text>
+</g>
+<g class="node default" data-id="ORDER" data-ast="n:ORDER" data-color-id="color-1" transform="translate(141.76,193.21)">
+<rect class="outer-path" x="-50" y="-23.04" width="100" height="46.09" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="name" x="0" y="4.63" text-anchor="middle">ORDER</text>
+</g>
+<g class="node default" data-id="LINE_ITEM" data-ast="n:LINE_ITEM" data-color-id="color-2" transform="translate(71.18,343.39)">
+<rect class="outer-path" x="-51.18" y="-23.04" width="102.35" height="46.09" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+<text class="name" x="0" y="4.63" text-anchor="middle">LINE_ITEM</text>
+</g>
+<g class="node default" data-id="PAYMENT" data-ast="n:PAYMENT" data-color-id="color-3" transform="translate(212.35,343.39)">
+<rect class="outer-path" x="-50" y="-23.04" width="100" height="46.09" fill="#ecfeff" stroke="#22d3ee" stroke-width="2"/>
+<text class="name" x="0" y="4.63" text-anchor="middle">PAYMENT</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (er)"/></p>
+<h2 id="grid-layout-6">grid layout 6</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-requirement requirementDiagram" viewBox="0 0 281 331" role="img" aria-roledescription="requirement" data-mermaid-version="13.0.0" style="max-width:281px" font-family="Arimo" font-size="14" width="281" height="331">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none">
+<path class="edge-thickness-normal edge-pattern-dashed relationshipLine" data-id="storefront-checkout-0" data-ast="relation:storefront-&gt;checkout" d="M140.17,112.34L140.17,186.43" stroke="#1f2240" stroke-width="2" stroke-dasharray="10,7"/>
+<path class="marker requirement_arrow" data-id="storefront-checkout-0" d="M148.17,170.43L140.17,186.43M140.17,186.43L132.17,170.43" fill="none" stroke="#1f2240" stroke-width="1.6"/>
+</g>
+<g class="edgeLabels">
+<g class="edgeLabel" data-id="storefront-checkout-0">
+<rect x="90.53" y="127.34" width="99.28" height="24.09" rx="6" fill="#ffffff" stroke="#1f2240" stroke-width="1"/>
+<text fill="#1f2240" x="140.17" y="144.01" text-anchor="middle">&lt;&lt;satisfies&gt;&gt;</text>
+</g>
+</g>
+<g class="nodes" fill="#1f2240">
+<g class="node default" data-id="checkout" data-ast="requirement:checkout" data-color-id="color-0" transform="translate(140.17,254.69)">
+<rect class="basic label-container outer-path" x="-132.17" y="-68.26" width="264.33" height="136.52" fill="#fdf4ff" stroke="#e879f9" stroke-width="2"/>
+<text class="label kind" x="0" y="-43.63" text-anchor="middle">&lt;&lt;Requirement&gt;&gt;</text>
+<text class="label name" text-anchor="middle" xml:space="preserve">
+<tspan x="0" y="-27.54" font-weight="bold">checkout</tspan>
+</text>
+<text class="label id" x="-122.17" y="8.54" text-anchor="start">ID: 1</text>
+<text class="label text" x="-122.17" y="24.63" text-anchor="start">Text: Customers can complete an order</text>
+<text class="label risk" x="-122.17" y="40.71" text-anchor="start">Risk: High</text>
+<text class="label verification" x="-122.17" y="56.8" text-anchor="start">Verification: Test</text>
+<g class="divider">
+<path d="M-132.17,-16.09L132.17,-16.09" fill="none" stroke="#e879f9" stroke-width="2"/>
+</g>
+</g>
+<g class="node default" data-id="storefront" data-ast="element:storefront" data-color-id="color-1" transform="translate(140.17,60.17)">
+<rect class="basic label-container outer-path" x="-67.19" y="-52.17" width="134.39" height="104.34" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="label kind" x="0" y="-27.54" text-anchor="middle">&lt;&lt;Element&gt;&gt;</text>
+<text class="label name" text-anchor="middle" xml:space="preserve">
+<tspan x="0" y="-11.46" font-weight="bold">storefront</tspan>
+</text>
+<text class="label type" x="-57.19" y="24.63" text-anchor="start">Type: service</text>
+<text class="label docRef" x="-57.19" y="40.71" text-anchor="start">Doc Ref: checkout</text>
+<g class="divider">
+<path d="M-67.19,0L67.19,0" fill="none" stroke="#2dd4bf" stroke-width="2"/>
+</g>
+</g>
+</g>
+</svg>
+" alt="Diagram (requirement)"/></p>
+<h2 id="grid-layout-7">grid layout 7</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-usecase" viewBox="0 0 331 302" role="img" aria-roledescription="usecase" data-mermaid-version="13.0.0" style="max-width:331px" font-family="Arimo" font-size="14" width="331" height="302">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2">
+<g class="relationship relationship-association" data-id="edge-0" data-ast="rel:Customer-&gt;Browse">
+<path d="M100.68,134.68C119.18,134.68 119.18,46.89 137.68,46.89L143.68,46.89" role="img" aria-label="association from Customer to Browse products" fill="none"/>
+<path class="marker point" d="M150.68,46.89L142.68,50.89L142.68,42.89Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="relationship relationship-association" data-id="edge-1" data-ast="rel:Customer-&gt;Checkout">
+<path d="M100.68,150.68L143.68,150.68" role="img" aria-label="association from Customer to Complete checkout" fill="none"/>
+<path class="marker point" d="M150.68,150.68L142.68,154.68L142.68,146.68Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="relationship relationship-association" data-id="edge-2" data-ast="rel:Customer-&gt;Track">
+<path d="M100.68,166.68C119.18,166.68 119.18,254.47 137.68,254.47L143.68,254.47" role="img" aria-label="association from Customer to Track order" fill="none"/>
+<path class="marker point" d="M150.68,254.47L142.68,258.47L142.68,250.47Z" fill="#1f2240" stroke="none"/>
+</g>
+</g>
+<g class="nodes">
+<g class="node default usecase-actor usecase-actor-normal" data-id="Customer" data-ast="actor:Customer" data-color-id="color-0" role="img" aria-label="actor Customer" transform="translate(60.34,150.68)">
+<g class="usecase-actor-glyph usecase-actor-shape usecase-actor-normal" data-id="Customer" transform="translate(0,-12.04)">
+<path class="usecase-actor-stick" d="M0,-12C6.63,-12 12,-17.37 12,-24C12,-30.63 6.63,-36 0,-36C-6.63,-36 -12,-30.63 -12,-24C-12,-17.37 -6.63,-12 0,-12ZM0,-12L0,8M-17,-5L17,-5M0,8L-15,28M0,8L15,28" fill="#f5f3ff" stroke="#a78bfa" stroke-width="2"/>
+</g>
+<text class="actor-label usecase-actor-label" data-id="Customer" fill="#1f2240" font-size="14" x="0" y="44.63" text-anchor="middle">Customer</text>
+</g>
+<g class="node default usecase-element usecase-ellipse" data-id="Browse" data-ast="usecase:Browse" data-color-id="color-1" role="img" aria-label="use case Browse products" transform="translate(230.68,46.89)">
+<ellipse class="basic label-container" cx="0" cy="0" rx="80" ry="26.89" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="usecase-label" data-id="Browse" fill="#1f2240" font-size="12" x="0" y="3.97" text-anchor="middle">Browse products</text>
+</g>
+<g class="node default usecase-element usecase-ellipse" data-id="Checkout" data-ast="usecase:Checkout" data-color-id="color-2" role="img" aria-label="use case Complete checkout" transform="translate(230.68,150.68)">
+<ellipse class="basic label-container" cx="0" cy="0" rx="80" ry="26.89" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="usecase-label" data-id="Checkout" fill="#1f2240" font-size="12" x="0" y="3.97" text-anchor="middle">Complete checkout</text>
+</g>
+<g class="node default usecase-element usecase-ellipse" data-id="Track" data-ast="usecase:Track" data-color-id="color-3" role="img" aria-label="use case Track order" transform="translate(230.68,254.47)">
+<ellipse class="basic label-container" cx="0" cy="0" rx="80" ry="26.89" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="usecase-label" data-id="Track" fill="#1f2240" font-size="12" x="0" y="3.97" text-anchor="middle">Track order</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (usecase)"/></p>
+<h2 id="grid-layout-8">grid layout 8</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-mindmap" viewBox="0 0 403 133" role="img" aria-roledescription="mindmap" data-mermaid-version="13.0.0" style="max-width:403px" font-family="Arimo" font-size="14" width="403" height="133">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="mindmap-edges">
+<path d="M294.13,66.09C314.13,66.09 314.13,66.09 334.13,66.09" fill="none" class="edge section-edge-0 edge-depth-1" data-id="edge:n:Plan" stroke="#1f2240" stroke-width="8"/>
+<path d="M206.81,66.09C186.81,66.09 186.81,33.04 166.81,33.04" fill="none" class="edge section-edge-1 edge-depth-1" data-id="edge:n:Build" stroke="#1f2240" stroke-width="8"/>
+<path d="M105.68,33.04C85.68,33.04 85.68,33.04 65.68,33.04" fill="none" class="edge section-edge-1 edge-depth-3" data-id="edge:n:Test" stroke="#1f2240" stroke-width="4"/>
+<path d="M206.81,66.09C186.81,66.09 186.81,99.13 166.81,99.13" fill="none" class="edge section-edge-2 edge-depth-1" data-id="edge:n:Deploy" stroke="#1f2240" stroke-width="8"/>
+</g>
+<g class="mindmap-nodes">
+<g class="mindmap-node section-root section--1" data-id="n:root" data-ast="n:root">
+<circle cx="250.47" cy="66.09" r="43.66" class="node-bkg node-circle" fill="#f0f1fe" stroke="#1f2240" stroke-width="3"/>
+<text class="mindmap-node-label" fill="#1f2240" font-weight="600" x="250.47" y="70.71" text-anchor="middle">Release</text>
+</g>
+<g class="mindmap-node section-0" data-id="n:Plan" data-ast="n:Plan">
+<rect x="334.13" y="43.04" width="58.02" height="46.09" rx="12" class="node-bkg node-rounded" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" x="363.14" y="70.71" text-anchor="middle">Plan</text>
+</g>
+<g class="mindmap-node section-1" data-id="n:Build" data-ast="n:Build">
+<rect x="105.68" y="10" width="61.13" height="46.09" rx="12" class="node-bkg node-rounded" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" x="136.24" y="37.67" text-anchor="middle">Build</text>
+</g>
+<g class="mindmap-node section-1" data-id="n:Test" data-ast="n:Test">
+<rect x="10" y="10" width="55.68" height="46.09" rx="12" class="node-bkg node-rounded" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" x="37.84" y="37.67" text-anchor="middle">Test</text>
+</g>
+<g class="mindmap-node section-2" data-id="n:Deploy" data-ast="n:Deploy">
+<rect x="93.23" y="76.09" width="73.58" height="46.09" rx="12" class="node-bkg node-rounded" fill="#ecfeff" stroke="#22d3ee" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" x="130.02" y="103.76" text-anchor="middle">Deploy</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (mindmap)"/></p>
+<h2 id="grid-layout-9">grid layout 9</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-flowchart" viewBox="0 0 168 237" role="img" aria-roledescription="flowchart" data-mermaid-version="13.0.0" style="max-width:168px" font-family="Arimo" font-size="14" width="168" height="237">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round">
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_A_B_0" data-ast="e:A&gt;B">
+<path d="M84,48.09L84,84.59" fill="none"/>
+<path class="marker" d="M84,94.09L77.61,83.59L90.39,83.59Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_B_C_0" data-ast="e:B&gt;C">
+<path d="M84,138.17L84,174.67" fill="none"/>
+<path class="marker" d="M84,184.17L77.61,173.67L90.39,173.67Z" fill="#1f2240" stroke="none"/>
+</g>
+</g>
+<g class="edgeLabels"/>
+<g class="nodes" fill="#1f2240">
+<g class="node default" data-id="A" data-ast="n:A" transform="translate(84,28.04)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">A</text>
+</g>
+<g class="node default" data-id="B" data-ast="n:B" transform="translate(84,118.13)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">B</text>
+</g>
+<g class="node default" data-id="C" data-ast="n:C" transform="translate(84,208.22)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">C</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (flowchart)"/></p>
+<h2 id="grid-layout-10">grid layout 10</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-flowchart" viewBox="0 0 168 237" role="img" aria-roledescription="flowchart" data-mermaid-version="13.0.0" style="max-width:168px" font-family="Arimo" font-size="14" width="168" height="237">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round">
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_A_B_0" data-ast="e:A&gt;B">
+<path d="M84,48.09L84,84.59" fill="none"/>
+<path class="marker" d="M84,94.09L77.61,83.59L90.39,83.59Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_B_C_0" data-ast="e:B&gt;C">
+<path d="M84,138.17L84,174.67" fill="none"/>
+<path class="marker" d="M84,184.17L77.61,173.67L90.39,173.67Z" fill="#1f2240" stroke="none"/>
+</g>
+</g>
+<g class="edgeLabels"/>
+<g class="nodes" fill="#1f2240">
+<g class="node default" data-id="A" data-ast="n:A" transform="translate(84,28.04)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">A</text>
+</g>
+<g class="node default" data-id="B" data-ast="n:B" transform="translate(84,118.13)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">B</text>
+</g>
+<g class="node default" data-id="C" data-ast="n:C" transform="translate(84,208.22)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">C</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (flowchart)"/></p>
+<h2 id="grid-layout-11">grid layout 11</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-mindmap" viewBox="0 0 407 121" role="img" aria-roledescription="mindmap" data-mermaid-version="13.0.0" style="max-width:407px" font-family="Arimo" font-size="14" width="407" height="121">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="mindmap-edges">
+<path d="M302.21,60.09C322.21,60.09 322.21,60.09 342.21,60.09" fill="none" class="edge section-edge-0 edge-depth-1" data-id="edge:n:service" stroke="#1f2240" stroke-width="8"/>
+<path d="M210.4,60.09C190.4,60.09 190.4,30.04 170.4,30.04" fill="none" class="edge section-edge-1 edge-depth-1" data-id="edge:n:service@2" stroke="#1f2240" stroke-width="8"/>
+<path d="M210.4,60.09C190.4,60.09 190.4,90.13 170.4,90.13" fill="none" class="edge section-edge-2 edge-depth-1" data-id="edge:n:service@3" stroke="#1f2240" stroke-width="8"/>
+</g>
+<g class="mindmap-nodes">
+<g class="mindmap-node section-root section--1" data-id="n:root" data-ast="n:root">
+<circle cx="256.3" cy="60.09" r="45.91" class="node-bkg node-circle" fill="#f0f1fe" stroke="#1f2240" stroke-width="3"/>
+<text class="mindmap-node-label" fill="#1f2240" font-weight="600" x="256.3" y="64.71" text-anchor="middle">Services</text>
+</g>
+<g class="mindmap-node section-0" data-id="n:service" data-ast="n:service">
+<rect x="342.21" y="40.04" width="54.57" height="40.09" class="node-bkg node-rect" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" x="369.49" y="64.71" text-anchor="middle">API</text>
+</g>
+<g class="mindmap-node section-1" data-id="n:service@2" data-ast="n:service@2">
+<rect x="93.54" y="10" width="76.86" height="40.09" class="node-bkg node-rect" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" x="131.97" y="34.67" text-anchor="middle">Worker</text>
+</g>
+<g class="mindmap-node section-2" data-id="n:service@3" data-ast="n:service@3">
+<rect x="10" y="70.09" width="160.4" height="40.09" class="node-bkg node-rect" fill="#ecfeff" stroke="#22d3ee" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" x="90.2" y="94.76" text-anchor="middle">Automatically placed</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (mindmap)"/></p>
+<h2 id="grid-layout-12">grid layout 12</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-flowchart" viewBox="0 0 168 147" role="img" aria-roledescription="flowchart" data-mermaid-version="13.0.0" style="max-width:168px" font-family="Arimo" font-size="14" width="168" height="147">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round">
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_A_B_0" data-ast="e:A&gt;B">
+<path d="M84,48.09L84,84.59" fill="none"/>
+<path class="marker" d="M84,94.09L77.61,83.59L90.39,83.59Z" fill="#1f2240" stroke="none"/>
+</g>
+</g>
+<g class="edgeLabels"/>
+<g class="nodes" fill="#1f2240">
+<g class="node default" data-id="A" data-ast="n:A" transform="translate(84,28.04)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">Alpha</text>
+</g>
+<g class="node default" data-id="B" data-ast="n:B" transform="translate(84,118.13)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">Beta</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (flowchart)"/></p>
+<h2 id="grid-layout-13">grid layout 13</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-flowchart" viewBox="0 0 410 219" role="img" aria-roledescription="flowchart" data-mermaid-version="13.0.0" style="max-width:410px" font-family="Arimo" font-size="14" width="410" height="219">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="clusters">
+<g class="cluster" data-id="G" data-ast="s:G" data-color-id="color-0">
+<rect x="8" y="8" width="394" height="112.17" fill="#fdf4ff" stroke="#e879f9" stroke-width="1"/>
+<text class="cluster-label" fill="#1f2240" x="205" y="28.67" text-anchor="middle">Group One</text>
+</g>
+</g>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round">
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_A_C_0" data-ast="e:A&gt;C">
+<path d="M104,80.17L104,140.17A5,5 0 0,0 109,145.17L176,145.17A5,5 0 0,1 181,150.17L181,156.67" fill="none"/>
+<path class="marker" d="M181,166.17L174.61,155.67L187.39,155.67Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_B_C_0" data-ast="e:B&gt;C">
+<path d="M306,80.17L306,140.17A5,5 0 0,1 301,145.17L234,145.17A5,5 0 0,0 229,150.17L229,156.67" fill="none"/>
+<path class="marker" d="M229,166.17L222.61,155.67L235.39,155.67Z" fill="#1f2240" stroke="none"/>
+</g>
+</g>
+<g class="edgeLabels"/>
+<g class="nodes" fill="#1f2240">
+<g class="node default" data-id="A" data-ast="n:A" transform="translate(104,60.13)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">Alpha</text>
+</g>
+<g class="node default" data-id="B" data-ast="n:B" transform="translate(306,60.13)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">Beta</text>
+</g>
+<g class="node default" data-id="C" data-ast="n:C" transform="translate(205,190.22)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">Peer</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (flowchart)"/></p>
+<h2 id="grid-layout-14">grid layout 14</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-flowchart" viewBox="0 0 168 147" role="img" aria-roledescription="flowchart" data-mermaid-version="13.0.0" style="max-width:168px" font-family="Arimo" font-size="14" width="168" height="147">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round">
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_A_B_0" data-ast="e:A&gt;B">
+<path d="M84,48.09L84,84.59" fill="none"/>
+<path class="marker" d="M84,94.09L77.61,83.59L90.39,83.59Z" fill="#1f2240" stroke="none"/>
+</g>
+</g>
+<g class="edgeLabels"/>
+<g class="nodes" fill="#1f2240">
+<g class="node default" data-id="A" data-ast="n:A" transform="translate(84,28.04)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">A</text>
+</g>
+<g class="node default" data-id="B" data-ast="n:B" transform="translate(84,118.13)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">B</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (flowchart)"/></p>
+<h2 id="grid-layout-15">grid layout 15</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-flowchart" viewBox="0 0 168 147" role="img" aria-roledescription="flowchart" data-mermaid-version="13.0.0" style="max-width:168px" font-family="Arimo" font-size="14" width="168" height="147">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round">
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_A_B_0" data-ast="e:A&gt;B">
+<path d="M84,48.09L84,84.59" fill="none"/>
+<path class="marker" d="M84,94.09L77.61,83.59L90.39,83.59Z" fill="#1f2240" stroke="none"/>
+</g>
+</g>
+<g class="edgeLabels"/>
+<g class="nodes" fill="#1f2240">
+<g class="node default" data-id="A" data-ast="n:A" transform="translate(84,28.04)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">A</text>
+</g>
+<g class="node default" data-id="B" data-ast="n:B" transform="translate(84,118.13)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">B</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (flowchart)"/></p>
+<h2 id="mindmap-1">mindmap 1</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-mindmap" viewBox="0 0 1257 413" role="img" aria-roledescription="mindmap" data-mermaid-version="13.0.0" style="max-width:1257px" font-family="Arimo" font-size="14" width="1257" height="413">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="mindmap-edges">
+<path d="M739.56,228.85C759.56,228.85 759.56,228.85 779.56,228.85" fill="none" class="edge section-edge-0 edge-depth-1" data-id="edge:n:Origins" stroke="#1f2240" stroke-width="8"/>
+<path d="M853.91,228.85C873.91,228.85 873.91,188.31 893.91,188.31" fill="none" class="edge section-edge-0 edge-depth-3" data-id="edge:n:Long history" stroke="#1f2240" stroke-width="4"/>
+<path d="M853.91,228.85C873.91,228.85 873.91,269.4 893.91,269.4" fill="none" class="edge section-edge-0 edge-depth-3" data-id="edge:n:Popularisation" stroke="#1f2240" stroke-width="4"/>
+<path d="M1012.63,269.4C1032.63,269.4 1032.63,269.4 1052.63,269.4" fill="none" class="edge section-edge-0 edge-depth-5" data-id="edge:n:British popular psychology author Tony Buzan" stroke="#1f2240" stroke-width="2"/>
+<path d="M643.29,228.85C623.29,228.85 623.29,111.19 603.29,111.19" fill="none" class="edge section-edge-1 edge-depth-1" data-id="edge:n:Research" stroke="#1f2240" stroke-width="8"/>
+<path d="M513.37,111.19C493.37,111.19 493.37,41.09 473.37,41.09" fill="none" class="edge section-edge-1 edge-depth-3" data-id="edge:n:On effectiveness&lt;br/%3Eand features" stroke="#1f2240" stroke-width="4"/>
+<path d="M513.37,111.19C493.37,111.19 493.37,181.3 473.37,181.3" fill="none" class="edge section-edge-1 edge-depth-3" data-id="edge:n:On Automatic creation" stroke="#1f2240" stroke-width="4"/>
+<path d="M305.63,181.3C285.63,181.3 285.63,181.3 265.63,181.3" fill="none" class="edge section-edge-1 edge-depth-5" data-id="edge:n:Uses" stroke="#1f2240" stroke-width="2"/>
+<path d="M203.74,181.3C183.74,181.3 183.74,115.22 163.74,115.22" fill="none" class="edge section-edge-1 edge-depth-7" data-id="edge:n:Creative techniques" stroke="#1f2240" stroke-width="2"/>
+<path d="M203.74,181.3C183.74,181.3 183.74,181.3 163.74,181.3" fill="none" class="edge section-edge-1 edge-depth-7" data-id="edge:n:Strategic planning" stroke="#1f2240" stroke-width="2"/>
+<path d="M203.74,181.3C183.74,181.3 183.74,247.39 163.74,247.39" fill="none" class="edge section-edge-1 edge-depth-7" data-id="edge:n:Argument mapping" stroke="#1f2240" stroke-width="2"/>
+<path d="M643.29,228.85C623.29,228.85 623.29,346.52 603.29,346.52" fill="none" class="edge section-edge-2 edge-depth-1" data-id="edge:n:Tools" stroke="#1f2240" stroke-width="8"/>
+<path d="M540.61,346.52C520.61,346.52 520.61,313.47 500.61,313.47" fill="none" class="edge section-edge-2 edge-depth-3" data-id="edge:n:Pen and paper" stroke="#1f2240" stroke-width="4"/>
+<path d="M540.61,346.52C520.61,346.52 520.61,379.56 500.61,379.56" fill="none" class="edge section-edge-2 edge-depth-3" data-id="edge:n:Mermaid" stroke="#1f2240" stroke-width="4"/>
+</g>
+<g class="mindmap-nodes">
+<g class="mindmap-node section-root section--1" data-id="n:root" data-ast="n:root">
+<circle cx="691.42" cy="228.85" r="48.14" class="node-bkg node-circle" fill="#f0f1fe" stroke="#1f2240" stroke-width="3"/>
+<text class="mindmap-node-label" fill="#1f2240" font-weight="600" x="691.42" y="233.48" text-anchor="middle">mindmap</text>
+</g>
+<g class="mindmap-node section-0" data-id="n:Origins" data-ast="n:Origins">
+<rect x="779.56" y="205.81" width="74.34" height="46.09" rx="12" class="node-bkg node-rounded" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" x="816.73" y="233.48" text-anchor="middle">Origins</text>
+</g>
+<g class="mindmap-node section-0" data-id="n:Long history" data-ast="n:Long history">
+<rect x="893.91" y="158.31" width="156.27" height="60" rx="12" class="node-bkg node-rounded" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="mindmap-icon" fill="#1f2240" font-size="8.99" x="933.91" y="191.28" text-anchor="middle">fa fa-book</text>
+<text class="mindmap-node-label" fill="#1f2240" x="997.04" y="192.94" text-anchor="middle">Long history</text>
+</g>
+<g class="mindmap-node section-0" data-id="n:Popularisation" data-ast="n:Popularisation">
+<rect x="893.91" y="246.35" width="118.72" height="46.09" rx="12" class="node-bkg node-rounded" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" x="953.27" y="274.02" text-anchor="middle">Popularisation</text>
+</g>
+<g class="mindmap-node section-0" data-id="n:British popular psychology author Tony Buzan" data-ast="n:British popular psychology author Tony Buzan">
+<rect x="1052.63" y="238.31" width="193.42" height="62.17" rx="12" class="node-bkg node-rounded" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" text-anchor="middle" xml:space="preserve">
+<tspan x="1149.34" y="265.98">British popular psychology</tspan>
+<tspan x="1149.34" y="282.07">author Tony Buzan</tspan>
+</text>
+</g>
+<g class="mindmap-node section-1" data-id="n:Research" data-ast="n:Research">
+<rect x="513.37" y="88.15" width="89.92" height="46.09" rx="12" class="node-bkg node-rounded" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" x="558.33" y="115.82" text-anchor="middle">Research</text>
+</g>
+<g class="mindmap-node section-1" data-id="n:On effectiveness&lt;br/%3Eand features" data-ast="n:On effectiveness&lt;br/%3Eand features">
+<rect x="339.35" y="10" width="134.02" height="62.17" rx="12" class="node-bkg node-rounded" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" text-anchor="middle" xml:space="preserve">
+<tspan x="406.36" y="37.67">On effectiveness</tspan>
+<tspan x="406.36" y="53.76">and features</tspan>
+</text>
+</g>
+<g class="mindmap-node section-1" data-id="n:On Automatic creation" data-ast="n:On Automatic creation">
+<rect x="305.63" y="158.26" width="167.74" height="46.09" rx="12" class="node-bkg node-rounded" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" x="389.5" y="185.93" text-anchor="middle">On Automatic creation</text>
+</g>
+<g class="mindmap-node section-1" data-id="n:Uses" data-ast="n:Uses">
+<rect x="203.74" y="158.26" width="61.9" height="46.09" rx="12" class="node-bkg node-rounded" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" x="234.69" y="185.93" text-anchor="middle">Uses</text>
+</g>
+<g class="mindmap-node section-1" data-id="n:Creative techniques" data-ast="n:Creative techniques">
+<rect x="10" y="92.17" width="153.74" height="46.09" rx="12" class="node-bkg node-rounded" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" x="86.87" y="119.84" text-anchor="middle">Creative techniques</text>
+</g>
+<g class="mindmap-node section-1" data-id="n:Strategic planning" data-ast="n:Strategic planning">
+<rect x="21.66" y="158.26" width="142.08" height="46.09" rx="12" class="node-bkg node-rounded" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" x="92.7" y="185.93" text-anchor="middle">Strategic planning</text>
+</g>
+<g class="mindmap-node section-1" data-id="n:Argument mapping" data-ast="n:Argument mapping">
+<rect x="15.45" y="224.34" width="148.29" height="46.09" rx="12" class="node-bkg node-rounded" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" x="89.59" y="252.01" text-anchor="middle">Argument mapping</text>
+</g>
+<g class="mindmap-node section-2" data-id="n:Tools" data-ast="n:Tools">
+<rect x="540.61" y="323.47" width="62.68" height="46.09" rx="12" class="node-bkg node-rounded" fill="#ecfeff" stroke="#22d3ee" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" x="571.95" y="351.14" text-anchor="middle">Tools</text>
+</g>
+<g class="mindmap-node section-2" data-id="n:Pen and paper" data-ast="n:Pen and paper">
+<rect x="378.75" y="290.43" width="121.85" height="46.09" rx="12" class="node-bkg node-rounded" fill="#ecfeff" stroke="#22d3ee" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" x="439.68" y="318.1" text-anchor="middle">Pen and paper</text>
+</g>
+<g class="mindmap-node section-2" data-id="n:Mermaid" data-ast="n:Mermaid">
+<rect x="416.15" y="356.52" width="84.46" height="46.09" rx="12" class="node-bkg node-rounded" fill="#ecfeff" stroke="#22d3ee" stroke-width="2"/>
+<text class="mindmap-node-label" fill="#1f2240" x="458.38" y="384.19" text-anchor="middle">Mermaid</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (mindmap)"/></p>
+<h2 id="mindmap-12">mindmap 12</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-mindmap" viewBox="0 0 341 80" role="img" aria-roledescription="mindmap" data-mermaid-version="13.0.0" style="max-width:341px" font-family="Arimo" font-size="14" width="341" height="80">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="mindmap-edges">
+<path d="M201.21,40C221.21,40 221.21,40 241.21,40" fill="none" class="edge section-edge-0 edge-depth-1" data-id="edge:n:A" stroke="#1f2240" stroke-width="8"/>
+<path d="M139.34,40C119.34,40 119.34,40 99.34,40" fill="none" class="edge section-edge-1 edge-depth-1" data-id="edge:n:B" stroke="#1f2240" stroke-width="8"/>
+</g>
+<g class="mindmap-nodes">
+<g class="mindmap-node section-root section--1" data-id="n:Root" data-ast="n:Root">
+<rect x="139.34" y="16.96" width="61.88" height="46.09" rx="12" class="node-bkg node-rounded" fill="#f0f1fe" stroke="#1f2240" stroke-width="3"/>
+<text class="mindmap-node-label" fill="#1f2240" font-weight="600" x="170.28" y="44.63" text-anchor="middle">Root</text>
+</g>
+<g class="mindmap-node section-0" data-id="n:A" data-ast="n:A">
+<rect x="241.21" y="10" width="89.34" height="60" rx="12" class="node-bkg node-rounded" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="mindmap-icon" fill="#1f2240" font-size="8.99" x="281.21" y="42.97" text-anchor="middle">fa fa-book</text>
+<text class="mindmap-node-label" fill="#1f2240" x="310.88" y="44.63" text-anchor="middle">A</text>
+</g>
+<g class="mindmap-node section-1" data-id="n:B" data-ast="n:B">
+<rect x="10" y="10" width="89.34" height="60" rx="12" class="node-bkg node-rounded" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+<text class="mindmap-icon" fill="#1f2240" font-size="9.35" x="50" y="43.09" text-anchor="middle">fa fa-skull</text>
+<text class="mindmap-node-label" fill="#1f2240" x="79.67" y="44.63" text-anchor="middle">B</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (mindmap)"/></p>
+<h2 id="quadrantchart-2">quadrantChart 2</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-quadrant" viewBox="0 0 400 400" role="img" aria-roledescription="quadrantChart" data-mermaid-version="13.0.0" style="max-width:400px" font-family="Arimo" font-size="14" width="400" height="400">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="main">
+<g class="quadrants">
+<g class="quadrant" data-id="quadrant-1" data-ast="q:1">
+<rect x="213" y="31" width="182" height="182" fill="#ececfe"/>
+<text x="0" y="0" fill="#1f2240" font-size="16" dominant-baseline="middle" text-anchor="middle" transform="translate(304,122) rotate(0)">Plan</text>
+</g>
+<g class="quadrant" data-id="quadrant-2" data-ast="q:2">
+<rect x="31" y="31" width="182" height="182" fill="#f1f1ff"/>
+<text x="0" y="0" fill="#1a1d3b" font-size="16" dominant-baseline="middle" text-anchor="middle" transform="translate(122,122) rotate(0)">Do</text>
+</g>
+<g class="quadrant" data-id="quadrant-3" data-ast="q:3">
+<rect x="31" y="213" width="182" height="182" fill="#f6f6ff"/>
+<text x="0" y="0" fill="#151836" font-size="16" dominant-baseline="middle" text-anchor="middle" transform="translate(122,304) rotate(0)">Delegate</text>
+</g>
+<g class="quadrant" data-id="quadrant-4" data-ast="q:4">
+<rect x="213" y="213" width="182" height="182" fill="#fbfbff"/>
+<text x="0" y="0" fill="#101331" font-size="16" dominant-baseline="middle" text-anchor="middle" transform="translate(304,304) rotate(0)">Delete</text>
+</g>
+</g>
+<g class="border">
+<line x1="30" y1="31" x2="396" y2="31" stroke="#6a6fdc" stroke-width="2"/>
+<line x1="395" y1="32" x2="395" y2="394" stroke="#6a6fdc" stroke-width="2"/>
+<line x1="30" y1="395" x2="396" y2="395" stroke="#6a6fdc" stroke-width="2"/>
+<line x1="31" y1="32" x2="31" y2="394" stroke="#6a6fdc" stroke-width="2"/>
+<line x1="213" y1="32" x2="213" y2="394" stroke="#6a6fdc" stroke-width="1"/>
+<line x1="32" y1="213" x2="394" y2="213" stroke="#6a6fdc" stroke-width="1"/>
+</g>
+<g class="data-points"/>
+<g class="labels">
+<g class="label" data-id="x-axis-start" data-ast="ax:x">
+<text x="0" y="0" fill="#1f2240" font-size="16" dominant-baseline="hanging" text-anchor="middle" transform="translate(122,5) rotate(0)">Urgent</text>
+</g>
+<g class="label" data-id="x-axis-end" data-ast="ax:x/end">
+<text x="0" y="0" fill="#1f2240" font-size="16" dominant-baseline="hanging" text-anchor="middle" transform="translate(304,5) rotate(0)">Not Urgent</text>
+</g>
+<g class="label" data-id="y-axis-start" data-ast="ax:y">
+<text x="0" y="0" fill="#1f2240" font-size="16" dominant-baseline="hanging" text-anchor="middle" transform="translate(5,304) rotate(-90)">Not Important</text>
+</g>
+<g class="label" data-id="y-axis-end" data-ast="ax:y/end">
+<text x="0" y="0" fill="#1f2240" font-size="16" dominant-baseline="hanging" text-anchor="middle" transform="translate(5,122) rotate(-90)">
+<tspan x="-40.832" text-anchor="start" xml:space="preserve">Important </tspan>
+<tspan x="31.199" text-anchor="start" xml:space="preserve" font-family="DejaVu Sans Mono">❤</tspan>
+</text>
+</g>
+</g>
+<g class="title"/>
+</g>
+</svg>
+" alt="Diagram (quadrantChart)"/></p>
+<h2 id="treeview-2">treeView 2</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-treeView" viewBox="-0.5 0 301.81 195.1" role="img" aria-roledescription="treeView" data-mermaid-version="13.0.0" style="max-width:301.81px" font-family="Arimo" width="301.81" height="195.1">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="tree-view">
+<g>
+<text class="treeView-node-label treeView-node-dir" fill="#2f3391" x="5" y="13.94" dominant-baseline="middle" font-size="16" font-weight="bold" xml:space="preserve">/</text>
+</g>
+<g data-id="node:src" data-ast="node:src">
+<text class="treeView-node-label treeView-node-dir" data-id="node:src" fill="#2f3391" x="20" y="41.81" dominant-baseline="middle" font-size="16" font-weight="bold" xml:space="preserve">src</text>
+</g>
+<line class="treeView-node-line" data-id="node:src" x1="5" y1="41.81" x2="15" y2="41.81" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:src/App.tsx" data-ast="node:src/App.tsx">
+<rect class="treeView-highlight-bg" data-id="node:src/App.tsx" x="30" y="56.74" width="269.81" height="25.87" rx="3" fill="rgba(255, 193, 7, 0.15)" stroke="#ffc107" stroke-width="1"/>
+<g class="treeView-node-icon" data-id="node:src/App.tsx" transform="translate(35,60.74)" color="#546e7a">
+<g transform="scale(0.18,0.18)">
+<rect width="80" height="80" fill="#087ebf" stroke-width="0"/>
+<text x="21.16" y="64.67" fill="#fff" font-family="Arimo" font-size="67.75">?</text>
+</g>
+</g>
+<text class="treeView-node-label highlight" data-id="node:src/App.tsx" fill="#1f2240" x="53" y="69.68" dominant-baseline="middle" font-size="16" xml:space="preserve">App.tsx</text>
+<text class="treeView-node-description" data-id="node:src/App.tsx" fill="#6a9955" x="130.29" y="69.68" dominant-baseline="middle" font-size="16" font-style="italic" xml:space="preserve">main component</text>
+</g>
+<line class="treeView-node-line" data-id="node:src/App.tsx" x1="20" y1="69.68" x2="30" y2="69.68" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:src/index.ts" data-ast="node:src/index.ts">
+<text class="treeView-node-label" data-id="node:src/index.ts" fill="#1f2240" x="35" y="97.55" dominant-baseline="middle" font-size="16" xml:space="preserve">index.ts</text>
+<text class="treeView-node-description" data-id="node:src/index.ts" fill="#6a9955" x="130.29" y="97.55" dominant-baseline="middle" font-size="16" font-style="italic" xml:space="preserve">entry point</text>
+</g>
+<line class="treeView-node-line" data-id="node:src/index.ts" x1="20" y1="97.55" x2="30" y2="97.55" stroke="#6a6fdc" stroke-width="1"/>
+<line class="treeView-node-line" data-id="node:src" x1="20" y1="55.74" x2="20" y2="98.05" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:.env" data-ast="node:.env">
+<text class="treeView-node-label" data-id="node:.env" fill="#1f2240" x="20" y="125.42" dominant-baseline="middle" font-size="16" xml:space="preserve">.env</text>
+<text class="treeView-node-description" data-id="node:.env" fill="#6a9955" x="130.29" y="125.42" dominant-baseline="middle" font-size="16" font-style="italic" xml:space="preserve">environment variables</text>
+</g>
+<line class="treeView-node-line" data-id="node:.env" x1="5" y1="125.42" x2="15" y2="125.42" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:Dockerfile" data-ast="node:Dockerfile">
+<text class="treeView-node-label" data-id="node:Dockerfile" fill="#1f2240" x="20" y="153.3" dominant-baseline="middle" font-size="16" xml:space="preserve">Dockerfile</text>
+</g>
+<line class="treeView-node-line" data-id="node:Dockerfile" x1="5" y1="153.3" x2="15" y2="153.3" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:package.json" data-ast="node:package.json">
+<text class="treeView-node-label" data-id="node:package.json" fill="#1f2240" x="20" y="181.17" dominant-baseline="middle" font-size="16" xml:space="preserve">package.json</text>
+</g>
+<line class="treeView-node-line" data-id="node:package.json" x1="5" y1="181.17" x2="15" y2="181.17" stroke="#6a6fdc" stroke-width="1"/>
+<line class="treeView-node-line" x1="5" y1="27.87" x2="5" y2="181.67" stroke="#6a6fdc" stroke-width="1"/>
+</g>
+</svg>
+" alt="Diagram (treeView)"/></p>
+<h2 id="treeview-7">treeView 7</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-treeView" viewBox="-0.5 0 138.13 195.1" role="img" aria-roledescription="treeView" data-mermaid-version="13.0.0" style="max-width:138.13px" font-family="Arimo" width="138.13" height="195.1">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="tree-view">
+<g>
+<g class="treeView-node-icon" transform="translate(5,5)" color="#546e7a">
+<path d="M6.18,2.68A1.17,1.17 0 0,0 5.35,2.33L2.33,2.33A1.17,1.17 0 0,0 1.17,3.5L1.17,10.5A1.17,1.17 0 0,0 2.33,11.67L11.67,11.67A1.17,1.17 0 0,0 12.83,10.5L12.83,4.67A1.17,1.17 0 0,0 11.67,3.5L7.48,3.5Z" fill="currentColor"/>
+</g>
+<text class="treeView-node-label treeView-node-dir" fill="#2f3391" x="23" y="13.94" dominant-baseline="middle" font-size="16" font-weight="bold" xml:space="preserve">/</text>
+</g>
+<g data-id="node:src" data-ast="node:src">
+<g class="treeView-node-icon" data-id="node:src" transform="translate(20,32.87)" color="#546e7a">
+<path d="M6.18,2.68A1.17,1.17 0 0,0 5.35,2.33L2.33,2.33A1.17,1.17 0 0,0 1.17,3.5L1.17,10.5A1.17,1.17 0 0,0 2.33,11.67L11.67,11.67A1.17,1.17 0 0,0 12.83,10.5L12.83,4.67A1.17,1.17 0 0,0 11.67,3.5L7.48,3.5Z" fill="currentColor"/>
+</g>
+<text class="treeView-node-label treeView-node-dir" data-id="node:src" fill="#2f3391" x="38" y="41.81" dominant-baseline="middle" font-size="16" font-weight="bold" xml:space="preserve">src</text>
+</g>
+<line class="treeView-node-line" data-id="node:src" x1="5" y1="41.81" x2="15" y2="41.81" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:src/App.tsx" data-ast="node:src/App.tsx">
+<g class="treeView-node-icon" data-id="node:src/App.tsx" transform="translate(35,60.74)" color="#546e7a">
+<g transform="scale(0.18,0.18)">
+<rect width="80" height="80" fill="#087ebf" stroke-width="0"/>
+<text x="21.16" y="64.67" fill="#fff" font-family="Arimo" font-size="67.75">?</text>
+</g>
+</g>
+<text class="treeView-node-label" data-id="node:src/App.tsx" fill="#1f2240" x="53" y="69.68" dominant-baseline="middle" font-size="16" xml:space="preserve">App.tsx</text>
+</g>
+<line class="treeView-node-line" data-id="node:src/App.tsx" x1="20" y1="69.68" x2="30" y2="69.68" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:src/utils.ts" data-ast="node:src/utils.ts">
+<g class="treeView-node-icon" data-id="node:src/utils.ts" transform="translate(35,88.62)" color="#546e7a">
+<g transform="scale(0.18,0.18)">
+<rect width="80" height="80" fill="#087ebf" stroke-width="0"/>
+<text x="21.16" y="64.67" fill="#fff" font-family="Arimo" font-size="67.75">?</text>
+</g>
+</g>
+<text class="treeView-node-label" data-id="node:src/utils.ts" fill="#1f2240" x="53" y="97.55" dominant-baseline="middle" font-size="16" xml:space="preserve">utils.ts</text>
+</g>
+<line class="treeView-node-line" data-id="node:src/utils.ts" x1="20" y1="97.55" x2="30" y2="97.55" stroke="#6a6fdc" stroke-width="1"/>
+<line class="treeView-node-line" data-id="node:src" x1="20" y1="55.74" x2="20" y2="98.05" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:Dockerfile" data-ast="node:Dockerfile">
+<g class="treeView-node-icon" data-id="node:Dockerfile" transform="translate(20,116.49)" color="#546e7a">
+<g transform="scale(0.18,0.18)">
+<rect width="80" height="80" fill="#087ebf" stroke-width="0"/>
+<text x="21.16" y="64.67" fill="#fff" font-family="Arimo" font-size="67.75">?</text>
+</g>
+</g>
+<text class="treeView-node-label" data-id="node:Dockerfile" fill="#1f2240" x="38" y="125.42" dominant-baseline="middle" font-size="16" xml:space="preserve">Dockerfile</text>
+</g>
+<line class="treeView-node-line" data-id="node:Dockerfile" x1="5" y1="125.42" x2="15" y2="125.42" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:notes.txt" data-ast="node:notes.txt">
+<text class="treeView-node-label" data-id="node:notes.txt" fill="#1f2240" x="20" y="153.3" dominant-baseline="middle" font-size="16" xml:space="preserve">notes.txt</text>
+</g>
+<line class="treeView-node-line" data-id="node:notes.txt" x1="5" y1="153.3" x2="15" y2="153.3" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:README.md" data-ast="node:README.md">
+<g class="treeView-node-icon" data-id="node:README.md" transform="translate(20,172.23)" color="#546e7a">
+<path d="M3.5,1.17A1.17,1.17 0 0,0 2.33,2.33L2.33,11.67A1.17,1.17 0 0,0 3.5,12.83L10.5,12.83A1.17,1.17 0 0,0 11.67,11.67L11.67,5.15A1.17,1.17 0 0,0 11.32,4.32L8.51,1.51A1.17,1.17 0 0,0 7.68,1.17L3.5,1.17ZM7.88,2.28L10.56,4.96L8.46,4.96A0.58,0.58 0 0,1 7.88,4.38L7.88,2.28Z" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"/>
+</g>
+<text class="treeView-node-label" data-id="node:README.md" fill="#1f2240" x="38" y="181.17" dominant-baseline="middle" font-size="16" xml:space="preserve">README.md</text>
+</g>
+<line class="treeView-node-line" data-id="node:README.md" x1="5" y1="181.17" x2="15" y2="181.17" stroke="#6a6fdc" stroke-width="1"/>
+<line class="treeView-node-line" x1="5" y1="27.87" x2="5" y2="181.67" stroke="#6a6fdc" stroke-width="1"/>
+</g>
+</svg>
+" alt="Diagram (treeView)"/></p>
+<h2 id="treeview-8">treeView 8</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-treeView" viewBox="-0.5 0 119.29 139.36" role="img" aria-roledescription="treeView" data-mermaid-version="13.0.0" style="max-width:119.29px" font-family="Arimo" width="119.29" height="139.36">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="tree-view">
+<g>
+<text class="treeView-node-label treeView-node-dir" fill="#2f3391" x="5" y="13.94" dominant-baseline="middle" font-size="16" font-weight="bold" xml:space="preserve">/</text>
+</g>
+<g data-id="node:src" data-ast="node:src">
+<text class="treeView-node-label treeView-node-dir" data-id="node:src" fill="#2f3391" x="20" y="41.81" dominant-baseline="middle" font-size="16" font-weight="bold" xml:space="preserve">src</text>
+</g>
+<line class="treeView-node-line" data-id="node:src" x1="5" y1="41.81" x2="15" y2="41.81" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:src/App.tsx" data-ast="node:src/App.tsx">
+<g class="treeView-node-icon" data-id="node:src/App.tsx" transform="translate(35,60.74)" color="#546e7a">
+<g transform="scale(0.18,0.18)">
+<rect width="80" height="80" fill="#087ebf" stroke-width="0"/>
+<text x="21.16" y="64.67" fill="#fff" font-family="Arimo" font-size="67.75">?</text>
+</g>
+</g>
+<text class="treeView-node-label" data-id="node:src/App.tsx" fill="#1f2240" x="53" y="69.68" dominant-baseline="middle" font-size="16" xml:space="preserve">App.tsx</text>
+</g>
+<line class="treeView-node-line" data-id="node:src/App.tsx" x1="20" y1="69.68" x2="30" y2="69.68" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:src/index.js" data-ast="node:src/index.js">
+<text class="treeView-node-label" data-id="node:src/index.js" fill="#1f2240" x="35" y="97.55" dominant-baseline="middle" font-size="16" xml:space="preserve">index.js</text>
+</g>
+<line class="treeView-node-line" data-id="node:src/index.js" x1="20" y1="97.55" x2="30" y2="97.55" stroke="#6a6fdc" stroke-width="1"/>
+<line class="treeView-node-line" data-id="node:src" x1="20" y1="55.74" x2="20" y2="98.05" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:package.json" data-ast="node:package.json">
+<text class="treeView-node-label" data-id="node:package.json" fill="#1f2240" x="20" y="125.42" dominant-baseline="middle" font-size="16" xml:space="preserve">package.json</text>
+</g>
+<line class="treeView-node-line" data-id="node:package.json" x1="5" y1="125.42" x2="15" y2="125.42" stroke="#6a6fdc" stroke-width="1"/>
+<line class="treeView-node-line" x1="5" y1="27.87" x2="5" y2="125.92" stroke="#6a6fdc" stroke-width="1"/>
+</g>
+</svg>
+" alt="Diagram (treeView)"/></p>
+<h2 id="treeview-10">treeView 10</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-treeView" viewBox="-0.5 0 316.81 222.98" role="img" aria-roledescription="treeView" data-mermaid-version="13.0.0" style="max-width:316.81px" font-family="Arimo" width="316.81" height="222.98">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="tree-view">
+<g>
+<text class="treeView-node-label treeView-node-dir" fill="#2f3391" x="5" y="13.94" dominant-baseline="middle" font-size="16" font-weight="bold" xml:space="preserve">/</text>
+</g>
+<g data-id="node:my-project" data-ast="node:my-project">
+<text class="treeView-node-label treeView-node-dir" data-id="node:my-project" fill="#2f3391" x="20" y="41.81" dominant-baseline="middle" font-size="16" font-weight="bold" xml:space="preserve">my-project</text>
+</g>
+<line class="treeView-node-line" data-id="node:my-project" x1="5" y1="41.81" x2="15" y2="41.81" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:my-project/src" data-ast="node:my-project/src">
+<text class="treeView-node-label treeView-node-dir" data-id="node:my-project/src" fill="#2f3391" x="35" y="69.68" dominant-baseline="middle" font-size="16" font-weight="bold" xml:space="preserve">src</text>
+</g>
+<line class="treeView-node-line" data-id="node:my-project/src" x1="20" y1="69.68" x2="30" y2="69.68" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:my-project/src/App.tsx" data-ast="node:my-project/src/App.tsx">
+<rect class="treeView-highlight-bg" data-id="node:my-project/src/App.tsx" x="45" y="84.62" width="269.81" height="25.87" rx="3" fill="rgba(255, 193, 7, 0.15)" stroke="#ffc107" stroke-width="1"/>
+<g class="treeView-node-icon" data-id="node:my-project/src/App.tsx" transform="translate(50,88.62)" color="#546e7a">
+<g transform="scale(0.18,0.18)">
+<rect width="80" height="80" fill="#087ebf" stroke-width="0"/>
+<text x="21.16" y="64.67" fill="#fff" font-family="Arimo" font-size="67.75">?</text>
+</g>
+</g>
+<text class="treeView-node-label highlight" data-id="node:my-project/src/App.tsx" fill="#1f2240" x="68" y="97.55" dominant-baseline="middle" font-size="16" xml:space="preserve">App.tsx</text>
+<text class="treeView-node-description" data-id="node:my-project/src/App.tsx" fill="#6a9955" x="145.29" y="97.55" dominant-baseline="middle" font-size="16" font-style="italic" xml:space="preserve">main component</text>
+</g>
+<line class="treeView-node-line" data-id="node:my-project/src/App.tsx" x1="35" y1="97.55" x2="45" y2="97.55" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:my-project/src/index.js" data-ast="node:my-project/src/index.js">
+<text class="treeView-node-label" data-id="node:my-project/src/index.js" fill="#1f2240" x="50" y="125.42" dominant-baseline="middle" font-size="16" xml:space="preserve">index.js</text>
+<text class="treeView-node-description" data-id="node:my-project/src/index.js" fill="#6a9955" x="145.29" y="125.42" dominant-baseline="middle" font-size="16" font-style="italic" xml:space="preserve">entry point</text>
+</g>
+<line class="treeView-node-line" data-id="node:my-project/src/index.js" x1="35" y1="125.42" x2="45" y2="125.42" stroke="#6a6fdc" stroke-width="1"/>
+<line class="treeView-node-line" data-id="node:my-project/src" x1="35" y1="83.62" x2="35" y2="125.92" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:my-project/.env" data-ast="node:my-project/.env">
+<text class="treeView-node-label" data-id="node:my-project/.env" fill="#1f2240" x="35" y="153.3" dominant-baseline="middle" font-size="16" xml:space="preserve">.env</text>
+<text class="treeView-node-description" data-id="node:my-project/.env" fill="#6a9955" x="145.29" y="153.3" dominant-baseline="middle" font-size="16" font-style="italic" xml:space="preserve">environment variables</text>
+</g>
+<line class="treeView-node-line" data-id="node:my-project/.env" x1="20" y1="153.3" x2="30" y2="153.3" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:my-project/Dockerfile" data-ast="node:my-project/Dockerfile">
+<text class="treeView-node-label" data-id="node:my-project/Dockerfile" fill="#1f2240" x="35" y="181.17" dominant-baseline="middle" font-size="16" xml:space="preserve">Dockerfile</text>
+</g>
+<line class="treeView-node-line" data-id="node:my-project/Dockerfile" x1="20" y1="181.17" x2="30" y2="181.17" stroke="#6a6fdc" stroke-width="1"/>
+<g data-id="node:my-project/package.json" data-ast="node:my-project/package.json">
+<text class="treeView-node-label" data-id="node:my-project/package.json" fill="#1f2240" x="35" y="209.04" dominant-baseline="middle" font-size="16" xml:space="preserve">package.json</text>
+</g>
+<line class="treeView-node-line" data-id="node:my-project/package.json" x1="20" y1="209.04" x2="30" y2="209.04" stroke="#6a6fdc" stroke-width="1"/>
+<line class="treeView-node-line" data-id="node:my-project" x1="20" y1="55.74" x2="20" y2="209.54" stroke="#6a6fdc" stroke-width="1"/>
+<line class="treeView-node-line" x1="5" y1="27.87" x2="5" y2="42.31" stroke="#6a6fdc" stroke-width="1"/>
+</g>
+</svg>
+" alt="Diagram (treeView)"/></p>
+<h2 id="usecase-3">usecase 3</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-usecase" viewBox="0 0 386 837" role="img" aria-roledescription="usecase" data-mermaid-version="13.0.0" style="max-width:386px" font-family="Arimo" font-size="14" width="386" height="837">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2">
+<g class="relationship relationship-association" data-id="edge-0" data-ast="rel:Normal-&gt;Manage">
+<path d="M137.28,78.04C162.08,78.04 177.28,141.16 177.28,244.13C177.28,347.1 183.26,410.22 193.03,410.22L198.28,410.22" role="img" aria-label="association from Normal actor to Manage" fill="none"/>
+<path class="marker point" d="M205.28,410.22L197.28,414.22L197.28,406.22Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="relationship relationship-association" data-id="edge-1" data-ast="rel:Hollow-&gt;Manage">
+<path d="M137.28,244.13C154.64,244.13 165.28,275.69 165.28,327.17C165.28,378.66 175.54,410.22 192.28,410.22L198.28,410.22" role="img" aria-label="association from Hollow actor to Manage" fill="none"/>
+<path class="marker point" d="M205.28,410.22L197.28,414.22L197.28,406.22Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="relationship relationship-association" data-id="edge-2" data-ast="rel:Awesome-&gt;Manage">
+<path d="M137.28,410.22L198.28,410.22" role="img" aria-label="association from Awesome actor to Manage" fill="none"/>
+<path class="marker point" d="M205.28,410.22L197.28,414.22L197.28,406.22Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="relationship relationship-association" data-id="edge-3" data-ast="rel:Icon-&gt;Manage">
+<path d="M137.28,576.3C154.64,576.3 165.28,544.74 165.28,493.26C165.28,441.77 175.54,410.22 192.28,410.22L198.28,410.22" role="img" aria-label="association from Registered icon to Manage" fill="none"/>
+<path class="marker point" d="M205.28,410.22L197.28,414.22L197.28,406.22Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="relationship relationship-association" data-id="edge-4" data-ast="rel:Fallback-&gt;Manage">
+<path d="M137.28,750.43C162.08,750.43 177.28,685.79 177.28,580.32C177.28,474.86 183.26,410.22 193.03,410.22L198.28,410.22" role="img" aria-label="association from Missing icon fallback to Manage" fill="none"/>
+<path class="marker point" d="M205.28,410.22L197.28,414.22L197.28,406.22Z" fill="#1f2240" stroke="none"/>
+</g>
+</g>
+<g class="nodes">
+<g class="node default usecase-actor usecase-actor-normal" data-id="Normal" data-ast="actor:Normal" data-color-id="color-0" role="img" aria-label="actor Normal actor" transform="translate(87.21,78.04)">
+<g class="usecase-actor-glyph usecase-actor-shape usecase-actor-normal" data-id="Normal" transform="translate(0,-12.04)">
+<path class="usecase-actor-stick" d="M0,-12C6.63,-12 12,-17.37 12,-24C12,-30.63 6.63,-36 0,-36C-6.63,-36 -12,-30.63 -12,-24C-12,-17.37 -6.63,-12 0,-12ZM0,-12L0,8M-17,-5L17,-5M0,8L-15,28M0,8L15,28" fill="#f5f3ff" stroke="#a78bfa" stroke-width="2"/>
+</g>
+<text class="actor-label usecase-actor-label" data-id="Normal" fill="#1f2240" font-size="14" x="0" y="44.63" text-anchor="middle">Normal actor</text>
+</g>
+<g class="node default usecase-actor usecase-actor-hollow" data-id="Hollow" data-ast="actor:Hollow" data-color-id="color-1" role="img" aria-label="hollow actor Hollow actor" transform="translate(88.76,244.13)">
+<g class="usecase-actor-glyph usecase-actor-hollow" data-id="Hollow" transform="translate(0,-12.04)">
+<circle class="usecase-actor-hollow-head" cx="0" cy="-23" r="9" fill="none" stroke="#a78bfa" stroke-width="2"/>
+<path class="usecase-actor-hollow-body" d="M-22,-10L22,-10L22,0L6,0L22,17L13,28L0,13L-13,28L-22,17L-6,0L-22,0Z" fill="none" stroke="#a78bfa" stroke-width="2"/>
+</g>
+<text class="actor-label usecase-actor-label" data-id="Hollow" fill="#1f2240" font-size="14" x="0" y="44.63" text-anchor="middle">Hollow actor</text>
+</g>
+<g class="node default usecase-actor usecase-actor-awesome" data-id="Awesome" data-ast="actor:Awesome" data-color-id="color-2" role="img" aria-label="awesome actor Awesome actor" transform="translate(79.16,410.22)">
+<g class="usecase-actor-glyph usecase-actor-awesome" data-id="Awesome" transform="translate(0,-12.04)">
+<path class="usecase-actor-awesome-silhouette" d="M0,-34C7.18,-34 13,-28.18 13,-21C13,-13.82 7.18,-8 0,-8C-7.18,-8 -13,-13.82 -13,-21C-13,-28.18 -7.18,-34 0,-34ZM-24,25C-24,7 -14,-3 0,-3C14,-3 24,7 24,25C24,28 21,30 18,30L-18,30C-21,30 -24,28 -24,25Z" fill="#f5f3ff" stroke="#a78bfa" stroke-width="2"/>
+</g>
+<text class="actor-label usecase-actor-label" data-id="Awesome" fill="#1f2240" font-size="14" x="0" y="44.63" text-anchor="middle">Awesome actor</text>
+</g>
+<g class="node default usecase-actor usecase-actor-icon" data-id="Icon" data-ast="actor:Icon" data-color-id="color-3" role="img" aria-label="icon actor Registered icon" transform="translate(78.64,576.3)">
+<g class="usecase-actor-glyph usecase-actor-icon" data-id="Icon" transform="translate(0,-12.04)">
+<rect class="usecase-actor-icon-frame" x="-26" y="-28" width="52" height="52" rx="4" ry="4" fill="#f5f3ff" stroke="#a78bfa" stroke-width="2"/>
+</g>
+<text class="actor-label usecase-actor-label" data-id="Icon" fill="#1f2240" font-size="14" x="0" y="44.63" text-anchor="middle">Registered icon</text>
+</g>
+<g class="node default usecase-actor usecase-actor-icon" data-id="Fallback" data-ast="actor:Fallback" data-color-id="color-4" role="img" aria-label="icon actor Missing icon fallback" transform="translate(88.76,750.43)">
+<g class="usecase-actor-glyph usecase-actor-icon" data-id="Fallback" transform="translate(0,-20.09)">
+<rect class="usecase-actor-icon-frame" x="-26" y="-28" width="52" height="52" rx="4" ry="4" fill="#f5f3ff" stroke="#a78bfa" stroke-width="2"/>
+</g>
+<text class="actor-label usecase-actor-label" data-id="Fallback" fill="#1f2240" font-size="14" text-anchor="middle" xml:space="preserve">
+<tspan x="0" y="36.58">Missing icon</tspan>
+<tspan x="0" y="52.67">fallback</tspan>
+</text>
+</g>
+<g class="node default usecase-element usecase-ellipse" data-id="Manage" data-ast="usecase:Manage" data-color-id="color-5" role="img" aria-label="use case Manage" transform="translate(285.28,410.22)">
+<ellipse class="basic label-container" cx="0" cy="0" rx="80" ry="26.89" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="usecase-label" data-id="Manage" fill="#1f2240" font-size="12" x="0" y="3.97" text-anchor="middle">Manage</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (usecase)"/></p>
+<h2 id="usecase-5">usecase 5</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-usecase" viewBox="0 0 414 196" role="img" aria-roledescription="usecase" data-mermaid-version="13.0.0" style="max-width:414px" font-family="Arimo" font-size="14" width="414" height="196">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2">
+<g class="relationship relationship-association" data-id="edge-0" data-ast="rel:Analyst-&gt;Literal">
+<path d="M96.81,90.23C107.56,90.23 107.56,46.89 118.31,46.89L226.38,46.89" role="img" aria-label="association files R&amp;D report from *Analyst* to **Literal markers**" fill="none"/>
+<path class="marker point" d="M233.38,46.89L225.38,50.89L225.38,42.89Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="relationship relationship-association" data-id="edge-1" data-ast="rel:Analyst-&gt;Priced">
+<path d="M96.81,106.23C158.59,106.23 158.59,149.58 220.38,149.58L226.38,149.58" role="img" aria-label="association from *Analyst* to Costs 19.95 EUR — VAT included!" fill="none"/>
+<path class="marker point" d="M233.38,149.58L225.38,153.58L225.38,145.58Z" fill="#1f2240" stroke="none"/>
+</g>
+</g>
+<g class="edgeLabels">
+<g class="edgeLabel" data-id="edge-0">
+<rect x="118.31" y="37.15" width="86.58" height="19.49" rx="6" fill="#ffffff" stroke="#1f2240" stroke-width="1"/>
+<text class="relationship-label" data-id="edge-0" fill="#1f2240" font-size="10" x="161.59" y="50.2" text-anchor="middle">files R&amp;D report</text>
+</g>
+</g>
+<g class="nodes">
+<g class="node default usecase-actor usecase-actor-normal" data-id="Analyst" data-ast="actor:Analyst" data-color-id="color-0" role="img" aria-label="actor *Analyst*" transform="translate(58.4,98.23)">
+<g class="usecase-actor-glyph usecase-actor-shape usecase-actor-normal" data-id="Analyst" transform="translate(0,-12.04)">
+<path class="usecase-actor-stick" d="M0,-12C6.63,-12 12,-17.37 12,-24C12,-30.63 6.63,-36 0,-36C-6.63,-36 -12,-30.63 -12,-24C-12,-17.37 -6.63,-12 0,-12ZM0,-12L0,8M-17,-5L17,-5M0,8L-15,28M0,8L15,28" fill="#f5f3ff" stroke="#a78bfa" stroke-width="2"/>
+</g>
+<text class="actor-label usecase-actor-label" data-id="Analyst" fill="#1f2240" font-size="14" x="0" y="44.63" text-anchor="middle">*Analyst*</text>
+</g>
+<g class="node default usecase-element usecase-ellipse" data-id="Literal" data-ast="usecase:Literal" data-color-id="color-1" role="img" aria-label="use case **Literal markers**" transform="translate(313.38,46.89)">
+<ellipse class="basic label-container" cx="0" cy="0" rx="80" ry="26.89" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="usecase-label" data-id="Literal" fill="#1f2240" font-size="12" x="0" y="3.97" text-anchor="middle">**Literal markers**</text>
+</g>
+<g class="node default usecase-element usecase-rect" data-id="Priced" data-ast="usecase:Priced" data-color-id="color-2" role="img" aria-label="use case Costs 19.95 EUR — VAT included!" transform="translate(309.38,149.58)">
+<rect class="basic label-container" x="-76" y="-25.79" width="152" height="51.58" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="usecase-label" data-id="Priced" fill="#1f2240" font-size="12" text-anchor="middle" xml:space="preserve">
+<tspan x="0" y="-2.93">Costs 19.95 EUR —</tspan>
+<tspan x="0" y="10.86">VAT included!</tspan>
+</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (usecase)"/></p>
+<h2 id="usecase-6">usecase 6</h2>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-usecase" viewBox="0 0 397 329" role="img" aria-roledescription="usecase" data-mermaid-version="13.0.0" style="max-width:397px" font-family="Arimo" font-size="14" width="397" height="329">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2">
+<g class="relationship relationship-association" data-id="edge-0" data-ast="rel:Reviewer-&gt;Formatted">
+<path d="M98.35,162.26C109.1,162.26 109.1,60.68 119.85,60.68L209.6,60.68" role="img" aria-label="association opens form from Reviewer to Formatted label&#10;with a physical line break" fill="none"/>
+<path class="marker point" d="M216.6,60.68L208.6,64.68L208.6,56.68Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="relationship relationship-association" data-id="edge-1" data-ast="rel:Reviewer-&gt;Literal">
+<path d="M98.35,178.26L209.6,178.26" role="img" aria-label="association from Reviewer to **Literal markers**" fill="none"/>
+<path class="marker point" d="M216.6,178.26L208.6,182.26L208.6,174.26Z" fill="#1f2240" stroke="none"/>
+</g>
+<g class="relationship relationship-association" data-id="edge-2" data-ast="rel:Reviewer-&gt;Quoted">
+<path d="M98.35,194.26C150.97,194.26 150.97,282.05 203.6,282.05L209.6,282.05" role="img" aria-label="association from Reviewer to Show &quot;quoted&quot; text" fill="none"/>
+<path class="marker point" d="M216.6,282.05L208.6,286.05L208.6,278.05Z" fill="#1f2240" stroke="none"/>
+</g>
+</g>
+<g class="edgeLabels">
+<g class="edgeLabel" data-id="edge-0">
+<rect x="119.85" y="50.94" width="68.25" height="19.49" rx="6" fill="#ffffff" stroke="#1f2240" stroke-width="1"/>
+<text class="relationship-label" data-id="edge-0" fill="#1f2240" font-size="10" text-anchor="middle" xml:space="preserve">
+<tspan x="153.97" y="63.99">opens </tspan>
+<tspan font-weight="bold">form</tspan>
+</text>
+</g>
+</g>
+<g class="nodes">
+<g class="node default usecase-actor usecase-actor-normal" data-id="Reviewer" data-ast="actor:Reviewer" data-color-id="color-0" role="img" aria-label="actor Reviewer" transform="translate(59.18,178.26)">
+<g class="usecase-actor-glyph usecase-actor-shape usecase-actor-normal" data-id="Reviewer" transform="translate(0,-12.04)">
+<path class="usecase-actor-stick" d="M0,-12C6.63,-12 12,-17.37 12,-24C12,-30.63 6.63,-36 0,-36C-6.63,-36 -12,-30.63 -12,-24C-12,-17.37 -6.63,-12 0,-12ZM0,-12L0,8M-17,-5L17,-5M0,8L-15,28M0,8L15,28" fill="#f5f3ff" stroke="#a78bfa" stroke-width="2"/>
+</g>
+<text class="actor-label usecase-actor-label" data-id="Reviewer" fill="#1f2240" font-size="14" text-anchor="middle" xml:space="preserve">
+<tspan x="0" y="44.63" font-style="italic">Reviewer</tspan>
+</text>
+</g>
+<g class="node default usecase-element usecase-ellipse" data-id="Literal" data-ast="usecase:Literal" data-color-id="color-1" role="img" aria-label="use case **Literal markers**" transform="translate(296.6,178.26)">
+<ellipse class="basic label-container" cx="0" cy="0" rx="80" ry="26.89" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="usecase-label" data-id="Literal" fill="#1f2240" font-size="12" x="0" y="3.97" text-anchor="middle">**Literal markers**</text>
+</g>
+<g class="node default usecase-element usecase-ellipse" data-id="Formatted" data-ast="usecase:Formatted" data-color-id="color-2" role="img" aria-label="use case Formatted label&#10;with a physical line break" transform="translate(296.6,60.68)">
+<ellipse class="basic label-container" cx="0" cy="0" rx="80" ry="40.68" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="usecase-label" data-id="Formatted" fill="#1f2240" font-size="12" text-anchor="middle" xml:space="preserve">
+<tspan x="0" y="-9.82" font-weight="bold">Formatted label</tspan>
+<tspan x="0" y="3.97">with a physical line</tspan>
+<tspan x="0" y="17.75">break</tspan>
+</text>
+</g>
+<g class="node default usecase-element usecase-ellipse" data-id="Quoted" data-ast="usecase:Quoted" data-color-id="color-3" role="img" aria-label="use case Show &quot;quoted&quot; text" transform="translate(296.6,282.05)">
+<ellipse class="basic label-container" cx="0" cy="0" rx="80" ry="26.89" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="2"/>
+<text class="usecase-label" data-id="Quoted" fill="#1f2240" font-size="12" x="0" y="3.97" text-anchor="middle">Show &quot;quoted&quot; text</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (usecase)"/></p>

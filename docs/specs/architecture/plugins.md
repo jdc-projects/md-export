@@ -414,7 +414,6 @@ Runs Mermaid's own published script in Bun.
 - **The alternative text** is the diagram's `accTitle` and `accDescr`, or else its type.
 - **Mermaid's warnings** become md-export warnings. One about `config`, such as an unknown setting, is given once. So do layouts and icon packs
   that Mermaid publishes separately: they are not included, and it falls back to simpler ones.
-- **Dates** always work in UTC, whatever the computer's time zone.
 - **Mermaid** is pinned in an npm lockfile, for updates. A `mise` task fetches it before the build.
 
 ### Callouts

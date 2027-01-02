@@ -1,0 +1,9 @@
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { mermaid: { options: { theme: 'a  b' } } } }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["plugins.mermaid.options.theme: unknown theme \"a b\"\n"]

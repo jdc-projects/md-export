@@ -1,0 +1,26 @@
+# Above a title may be more, also if it is on no block of colour.
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document"]
+
+[files]
+"page.md" = '''
+---
+authors: [Ann]
+subtitle: The first year
+---
+
+# The harbour
+
+Text
+'''
+"look/design.yaml" = "{ version: 1, extends: plain, above_title: { right: '{authors}' } }"
+"md-export.yaml" = "{ version: 1, design: ./look }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = []

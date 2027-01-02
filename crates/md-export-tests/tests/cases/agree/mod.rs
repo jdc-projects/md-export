@@ -328,7 +328,7 @@ impl Content {
 }
 
 /// Differences that are meant, by case, and what they start with.
-const MEANT: [(&str, &str); 15] = [
+const MEANT: [(&str, &str); 18] = [
     // The option `contents` is only for HTML.
     ("cover-contents", "PDF: text:"),
     ("cover-contents", "PDF: items:"),
@@ -338,6 +338,9 @@ const MEANT: [(&str, &str); 15] = [
     ("cover-contents", "Word: links:"),
     // Its lines are a table of contents that Word's own could not hold, so they are paragraphs there.
     ("contents-odd", "Word: items:"),
+    ("contents-depths", "Word: items:"),
+    ("numbering-odd", "Word: items:"),
+    ("numbering-in-notes", "Word: items:"),
     // Only a browser can show the title of a picture within text, so the others warn.
     ("captions-none", "PDF: pictures:"),
     ("captions-none", "PDF: warnings:"),

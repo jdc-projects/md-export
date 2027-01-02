@@ -1,0 +1,330 @@
+# Each way to choose some of a file's lines.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```include
+file: code.py
+lines: 1
+```
+
+```include
+file: code.py
+lines: 2
+```
+
+```include
+file: code.py
+lines: 11
+```
+
+```include
+file: code.py
+lines: 12
+```
+
+```include
+file: code.py
+lines: 1-1
+```
+
+```include
+file: code.py
+lines: 2-3
+```
+
+```include
+file: code.py
+lines: 10-12
+```
+
+```include
+file: code.py
+lines: 11-
+```
+
+```include
+file: code.py
+lines: 12-
+```
+
+```include
+file: code.py
+lines: -3
+```
+
+```include
+file: code.py
+lines: 3-2
+```
+
+```include
+file: code.py
+lines: 0
+```
+
+```include
+file: code.py
+lines: 0-2
+```
+
+```include
+file: code.py
+lines: 13
+```
+
+```include
+file: code.py
+lines: 11-13
+```
+
+```include
+file: code.py
+lines: x5
+```
+
+```include
+file: code.py
+lines: 5x
+```
+
+```include
+file: code.py
+lines: 5-x
+```
+
+```include
+file: code.py
+lines: 1-2-3
+```
+
+```include
+file: code.py
+lines: 1 - 2
+```
+
+```include
+file: code.py
+lines: 13-
+```
+
+```include
+file: marks.py
+section: first
+```
+
+```include
+file: marks.py
+section: spaced
+```
+
+```include
+file: marks.py
+section: inner
+```
+
+```include
+file: marks.py
+section: outer
+```
+
+```include
+file: marks.py
+section: empty
+```
+
+```include
+file: marks.py
+section: last
+```
+
+```include
+file: marks.py
+section: twice
+```
+
+```include
+file: marks.py
+section: unended
+```
+
+```include
+file: marks.py
+section: ended-first
+```
+
+```include
+file: marks.py
+section: x-first
+```
+
+```include
+file: marks.py
+section: first-x
+```
+
+```include
+file: notes.md.txt
+```
+
+```include
+file: part.MARKDOWN
+```
+
+```include
+file: part.md
+lang: md
+lines: 1
+```
+
+```include
+file: part.md
+lines: 1
+```
+
+```INCLUDE
+file: LOUD.JSON
+```
+
+```include
+file: part.md
+section: a
+```
+
+```include
+file: blanks.py
+lines: 1-3
+```
+
+```include
+file: blanks.py
+lines: 2
+```
+
+```include
+file: empty.txt
+```
+
+```include
+file: no-end.txt
+```
+
+```include
+file: windows.txt
+```
+
+```text
+Not one
+```
+
+- In a list
+
+  ```include
+  file: code.py
+  lines: 5-8
+  ```
+'''
+"windows.txt" = "  one\r\n  two\r\n\r\n"
+"code.py" = '''
+one = 1
+two = 2
+
+def three():
+    if one:
+
+        return 3
+      # less
+
+	ten = 10
+	eleven = 11
+	twelve = 12
+'''
+"marks.py" = '''
+# ANCHOR: first
+a = 1
+# ANCHOR_END: first
+# ANCHOR:    spaced
+  b = 2
+    # ANCHOR: inner
+    c = 3
+    # ANCHOR_END: inner
+  d = 4
+# ANCHOR_END:	spaced
+# ANCHOR: outer
+e = 5
+# XANCHOR: first
+# ANCHOR_END: outer
+# ANCHOR: empty
+# ANCHOR_END: empty
+# ANCHOR: twice
+f = 6
+# ANCHOR_END: twice
+# ANCHOR: twice
+g = 7
+# ANCHOR_END: twice
+# ANCHOR_END: ended-first
+# ANCHOR: ended-first
+h = 8
+# ANCHOR: unended
+# ANCHOR: last
+i = 9
+# ANCHOR_END: last
+'''
+"notes.md.txt" = '''
+# Shown
+'''
+"blanks.py" = '''
+    one
+  
+      two
+'''
+"part.MARKDOWN" = '''
+## Drawn
+
+Text
+
+    Code
+'''
+"part.md" = '''
+*Shown*
+'''
+"LOUD.JSON" = '''
+{}
+'''
+"empty.txt" = ""
+"no-end.txt" = '''
+a
+
+'''
+"md-export.yaml" = '''
+version: 1
+on_error: warn
+plugins:
+  includes: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 46: includes: left as it was: lines must be such as 5, 5-10 or 5-\n",
+  "WARN page.md: line 51: includes: left as it was: lines must be such as 5, 5-10 or 5-\n",
+  "WARN page.md: line 56: includes: left as it was: lines must be such as 5, 5-10 or 5-\n",
+  "WARN page.md: line 61: includes: left as it was: lines must be such as 5, 5-10 or 5-\n",
+  "WARN page.md: line 66: includes: left as it was: code.py ends at line 12\n",
+  "WARN page.md: line 71: includes: left as it was: code.py ends at line 12\n",
+  "WARN page.md: line 76: includes: left as it was: lines must be such as 5, 5-10 or 5-\n",
+  "WARN page.md: line 81: includes: left as it was: lines must be such as 5, 5-10 or 5-\n",
+  "WARN page.md: line 86: includes: left as it was: lines must be such as 5, 5-10 or 5-\n",
+  "WARN page.md: line 91: includes: left as it was: lines must be such as 5, 5-10 or 5-\n",
+  "WARN page.md: line 96: includes: left as it was: lines must be such as 5, 5-10 or 5-\n",
+  "WARN page.md: line 101: includes: left as it was: code.py ends at line 12\n",
+  "WARN page.md: line 141: includes: left as it was: marks.py has no `ANCHOR_END: unended` after its start\n",
+  "WARN page.md: line 146: includes: left as it was: marks.py has no `ANCHOR_END: ended-first` after its start\n",
+  "WARN page.md: line 151: includes: left as it was: marks.py has no line with `ANCHOR: x-first`\n",
+  "WARN page.md: line 156: includes: left as it was: marks.py has no line with `ANCHOR: first-x`\n",
+  "WARN page.md: line 175: includes: left as it was: a part of a Markdown file is shown as code, so it needs `lang: md`\n",
+  "WARN page.md: line 184: includes: left as it was: a part of a Markdown file is shown as code, so it needs `lang: md`\n",
+]
+stderr_lines = 18

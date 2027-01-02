@@ -1,0 +1,92 @@
+# Each package that a formula may use, by its own commands.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+$$\begin{CD}A @>a>> B\\@VbVV @AAcA\\C @= D\end{CD}$$
+
+$$\boldsymbol{\alpha}$$
+
+$$\braket{a|b} \ket{c}$$
+
+$$\begin{prooftree}\AxiomC{A}\UnaryInfC{B}\end{prooftree}$$
+
+$$\cancel{x}\bcancel{y}$$
+
+$$\begin{numcases}{f}a & b\\c & d\end{numcases}$$
+
+$$\centernot\longrightarrow$$
+
+$$\color{red}x \textcolor{#00f}{y}$$
+
+$$\begin{empheq}[left=x]{align}a&=b\end{empheq}$$
+
+$$\enclose{circle}{x}$$
+
+$$\xtwoheadrightarrow{abc}$$
+
+$$20\celsius \ohm \degree$$
+
+$$\coloneqq \prescript{a}{b}{X} \begin{pmatrix*}[r]-1\\1\end{pmatrix*}$$
+
+$$\ce{H2O + CO2 -> H2CO3}$$
+
+$$\texteuro \textpm$$
+
+$$\unicode{x41}$$
+
+$$\units[5]{m} \nicefrac{1}{2}$$
+
+$$\upalpha \upbeta$$
+
+$$\verb|a\b|$$
+
+$$\require{amscd}x$$
+
+$$\require{boldsymbol}x$$
+
+$$\require{braket}x$$
+
+$$\require{bussproofs}x$$
+
+$$\require{cancel}x$$
+
+$$\require{cases}x$$
+
+$$\require{centernot}x$$
+
+$$\require{color}x$$
+
+$$\require{empheq}x$$
+
+$$\require{enclose}x$$
+
+$$\require{extpfeil}x$$
+
+$$\require{gensymb}x$$
+
+$$\require{mathtools}x$$
+
+$$\require{mhchem}x$$
+
+$$\require{textcomp}x$$
+
+$$\require{unicode}x$$
+
+$$\require{units}x$$
+
+$$\require{upgreek}x$$
+
+$$\require{verb}x$$
+'''
+"md-export.yaml" = '''
+version: 1
+plugins:
+  maths: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []

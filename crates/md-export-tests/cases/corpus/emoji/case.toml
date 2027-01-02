@@ -1,4 +1,5 @@
 args = ["convert", "page.md", "--config", "md-export.yaml"]
+approved_page = true
 
 [files]
 "md-export.yaml" = "{ version: 1, design: { extends: plain, logo: drawing.svg, header: { left: '{logo} ❤️ Beside', right: ⚠️ Header 👩‍❤️‍👨 } }, plugins: { callouts: { enabled: true, options: { titles: { warning: Care ⚠️ } } } } }"

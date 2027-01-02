@@ -1,0 +1,85 @@
+# Languages of a user's own, files that end in several parts, and a file with nothing in it.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```include
+file: a.b.PUML
+```
+
+```include
+file: x.b.c
+```
+
+```include
+file: y.c
+```
+
+```include
+file: z.md.txt
+```
+
+```include
+file: empty.md
+```
+
+```include
+file: empty.txt
+```
+
+```include
+file: blank.txt
+```
+
+```include
+file: NAME.Zig
+```
+
+```include
+file: folder.with.dots/plain
+```
+
+  ```include
+  file: y.c
+  ```
+'''
+"a.b.PUML" = '''
+let x = 1
+'''
+"x.b.c" = '''
+def f(): return 1
+'''
+"y.c" = '''
+int x = 1;
+'''
+"z.md.txt" = '''
+# Text
+'''
+"empty.md" = ""
+"empty.txt" = ""
+"blank.txt" = '''
+  a
+ 
+    b
+
+'''
+"NAME.Zig" = '''
+const x = 1;
+'''
+"folder.with.dots/plain" = '''
+plain
+'''
+"md-export.yaml" = '''
+version: 1
+plugins:
+  includes:
+    enabled: true
+    options:
+      languages: { .puml: rust, B.C: python, b: rust }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []

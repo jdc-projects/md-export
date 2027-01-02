@@ -3,7 +3,7 @@ import { TableCell, TableRow } from "docx";
 import { type Block, finish } from "../blocks.ts";
 import type { Place } from "../place.ts";
 import type { Of } from "../prepared.ts";
-import { cellPadding, halves } from "../styles.ts";
+import { CELL_PADDING, halves } from "../styles.ts";
 import { columnsOf, stretched } from "../tables.ts";
 import type { Writer } from "../write.ts";
 import { dotsTo } from "./lines.ts";
@@ -53,7 +53,7 @@ export const drawTable = (writer: Writer, node: Of<"table">, place: Place): Bloc
       tableLook: { firstRow: hasHeader, noHBand: !stripes, noVBand: true },
       width: { size: widths.reduce((all, width) => all + width, 0), type: "dxa" },
       columnWidths: widths,
-      ...(padding < cellPadding("table") && { margins: { left: padding, right: padding } }),
+      ...(padding < CELL_PADDING.table && { margins: { left: padding, right: padding } }),
       rows: node.children.map((row, index) => {
         const isTall = writer.pictures.isIn(row.children);
         const isHeader = index === 0 && hasHeader;

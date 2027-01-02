@@ -1,0 +1,19 @@
+# It is for pages that can be light or dark, and a picture is one of them.
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = '''
+version: 1
+plugins:
+  mermaid:
+    options:
+      theme: auto
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = [
+  "ERROR md-export.yaml: plugins.mermaid.options.theme: unknown theme \"auto\"",
+]
+stderr_lines = 1

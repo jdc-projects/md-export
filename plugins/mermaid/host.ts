@@ -1,5 +1,4 @@
 // Sets Mermaid up with the options, and draws diagrams with it.
-import "../shared/utc.ts"; // first, as Mermaid must not see the usual dates
 import type { InitializeConfig, Mermaid } from "mermaid";
 import "mermaid/dist/mermaid.min.js"; // all of it in one script, which sets `mermaid`
 import { mix } from "../shared/colours.ts";
@@ -97,8 +96,6 @@ const variablesOf = ({ series, main, alert, text, quiet, line, soft }: PictureCo
     c4SystemBgColor: paler(0.47),
     c4ContainerBgColor: paler(0.33),
     c4ComponentBgColor: main.pale,
-    // The names of the sets are darker ones of these.
-    ...numbered("venn", ["", ...list(8, ({ clear }) => clear)]),
     sequenceNumberColor: "#ffffff",
     quadrant1Fill: main.pale,
     quadrant2Fill: paler(0.13),
@@ -197,7 +194,7 @@ export const setUp = async (options: Options, colours?: PictureColours | null) =
         },
       });
     const ofDesign = options.theme === OF_DESIGN && colours && variablesOf(colours);
-    start(ofDesign || {});
+    start({});
     if (ofDesign)
       prepare = async (source) => start((await hasTheme(source, config)) ? {} : ofDesign);
     if (!errors.length)

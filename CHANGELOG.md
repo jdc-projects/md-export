@@ -16,6 +16,12 @@ What changed for those who use md-export or write plugins for it, in the format 
 - In a design, `text`, `quiet` and `line` mean md-export's own colours if the design does not set them. What named one, such as `header: { colour: text }`, kept another colour.
 - A Word file in Urdu, Kashmiri or Punjabi of Pakistan runs from right to left, as one in Arabic does.
 - On a runner of your own, jobs that install md-export with the GitHub action at the same time no longer delete each other's install, which could make one fail with “cannot install md-export”.
+- A space at the end of the text of a link that says a number, such as `[Table 1 ](#trips)`, is no longer lost with the plugin `numbering`.
+- In a chart, a date with its time zone as a name or after `GMT`, such as `1/2/2026 3:04 PM EST`, is no longer read as if it were in UTC.
+- In formulas, the brackets of a tall matrix, and other signs that are made longer, no longer have lines that go past their ends.
+- A box plot without outliers no longer warns that there is nothing to draw.
+- A chart that reads a part of something that is not in the data, such as `datum.a.b`, now gives an error that says so. It was about Vega's own code.
+- A chart whose `title` only has a `subtitle` has that as its alternative text, not “[object Object]”.
 
 ## [2.9.1] - 2027-01-01
 

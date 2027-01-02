@@ -1,0 +1,27 @@
+# One heading that says nothing does not make Word's table of contents an ordinary list.
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document"]
+
+[files]
+"page.md" = '''
+# Title
+
+```contents
+```
+
+## One
+
+##
+
+## Two
+'''
+"md-export.yaml" = "{ version: 1, plugins: { contents: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = []

@@ -1,0 +1,31 @@
+# A list of contents has the headings of all pages after it, whichever way those are turned.
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document"]
+
+[files]
+"page.md" = '''
+# The title
+
+```contents
+```
+
+## Upright
+
+<!-- landscape -->
+
+## Wide
+
+<!-- portrait -->
+
+## Upright again
+'''
+"md-export.yaml" = "{ version: 1, plugins: { contents: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = []

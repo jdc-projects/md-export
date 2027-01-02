@@ -1,5 +1,6 @@
 # The same are kept in every format, which the check of all pages of the corpus sees.
 args = ["convert", "page.md"]
+approved_page = true
 
 [files]
 "page.md" = '''

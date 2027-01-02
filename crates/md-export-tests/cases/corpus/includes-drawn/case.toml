@@ -1,5 +1,6 @@
 # The end of a name says what a file is taken for: by default, by the config, or by the block itself.
 args = ["convert", "page.md"]
+approved_page = true
 
 [files]
 "page.md" = '''
