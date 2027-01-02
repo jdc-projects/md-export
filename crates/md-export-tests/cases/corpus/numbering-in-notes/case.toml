@@ -8,7 +8,7 @@ approved_page = true
 of: tables
 ```
 
-Text[^a] and [](#tab:one), [](#after), [](#trips), [Table 9](https://example.com/a)
+Text[^a] and [](#tab:one), [](#after), [](#trips), [](#notes), [Table 9](https://example.com/a)
 
 ```include
 file: part.md
@@ -24,6 +24,12 @@ file: part.md
 
     : Trips
 
+    | A |
+    | - |
+    | 0 |
+
+    : Notes
+
 [^a]: A note
 
     | A |
@@ -31,6 +37,12 @@ file: part.md
     | 2 |
 
     : In a note
+
+    | A |
+    | - |
+    | 9 |
+
+    : Notes
 
 | A |
 | - |

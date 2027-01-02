@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       parts: ${{ steps.choose.outputs.parts }}
+      plugins: ${{ steps.choose.outputs.plugins }}
     steps:
       - id: choose
         env:
@@ -28,7 +29,8 @@ jobs:
         run: |
           night=$(( $(date +%s) / 86400 % 7 )) # so that a week has all
           jq -nc --argjson night "$night" --arg all "$ALL" \
-            '"parts=\([range(63) | select($all == "true" or . % 7 == $night)])"' -r >> "$GITHUB_OUTPUT"
+            'def chosen(count): [range(count) | select($all == "true" or . % 7 == $night)];
+            "parts=\(chosen(63))", "plugins=\(chosen(14))"' -r >> "$GITHUB_OUTPUT"
 
   change:
     name: Change the code, part ${{ matrix.part }} of 63
@@ -69,9 +71,42 @@ jobs:
           name: mutation-tests-${{ matrix.part }}
           path: target/mutants.out/*.txt
 
+  plugins:
+    name: Change the plugins, part ${{ matrix.part }} of 14
+    needs: parts
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        part: ${{ fromJSON(needs.parts.outputs.plugins) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          cache: tests
+      - name: Change the plugins
+        timeout-minutes: 320 # which fails, while a job that takes too long is cancelled and reports nothing
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          mise run mutation-plugins "$PART/14"
+          touch target/mutation/finished.txt
+          [ ! -s target/mutation/missed.txt ]
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutation-tests-plugins-${{ matrix.part }}
+          path: target/mutation/*.txt
+
   report:
     name: Open or update the issue
-    needs: [parts, change]
+    needs: [parts, change, plugins]
     if: failure()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -87,6 +122,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TITLE: Tests do not notice some changes to the code
           PARTS: ${{ needs.parts.outputs.parts }}
+          PLUGINS: ${{ needs.parts.outputs.plugins }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           without_place() { sed -E 's/:[0-9]+:[0-9]+:/:/'; }
@@ -101,12 +137,12 @@ jobs:
             grep -qxF "$(without_place <<< "$gap")" <<< "$known" || echo "$gap"
           done < gaps.txt > new.txt
           unfinished=""
-          for part in $(jq -r '.[]' <<< "$PARTS"); do
+          for part in $(jq -r '.[]' <<< "$PARTS") $(jq -r '.[] | "plugins-\(.)"' <<< "$PLUGINS"); do
             [ -e "parts/mutation-tests-$part/finished.txt" ] || unfinished="$unfinished $part"
           done
           : > body.md
           if [ -s new.txt ]; then
-            printf '%s\n' "No test failed in [this run]($RUN) after each of these changes. Each needs a test, or a place in .cargo/mutants-weekly.toml with the reason why it makes no difference." "" '```text' "$(head -c 60000 new.txt)" '```' > body.md
+            printf '%s\n' "No test failed in [this run]($RUN) after each of these changes. Each needs a test, or a place with the reason why it makes no difference: .cargo/mutants-weekly.toml for Rust, and scripts/mutation/no-difference.ts for plugins." "" '```text' "$(head -c 60000 new.txt)" '```' > body.md
           fi
           if [ -n "$unfinished" ]; then
             printf '\n%s\n' "[This run]($RUN) did not get to the end of these parts, counted from 0:$unfinished." >> body.md
