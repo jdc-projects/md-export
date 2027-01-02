@@ -8,9 +8,9 @@ import {
   TableRow,
   TextRun,
 } from "docx";
-import type { Band, Piece } from "../../../crates/md-export-contract/types/1/render-request.ts";
 import { bar } from "../pictures.ts";
 import type { Look, Place } from "../place.ts";
+import type { BandPiece, MarkedBand } from "../prepared.ts";
 import { halves, points } from "../styles.ts";
 import { textRuns, widthOf } from "../text.ts";
 import type { Writer } from "../write.ts";
@@ -19,7 +19,7 @@ import { tablePlace } from "./tables.ts";
 const SIDES = ["start", "center", "end"] as const;
 
 /** A header or footer: a table, so that each side has a place of its own however much there is. */
-export const drawBand = (writer: Writer, band: Band, side: "top" | "bottom") => {
+export const drawBand = (writer: Writer, band: MarkedBand, side: "top" | "bottom") => {
   const { options } = writer.prepared;
   const { indent } = writer.theme;
   const size = options.font_size * band.size;
@@ -91,7 +91,7 @@ export const drawBand = (writer: Writer, band: Band, side: "top" | "bottom") => 
   ];
 };
 
-const widthOfPieces = (writer: Writer, pieces: Piece[], size: number) => {
+const widthOfPieces = (writer: Writer, pieces: BandPiece[], size: number) => {
   return pieces.reduce((sum, piece) => {
     if ("text" in piece) return sum + widthOf(piece.text) * size;
     if ("page" in piece) return sum + 2 * size;
@@ -101,8 +101,13 @@ const widthOfPieces = (writer: Writer, pieces: Piece[], size: number) => {
   }, 0);
 };
 
-const drawPiece = (writer: Writer, piece: Piece, place: Place, look: Look): ParagraphChild[] => {
-  if ("text" in piece) return textRuns(piece.text, look);
+const drawPiece = (
+  writer: Writer,
+  piece: BandPiece,
+  place: Place,
+  look: Look,
+): ParagraphChild[] => {
+  if ("text" in piece) return textRuns(piece.text, piece.ways, look);
   if ("page" in piece) {
     const number = piece.page === "number" ? PageNumber.CURRENT : PageNumber.TOTAL_PAGES;
     return [new TextRun({ ...look, children: [number] })];

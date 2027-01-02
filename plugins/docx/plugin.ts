@@ -21,7 +21,7 @@ import { type Block, finish, onNewPage } from "./blocks.ts";
 import { embeddedIn, fontTable } from "./fonts.ts";
 import { childrenOf, type Options, type Prepared, Preparing, type View } from "./prepared.ts";
 import { footerPlace, otherStyles, points, stylesOf } from "./styles.ts";
-import { isRightToLeft, textRuns } from "./text.ts";
+import { textRuns } from "./text.ts";
 import { Theme } from "./theme.ts";
 import { Writer } from "./write.ts";
 import { drawBand } from "./write/running.ts";
@@ -70,10 +70,15 @@ const pageOf = (options: Options, isReversed: boolean, isTurned: boolean) => {
   };
 };
 
-const pageNumbers = () => {
+const pageNumbers = (isReversed: boolean) => {
   const children = [PageNumber.CURRENT, " / ", PageNumber.TOTAL_PAGES];
   return new Footer({
-    children: [new Paragraph({ style: "Footer", children: [new TextRun({ children })] })],
+    children: [
+      new Paragraph({
+        style: "Footer",
+        children: [new TextRun({ children, rightToLeft: isReversed || undefined })],
+      }),
+    ],
   });
 };
 
@@ -103,14 +108,17 @@ const write = async (prepared: Prepared, request: RenderRequest, id: string) => 
   const { root, options, design, header, footer } = prepared;
   const theme = new Theme(design, options);
   const own = await embeddedIn(theme.fonts, fonts);
-  const isReversed = isRightToLeft(metadata.lang);
-  const writer = new Writer(prepared, theme, id, isReversed);
+  const { is_reversed: isReversed } = prepared;
+  const writer = new Writer(prepared, theme, id);
   const nodes = childrenOf(root);
   const isCombined = Boolean(parts?.length);
   const role = nodes[0]?.data?.role;
   const hasTitle = role === "cover" || role === "title";
-  const title = (isCombined && !hasTitle && metadata.title?.trim()) || undefined;
-  const front = title ? [new Paragraph({ style: "Title", children: textRuns(title) })] : [];
+  const { text, ways } = prepared.combined_title;
+  const front =
+    isCombined && !hasTitle && text
+      ? [new Paragraph({ style: "Title", children: textRuns(text, ways) })]
+      : [];
   const runs = runsOf(nodes, options.turned !== null);
   const sections = runs.map(({ isTurned, pieces }, at): ISectionOptions => {
     writer.turn(isTurned);
@@ -132,7 +140,7 @@ const write = async (prepared: Prepared, request: RenderRequest, id: string) => 
       footers: footer
         ? { default: new Footer({ children: drawBand(writer, footer, "bottom") }) }
         : options.page_numbers
-          ? { default: pageNumbers() }
+          ? { default: pageNumbers(isReversed) }
           : {},
       children: [...(at === 0 ? front : []), ...finish(body)],
     };
@@ -141,8 +149,8 @@ const write = async (prepared: Prepared, request: RenderRequest, id: string) => 
   const footnotes = writer.footnotes();
   const document = new Document({
     fonts: own.length ? own : undefined,
-    styles: stylesOf(options, metadata.lang, theme),
-    externalStyles: otherStyles(metadata.lang, writer.boxes, theme, options.font_size),
+    styles: stylesOf(options, metadata.lang, isReversed, theme),
+    externalStyles: otherStyles(isReversed, writer.boxes, theme, options.font_size),
     numbering: writer.lists.options,
     footnotes,
     sections,

@@ -103,7 +103,7 @@ fn place_pieces(view: &mut Value, whole: &mut String, fonts: &Whole, is_italic: 
     }
 }
 
-fn is_key(view: &Value) -> bool {
+pub(crate) fn is_key(view: &Value) -> bool {
     let styles = view.pointer("/data/style").and_then(Value::as_array);
     styles.is_some_and(|styles| styles.iter().any(|style| style == "kbd"))
 }

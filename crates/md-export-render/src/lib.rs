@@ -10,12 +10,31 @@ use std::{
     thread,
 };
 
+use icu_locale::{Locale, LocaleCanonicalizer, LocaleDirectionality, subtags::script};
 use md_export_contract::{
     CONTRACT, Drawn, Inline, Node, Page, Problem, RenderRequest, RenderResponse,
 };
 use serde_json::Number;
 
 pub use links::{Places, collect_text, title_of};
+
+/// Whether text in `language` runs from right to left, by its script, or else by the one that is usual for it, such as
+/// Arabic for `pa-PK`.
+#[must_use]
+pub fn is_right_to_left(language: &str) -> bool {
+    // Of one with a mistake after it, or of an older form such as `ar-arb`, the language alone.
+    let first = language.split('-').next().unwrap_or_default();
+    let known = Locale::try_from_str(language).or_else(|_| Locale::try_from_str(first));
+    let Ok(mut locale) = known else {
+        return false;
+    };
+    LocaleCanonicalizer::new_common().canonicalize(&mut locale);
+    // How Urdu and some others write `Arab`, which the library does not know.
+    if locale.id.script == Some(script!("Aran")) {
+        locale.id.script = Some(script!("Arab"));
+    }
+    LocaleDirectionality::new_extended().is_right_to_left(&locale.id)
+}
 
 const STACK: usize = 32 << 20;
 

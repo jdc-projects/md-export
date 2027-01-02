@@ -21,9 +21,15 @@ export type Piece = {
   bold: boolean;
   italic: boolean;
   underline: boolean;
-};
+} & Ways;
+
+/** The lengths of what runs from left to right and from right to left, in turn. All runs from left to right without it. */
+type Ways = { ways?: number[] | null };
 
 type Added = {
+  text: Ways;
+  inlineCode: Ways;
+  containerDirective: { title_ways?: number[] };
   /** `end` is the ID of a place after it. */
   code: { drawn: Piece[][]; end?: string | null };
   heading: { id: string };
@@ -86,17 +92,29 @@ export type Options = {
   contents_depth: number;
 };
 
+type Side = NonNullable<Band["left"]>[number];
+/** One whose texts have their `ways`. */
+export type BandPiece =
+  Exclude<Side, { text: unknown }> | (Extract<Side, { text: unknown }> & Ways);
+export type MarkedBand = Omit<Band, "left" | "middle" | "right"> & {
+  [Name in "left" | "middle" | "right"]?: BandPiece[];
+};
+
 export type Prepared = {
   /** Of the file. */
   title: string | null;
+  /** What several documents have above them, if anything. */
+  combined_title: { text: string } & Ways;
+  /** Whether the document runs from right to left. */
+  is_reversed: boolean;
   root: View;
   notes: Record<string, { children: View[] }>;
   /** For each note that the text refers to, those to have there: itself, then those that only it leads to. */
   leads: Record<string, string[]>;
   options: Options;
   design: Design | null;
-  header: Band | null;
-  footer: Band | null;
+  header: MarkedBand | null;
+  footer: MarkedBand | null;
   /** By the address that nodes use. */
   pictures: Record<string, Picture>;
   inline: Record<string, Inline>;

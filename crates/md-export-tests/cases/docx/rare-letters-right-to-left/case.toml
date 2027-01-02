@@ -1,0 +1,15 @@
+# Letters that JavaScript counts as two, such as those of Adlam, run from right to left too.
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document"]
+
+[files]
+"page.md" = "Word 𞤀𞤁 (𞤂), 挨拶 (ヘブライ語: שלום) 𝒳\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = []

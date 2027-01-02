@@ -1,7 +1,7 @@
 use std::{collections::HashMap, fmt::Write, ptr};
 
 use md_export_contract::{Band, COVER, Colour, Drawn, Kind, Node, Problem, RenderRequest, TITLE};
-use md_export_render::{Places, inline_images, title_of};
+use md_export_render::{Places, inline_images, is_right_to_left, title_of};
 
 use crate::{
     band, code, design, fonts,
@@ -17,7 +17,6 @@ const DARK: &str = include_str!("dark.css");
 const POLICY: &str = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
 /// What a page with a font of its own also needs.
 const FONT_POLICY: &str = "; font-src data:";
-const RIGHT_TO_LEFT: [&str; 10] = ["ar", "dv", "fa", "he", "ks", "ps", "sd", "ug", "ur", "yi"];
 
 /// Draws the document as one HTML file, which holds all that it needs.
 pub(crate) fn render(
@@ -184,8 +183,7 @@ fn head(
     design: &str,
 ) -> String {
     let lang = request.metadata.lang.as_deref().unwrap_or("en");
-    let language = lang.split('-').next().unwrap_or_default().to_lowercase();
-    let direction = if RIGHT_TO_LEFT.contains(&language.as_str()) {
+    let direction = if is_right_to_left(lang) {
         " dir=\"rtl\""
     } else {
         ""

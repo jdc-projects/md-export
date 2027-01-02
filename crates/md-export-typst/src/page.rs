@@ -9,7 +9,9 @@ use std::{
 use ::image::ImageReader;
 use jiff::{Timestamp, tz::TimeZone};
 use md_export_contract::{Asset, Drawn, ImageFormat, Kind, Node, Problem, RenderRequest};
-use md_export_render::{collect_text, inline_images, problem, problem_at, title_of};
+use md_export_render::{
+    collect_text, inline_images, is_right_to_left, problem, problem_at, title_of,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use typst::{
@@ -86,6 +88,7 @@ pub(crate) fn render(
         "drawn_title": request.metadata.title.as_deref().map(|title| placed(title, LONG_WORD, &choice.whole)),
         "authors": request.metadata.authors,
         "lang": request.metadata.lang,
+        "is_reversed": request.metadata.lang.as_deref().is_some_and(is_right_to_left),
         "options": view,
         "design": request.design.clone().unwrap_or_default(),
         "header": request.header.as_ref().map(|header| band(header, &choice.whole)),

@@ -104,14 +104,14 @@ const drawText = (
           }),
         ]
       : [];
-  const runs = counted(writer, node, all) ?? textRuns(node.value, all);
+  const runs = counted(writer, node, all) ?? textRuns(node.value, node.ways, all);
   return [...pad(node.value[0]), ...runs, ...pad(node.value.at(-1))];
 };
 
 /** Text with a number that Word counts, or that says what such text does, so that both stay right when the file changes. */
 const counted = (
   writer: Writer,
-  node: View & { value: string },
+  node: Of<"text" | "inlineCode">,
   look: Look,
 ): ParagraphChild[] | undefined => {
   if (writer.isInContents) return undefined;
@@ -122,7 +122,7 @@ const counted = (
       field: count,
       number,
     } = numberIn(node.value, own.kind, node.data?.count?.byChapter ?? false);
-    const children = [...textRuns(before, look), ...field(count, number, look)];
+    const children = [...textRuns(before, node.ways, look), ...field(count, number, look)];
     return [new Bookmark({ id: own.bookmark, children })];
   }
   const other = node.data?.label && writer.target ? writer.counts.at(writer.target) : undefined;

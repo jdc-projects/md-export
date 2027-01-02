@@ -181,31 +181,60 @@ fn a_name_that_is_not_unicode_is_an_error() -> Result {
 }
 
 #[test]
-fn word_files_run_the_way_their_language_does() -> Result {
+fn each_format_runs_the_way_its_language_does() -> Result {
     let folder = tempfile::tempdir()?;
     let folder = folder.path();
-    let config = "{ version: 1, jobs: { all: { files: ['*.md'], output: out, mode: files, format: docx } } }";
+    let job = |format| {
+        format!("{format}: {{ files: ['*.md'], output: {format}, mode: files, format: {format} }}")
+    };
+    let jobs = ["docx", "html", "png"].map(job).join(", ");
+    let config = format!("{{ version: 1, jobs: {{ {jobs} }} }}");
     fs::write(folder.join("md-export.yaml"), config)?;
     let backwards = [
-        "ar", "az-Arab", "dv", "fa", "ff-Adlm", "he", "ks", "mid", "nqo", "pa-PK", "rhg-Rohg",
-        "sam", "syr", "ur", "yi",
+        "AR", "ar-EG", "ar-arb", "ckb-Yezi", "pes", "pnb", "az-Arab", "dv", "fa", "ff-Adlm", "he",
+        "iw", "ks", "mid", "nqo", "pa-PK", "rhg-Rohg", "sam", "syr", "ur", "ur-Aran", "yi",
     ];
-    let forwards = ["az", "en", "ja", "no-such-language-as-this", "pa", "xx"];
+    let forwards = [
+        "az",
+        "en",
+        "ja",
+        "ks-Deva",
+        "no-such-language-as-this",
+        "pa",
+        "ur-Latn",
+        "xx",
+    ];
     for language in backwards.iter().chain(&forwards) {
-        let text = format!("---\nlang: {language}\n---\nText\n");
+        let text = format!("---\nlang: {language}\n---\nText\n\n| |\n|-|\n| |\n");
         fs::write(folder.join(format!("{language}.md")), text)?;
     }
-    let output = run(folder, &["run", "all"])?;
-    let stderr = String::from_utf8(output.stderr)?;
-    assert!(output.status.success(), "{stderr}");
+    for job in ["docx", "html", "png"] {
+        let output = run(folder, &["run", job])?;
+        let stderr = String::from_utf8(output.stderr)?;
+        assert!(output.status.success(), "{stderr}");
+    }
     for language in backwards.iter().chain(&forwards) {
-        let file = fs::File::open(folder.join(format!("out/{language}.docx")))?;
+        let file = fs::File::open(folder.join(format!("docx/{language}.docx")))?;
         let mut styles = String::new();
         zip::ZipArchive::new(file)?
             .by_name("word/styles.xml")?
             .read_to_string(&mut styles)?;
-        let is_backwards = styles.contains("<w:bidi/>");
-        assert_eq!(is_backwards, backwards.contains(language), "{language}");
+        let page = fs::read_to_string(folder.join(format!("html/{language}.html")))?;
+        let picture = image::open(folder.join(format!("png/{language}.png")))?.to_luma8();
+        let dark = picture
+            .enumerate_pixels()
+            .filter(|(.., pixel)| pixel.0[0] < 100);
+        let middle = picture.width() / 2;
+        let is_backwards = [
+            styles.contains("<w:bidi/>"),
+            page.contains(" dir=\"rtl\""),
+            dark.map(|(x, ..)| x).min().ok_or("nothing drawn")? > middle,
+        ];
+        assert_eq!(
+            is_backwards,
+            [backwards.contains(language); 3],
+            "{language}"
+        );
     }
     Ok(())
 }

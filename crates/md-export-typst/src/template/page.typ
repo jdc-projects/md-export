@@ -42,8 +42,8 @@
   },
 )
 #set text(font: (options.font, ..others), size: size)
-#set text(lang: lower(language), region: subtags.find(tag => tag.len() == 2), fill: ink)
-#show raw: set text(font: mono, size: 0.85em)
+#set text(dir: if doc.is_reversed { rtl } else { ltr }, lang: lower(language), region: subtags.find(tag => tag.len() == 2), fill: ink)
+#show raw: set text(dir: ltr, font: mono, size: 0.85em)
 #set par(leading: leading * 1em, spacing: spacing * 1em, justify: of("body", "align") == "justify")
 #set raw(tab-size: 4)
 #show link: set text(fill: link-colour)

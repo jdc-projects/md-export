@@ -8,7 +8,7 @@ import {
 import type { HeadingLook } from "../../crates/md-export-contract/types/1/render-request.ts";
 import { mix } from "../shared/colours.ts";
 import type { Options } from "./prepared.ts";
-import { isRightToLeft, withRegion } from "./text.ts";
+import { withRegion } from "./text.ts";
 import type { BoxLook, Edge, Theme } from "./theme.ts";
 
 export const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -481,9 +481,9 @@ export const footerPlace = (options: Options) =>
   Math.max(0, points((options.margin - footerSize(options) * 0.65) / 2));
 
 /** Those that the library has no way to write. */
-export const otherStyles = (language: string | null, boxes: Boxes, theme: Theme, size: number) => {
+export const otherStyles = (isReversed: boolean, boxes: Boxes, theme: Theme, size: number) => {
   const styles = [
-    `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/>${isRightToLeft(language) ? "<w:pPr><w:bidi/></w:pPr>" : ""}</w:style>`,
+    `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/>${isReversed ? "<w:pPr><w:bidi/></w:pPr>" : ""}</w:style>`,
     '<w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont"><w:name w:val="Default Paragraph Font"/><w:uiPriority w:val="1"/><w:semiHidden/><w:unhideWhenUsed/></w:style>',
     ...tableStyles(boxes, theme, size),
   ];
@@ -497,6 +497,7 @@ const heightOf = (own: number | null | undefined, stretch: number) =>
 export const stylesOf = (
   options: Options,
   language: string | null,
+  isReversed: boolean,
   theme: Theme,
 ): IStylesOptions => {
   const size = options.font_size;
@@ -570,7 +571,7 @@ export const stylesOf = (
         run: { size: halves(size * 0.9) },
       },
     },
-    paragraphStyles: paragraphStyles(options, isRightToLeft(language), theme),
+    paragraphStyles: paragraphStyles(options, isReversed, theme),
     characterStyles: [
       {
         id: "Code",
