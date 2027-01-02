@@ -288,7 +288,7 @@ heading_font: Inter
 - **Lengths** have a unit: `body.size`, `margin`, `radius`, and the `width` of a line, such as `1.5pt` or `2mm`. Other sizes and spaces are multiples of the size of text, so `size: 2` is twice as large.
 - **`line`, `line_above`, `line_below`, `border`** of a box and **`bar`** of a quote have a `width` and a `colour`: `{ width: 1pt, colour: primary }`.
 - **A colour** can also be a name: `primary`, `secondary`, `accent`, `text`, `quiet`, `line`, `soft` or `page`. `primary-light` is a tint of it for backgrounds, and
-  `primary-dark` a shade for text, and so for `secondary` and `accent`. Then it follows the colours that others choose.
+  `primary-dark` a shade for text, and so for `secondary` and `accent`. Then it follows the colours that others choose. Without a value, `text`, `quiet` and `line` are those of md-export, and what names one of the others looks as usual.
 - **`fill`** of a heading or header of a table puts it on a block of colour.
 
 [Our own designs](https://github.com/jdc-projects/md-export/tree/trunk/designs) are such files too, to copy from. A setting that md-export does not know is an error.
