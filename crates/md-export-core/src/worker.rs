@@ -291,7 +291,7 @@ impl Worker {
         }));
     }
 
-    /// Whether it can get another request: it has read all of the last, and said nothing after its answer.
+    /// Whether it can get another request: it has read all of the last. `Idle::take` looks at the rest.
     fn is_ready(&mut self) -> bool {
         if self.requests >= MOST_ANSWERS {
             return false;
@@ -307,7 +307,7 @@ impl Worker {
             thread::yield_now();
         }
         self.stdin = sending.join().ok().and_then(Result::ok).flatten();
-        self.stdin.is_some() && self.running.is_some() && self.output.is_empty()
+        self.stdin.is_some()
     }
 
     fn stop(&mut self) {

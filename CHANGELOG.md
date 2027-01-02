@@ -18,6 +18,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 - An HTML page, PDF or PNG runs from right to left too if `lang` says so by a script or country, such as `az-Arab` or `pa-PK`, or is a less common language, such as `syr`. One in `pa`, Punjabi as in India, runs from left to right.
 - In a Word file with text from right to left, brackets, spaces and other signs run the way that Unicode says, as on an HTML page. Word could draw one of a pair of brackets at the wrong end.
 - In a PDF or PNG that runs from right to left, a key that ends with a sign, such as `<kbd>Ctrl+.</kbd>`, is no longer drawn in two parts on each other.
+- In a config that is in a linked folder, a path in a job that starts with `..` goes up from where the link leads, as it does elsewhere. It found nothing. Not on Windows.
 - On a runner of your own, jobs that install md-export with the GitHub action at the same time no longer delete each other's install, which could make one fail with “cannot install md-export”.
 - A space at the end of the text of a link that says a number, such as `[Table 1 ](#trips)`, is no longer lost with the plugin `numbering`.
 - In a chart, a date with its time zone as a name or after `GMT`, such as `1/2/2026 3:04 PM EST`, is no longer read as if it were in UTC.

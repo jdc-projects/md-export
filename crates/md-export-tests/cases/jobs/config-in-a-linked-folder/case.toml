@@ -1,0 +1,17 @@
+# As `config-after-a-link`, for `..` in a config that is in such a folder.
+args = ["run", "all", "--config", "way/md-export.yaml"]
+unix_only = true
+links = { "way" = "real/deep" }
+
+[files]
+"real/deep/b.md" = "Beside"
+"real/a.md" = "In the folder"
+"real/deep/md-export.yaml" = "{ version: 1, jobs: { all: { files: ['../*.md', '*.md'], output: ../out, mode: files, format: html } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[expect.made]
+"real/out" = [["a.html", "In the folder"], ["deep/b.html", "Beside"]]

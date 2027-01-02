@@ -15,6 +15,8 @@ type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
 /// A photo is turned a quarter to the right.
 const TURNED: &[u8] = b"II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0\x06\0\0\0\0\0\0\0";
+/// This one stands on its head.
+const OVER: &[u8] = b"II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0\x03\0\0\0\0\0\0\0";
 /// And this one is not.
 const UPRIGHT: &[u8] = b"II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0\x01\0\0\0\0\0\0\0";
 const PROFILE: &[u8] = b"what a colour profile says";
@@ -91,7 +93,7 @@ fn start(page: &str, files: &[(&str, Vec<u8>)]) -> Result<TempDir> {
     for (name, file) in files {
         fs::write(folder.path().join(name), file)?;
     }
-    for resolution in ["original", "300", "100"] {
+    for resolution in ["original", "300", "100", "50"] {
         let config = format!("{{ version: 1, picture_resolution: {resolution} }}");
         fs::write(folder.path().join(format!("{resolution}.yaml")), config)?;
     }
@@ -229,6 +231,52 @@ fn it_has_the_pixels_that_its_widest_place_needs() -> Result {
     }
     let made = in_html("![a](a.png)", &[("a.png", file)], "100")?;
     assert_about(&made, &[667], "100")?;
+    // Narrower than the text, so its own width counts.
+    let narrow = png(&photo(480, 160).into())?;
+    let made = in_html("![a](a.png)", &[("a.png", narrow)], "50")?;
+    assert_about(&made, &[250], "50")?;
+    let mut file = vec![];
+    let image = photo(3000, 1000);
+    with(JpegEncoder::new_with_quality(&mut file, 95), &image, OVER)?;
+    let made = in_html("![a](a.jpg)", &[("a.jpg", file)], "300")?;
+    assert_about(&made, &[2000], "on its head")
+}
+
+/// Noise, of which a JPEG is smaller than a PNG, but not by half.
+#[test]
+fn a_png_stays_one_if_a_jpeg_is_little_smaller() -> Result {
+    let mut seed = 1_u32;
+    let noise = RgbImage::from_fn(2700, 900, |_, _| {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let [red, green, blue, _] = seed.to_be_bytes();
+        Rgb([red, green, blue])
+    });
+    let made = in_html("![a](a.png)", &[("a.png", png(&noise.into())?)], "300")?;
+    assert_about(&made, &[2000], "noise")?;
+    assert_eq!(image::guess_format(&made[0])?, ImageFormat::Png);
+    Ok(())
+}
+
+/// Each takes half of the memory that all may have at the same time.
+#[test]
+fn many_large_pictures_wait_for_each_other() -> Result {
+    let large = png(&RgbaImage::new(10_000, 4_900).into())?;
+    let files = ["a.png", "b.png", "c.png"].map(|name| (name, large.clone()));
+    let page = "<img src=\"a.png\" alt=\"a\" width=\"96\"> <img src=\"b.png\" alt=\"b\" width=\"192\"> \
+        <img src=\"c.png\" alt=\"c\" width=\"288\">";
+    assert_about(&in_html(page, &files, "300")?, &[300, 600, 900], page)?;
+    // One that says that it needs more than all memory there is, which nobody waits for.
+    let mut largest = png(&image::ImageBuffer::<Rgba<u16>, _>::new(1, 1).into())?;
+    largest[16..20].copy_from_slice(&12_000_u32.to_be_bytes());
+    largest[20..24].copy_from_slice(&4_500_u32.to_be_bytes());
+    let mut sum = flate2::Crc::new();
+    sum.update(&largest[12..29]);
+    largest[29..33].copy_from_slice(&sum.sum().to_be_bytes());
+    let made = in_html("![a](a.png)", &[("a.png", largest.clone())], "300")?;
+    assert!(made == [largest], "it is another file");
+    let larger = png(&image::GrayImage::new(10_001, 10_000).into())?;
+    let made = in_html("![a](a.png)", &[("a.png", larger.clone())], "300")?;
+    assert!(made == [larger], "it is another file");
     Ok(())
 }
 
@@ -267,6 +315,10 @@ fn a_file_stays_as_it_is_if_asked_or_better() -> Result {
     let usual = with_chunk(&png(&photo(3000, 1000).into())?, *b"cHRM", &usual);
     let made = in_html("![a](a.png)", &[("a.png", usual)], "300")?;
     assert_about(&made, &[2000], "usual colours")?;
+    // Some programs leave something after the end.
+    let ended = [&png(&photo(3000, 1000).into())?[..], b"and more"].concat();
+    let made = in_html("![a](a.png)", &[("a.png", ended)], "300")?;
+    assert_about(&made, &[2000], "more after the end")?;
     Ok(())
 }
 

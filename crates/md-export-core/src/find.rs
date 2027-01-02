@@ -146,6 +146,13 @@ pub(crate) fn find(
     // An empty path cannot be made absolute alone.
     let base = std::path::absolute(Path::new(".").join(base)).map_err(|error| error.to_string())?;
     let base = without_dots(&base);
+    // Elsewhere than on Windows, `..` after a linked directory depends on where the link leads.
+    let is_above = |text: &String| Path::new(text).starts_with("..");
+    let base = if cfg!(unix) && patterns.iter().any(is_above) {
+        base.canonicalize().unwrap_or(base)
+    } else {
+        base
+    };
     let excluded: Vec<_> = excluded
         .iter()
         .map(|text| Pattern::new(&base, text))

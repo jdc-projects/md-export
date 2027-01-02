@@ -79,7 +79,11 @@ fn stamp(path: &Path) -> Stamp {
     if file.is_dir() {
         return Some((SystemTime::UNIX_EPOCH, 0, [0; 2]));
     }
-    Some((file.modified().ok()?, file.len(), identity(&file)))
+    #[cfg(unix)]
+    let identity = identity(&file);
+    #[cfg(not(unix))]
+    let identity = [0; 2];
+    Some((file.modified().ok()?, file.len(), identity))
 }
 
 /// Which file it is, and who may read it.
@@ -87,11 +91,6 @@ fn stamp(path: &Path) -> Stamp {
 fn identity(file: &fs::Metadata) -> [u64; 2] {
     use std::os::unix::fs::MetadataExt;
     [file.ino(), file.mode().into()]
-}
-
-#[cfg(not(unix))]
-fn identity(_: &fs::Metadata) -> [u64; 2] {
-    [0; 2]
 }
 
 /// Converts, and again after each change, until somebody stops it.

@@ -1,0 +1,25 @@
+# A subtitle that comes from the front matter is on the first page, which is on its side. The note before it is not on a page.
+args = ["convert", "page.md", "-o", "page.docx", "--design", "bold"]
+approved_word = ["document"]
+
+[files]
+"page.md" = '''
+---
+subtitle: A subtitle
+---
+
+[^1]: A note.
+
+<!-- landscape -->
+
+Wide[^1]
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = ["A subtitle"]

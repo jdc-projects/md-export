@@ -342,3 +342,20 @@ fn an_output_that_is_in_the_document_too_is_no_change() -> Result {
     watching.says("Converted page.md")?;
     watching.is_quiet()
 }
+
+/// As `mv` does, which keeps the time of a file.
+#[cfg(unix)]
+#[test]
+fn another_file_of_the_same_time_and_size_counts() -> Result {
+    let folder = start(&[("page.md", "First!"), ("other.md", "Second")])?;
+    let folder = folder.path();
+    let time = fs::metadata(folder.join("page.md"))?.modified()?;
+    fs::File::options()
+        .write(true)
+        .open(folder.join("other.md"))?
+        .set_modified(time)?;
+    let watching = Watching::start(folder, &["convert", "page.md", "-o", "page.html"])?;
+    watching.says("Converted page.md")?;
+    fs::rename(folder.join("other.md"), folder.join("page.md"))?;
+    has(folder, "page.html", "Second")
+}
