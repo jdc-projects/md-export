@@ -90,11 +90,11 @@ export const callout = (writer: Writer, node: Of<"containerDirective">, place: P
 
 const titleOf = (
   writer: Writer,
-  { attributes: { title } }: Of<"containerDirective">,
+  { attributes: { title }, title_ways: ways }: Of<"containerDirective">,
   { title: color }: OwnBox,
 ): Block[] => {
   if (!title) return [];
-  const children = [...writer.starts(), ...textRuns(title, { color })];
+  const children = [...writer.starts(), ...textRuns(title, ways, { color })];
   return [{ paragraph: { style: "CalloutTitle", children } }];
 };
 

@@ -27,6 +27,7 @@ html5ever = "0.40"
 image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 hayro = "0.7" # the version that Typst uses
 heapscope = "=0.3.0" # new, and with much unsafe code: only for `mise run profile`, never in a release
+icu_locale = "2"
 icu_segmenter = "2"
 junction = "2"
 jsonschema = { version = "0.67", default-features = false }

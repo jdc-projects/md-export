@@ -1,0 +1,38 @@
+# Both of a pair of brackets run the way that the paragraph does, or the text around them.
+args = ["convert", "page.md"]
+approved_word = ["document"]
+
+[files]
+"page.md" = '''
+---
+lang: he
+---
+
+הכלי (API של החברה) הוא טוב [PDF או קובץ].
+
+The word שלום (שלום, shalom) means «שלום».
+
+(**שלום**) עולם, (API **של** חברה) ו-(**API**).
+
+Ελλάδα (λέξη: שלום) και
+
+שלום (עולם 😀) 12 (34) עולם!.
+
+השתמשו ב Visual **Studio** Code עכשיו.
+
+See the **Getting Started** guide and [the docs](https://example.com) here, `foo();` (x).
+
+The word שלום 5 times, and שלום +3 more, **שלום** 2026 edition.
+
+עולם (שלום **עולם**) 5
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["API", "PDF"]

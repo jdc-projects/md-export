@@ -75,8 +75,8 @@
 }
 
 // Ends words of the other direction, or a number after them would be placed as if it were one of them.
-// The languages are those that Typst writes from the right, which it does not tell.
-#let way-mark() = context if text.lang in ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi") { "\u{200f}" } else { "\u{200e}" }
+// In one text with a space, which `context` keeps it from, it would be what a PDF says for all spaces.
+#let way-mark() = context if doc.is_reversed { "\u{200f}" } else { "\u{200e}" }
 #let side-of(node) = {
   let side = node.at("data", default: (:)).at("align", default: "")
   (left: left, center: center, right: right).at(side, default: none)
@@ -91,7 +91,7 @@
   h(0.25em)
   highlight(
     fill: luma(246), stroke: if not is-long { 0.5pt + luma(180) }, radius: 2pt, extent: if is-long { 0pt } else { 0.2em }, top-edge: 0.95em, bottom-edge: -0.3em,
-    text(font: mono, size: 0.8em, body),
+    text(dir: ltr, font: mono, size: 0.8em, body),
   )
   h(0.25em)
 }

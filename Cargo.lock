@@ -3731,6 +3731,7 @@ dependencies = [
 name = "md-export-render"
 version = "2.9.1"
 dependencies = [
+ "icu_locale",
  "md-export-contract",
  "percent-encoding",
  "serde_json",

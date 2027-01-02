@@ -7,9 +7,11 @@ use base64::{Engine, prelude::BASE64_STANDARD};
 use image::codecs::{jpeg::JpegEncoder, png::PngEncoder};
 use image::{DynamicImage, ImageEncoder, ImageResult};
 use md_export_contract::{
-    Asset, ImageFormat, Kind, Node, Piece as BandPiece, Problem, RenderRequest, Width,
+    Asset, Band, ImageFormat, Kind, Node, Piece as BandPiece, Problem, RenderRequest, Width,
 };
-use md_export_render::{inline_images, is_dark, problem, problem_at, title_of, wrong};
+use md_export_render::{
+    inline_images, is_dark, is_right_to_left, problem, problem_at, title_of, wrong,
+};
 use resvg::{
     tiny_skia::{Pixmap, Transform},
     usvg::{Indent, Tree as Drawing, WriteOptions},
@@ -32,6 +34,7 @@ use crate::{
     options::Options,
     page::{Assets, Tree},
     sources::Sources,
+    ways,
     words::Whole,
 };
 use md_export_text::fonts::Choice;
@@ -70,18 +73,16 @@ pub(crate) fn prepare(
     let is_dark = is_dark("code_theme", &options.code_theme)?;
     check_tables(&request.document, &request.document)?;
     let inline = inline_images(request);
-    let Tree {
-        mut root,
-        mut notes,
-        leads,
-        ..
-    } = Tree::of(request, warnings);
+    let metadata = &request.metadata;
+    let is_reversed = metadata.lang.as_deref().is_some_and(is_right_to_left);
+    let mut tree = Tree::of(request, warnings);
     let fonts = Whole::new();
     let colours = Colours::of(request, is_dark, &fonts);
-    colours.place(&mut root);
-    for note in notes.values_mut() {
-        colours.place(note);
+    for node in tree.notes.values_mut().chain([&mut tree.root]) {
+        colours.place(node);
+        ways::mark(node, is_reversed);
     }
+    let title = metadata.title.as_deref().unwrap_or_default().trim();
 
     let Choice {
         fonts, fallbacks, ..
@@ -105,17 +106,29 @@ pub(crate) fn prepare(
     let pictures: Result<BTreeMap<_, _>, Problem> = pictures.collect();
     let prepared = json!({
         "title": title_of(request, &inline),
-        "root": root,
-        "notes": notes,
-        "leads": leads,
+        "root": tree.root,
+        "notes": tree.notes,
+        "leads": tree.leads,
         "options": view,
         "design": request.design,
-        "header": request.header,
-        "footer": request.footer,
+        "header": band(request.header.as_ref(), is_reversed),
+        "footer": band(request.footer.as_ref(), is_reversed),
+        "is_reversed": is_reversed,
+        "combined_title": { "text": title, "ways": ways::of(title, is_reversed) },
         "pictures": pictures?,
         "inline": inline,
     });
     serde_json::to_vec(&prepared).map_err(|error| problem(error.to_string()))
+}
+
+fn band(band: Option<&Band>, is_reversed: bool) -> Value {
+    let mut view = json!(band);
+    for side in ["left", "middle", "right"] {
+        if let Some(pieces) = view.get_mut(side).and_then(Value::as_array_mut) {
+            ways::mark_line(pieces, is_reversed);
+        }
+    }
+    view
 }
 
 /// The most room for text that a page of the document has, in points.

@@ -1,0 +1,34 @@
+# Code runs from left to right wherever it is.
+args = ["convert", "page.md"]
+approved_word = ["document", "footer1"]
+
+[files]
+"page.md" = '''
+---
+lang: ar
+---
+
+السلام `foo(a, b);` و `-x --all` و <kbd>Ctrl+.</kbd> (هنا).
+
+```js
+function main() {
+  return [1, 2];
+}
+```
+
+- `{}`
+
+| `a[0];` |
+| --- |
+| `--flag=1 > out $` |
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["foo(a, b);", "-x --all", "function main() {", "return [1, 2];", "--flag=1 > out $"]

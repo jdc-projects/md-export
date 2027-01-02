@@ -390,6 +390,7 @@ It has the options of the [PDF](#pdf), with the same checks, except that `font` 
   It has no page numbers until Word updates it, as only Word knows its pages, and nothing asks for that when the file opens. If there are headings before it, or other documents beside its own, a bookmark from the list to the end of
   its document keeps Word to the headings between.
 - **A link that Word cannot read becomes plain text**, with a warning, as Word would call the whole file broken. Its fields only number pages and notes and list headings.
+- **Text in two directions** is in runs that each go one way, as Word draws a bracket or other sign by the run that it is in. `md-export-typst` finds them in the whole paragraph, by Unicode's rules.
 - **The same input and date give the same bytes**: the clock is stopped, and the library's random names come from a seed.
 
 ### Mermaid

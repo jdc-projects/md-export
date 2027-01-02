@@ -12,6 +12,7 @@ mod pixels;
 mod sources;
 #[cfg(feature = "profile")]
 mod times;
+mod ways;
 mod word;
 mod words;
 

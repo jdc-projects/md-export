@@ -17,7 +17,7 @@ import { callout, drawColumns, drawGroup, drawQuote } from "./write/boxes.ts";
 import { dotsTo, indented } from "./write/lines.ts";
 import { drawList, marked } from "./write/lists.ts";
 import { drawTable } from "./write/tables.ts";
-import { runsOf, textOf } from "./write/text.ts";
+import { runsOf } from "./write/text.ts";
 
 export class Writer {
   readonly boxes;
@@ -48,7 +48,7 @@ export class Writer {
   /** Whether Word cannot count the headings itself, as a paragraph has only one number or bullet. */
   readonly #hasNumberInText;
 
-  constructor(prepared: Prepared, theme: Theme, name: string, isRightToLeft: boolean) {
+  constructor(prepared: Prepared, theme: Theme, name: string) {
     this.prepared = prepared;
     this.theme = theme;
     this.#hasNumberInText = hasHeadingAtMark(prepared.root);
@@ -63,7 +63,7 @@ export class Writer {
     this.page = this.#pages.upright.place;
     this.pictures = new Pictures(prepared);
     this.turn(false);
-    this.isRightToLeft = isRightToLeft;
+    this.isRightToLeft = prepared.is_reversed;
     this.lists = new Lists(prepared.options.font_size, name);
     this.notes = new Notes(prepared);
     this.counts = new Counts(prepared.root);
@@ -246,7 +246,7 @@ export class Writer {
       const indent = isOnBlock ? { indent: { left: beside, right: beside } } : {};
       const isText = node.children.every((child) => isPlain(child));
       const children = isText
-        ? textRuns(textOf(node), { color })
+        ? textsOf(node).flatMap(({ value, ways }) => textRuns(value, ways, { color }))
         : runsOf(this, node.children, place);
       return [{ paragraph: { style: "Subtitle", children, ...lines, ...indent } }];
     }
@@ -265,7 +265,15 @@ export class Writer {
     const block = this.theme.block(this.theme.heading(node.depth));
     const number = node.data?.number;
     const isText = number && this.#hasNumberInText;
-    const text: View[] = isText ? [{ type: "text", value: `${number}\u00A0` }] : [];
+    const text: View[] = isText
+      ? [
+          {
+            type: "text",
+            value: `${number}\u00A0`,
+            ways: this.isRightToLeft ? [0, number.length + 1] : null,
+          },
+        ]
+      : [];
     const children = runsOf(this, [...text, ...node.children], { ...place, size, block });
     const heading: (typeof HeadingLevel)[keyof typeof HeadingLevel] =
       HEADINGS[node.depth - 1] ?? "Heading6";
@@ -284,8 +292,8 @@ export class Writer {
   #code(node: Of<"code">, place: Place): Block {
     const lines = node.drawn.flatMap((line, index) => [
       ...(index ? [new TextRun({ break: 1 })] : []),
-      ...line.flatMap(({ text, colour, bold, italic, underline }) =>
-        textRuns(text, {
+      ...line.flatMap(({ text, ways, colour, bold, italic, underline }) =>
+        textRuns(text, ways, {
           color: colour?.slice(1).toUpperCase(),
           bold: bold || undefined,
           italics: italic || undefined,
@@ -339,6 +347,9 @@ const withSpace = (paragraph: IParagraphOptions): Block => ({
 });
 
 /** Whether it is only a text, in bold or italics if at all. */
+const textsOf = (node: View): Of<"text">[] =>
+  node.type === "text" ? [node] : childrenOf(node).flatMap(textsOf);
+
 const isPlain = (node: View): boolean =>
   node.type === "text" ||
   ((node.type === "strong" || node.type === "emphasis") && node.children.every(isPlain));

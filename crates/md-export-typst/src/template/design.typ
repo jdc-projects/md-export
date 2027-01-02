@@ -41,7 +41,7 @@
   body
 }
 #let (language, ..subtags) = if doc.lang == none { ("en",) } else { doc.lang.split("-") }
-#let (side, other-side) = if lower(language) in ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi") { ("right", "left") } else { ("left", "right") }
+#let (side, other-side) = if doc.is_reversed { ("right", "left") } else { ("left", "right") }
 // Without the other embedded fonts, fonts from this computer could draw characters those have. The one for code has letters
 // of many languages, but fonts that the config names have better ones.
 #let letters = options.fallbacks.map(name => (name: name, covers: regex("[\\p{L}\\p{M}\\p{N}\\p{P}]")))
