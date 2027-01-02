@@ -1,0 +1,175 @@
+word/document.xml
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document mc:Ignorable="w14 w15 wp14" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:aink="http://schemas.microsoft.com/office/drawing/2016/ink" xmlns:am3d="http://schemas.microsoft.com/office/drawing/2017/model3d" xmlns:w16cex="http://schemas.microsoft.com/office/word/2018/wordml/cex" xmlns:w16cid="http://schemas.microsoft.com/office/word/2016/wordml/cid" xmlns:w16="http://schemas.microsoft.com/office/word/2018/wordml" xmlns:w16sdtdh="http://schemas.microsoft.com/office/word/2020/wordml/sdtdatahash" xmlns:w16se="http://schemas.microsoft.com/office/word/2015/wordml/symex"><w:body>
+<w:p><w:r><w:t xml:space="preserve">A lead in a box is none:</w:t></w:r></w:p>
+<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:bookmarkStart w:name="heading_1_one" w:id="1"/><w:r><w:t xml:space="preserve">One</w:t></w:r><w:bookmarkEnd w:id="1"/></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="QuoteBox"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:r><w:t xml:space="preserve">In a box</w:t></w:r></w:p>
+<w:p><w:r><w:t xml:space="preserve">And on</w:t></w:r></w:p>
+<w:p><w:pPr><w:pStyle w:val="CodeBlock"/><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">x</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">After the box</w:t></w:r></w:p>
+<w:p><w:r><w:t xml:space="preserve">A list is no lead:</w:t></w:r></w:p>
+<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:bookmarkStart w:name="heading_2_two" w:id="2"/><w:r><w:t xml:space="preserve">Two</w:t></w:r><w:bookmarkEnd w:id="2"/></w:p>
+<w:p><w:pPr><w:pStyle w:val="ListBullet"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr></w:pPr><w:r><w:t xml:space="preserve">Item</w:t></w:r></w:p>
+<w:p><w:r><w:t xml:space="preserve">After the list</w:t></w:r></w:p>
+<w:p><w:r><w:t xml:space="preserve">Nor is a subtitle:</w:t></w:r></w:p>
+<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:spacing w:after="105"/></w:pPr><w:bookmarkStart w:name="heading_3_three" w:id="3"/><w:r><w:t xml:space="preserve">Three</w:t></w:r><w:bookmarkEnd w:id="3"/></w:p>
+<w:p><w:pPr><w:pStyle w:val="Subtitle"/></w:pPr><w:r><w:t xml:space="preserve">Its subtitle</w:t></w:r></w:p>
+<w:p><w:pPr><w:pStyle w:val="Lead"/></w:pPr><w:r><w:t xml:space="preserve">The lead</w:t></w:r><w:r><w:rPr><w:b/><w:bCs/></w:rPr><w:t xml:space="preserve"> in bold</w:t></w:r></w:p>
+<w:p><w:r><w:t xml:space="preserve">More</w:t></w:r></w:p>
+<w:p><w:r><w:t xml:space="preserve">A heading in a box has none:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="QuoteBox"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:bookmarkStart w:name="heading_4_in_a_box" w:id="4"/><w:r><w:t xml:space="preserve">In a box</w:t></w:r><w:bookmarkEnd w:id="4"/></w:p>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Text</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">After it</w:t></w:r></w:p>
+<w:p><w:r><w:t xml:space="preserve">A caption is no lead:</w:t></w:r></w:p>
+<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:bookmarkStart w:name="heading_5_four" w:id="5"/><w:r><w:t xml:space="preserve">Four</w:t></w:r><w:bookmarkEnd w:id="5"/></w:p>
+<w:p><w:pPr><w:pStyle w:val="Lead"/></w:pPr><w:r><w:t xml:space="preserve">It is called so</w:t></w:r></w:p>
+<w:p><w:r><w:t xml:space="preserve">No lead</w:t></w:r></w:p>
+<w:p><w:r><w:t xml:space="preserve">A subtitle in a box:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:spacing w:after="105"/></w:pPr><w:bookmarkStart w:name="heading_6_five" w:id="6"/><w:r><w:t xml:space="preserve">Five</w:t></w:r><w:bookmarkEnd w:id="6"/></w:p>
+<w:p><w:pPr><w:pStyle w:val="Subtitle"/><w:ind w:left="120" w:right="120"/></w:pPr><w:r><w:t xml:space="preserve">Plain bold italic both</w:t></w:r></w:p>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Text</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">With colours:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:spacing w:after="105"/></w:pPr><w:bookmarkStart w:name="heading_7_six" w:id="7"/><w:r><w:t xml:space="preserve">Six</w:t></w:r><w:bookmarkEnd w:id="7"/></w:p>
+<w:p><w:pPr><w:pStyle w:val="Subtitle"/><w:ind w:left="120" w:right="120"/></w:pPr><w:r><w:rPr><w:color w:val="123456"/></w:rPr><w:t xml:space="preserve">Coloured and not</w:t></w:r></w:p>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Text</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">With code:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:spacing w:after="105"/></w:pPr><w:bookmarkStart w:name="heading_8_seven" w:id="8"/><w:r><w:t xml:space="preserve">Seven</w:t></w:r><w:bookmarkEnd w:id="8"/></w:p>
+<w:p><w:pPr><w:pStyle w:val="Subtitle"/><w:ind w:left="120" w:right="120"/></w:pPr><w:r><w:rPr><w:rStyle w:val="Code"/><w:b/><w:bCs/></w:rPr><w:t xml:space="preserve">code</w:t></w:r><w:r><w:rPr><w:b/><w:bCs/></w:rPr><w:t xml:space="preserve"> in bold</w:t></w:r></w:p>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Text</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">Code alone:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:spacing w:after="105"/></w:pPr><w:bookmarkStart w:name="heading_9_eight" w:id="9"/><w:r><w:t xml:space="preserve">Eight</w:t></w:r><w:bookmarkEnd w:id="9"/></w:p>
+<w:p><w:pPr><w:pStyle w:val="Subtitle"/><w:spacing w:after="0"/><w:ind w:left="120" w:right="120"/></w:pPr><w:r><w:rPr><w:rStyle w:val="Code"/></w:rPr><w:t xml:space="preserve">code</w:t></w:r><w:r><w:t xml:space="preserve"> and text</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">A table above a subtitle:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:tbl><w:tblPr><w:tblStyle w:val="DocumentTable"/><w:tblW w:type="dxa" w:w="9278"/><w:tblLook w:firstRow="true" w:noHBand="true" w:noVBand="true"/></w:tblPr><w:tblGrid><w:gridCol w:w="9278"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9278"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:t xml:space="preserve">A</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9278"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">B</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:pPr><w:pStyle w:val="Subtitle"/><w:spacing w:after="0"/><w:ind w:left="120" w:right="120"/></w:pPr><w:r><w:t xml:space="preserve">Below it</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">A formula:</w:t></w:r></w:p>
+<w:p><w:pPr><w:pStyle w:val="CodeBlock"/></w:pPr><w:r><w:t xml:space="preserve">a+b</w:t></w:r></w:p>
+<w:p><w:pPr><w:pStyle w:val="ListBullet"/><w:keepNext/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr><w:spacing w:after="0"/></w:pPr></w:p>
+<w:p><w:pPr><w:pStyle w:val="CodeBlock"/><w:ind w:left="456" w:right="120"/></w:pPr><w:r><w:t xml:space="preserve">c</w:t></w:r></w:p>
+<w:p><w:r><w:t xml:space="preserve">A box without anything:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">In it</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">Contents in a box:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="QuoteBox"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="ListBullet"/><w:spacing w:after="0"/><w:ind w:left="0"/></w:pPr><w:hyperlink w:history="1" w:anchor="heading_10_last"><w:r><w:rPr><w:rStyle w:val="Hyperlink"/></w:rPr><w:t xml:space="preserve">Last</w:t></w:r></w:hyperlink></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">Headings at marks:</w:t></w:r></w:p>
+<w:p><w:pPr><w:pStyle w:val="ListNumber"/><w:keepNext/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="3"/></w:numPr><w:spacing w:after="0"/></w:pPr></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="QuoteBox"/><w:tblW w:type="dxa" w:w="9302"/><w:tblInd w:type="dxa" w:w="336"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9302"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9302"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="Heading3"/><w:spacing w:after="0"/></w:pPr><w:bookmarkStart w:name="heading_11_in_a_quote" w:id="10"/><w:r><w:t xml:space="preserve">In a quote</w:t></w:r><w:bookmarkEnd w:id="10"/></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:bookmarkStart w:name="heading_10_last" w:id="11"/><w:r><w:t xml:space="preserve">Last</w:t></w:r><w:bookmarkEnd w:id="11"/></w:p>
+<w:p><w:pPr><w:pStyle w:val="Lead"/></w:pPr><w:r><w:t xml:space="preserve">A note.</w:t></w:r><w:bookmarkStart w:name="_Ref_note_1" w:id="12"/><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteReference w:id="1"/></w:r><w:bookmarkEnd w:id="12"/><w:r><w:t xml:space="preserve"> Another.</w:t></w:r><w:bookmarkStart w:name="_Ref_note_2" w:id="13"/><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteReference w:id="2"/></w:r><w:bookmarkEnd w:id="13"/><w:r><w:t xml:space="preserve"> An empty one.</w:t></w:r><w:bookmarkStart w:name="_Ref_note_3" w:id="14"/><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteReference w:id="3"/></w:r><w:bookmarkEnd w:id="14"/></w:p>
+<w:p><w:r><w:t xml:space="preserve">End</w:t></w:r></w:p>
+<w:p><w:pPr><w:pStyle w:val="CodeBlock"/></w:pPr><w:r><w:t xml:space="preserve">last</w:t></w:r><w:bookmarkStart w:name="heading_12_very_end" w:id="15"/><w:bookmarkEnd w:id="15"/></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr><w:bookmarkStart w:name="heading_13_empty" w:id="16"/><w:bookmarkEnd w:id="16"/></w:p>
+<w:sectPr><w:footerReference w:type="default" r:id="rId6"/><w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="460" w:gutter="0"/><w:pgNumType/><w:docGrid w:linePitch="360"/></w:sectPr></w:body></w:document>
+
+word/footnotes.xml
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" mc:Ignorable="w14 w15 wp14">
+<w:footnote w:type="separator" w:id="-1">
+<w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r><w:r><w:separator/></w:r></w:p></w:footnote>
+<w:footnote w:type="continuationSeparator" w:id="0">
+<w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>
+<w:footnote w:id="1">
+<w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="DocumentTable"/><w:tblW w:type="dxa" w:w="9637"/><w:tblLook w:firstRow="true" w:noHBand="true" w:noVBand="true"/></w:tblPr><w:tblGrid><w:gridCol w:w="3341"/><w:gridCol w:w="6296"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="3341"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:t xml:space="preserve">In</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="6296"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:t xml:space="preserve">a note</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="3341"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">1</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="6296"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">2</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p></w:footnote>
+<w:footnote w:id="2">
+<w:p><w:pPr><w:pStyle w:val="ListBullet"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r><w:r><w:t xml:space="preserve">A list</w:t></w:r></w:p>
+<w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:t xml:space="preserve">And text</w:t></w:r></w:p></w:footnote>
+<w:footnote w:id="3">
+<w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r></w:p></w:footnote></w:footnotes>
+
+word/numbering.xml
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering mc:Ignorable="w14 w15 wp14" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+<w:abstractNum w:abstractNumId="1" w15:restartNumberingAfterBreak="0"><w:multiLevelType w:val="hybridMultilevel"/>
+<w:lvl w:ilvl="0" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="●"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="1" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="○"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="1440" w:hanging="360"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="2" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="■"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="2160" w:hanging="360"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="3" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="●"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="2880" w:hanging="360"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="4" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="○"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="3600" w:hanging="360"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="5" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="■"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="4320" w:hanging="360"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="6" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="●"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="5040" w:hanging="360"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="7" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="●"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="5760" w:hanging="360"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="8" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="●"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="6480" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum>
+<w:abstractNum w:abstractNumId="2" w15:restartNumberingAfterBreak="0"><w:multiLevelType w:val="hybridMultilevel"/>
+<w:lvl w:ilvl="0" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="336" w:hanging="336"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="1" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="◦"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="672" w:hanging="336"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="2" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="▪"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="1008" w:hanging="336"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="3" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="1344" w:hanging="336"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="4" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="◦"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="1680" w:hanging="336"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="5" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="▪"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="2016" w:hanging="336"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="6" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="2352" w:hanging="336"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="7" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="◦"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="2688" w:hanging="336"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="8" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="▪"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="3024" w:hanging="336"/></w:pPr></w:lvl></w:abstractNum>
+<w:abstractNum w:abstractNumId="3" w15:restartNumberingAfterBreak="0"><w:multiLevelType w:val="hybridMultilevel"/>
+<w:lvl w:ilvl="0" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="336" w:hanging="336"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="1" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%2."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="672" w:hanging="336"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="2" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%3."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="1008" w:hanging="336"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="3" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%4."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="1344" w:hanging="336"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="4" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%5."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="1680" w:hanging="336"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="5" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%6."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="2016" w:hanging="336"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="6" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%7."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="2352" w:hanging="336"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="7" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%8."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="2688" w:hanging="336"/></w:pPr></w:lvl>
+<w:lvl w:ilvl="8" w:tentative="1"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%9."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="3024" w:hanging="336"/></w:pPr></w:lvl></w:abstractNum>
+<w:num w:numId="1"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>
+<w:num w:numId="2"><w:abstractNumId w:val="2"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride><w:lvlOverride w:ilvl="1"><w:startOverride w:val="1"/></w:lvlOverride><w:lvlOverride w:ilvl="2"><w:startOverride w:val="1"/></w:lvlOverride><w:lvlOverride w:ilvl="3"><w:startOverride w:val="1"/></w:lvlOverride><w:lvlOverride w:ilvl="4"><w:startOverride w:val="1"/></w:lvlOverride><w:lvlOverride w:ilvl="5"><w:startOverride w:val="1"/></w:lvlOverride><w:lvlOverride w:ilvl="6"><w:startOverride w:val="1"/></w:lvlOverride><w:lvlOverride w:ilvl="7"><w:startOverride w:val="1"/></w:lvlOverride><w:lvlOverride w:ilvl="8"><w:startOverride w:val="1"/></w:lvlOverride></w:num>
+<w:num w:numId="3"><w:abstractNumId w:val="3"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride><w:lvlOverride w:ilvl="1"><w:startOverride w:val="1"/></w:lvlOverride><w:lvlOverride w:ilvl="2"><w:startOverride w:val="1"/></w:lvlOverride><w:lvlOverride w:ilvl="3"><w:startOverride w:val="1"/></w:lvlOverride><w:lvlOverride w:ilvl="4"><w:startOverride w:val="1"/></w:lvlOverride><w:lvlOverride w:ilvl="5"><w:startOverride w:val="1"/></w:lvlOverride><w:lvlOverride w:ilvl="6"><w:startOverride w:val="1"/></w:lvlOverride><w:lvlOverride w:ilvl="7"><w:startOverride w:val="1"/></w:lvlOverride><w:lvlOverride w:ilvl="8"><w:startOverride w:val="1"/></w:lvlOverride></w:num></w:numbering>
+

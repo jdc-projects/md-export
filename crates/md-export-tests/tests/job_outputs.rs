@@ -5,6 +5,7 @@ use std::{
     error::Error,
     fmt::Write,
     fs,
+    io::Read,
     path::Path,
     process::{Command, Output},
     time::{Duration, Instant},
@@ -176,5 +177,35 @@ fn a_name_that_is_not_unicode_is_an_error() -> Result {
     let stderr = String::from_utf8(output.stderr)?;
     assert_eq!(output.status.code(), Some(2), "{stderr}");
     assert!(stderr.contains("its name is not Unicode"), "{stderr}");
+    Ok(())
+}
+
+#[test]
+fn word_files_run_the_way_their_language_does() -> Result {
+    let folder = tempfile::tempdir()?;
+    let folder = folder.path();
+    let config = "{ version: 1, jobs: { all: { files: ['*.md'], output: out, mode: files, format: docx } } }";
+    fs::write(folder.join("md-export.yaml"), config)?;
+    let backwards = [
+        "ar", "az-Arab", "dv", "fa", "ff-Adlm", "he", "ks", "mid", "nqo", "pa-PK", "rhg-Rohg",
+        "sam", "syr", "ur", "yi",
+    ];
+    let forwards = ["az", "en", "ja", "no-such-language-as-this", "pa", "xx"];
+    for language in backwards.iter().chain(&forwards) {
+        let text = format!("---\nlang: {language}\n---\nText\n");
+        fs::write(folder.join(format!("{language}.md")), text)?;
+    }
+    let output = run(folder, &["run", "all"])?;
+    let stderr = String::from_utf8(output.stderr)?;
+    assert!(output.status.success(), "{stderr}");
+    for language in backwards.iter().chain(&forwards) {
+        let file = fs::File::open(folder.join(format!("out/{language}.docx")))?;
+        let mut styles = String::new();
+        zip::ZipArchive::new(file)?
+            .by_name("word/styles.xml")?
+            .read_to_string(&mut styles)?;
+        let is_backwards = styles.contains("<w:bidi/>");
+        assert_eq!(is_backwards, backwards.contains(language), "{language}");
+    }
     Ok(())
 }

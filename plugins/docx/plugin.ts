@@ -81,16 +81,15 @@ const pageNumbers = () => {
 const runsOf = (nodes: View[], canTurn: boolean) => {
   const pieces = nodes.flatMap((node) => {
     if (node.type !== "part") return [{ node, isStart: false, isEnd: false }];
-    const children = node.children.length ? node.children : [undefined];
-    return children.map((child, index) => ({
+    return node.children.map((child, index) => ({
       node: child,
       isStart: index === 0,
-      isEnd: index === children.length - 1,
+      isEnd: index === node.children.length - 1,
     }));
   });
   const runs: { isTurned: boolean; pieces: typeof pieces }[] = [];
   for (const piece of pieces) {
-    const isTurned = canTurn && piece.node?.data?.landscape === true;
+    const isTurned = canTurn && piece.node.data?.landscape === true;
     const last = runs.at(-1);
     if (last?.isTurned === isTurned) last.pieces.push(piece);
     else runs.push({ isTurned, pieces: [piece] });
@@ -104,7 +103,7 @@ const write = async (prepared: Prepared, request: RenderRequest, id: string) => 
   const { root, options, design, header, footer } = prepared;
   const theme = new Theme(design, options);
   const own = await embeddedIn(theme.fonts, fonts);
-  const isReversed = metadata.lang !== null && isRightToLeft(metadata.lang);
+  const isReversed = isRightToLeft(metadata.lang);
   const writer = new Writer(prepared, theme, id, isReversed);
   const nodes = childrenOf(root);
   const isCombined = Boolean(parts?.length);
@@ -116,8 +115,8 @@ const write = async (prepared: Prepared, request: RenderRequest, id: string) => 
   const sections = runs.map(({ isTurned, pieces }, at): ISectionOptions => {
     writer.turn(isTurned);
     const body = pieces.flatMap(({ node, isStart, isEnd }, index): Block[] => {
-      const next = pieces[index + 1]?.node ?? runs[at + 1]?.pieces[0]?.node;
-      const blocks = node ? writer.blocks([node], writer.page, isEnd ? undefined : next) : [];
+      const next = pieces[index + 1]?.node;
+      const blocks = writer.blocks([node], writer.page, isEnd ? undefined : next);
       if (isEnd) blocks.push(...writer.end());
       // A section starts a page anyway.
       const isFirst = index === 0 && (at > 0 || !front.length);
@@ -164,13 +163,7 @@ const run = async () => {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- md-export made it, by the contract
     const request = JSON.parse(line) as RenderRequest;
     const { prepared, warnings, errors } = await preparing.prepare(line, request.assets);
-    const written =
-      prepared &&
-      (await write(prepared, request, Bun.hash(line).toString(36)).catch((error: unknown) => {
-        // As it is not the document's fault, the log says more.
-        console.error(error);
-        process.exit(1);
-      }));
+    const written = prepared && (await write(prepared, request, Bun.hash(line).toString(36)));
     const response: RenderResponse = {
       contract: 1,
       ...(written && { output: written.output }),

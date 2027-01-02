@@ -1,0 +1,17 @@
+# A list at the start of each document still lists only that one.
+args = ["run", "book"]
+approved_word = ["document", "footer", "footnotes", "header", "settings"]
+
+[files]
+"a.md" = "```contents\n```\n\n# A\n\nText[^one]\n\n[^one]: See[^two]\n\n[^two]: Two\n"
+"b.md" = "```contents\n```\n\n# B\n"
+"md-export.yaml" = "{ version: 1, plugins: { contents: { enabled: true } }, jobs: { book: { files: [a.md, b.md], output: book.docx, mode: combined, options: { docx: { contents_depth: 2 } } } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "book.docx"
+has = []

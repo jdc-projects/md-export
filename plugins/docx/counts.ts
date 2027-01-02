@@ -31,8 +31,7 @@ export class Counts {
   }
 
   #name(node: View, counted: Counted) {
-    if (node.type !== "notes" && node.place && !this.#byPlace.has(node.place))
-      this.#byPlace.set(node.place, counted);
+    if (node.place && !this.#byPlace.has(node.place)) this.#byPlace.set(node.place, counted);
     for (const child of childrenOf(node)) this.#name(child, counted);
   }
 
@@ -51,10 +50,11 @@ export class Counts {
 
 /** What is before a number that Word is to count, its field, and what that shows. */
 export const numberIn = (value: string, kind: string, isByChapter: boolean) => {
-  const number = /\d+$/.exec(value)?.[0] ?? "";
+  const before = value.replace(/\d+$/, "");
+  const number = value.slice(before.length);
   const again = isByChapter && number === "1" ? " \\r 1" : "";
   return {
-    before: value.slice(0, value.length - number.length),
+    before,
     field: `SEQ ${kind} \\* ARABIC${again}`,
     number,
   };

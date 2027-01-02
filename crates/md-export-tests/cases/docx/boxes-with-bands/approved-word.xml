@@ -1,0 +1,265 @@
+word/document.xml
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document mc:Ignorable="w14 w15 wp14" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:aink="http://schemas.microsoft.com/office/drawing/2016/ink" xmlns:am3d="http://schemas.microsoft.com/office/drawing/2017/model3d" xmlns:w16cex="http://schemas.microsoft.com/office/word/2018/wordml/cex" xmlns:w16cid="http://schemas.microsoft.com/office/word/2016/wordml/cid" xmlns:w16="http://schemas.microsoft.com/office/word/2018/wordml" xmlns:w16sdtdh="http://schemas.microsoft.com/office/word/2020/wordml/sdtdatahash" xmlns:w16se="http://schemas.microsoft.com/office/word/2015/wordml/symex"><w:body>
+<w:p><w:r><w:t xml:space="preserve">A picture alone:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="QuoteBox"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="381000" cy="190500"/><wp:effectExtent t="0" r="0" b="0" l="0"/><wp:docPr id="1" name="Picture 1" descr="An icon"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="" descr=""/><pic:cNvPicPr><a:picLocks noChangeAspect="1" noChangeArrowheads="1"/></pic:cNvPicPr></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId9" cstate="none"><a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="rId8"/></a:ext></a:extLst></a:blip><a:srcRect/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr bwMode="auto"><a:xfrm><a:off x="0" y="0"/><a:ext cx="381000" cy="190500"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">A picture and text:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="QuoteBox"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="381000" cy="190500"/><wp:effectExtent t="0" r="0" b="0" l="0"/><wp:docPr id="2" name="Picture 2" descr="An icon"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="" descr=""/><pic:cNvPicPr><a:picLocks noChangeAspect="1" noChangeArrowheads="1"/></pic:cNvPicPr></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId9" cstate="none"><a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="rId8"/></a:ext></a:extLst></a:blip><a:srcRect/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr bwMode="auto"><a:xfrm><a:off x="0" y="0"/><a:ext cx="381000" cy="190500"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r><w:r><w:t xml:space="preserve"> and text</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">Two pictures:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="QuoteBox"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="381000" cy="190500"/><wp:effectExtent t="0" r="0" b="0" l="0"/><wp:docPr id="3" name="Picture 3" descr="An icon"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="" descr=""/><pic:cNvPicPr><a:picLocks noChangeAspect="1" noChangeArrowheads="1"/></pic:cNvPicPr></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId9" cstate="none"><a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="rId8"/></a:ext></a:extLst></a:blip><a:srcRect/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr bwMode="auto"><a:xfrm><a:off x="0" y="0"/><a:ext cx="381000" cy="190500"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="381000" cy="190500"/><wp:effectExtent t="0" r="0" b="0" l="0"/><wp:docPr id="4" name="Picture 4" descr="An icon"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="" descr=""/><pic:cNvPicPr><a:picLocks noChangeAspect="1" noChangeArrowheads="1"/></pic:cNvPicPr></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId9" cstate="none"><a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="rId8"/></a:ext></a:extLst></a:blip><a:srcRect/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr bwMode="auto"><a:xfrm><a:off x="0" y="0"/><a:ext cx="381000" cy="190500"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">Plain:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="QuoteBox"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:r><w:t xml:space="preserve">One</w:t></w:r></w:p>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Two</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">With a title:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/><w:shd w:fill="8250DF" w:color="auto" w:val="clear"/><w:tcMar><w:top w:type="dxa" w:w="60"/><w:bottom w:type="dxa" w:w="60"/></w:tcMar></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="CalloutTitle"/><w:spacing w:after="0"/></w:pPr><w:r><w:rPr><w:color w:val="FFFFFF"/></w:rPr><w:t xml:space="preserve">A title</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Text</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">Without a look:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox2"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/><w:shd w:fill="59636E" w:color="auto" w:val="clear"/><w:tcMar><w:top w:type="dxa" w:w="60"/><w:bottom w:type="dxa" w:w="60"/></w:tcMar></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="CalloutTitle"/><w:spacing w:after="0"/></w:pPr><w:r><w:rPr><w:color w:val="FFFFFF"/></w:rPr><w:t xml:space="preserve">A title</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Text</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">Without one:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Text</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">A title and no more:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/><w:shd w:fill="8250DF" w:color="auto" w:val="clear"/><w:tcMar><w:top w:type="dxa" w:w="60"/><w:bottom w:type="dxa" w:w="60"/></w:tcMar></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="CalloutTitle"/><w:spacing w:after="0"/></w:pPr><w:r><w:rPr><w:color w:val="FFFFFF"/></w:rPr><w:t xml:space="preserve">Only a title</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">In each other:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox"/><w:tblW w:type="dxa" w:w="9278"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9278"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9278"/></w:tcPr>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox"/><w:tblW w:type="dxa" w:w="8918"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="8918"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="8918"/></w:tcPr>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox"/><w:tblW w:type="dxa" w:w="8558"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="8558"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="8558"/></w:tcPr>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox"/><w:tblW w:type="dxa" w:w="8198"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="8198"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="8198"/></w:tcPr>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox"/><w:tblW w:type="dxa" w:w="7838"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="7838"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="7838"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Deepest</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/><w:spacing w:after="0"/></w:pPr></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/><w:spacing w:after="0"/></w:pPr></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/><w:spacing w:after="0"/></w:pPr></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/><w:spacing w:after="0"/></w:pPr></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/><w:spacing w:after="0"/></w:pPr></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">Columns:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="Columns"/><w:tblW w:type="dxa" w:w="9637"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="4599"/><w:gridCol w:w="220"/><w:gridCol w:w="2299"/><w:gridCol w:w="220"/><w:gridCol w:w="2299"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="4599"/><w:tcBorders><w:top w:val="single" w:color="8250DF" w:sz="8"/><w:left w:val="single" w:color="8250DF" w:sz="24"/><w:bottom w:val="single" w:color="8250DF" w:sz="8"/><w:right w:val="single" w:color="8250DF" w:sz="8"/></w:tcBorders><w:shd w:fill="F6F3FD" w:color="auto" w:val="clear"/><w:tcMar><w:top w:type="dxa" w:w="120"/><w:left w:type="dxa" w:w="180"/><w:bottom w:type="dxa" w:w="120"/><w:right w:type="dxa" w:w="180"/></w:tcMar></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="CalloutTitle"/><w:shd w:fill="8250DF" w:color="auto" w:val="clear"/></w:pPr><w:r><w:rPr><w:color w:val="FFFFFF"/></w:rPr><w:t xml:space="preserve">A title</w:t></w:r></w:p>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">One</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="220"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2299"/><w:tcBorders><w:top w:val="single" w:color="8250DF" w:sz="8"/><w:left w:val="single" w:color="8250DF" w:sz="24"/><w:bottom w:val="single" w:color="8250DF" w:sz="8"/><w:right w:val="single" w:color="8250DF" w:sz="8"/></w:tcBorders><w:shd w:fill="F6F3FD" w:color="auto" w:val="clear"/><w:tcMar><w:top w:type="dxa" w:w="120"/><w:left w:type="dxa" w:w="180"/><w:bottom w:type="dxa" w:w="120"/><w:right w:type="dxa" w:w="180"/></w:tcMar></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Two</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="220"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2299"/></w:tcPr>
+<w:tbl><w:tblPr><w:tblStyle w:val="QuoteBox"/><w:tblW w:type="dxa" w:w="2299"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:type="dxa" w:w="574"/><w:right w:type="dxa" w:w="0"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="2299"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2299"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Three</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/><w:spacing w:after="0"/></w:pPr></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="Columns"/><w:tblW w:type="dxa" w:w="9637"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="4599"/><w:gridCol w:w="220"/><w:gridCol w:w="2299"/><w:gridCol w:w="220"/><w:gridCol w:w="2299"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="4599"/><w:tcBorders><w:top w:val="single" w:color="59636E" w:sz="8"/><w:left w:val="single" w:color="59636E" w:sz="24"/><w:bottom w:val="single" w:color="59636E" w:sz="8"/><w:right w:val="single" w:color="59636E" w:sz="8"/></w:tcBorders><w:shd w:fill="F3F4F5" w:color="auto" w:val="clear"/><w:tcMar><w:top w:type="dxa" w:w="120"/><w:left w:type="dxa" w:w="180"/><w:bottom w:type="dxa" w:w="120"/><w:right w:type="dxa" w:w="180"/></w:tcMar></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="CalloutTitle"/><w:shd w:fill="59636E" w:color="auto" w:val="clear"/></w:pPr><w:r><w:rPr><w:color w:val="FFFFFF"/></w:rPr><w:t xml:space="preserve">Around one</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox2"/><w:tblW w:type="dxa" w:w="4239"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="4239"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="4239"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Four</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="220"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2299"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Five</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="220"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="2299"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">Many columns:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="Columns"/><w:tblW w:type="dxa" w:w="9628"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="619"/><w:gridCol w:w="200"/><w:gridCol w:w="619"/><w:gridCol w:w="200"/><w:gridCol w:w="619"/><w:gridCol w:w="200"/><w:gridCol w:w="619"/><w:gridCol w:w="200"/><w:gridCol w:w="619"/><w:gridCol w:w="200"/><w:gridCol w:w="619"/><w:gridCol w:w="200"/><w:gridCol w:w="619"/><w:gridCol w:w="200"/><w:gridCol w:w="619"/><w:gridCol w:w="200"/><w:gridCol w:w="619"/><w:gridCol w:w="200"/><w:gridCol w:w="619"/><w:gridCol w:w="200"/><w:gridCol w:w="619"/><w:gridCol w:w="200"/><w:gridCol w:w="619"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="619"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">0</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="619"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">1</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="619"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">2</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="619"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">3</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="619"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">4</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="619"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">5</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="619"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">6</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="619"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">7</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="619"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">8</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="619"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">9</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="619"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">10</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="619"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">11</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">Titles on columns and groups:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox2"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/><w:shd w:fill="59636E" w:color="auto" w:val="clear"/><w:tcMar><w:top w:type="dxa" w:w="60"/><w:bottom w:type="dxa" w:w="60"/></w:tcMar></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="CalloutTitle"/><w:spacing w:after="0"/></w:pPr><w:r><w:rPr><w:color w:val="FFFFFF"/></w:rPr><w:t xml:space="preserve">On columns</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr><w:trPr><w:cantSplit/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:tbl><w:tblPr><w:tblStyle w:val="Columns"/><w:tblW w:type="dxa" w:w="9278"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="4529"/><w:gridCol w:w="220"/><w:gridCol w:w="4529"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="4529"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">a</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="220"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="4529"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">b</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/><w:spacing w:after="0"/></w:pPr></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox2"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/><w:shd w:fill="59636E" w:color="auto" w:val="clear"/><w:tcMar><w:top w:type="dxa" w:w="60"/><w:bottom w:type="dxa" w:w="60"/></w:tcMar></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="CalloutTitle"/><w:spacing w:after="0"/></w:pPr><w:r><w:rPr><w:color w:val="FFFFFF"/></w:rPr><w:t xml:space="preserve">On a group</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr><w:trPr><w:cantSplit/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">c</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="CalloutBox3"/><w:tblW w:type="dxa" w:w="9638"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit w:val="off"/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="9638"/></w:tcPr>
+<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">d</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:rPr><w:color w:val="0550AE"/></w:rPr><w:t xml:space="preserve">In two colours</w:t></w:r></w:p>
+<w:sectPr><w:footerReference w:type="default" r:id="rId6"/><w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="437" w:gutter="0"/><w:pgNumType/><w:docGrid w:linePitch="360"/></w:sectPr></w:body></w:document>
+
+word/styles.xml
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:cs="Calibri" w:eastAsia="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="154" w:line="271"/></w:pPr></w:pPrDefault></w:docDefaults>
+<w:style w:type="table" w:styleId="TableNormal" w:default="true"><w:name w:val="Normal Table"/><w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/><w:tblPr><w:tblInd w:type="dxa" w:w="0"/><w:tblCellMar><w:top w:type="dxa" w:w="0"/><w:left w:type="dxa" w:w="108"/><w:bottom w:type="dxa" w:w="0"/><w:right w:type="dxa" w:w="108"/></w:tblCellMar></w:tblPr></w:style>
+<w:style w:type="paragraph" w:styleId="Strong"><w:name w:val="Strong"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:rPr><w:b/><w:bCs/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/><w:qFormat/></w:style>
+<w:style w:type="paragraph" w:styleId="Bibliography"><w:name w:val="Bibliography"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="37"/><w:unhideWhenUsed/></w:style>
+<w:style w:type="paragraph" w:styleId="TOC7"><w:name w:val="toc 7"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="39"/><w:semiHidden/><w:unhideWhenUsed/><w:pPr><w:spacing w:after="100"/><w:ind w:left="1320"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="TOC8"><w:name w:val="toc 8"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="39"/><w:semiHidden/><w:unhideWhenUsed/><w:pPr><w:spacing w:after="100"/><w:ind w:left="1540"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="TOC9"><w:name w:val="toc 9"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="39"/><w:semiHidden/><w:unhideWhenUsed/><w:pPr><w:spacing w:after="100"/><w:ind w:left="1760"/></w:pPr></w:style>
+<w:style w:type="character" w:styleId="FootnoteReference"><w:name w:val="footnote reference"/><w:basedOn w:val="DefaultParagraphFont"/><w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/><w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style>
+<w:style w:type="character" w:styleId="FootnoteTextChar"><w:name w:val="Footnote Text Char"/><w:basedOn w:val="DefaultParagraphFont"/><w:link w:val="FootnoteText"/><w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>
+<w:style w:type="character" w:styleId="EndnoteReference"><w:name w:val="endnote reference"/><w:basedOn w:val="DefaultParagraphFont"/><w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/><w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="EndnoteText"><w:name w:val="endnote text"/><w:basedOn w:val="Normal"/><w:link w:val="EndnoteTextChar"/><w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>
+<w:style w:type="character" w:styleId="EndnoteTextChar"><w:name w:val="Endnote Text Char"/><w:basedOn w:val="DefaultParagraphFont"/><w:link w:val="EndnoteText"/><w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>
+<w:style w:type="character" w:styleId="LineNumber"><w:name w:val="line number"/><w:basedOn w:val="DefaultParagraphFont"/><w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/></w:style>
+<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>
+<w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont"><w:name w:val="Default Paragraph Font"/><w:uiPriority w:val="1"/><w:semiHidden/><w:unhideWhenUsed/></w:style>
+<w:style w:type="table" w:customStyle="1" w:styleId="DocumentTable"><w:name w:val="Document Table"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="99"/><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="D1D9E0"/><w:left w:val="single" w:sz="4" w:space="0" w:color="D1D9E0"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="D1D9E0"/><w:right w:val="single" w:sz="4" w:space="0" w:color="D1D9E0"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="D1D9E0"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="D1D9E0"/></w:tblBorders><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr>
+<w:tblStylePr w:type="firstRow"><w:rPr><w:b/><w:bCs/></w:rPr><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="F6F8FA"/></w:tcPr></w:tblStylePr></w:style>
+<w:style w:type="table" w:customStyle="1" w:styleId="QuoteBox"><w:name w:val="Quote Box"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="99"/><w:rPr><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr><w:tblPr><w:tblBorders><w:left w:val="single" w:sz="16" w:space="0" w:color="D1D9E0"/></w:tblBorders><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="880" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
+<w:style w:type="table" w:customStyle="1" w:styleId="Columns"><w:name w:val="Columns"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="99"/><w:tblPr><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
+<w:style w:type="table" w:customStyle="1" w:styleId="CalloutBox"><w:name w:val="Callout Box"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="99"/><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="8250DF"/><w:left w:val="single" w:sz="24" w:space="0" w:color="8250DF"/><w:bottom w:val="single" w:sz="8" w:space="0" w:color="8250DF"/><w:right w:val="single" w:sz="8" w:space="0" w:color="8250DF"/></w:tblBorders><w:tblCellMar><w:top w:w="120" w:type="dxa"/><w:left w:w="180" w:type="dxa"/><w:bottom w:w="120" w:type="dxa"/><w:right w:w="180" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="F6F3FD"/></w:tcPr></w:style>
+<w:style w:type="table" w:customStyle="1" w:styleId="CalloutBox2"><w:name w:val="Callout Box 2"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="99"/><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="59636E"/><w:left w:val="single" w:sz="24" w:space="0" w:color="59636E"/><w:bottom w:val="single" w:sz="8" w:space="0" w:color="59636E"/><w:right w:val="single" w:sz="8" w:space="0" w:color="59636E"/></w:tblBorders><w:tblCellMar><w:top w:w="120" w:type="dxa"/><w:left w:w="180" w:type="dxa"/><w:bottom w:w="120" w:type="dxa"/><w:right w:w="180" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="F3F4F5"/></w:tcPr></w:style>
+<w:style w:type="table" w:customStyle="1" w:styleId="CalloutBox3"><w:name w:val="Callout Box 3"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="99"/><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="59636E"/><w:left w:val="single" w:sz="24" w:space="0" w:color="59636E"/><w:bottom w:val="single" w:sz="8" w:space="0" w:color="59636E"/><w:right w:val="single" w:sz="8" w:space="0" w:color="59636E"/></w:tblBorders><w:tblCellMar><w:top w:w="120" w:type="dxa"/><w:left w:w="180" w:type="dxa"/><w:bottom w:w="120" w:type="dxa"/><w:right w:w="180" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="D1D9E0"/></w:tcPr></w:style>
+<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="10"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:after="308" w:before="0" w:line="252"/></w:pPr><w:rPr><w:b/><w:bCs/><w:color w:val="1F2328"/><w:sz w:val="48"/><w:szCs w:val="48"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:after="110" w:before="352" w:line="252"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:bCs/><w:i w:val="false"/><w:iCs w:val="false"/><w:color w:val="1F2328"/><w:sz w:val="37"/><w:szCs w:val="37"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:after="110" w:before="352" w:line="252"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:bCs/><w:i w:val="false"/><w:iCs w:val="false"/><w:color w:val="1F2328"/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:after="110" w:before="264" w:line="252"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:bCs/><w:i w:val="false"/><w:iCs w:val="false"/><w:color w:val="1F2328"/><w:sz w:val="25"/><w:szCs w:val="25"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading4"><w:name w:val="heading 4"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:after="110" w:before="264" w:line="252"/><w:outlineLvl w:val="3"/></w:pPr><w:rPr><w:b/><w:bCs/><w:i w:val="false"/><w:iCs w:val="false"/><w:color w:val="1F2328"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading5"><w:name w:val="heading 5"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:after="110" w:before="264" w:line="252"/><w:outlineLvl w:val="4"/></w:pPr><w:rPr><w:b/><w:bCs/><w:i/><w:iCs/><w:color w:val="1F2328"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading6"><w:name w:val="heading 6"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:after="110" w:before="264" w:line="252"/><w:outlineLvl w:val="5"/></w:pPr><w:rPr><w:b/><w:bCs/><w:i w:val="false"/><w:iCs w:val="false"/><w:color w:val="59636E"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="35"/><w:semiHidden/><w:unhideWhenUsed/><w:qFormat/><w:pPr><w:spacing w:after="231"/></w:pPr><w:rPr><w:i w:val="false"/><w:iCs w:val="false"/><w:color w:val="59636E"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>
+<w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:basedOn w:val="DefaultParagraphFont"/><w:uiPriority w:val="99"/><w:unhideWhenUsed/><w:rPr><w:color w:val="0550AE"/><w:u w:val="single"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="FootnoteText"><w:name w:val="footnote text"/><w:basedOn w:val="Normal"/><w:link w:val="FootnoteTextChar"/><w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/><w:pPr><w:spacing w:after="44" w:line="240"/></w:pPr><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:uiPriority w:val="29"/><w:qFormat/><w:pPr><w:pBdr><w:left w:val="single" w:color="D1D9E0" w:sz="16" w:space="31"/></w:pBdr><w:ind w:left="880"/></w:pPr><w:rPr><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="11"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:after="220" w:line="264"/></w:pPr><w:rPr><w:color w:val="59636E"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="ListBullet"><w:name w:val="List Bullet"/><w:basedOn w:val="Normal"/><w:uiPriority w:val="99"/><w:pPr><w:spacing w:after="154"/><w:contextualSpacing/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="ListNumber"><w:name w:val="List Number"/><w:basedOn w:val="Normal"/><w:uiPriority w:val="99"/><w:pPr><w:spacing w:after="154"/><w:contextualSpacing/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="DetailsLabel"><w:name w:val="Details Label"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:after="88"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="ListContinue"><w:name w:val="List Continue"/><w:basedOn w:val="Normal"/><w:uiPriority w:val="99"/></w:style>
+<w:style w:type="paragraph" w:styleId="TaskList"><w:name w:val="Task List"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="154"/><w:contextualSpacing/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="CodeBlock"><w:name w:val="Code Block"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:pBdr><w:top w:val="single" w:color="F6F8FA" w:sz="4" w:space="6"/><w:left w:val="single" w:color="F6F8FA" w:sz="4" w:space="6"/><w:bottom w:val="single" w:color="F6F8FA" w:sz="4" w:space="6"/><w:right w:val="single" w:color="F6F8FA" w:sz="4" w:space="6"/></w:pBdr><w:shd w:fill="F6F8FA" w:color="auto" w:val="clear"/><w:spacing w:after="264" w:before="176" w:line="252"/><w:ind w:left="120" w:right="120"/></w:pPr><w:rPr><w:rFonts w:ascii="Consolas" w:cs="Consolas" w:eastAsia="Consolas" w:hAnsi="Consolas"/><w:noProof/><w:color w:val="1F2328"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Formula"><w:name w:val="Formula"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:jc w:val="center"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="TableText"><w:name w:val="Table Text"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="0" w:before="0" w:line="252"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="CalloutTitle"><w:name w:val="Callout Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:after="66"/></w:pPr><w:rPr><w:b/><w:bCs/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="HorizontalLine"><w:name w:val="Horizontal Line"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:pBdr><w:bottom w:val="single" w:color="D1D9E0" w:sz="6" w:space="1"/></w:pBdr><w:spacing w:after="242" w:before="0" w:line="120" w:lineRule="exact"/></w:pPr><w:rPr><w:sz w:val="4"/><w:szCs w:val="4"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Gap"><w:name w:val="Gap"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0" w:before="0" w:line="154" w:lineRule="exact"/></w:pPr><w:rPr><w:sz w:val="4"/><w:szCs w:val="4"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Footer"><w:name w:val="footer"/><w:basedOn w:val="Normal"/><w:uiPriority w:val="99"/><w:pPr><w:spacing w:after="0" w:before="0" w:line="240"/><w:jc w:val="center"/></w:pPr><w:rPr><w:color w:val="59636E"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="TOC1"><w:name w:val="toc 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="39"/><w:pPr><w:tabs><w:tab w:val="right" w:pos="9638"/></w:tabs><w:spacing w:after="66"/><w:ind w:left="0" w:right="660"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="TOC2"><w:name w:val="toc 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="39"/><w:pPr><w:tabs><w:tab w:val="right" w:pos="9638"/></w:tabs><w:spacing w:after="66"/><w:ind w:left="220" w:right="660"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="TOC3"><w:name w:val="toc 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="39"/><w:pPr><w:tabs><w:tab w:val="right" w:pos="9638"/></w:tabs><w:spacing w:after="66"/><w:ind w:left="440" w:right="660"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="TOC4"><w:name w:val="toc 4"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="39"/><w:pPr><w:tabs><w:tab w:val="right" w:pos="9638"/></w:tabs><w:spacing w:after="66"/><w:ind w:left="660" w:right="660"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="TOC5"><w:name w:val="toc 5"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="39"/><w:pPr><w:tabs><w:tab w:val="right" w:pos="9638"/></w:tabs><w:spacing w:after="66"/><w:ind w:left="880" w:right="660"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="TOC6"><w:name w:val="toc 6"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="39"/><w:pPr><w:tabs><w:tab w:val="right" w:pos="9638"/></w:tabs><w:spacing w:after="66"/><w:ind w:left="1100" w:right="660"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="TableofFigures"><w:name w:val="table of figures"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="39"/><w:pPr><w:tabs><w:tab w:val="right" w:pos="9638"/></w:tabs><w:spacing w:after="66"/><w:ind w:left="0" w:right="660"/></w:pPr></w:style>
+<w:style w:type="character" w:styleId="Code"><w:name w:val="Code"/><w:basedOn w:val="DefaultParagraphFont"/><w:uiPriority w:val="99"/><w:unhideWhenUsed/><w:qFormat/><w:rPr><w:rFonts w:ascii="Consolas" w:cs="Consolas" w:eastAsia="Consolas" w:hAnsi="Consolas"/><w:noProof/><w:sz w:val="20"/><w:szCs w:val="20"/><w:shd w:fill="EFF1F3" w:color="auto" w:val="clear"/></w:rPr></w:style>
+<w:style w:type="character" w:styleId="HTMLKeyboard"><w:name w:val="HTML Keyboard"/><w:basedOn w:val="DefaultParagraphFont"/><w:uiPriority w:val="99"/><w:unhideWhenUsed/><w:rPr><w:rFonts w:ascii="Consolas" w:cs="Consolas" w:eastAsia="Consolas" w:hAnsi="Consolas"/><w:noProof/><w:sz w:val="20"/><w:szCs w:val="20"/><w:bdr w:val="single" w:color="AFB8C1" w:sz="4" w:space="0"/><w:shd w:fill="F6F8FA" w:color="auto" w:val="clear"/></w:rPr></w:style></w:styles>
+

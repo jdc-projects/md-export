@@ -1,0 +1,27 @@
+# A note that nothing refers to is left out, and so is what a plugin has drawn for it.
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document", "footnotes"]
+
+[files]
+"page.md" = '''
+Text[^used]
+
+[^used]: Here
+
+[^unused]: Not here
+
+    ```mermaid
+    flowchart LR
+      a --> b
+    ```
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = ["WARN page.md: line 5: footnote is left out, as nothing in the text refers to it"]
+stderr_lines = 1
+
+[docx]
+file = "page.docx"
+has = []

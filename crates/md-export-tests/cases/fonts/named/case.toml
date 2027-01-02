@@ -1,5 +1,6 @@
 # Every style must be the font's own, on every kind of computer.
 args = []
+approved_word = ["fontTable"]
 
 [expect]
 code = 0

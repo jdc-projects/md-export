@@ -1,0 +1,383 @@
+word/document.xml
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document mc:Ignorable="w14 w15 wp14" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:aink="http://schemas.microsoft.com/office/drawing/2016/ink" xmlns:am3d="http://schemas.microsoft.com/office/drawing/2017/model3d" xmlns:w16cex="http://schemas.microsoft.com/office/word/2018/wordml/cex" xmlns:w16cid="http://schemas.microsoft.com/office/word/2016/wordml/cid" xmlns:w16="http://schemas.microsoft.com/office/word/2018/wordml" xmlns:w16sdtdh="http://schemas.microsoft.com/office/word/2020/wordml/sdtdatahash" xmlns:w16se="http://schemas.microsoft.com/office/word/2015/wordml/symex"><w:body>
+<w:p><w:r><w:t xml:space="preserve">Pictures:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="DocumentTable"/><w:tblW w:type="dxa" w:w="9637"/><w:tblLook w:firstRow="true" w:noHBand="true" w:noVBand="true"/></w:tblPr><w:tblGrid><w:gridCol w:w="5550"/><w:gridCol w:w="1650"/><w:gridCol w:w="1700"/><w:gridCol w:w="737"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="5550"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="1698625" cy="849312"/><wp:effectExtent t="0" r="0" b="0" l="0"/><wp:docPr id="1" name="Picture 1" descr="An icon"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="" descr=""/><pic:cNvPicPr><a:picLocks noChangeAspect="1" noChangeArrowheads="1"/></pic:cNvPicPr></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId9" cstate="none"><a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="rId8"/></a:ext></a:extLst></a:blip><a:srcRect/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr bwMode="auto"><a:xfrm><a:off x="0" y="0"/><a:ext cx="1698625" cy="849312"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1650"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="920750" cy="460375"/><wp:effectExtent t="0" r="0" b="0" l="0"/><wp:docPr id="2" name="Picture 2" descr="An icon"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="" descr=""/><pic:cNvPicPr><a:picLocks noChangeAspect="1" noChangeArrowheads="1"/></pic:cNvPicPr></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId9" cstate="none"><a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="rId8"/></a:ext></a:extLst></a:blip><a:srcRect/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr bwMode="auto"><a:xfrm><a:off x="0" y="0"/><a:ext cx="920750" cy="460375"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1700"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="952500" cy="476250"/><wp:effectExtent t="0" r="0" b="0" l="0"/><wp:docPr id="3" name="Picture 3" descr="An icon"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="" descr=""/><pic:cNvPicPr><a:picLocks noChangeAspect="1" noChangeArrowheads="1"/></pic:cNvPicPr></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId9" cstate="none"><a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="rId8"/></a:ext></a:extLst></a:blip><a:srcRect/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr bwMode="auto"><a:xfrm><a:off x="0" y="0"/><a:ext cx="952500" cy="476250"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="737"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:t xml:space="preserve">Text</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr><w:trPr><w:cantSplit/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="5550"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="3397250" cy="1698625"/><wp:effectExtent t="0" r="0" b="0" l="0"/><wp:docPr id="4" name="Picture 4" descr="An icon"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="" descr=""/><pic:cNvPicPr><a:picLocks noChangeAspect="1" noChangeArrowheads="1"/></pic:cNvPicPr></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId9" cstate="none"><a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="rId8"/></a:ext></a:extLst></a:blip><a:srcRect/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr bwMode="auto"><a:xfrm><a:off x="0" y="0"/><a:ext cx="3397250" cy="1698625"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1650"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="381000" cy="190500"/><wp:effectExtent t="0" r="0" b="0" l="0"/><wp:docPr id="5" name="Picture 5" descr="An icon"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="" descr=""/><pic:cNvPicPr><a:picLocks noChangeAspect="1" noChangeArrowheads="1"/></pic:cNvPicPr></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId9" cstate="none"><a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="rId8"/></a:ext></a:extLst></a:blip><a:srcRect/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr bwMode="auto"><a:xfrm><a:off x="0" y="0"/><a:ext cx="381000" cy="190500"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1700"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">a</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="737"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">b</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">Lines:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="DocumentTable"/><w:tblW w:type="dxa" w:w="1462"/><w:tblLook w:firstRow="true" w:noHBand="true" w:noVBand="true"/></w:tblPr><w:tblGrid><w:gridCol w:w="1462"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1462"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:t xml:space="preserve">one</w:t></w:r><w:r><w:br/></w:r><w:r><w:t xml:space="preserve">two words</w:t></w:r><w:r><w:br/></w:r><w:r><w:t xml:space="preserve">x</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1462"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">y</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="DocumentTable"/><w:tblW w:type="dxa" w:w="620"/><w:tblLook w:firstRow="true" w:noHBand="true" w:noVBand="true"/></w:tblPr><w:tblGrid><w:gridCol w:w="310"/><w:gridCol w:w="310"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="310"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="310"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="310"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="310"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">Words with more spaces:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="DocumentTable"/><w:tblW w:type="dxa" w:w="9637"/><w:tblLook w:firstRow="true" w:noHBand="true" w:noVBand="true"/></w:tblPr><w:tblGrid><w:gridCol w:w="4602"/><w:gridCol w:w="5035"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="4602"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:t xml:space="preserve">a  b   c   word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  </w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="5035"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:t xml:space="preserve">well-known/and-other well-known/and-other well-known/and-other well-known/and-other well-known/and-other well-known/and-other well-known/and-other well-known/and-other well-known/and-other well-known/and-other well-known/and-other well-known/and-other </w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="4602"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">d</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="5035"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">e</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">Long words:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="DocumentTable"/><w:tblW w:type="dxa" w:w="9637"/><w:tblLook w:firstRow="true" w:noHBand="true" w:noVBand="true"/></w:tblPr><w:tblGrid><w:gridCol w:w="4487"/><w:gridCol w:w="687"/><w:gridCol w:w="4463"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="4487"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:t xml:space="preserve">WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="687"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:t xml:space="preserve">short</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="4463"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:t xml:space="preserve">iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="4487"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">a</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="687"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">b</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="4463"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">c</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">Too many letters:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="DocumentTable"/><w:tblW w:type="dxa" w:w="9592"/><w:tblCellMar><w:left w:type="dxa" w:w="20"/><w:right w:type="dxa" w:w="20"/></w:tblCellMar><w:tblLook w:firstRow="true" w:noHBand="true" w:noVBand="true"/></w:tblPr><w:tblGrid><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="200"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="200"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="200"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="200"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/><w:gridCol w:w="157"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">A</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">B</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">C</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">D</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">E</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">F</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">G</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">H</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">I</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">J</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">K</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">L</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">M</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">N</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">O</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">P</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">Q</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">R</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">S</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">T</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">U</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">V</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">W</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">X</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">Y</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">Z</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">A</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">B</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">C</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">D</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">E</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">F</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">G</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">H</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">I</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">J</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">K</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">L</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">M</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">N</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">O</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">P</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">Q</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">R</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">S</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">T</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">U</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">V</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">W</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">X</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">Y</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">Z</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">A</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">B</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">C</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">D</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">E</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">F</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">G</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">H</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">0</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">1</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">2</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">3</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">4</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">5</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">6</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">7</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">8</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">9</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">0</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">1</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">2</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">3</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">4</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">5</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">6</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">7</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">8</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">9</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">0</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">1</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">2</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">3</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">4</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">5</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">6</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">7</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">8</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">9</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">0</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">1</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">2</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">3</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">4</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">5</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">6</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">7</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">8</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">9</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">0</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">1</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">2</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">3</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">4</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">5</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">6</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">7</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="200"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">8</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">9</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">0</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">1</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">2</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">3</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">4</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">5</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">6</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">7</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">8</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="157"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:rPr><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr><w:t xml:space="preserve">9</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">Aligned:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="DocumentTable"/><w:tblW w:type="dxa" w:w="706"/><w:jc w:val="center"/><w:tblLook w:firstRow="true" w:noHBand="true" w:noVBand="true"/></w:tblPr><w:tblGrid><w:gridCol w:w="353"/><w:gridCol w:w="353"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="353"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:t xml:space="preserve">A</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="353"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:t xml:space="preserve">B</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="353"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">C</w:t></w:r></w:p></w:tc>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="353"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">D</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="DocumentTable"/><w:tblW w:type="dxa" w:w="353"/><w:jc w:val="right"/><w:tblLook w:firstRow="true" w:noHBand="true" w:noVBand="true"/></w:tblPr><w:tblGrid><w:gridCol w:w="353"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="353"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:t xml:space="preserve">A</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="353"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">B</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="DocumentTable"/><w:tblW w:type="dxa" w:w="353"/><w:tblLook w:firstRow="false" w:noHBand="true" w:noVBand="true"/></w:tblPr><w:tblGrid><w:gridCol w:w="353"/></w:tblGrid>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="353"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">A</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="353"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">B</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="DocumentTable"/><w:tblW w:type="dxa" w:w="1728"/><w:tblLook w:firstRow="true" w:noHBand="true" w:noVBand="true"/></w:tblPr><w:tblGrid><w:gridCol w:w="1728"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1728"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">Only a header</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">In a list:</w:t></w:r></w:p>
+<w:p><w:pPr><w:pStyle w:val="ListBullet"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr><w:spacing w:after="0"/></w:pPr><w:r><w:t xml:space="preserve">Item</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="DocumentTable"/><w:tblW w:type="dxa" w:w="353"/><w:tblInd w:type="dxa" w:w="352"/><w:tblLook w:firstRow="true" w:noHBand="true" w:noVBand="true"/></w:tblPr><w:tblGrid><w:gridCol w:w="353"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="353"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:r><w:t xml:space="preserve">A</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="353"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">B</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:r><w:t xml:space="preserve">Dots:</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="DocumentTable"/><w:tblW w:type="dxa" w:w="584"/><w:tblLook w:firstRow="true" w:noHBand="true" w:noVBand="true"/></w:tblPr><w:tblGrid><w:gridCol w:w="584"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="584"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/><w:tabs><w:tab w:val="right" w:pos="384" w:leader="dot"/></w:tabs></w:pPr><w:r><w:t xml:space="preserve">a</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t xml:space="preserve">b</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="584"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:tabs><w:tab w:val="right" w:pos="192" w:leader="dot"/><w:tab w:val="right" w:pos="384" w:leader="dot"/></w:tabs></w:pPr><w:r><w:t xml:space="preserve">a</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t xml:space="preserve">b</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t xml:space="preserve">c</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="4819" w:leader="dot"/><w:tab w:val="right" w:pos="9638" w:leader="dot"/></w:tabs></w:pPr><w:r><w:t xml:space="preserve">a</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t xml:space="preserve">b</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t xml:space="preserve">c</w:t></w:r></w:p>
+<w:tbl><w:tblPr><w:tblStyle w:val="DocumentTable"/><w:tblW w:type="dxa" w:w="1043"/><w:tblLook w:firstRow="true" w:noHBand="true" w:noVBand="true"/></w:tblPr><w:tblGrid><w:gridCol w:w="1043"/></w:tblGrid>
+<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1043"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/><w:keepNext/></w:pPr><w:bookmarkStart w:name="_Ref_note_1" w:id="1"/><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteReference w:id="1"/></w:r><w:bookmarkEnd w:id="1"/><w:r><w:t xml:space="preserve"> text</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr>
+<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="1043"/></w:tcPr>
+<w:p><w:pPr><w:pStyle w:val="TableText"/></w:pPr><w:r><w:t xml:space="preserve">x</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:pPr><w:pStyle w:val="Gap"/></w:pPr></w:p>
+<w:sectPr><w:footerReference w:type="default" r:id="rId6"/><w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="437" w:gutter="0"/><w:pgNumType/><w:docGrid w:linePitch="360"/></w:sectPr></w:body></w:document>
+

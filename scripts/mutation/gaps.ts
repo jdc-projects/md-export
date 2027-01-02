@@ -39,9 +39,13 @@ export class Gaps implements Reporter {
     const isGap = result.status === "Survived" || result.status === "NoCoverage";
     if (!isGap || !isInPart(result.id, process.env["MUTATION_PART"] ?? "")) return;
     const file = relative(process.cwd(), result.fileName).replaceAll("\\", "/");
-    const gap = described(file, readFileSync(result.fileName, "utf8"), result);
+    const source = readFileSync(result.fileName, "utf8");
+    const gap = described(file, source, result);
     const change = gap.replace(/^.*?:\d+:\d+: /, "");
-    if (NO_DIFFERENCE.some((known) => known.file === file && known.change.test(change))) return;
+    const line = source.split("\n")[result.location.start.line - 1] ?? "";
+    const isKnown = (known: (typeof NO_DIFFERENCE)[number]) =>
+      known.file === file && known.change.test(change) && (known.line?.test(line) ?? true);
+    if (NO_DIFFERENCE.some(isKnown)) return;
     console.log(gap);
     appendFileSync(gaps, `${gap}\n`);
   }

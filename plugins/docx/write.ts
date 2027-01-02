@@ -17,7 +17,7 @@ import { callout, drawColumns, drawGroup, drawQuote } from "./write/boxes.ts";
 import { dotsTo, indented } from "./write/lines.ts";
 import { drawList, marked } from "./write/lists.ts";
 import { drawTable } from "./write/tables.ts";
-import { inline, runsOf, textOf } from "./write/text.ts";
+import { runsOf, textOf } from "./write/text.ts";
 
 export class Writer {
   readonly boxes;
@@ -45,7 +45,6 @@ export class Writer {
   /** The ID of the place that the link around this leads to. */
   target: string | null = null;
   #isAfterTitle = false;
-  isInNote = false;
   /** Whether Word cannot count the headings itself, as a paragraph has only one number or bullet. */
   readonly #hasNumberInText;
 
@@ -89,8 +88,7 @@ export class Writer {
       const drawn = isLead ? this.#lead(node, place) : this.block(node, place);
       const hasSubtitle = (nodes[index + 1] ?? next)?.data?.role === "subtitle";
       const own = hasSubtitle ? drawn.map((block) => this.#aboveSubtitle(block)) : drawn;
-      if (place === this.page && !isSubtitle)
-        this.#isAfterTitle = node.type === "heading" && node.depth === 1;
+      if (!isSubtitle) this.#isAfterTitle = node.type === "heading" && node.depth === 1;
       const blocks = before ? [space(before, this.prepared.options.font_size), ...own] : own;
       return newPage ? onNewPage(blocks) : blocks;
     });
@@ -99,7 +97,7 @@ export class Writer {
   /** Word adds up the space below a paragraph and that above the next, so the first has all of it. */
   #aboveSubtitle(block: Block): Block {
     if (!("paragraph" in block)) return block;
-    const { subtitle, spacing = 1 } = this.theme.design;
+    const { subtitle, spacing } = this.theme.design;
     const after = points(this.page.size * (subtitle?.above ?? 0.3) * (spacing ?? 1));
     return { ...block, paragraph: { ...block.paragraph, spacing: { after } } };
   }
@@ -118,7 +116,6 @@ export class Writer {
 
   /** The notes by number, in the order that the text refers to them. */
   footnotes() {
-    this.isInNote = true;
     const notes = this.notes.names.map((name, index) => {
       const nodes = this.prepared.notes[name]?.children ?? [];
       const [first, ...more] = this.blocks(nodes, { ...this.page }).map(asNote);
@@ -129,7 +126,6 @@ export class Writer {
           : [withSpace(NOTE), ...(first ? [first] : [])];
       return [index + 1, { children: finish([...start, ...more]) }] as const;
     });
-    this.isInNote = false;
     return Object.fromEntries(notes);
   }
 
@@ -178,16 +174,13 @@ export class Writer {
       .map((id) => new Bookmark({ id: this.bookmark(id), children: [] }));
   }
 
-  startsAt(node: View | undefined) {
-    if (node?.type !== "notes" && node?.place) this.#places.push(node.place);
+  startsAt(node: View) {
+    if (node.place) this.#places.push(node.place);
   }
 
   block(node: View, place: Place): Block[] {
     this.startsAt(node);
     switch (node.type) {
-      case "root":
-      case "part":
-        return this.blocks(node.children, place);
       case "paragraph":
         return this.#paragraph(node, place);
       case "heading":
@@ -231,22 +224,8 @@ export class Writer {
         return typeof node.data?.marker === "string"
           ? marked(this, node, node.data.marker, place)
           : [callout(this, node, place)];
-      // Their parents draw these.
-      case "listItem":
-      case "tableRow":
-      case "tableCell":
-      case "footnoteDefinition":
-      case "notes":
-        return [];
       default:
-        return [
-          {
-            paragraph: {
-              children: [...this.starts(), ...inline(this, node, place, {})],
-              ...indented(place),
-            },
-          },
-        ];
+        throw new Error(`${node.type} is no block`);
     }
   }
 

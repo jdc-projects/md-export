@@ -163,7 +163,7 @@ const drawBox = (
   node: Extract<View, { children: View[] }>,
   style: string,
   place: Place,
-  title: Block[] = [],
+  title: Block[],
   band?: string,
   pad = { left: cellPadding("box"), right: cellPadding("box") },
 ): Block => {
@@ -196,7 +196,7 @@ const drawBox = (
       width,
       columnWidths: [place.width],
       layout: "fixed",
-      ...((left < pad.left || right < pad.right) && { margins: { left, right } }),
+      ...(left < pad.left && { margins: { left, right } }),
       // Columns that have to go on the next page would leave a sliver of the box on this one.
       rows: [
         ...(head ? [head] : []),

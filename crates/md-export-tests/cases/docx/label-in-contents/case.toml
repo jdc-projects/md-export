@@ -1,0 +1,27 @@
+# A list of contents says the number in a heading as text, and the heading itself has it from Word.
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document"]
+
+[files]
+"page.md" = '''
+```contents
+```
+
+# The result of [](#one)
+
+| A   |
+| --- |
+| 1   |
+
+: One
+'''
+"md-export.yaml" = "{ version: 1, plugins: { contents: { enabled: true }, numbering: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = []

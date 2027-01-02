@@ -1,0 +1,19 @@
+# A document without anything still has its page.
+args = ["run", "book"]
+approved_word = ["document"]
+
+[files]
+"a.md" = ""
+"b.md" = "Text"
+"c.md" = ""
+"d.md" = "# Last"
+"md-export.yaml" = "{ version: 1, jobs: { book: { files: [a.md, b.md, c.md, d.md], output: book.docx, mode: combined } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "book.docx"
+has = []

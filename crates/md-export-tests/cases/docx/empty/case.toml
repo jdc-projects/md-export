@@ -1,0 +1,14 @@
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document", "footer", "settings", "docProps/app"]
+
+[files]
+"page.md" = ""
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = []

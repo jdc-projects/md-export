@@ -1,0 +1,18 @@
+# There is space between keys, also if one is in bold.
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document"]
+
+[files]
+"page.md" = '''
+**<kbd>Ctrl</kbd>**<kbd>C</kbd>
+'''
+"md-export.yaml" = "{ version: 1, plugins: {} }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = []

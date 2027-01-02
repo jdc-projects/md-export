@@ -1,0 +1,21 @@
+# The user's font is used as it is, in place of that of the design.
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["styles"]
+
+[files]
+"page.md" = '''
+# Heading
+
+Text
+'''
+"look/design.yaml" = "{ version: 1, extends: plain, body_font: Arial }"
+"md-export.yaml" = "{ version: 1, design: ./look, plugins: { docx: { options: { font: Georgia } } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = []

@@ -6,6 +6,7 @@ import {
   UnderlineType,
 } from "docx";
 import type { HeadingLook } from "../../crates/md-export-contract/types/1/render-request.ts";
+import { mix } from "../shared/colours.ts";
 import type { Options } from "./prepared.ts";
 import { isRightToLeft, withRegion } from "./text.ts";
 import type { BoxLook, Edge, Theme } from "./theme.ts";
@@ -72,14 +73,6 @@ export class Boxes {
   }
 }
 
-/** What a colour is over white, with this much of it. */
-const tint = (colour: string, share: number) =>
-  [0, 2, 4]
-    .map((at) => 255 - (255 - Number.parseInt(colour.slice(at, at + 2), 16)) * share)
-    .map((part) => Math.round(part).toString(16).padStart(2, "0"))
-    .join("")
-    .toUpperCase();
-
 /** Of the size of text. */
 export const GAP_HEIGHT = 0.7;
 /** Space around code, in the colour of its background. */
@@ -126,7 +119,11 @@ const boxLook = (look: BoxLook, theme: Theme) => {
   return {
     border: border || undefined,
     bar: bar || undefined,
-    fill: look.fill ? theme.colour(look.fill) : isTinted ? tint(accent, 0.07) : undefined,
+    fill: look.fill
+      ? theme.colour(look.fill)
+      : isTinted
+        ? mix(`#${accent}`, "#ffffff", 0.93).slice(1).toUpperCase()
+        : undefined,
     title: title ?? theme.tones.text,
     band: own.title_fill ? accent : undefined,
   };
@@ -335,8 +332,8 @@ const codeStyle = (options: Options, theme: Theme) => {
 
 /** What is above it is up to the title, as Word adds up the spaces of both. */
 const subtitleStyle = (size: number, theme: Theme) => {
-  const { subtitle = {} } = theme.design;
-  const after = points(size * (subtitle?.below ?? 1) * (theme.design.spacing ?? 1));
+  const subtitle = theme.design.subtitle ?? {};
+  const after = points(size * (subtitle.below ?? 1) * (theme.design.spacing ?? 1));
   const centred = theme.heading(1).align === "center";
   return {
     paragraph: {
@@ -348,7 +345,7 @@ const subtitleStyle = (size: number, theme: Theme) => {
     },
     run: {
       ...headingFont(theme),
-      ...lettersOf({ colour: "quiet", ...subtitle }, size * (subtitle?.size ?? 1.25), theme),
+      ...lettersOf({ colour: "quiet", ...subtitle }, size * (subtitle.size ?? 1.25), theme),
     },
   };
 };
@@ -484,21 +481,19 @@ const footerSize = ({ font_size: size, margin }: Options) =>
 export const footerPlace = (options: Options) =>
   Math.max(0, points((options.margin - footerSize(options) * 0.65) / 2));
 
-const isReversed = (language: string | null) => language !== null && isRightToLeft(language);
-
 /** Those that the library has no way to write. */
 export const otherStyles = (language: string | null, boxes: Boxes, theme: Theme, size: number) => {
   const styles = [
-    `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/>${isReversed(language) ? "<w:pPr><w:bidi/></w:pPr>" : ""}</w:style>`,
+    `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/>${isRightToLeft(language) ? "<w:pPr><w:bidi/></w:pPr>" : ""}</w:style>`,
     '<w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont"><w:name w:val="Default Paragraph Font"/><w:uiPriority w:val="1"/><w:semiHidden/><w:unhideWhenUsed/></w:style>',
     ...tableStyles(boxes, theme, size),
   ];
   return `<w:styles xmlns:w="${WORD}">${styles.join("")}</w:styles>`;
 };
 
-/** Of a line. Nothing if it is as usual, which is a little less than 1.3 of what the text is tall. */
+/** Of a line, which is usually a little less than 1.3 of what the text is tall. */
 const heightOf = (own: number | null | undefined, stretch: number) =>
-  own || stretch !== 1 ? 1 + ((own || (271 / 240) * SINGLE) - 1) * stretch : undefined;
+  1 + ((own || (271 / 240) * SINGLE) - 1) * stretch;
 
 export const stylesOf = (
   options: Options,
@@ -527,7 +522,7 @@ export const stylesOf = (
         paragraph: {
           spacing: {
             after: points(size * (space ?? 0.7) * stretch),
-            line: height ? Math.round((height / SINGLE) * 240) : 271,
+            line: Math.round((height / SINGLE) * 240),
           },
           ...(align === "justify" && { alignment: "both" }),
         },
@@ -576,7 +571,7 @@ export const stylesOf = (
         run: { size: halves(size * 0.9) },
       },
     },
-    paragraphStyles: paragraphStyles(options, isReversed(language), theme),
+    paragraphStyles: paragraphStyles(options, isRightToLeft(language), theme),
     characterStyles: [
       {
         id: "Code",

@@ -1,0 +1,21 @@
+# That is where Word has them anyway.
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document"]
+
+[files]
+"page.md" = '''
+| A   |
+| --- |
+| 1   |
+'''
+"look/design.yaml" = "{ version: 1, extends: plain, tables: { align: start } }"
+"md-export.yaml" = "{ version: 1, design: ./look }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = []

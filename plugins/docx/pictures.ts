@@ -1,6 +1,7 @@
 // Pictures, as large as in a browser.
 import { deflateSync } from "node:zlib";
 import { ImageRun, ImportedXmlComponent, XmlComponent } from "docx";
+import type { Data } from "../../crates/md-export-contract/types/1/render-request.ts";
 import type { Prepared, View } from "./prepared.ts";
 import type { Place } from "./place.ts";
 import { forXml } from "../shared/characters.ts";
@@ -24,14 +25,16 @@ class LoweredRun extends ImageRun {
 type Image = Extract<View, { type: "image" }>;
 type Size = { width: number; height: number };
 
+const widthIn = (space: number, wanted: NonNullable<Data["width"]>) => {
+  if (typeof wanted === "number") return wanted / PIXELS_PER_POINT;
+  // In a table, there is no width before the pictures have theirs.
+  return space === Infinity ? undefined : (wanted.percent / 100) * space;
+};
+
 /** As large as the document wants it, in points. */
 const wantedSize = ({ data }: Image, own: Size, space: number): Size => {
-  const wide = data?.width;
-  const part = typeof wide === "object" && wide ? (wide.percent / 100) * space : undefined;
-  // In a table, there is no width before the pictures have theirs.
-  const width =
-    typeof wide === "number" ? wide / PIXELS_PER_POINT : part === Infinity ? undefined : part;
-  const height = typeof data?.height === "number" ? data.height / PIXELS_PER_POINT : undefined;
+  const width = data?.width ? widthIn(space, data.width) : undefined;
+  const height = data?.height ? data.height / PIXELS_PER_POINT : undefined;
   return {
     width: width ?? (height ?? own.height) * (own.width / own.height),
     height: height ?? (width ?? own.width) * (own.height / own.width),
@@ -101,11 +104,17 @@ export class Pictures {
     );
   }
 
+  /** A document without one of its pictures does not get here. */
+  #of(url: string) {
+    const picture = this.#prepared.pictures[url];
+    if (!picture) throw new Error(`no picture ${url}`);
+    return picture;
+  }
+
   /** In points, and how much of it is below the line of text. */
   sizeOf(image: Image, place: Pick<Place, "width" | "size">) {
     const { url } = image;
-    const picture = this.#prepared.pictures[url];
-    if (!picture) return undefined;
+    const picture = this.#of(url);
     const inline = this.#prepared.inline[url];
     const own = inline
       ? {
@@ -128,9 +137,8 @@ export class Pictures {
   /** `lower` is how much of it is below the line of text, in points, if not what it says itself. */
   draw(image: Image, place: Place, lower?: number) {
     const { url, alt, title } = image;
-    const picture = this.#prepared.pictures[url];
+    const picture = this.#of(url);
     const size = this.sizeOf(image, place);
-    if (!picture || !size) return undefined;
     this.#count++;
     const pixels = (length: number) => Math.max(1, length * PIXELS_PER_POINT);
     const shared = {

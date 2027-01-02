@@ -1,0 +1,48 @@
+# The title is on the page of the first document only if that is turned as it is.
+args = ["run", "book"]
+approved_word = ["document"]
+
+[files]
+"a.md" = '''
+# First
+
+Text
+'''
+"b.md" = '''
+<!-- landscape -->
+
+# Second
+
+Wide
+'''
+"c.md" = '''
+# Third
+
+Text
+
+<!-- landscape -->
+
+Wide
+
+<!-- portrait -->
+
+Text
+'''
+"d.md" = '''
+# Fourth
+
+Text
+'''
+"md-export.yaml" = '''
+version: 1
+jobs: { book: { files: [b.md, c.md, d.md], output: book.docx, mode: combined, title: Book } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "book.docx"
+has = []

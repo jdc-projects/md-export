@@ -6,7 +6,8 @@ const RIGHT_TO_LEFT_RUN = new RegExp(
   String.raw`[${RIGHT_TO_LEFT}](?:[^A-Za-z\u00c0-\u058f]*[${RIGHT_TO_LEFT}])*`,
   "gu",
 );
-const SCRIPTS = ["Adlm", "Arab", "Hebr", "Mand", "Nkoo", "Rohg", "Samr", "Syrc", "Thaa"];
+/** `Aran` is how Urdu and some others write `Arab`. */
+const SCRIPTS = ["Adlm", "Arab", "Aran", "Hebr", "Mand", "Nkoo", "Rohg", "Samr", "Syrc", "Thaa"];
 
 const locale = (language: string) => {
   try {
@@ -22,7 +23,8 @@ export const withRegion = (language: string) => {
   return full?.region ? `${full.language}-${full.region}` : language;
 };
 
-export const isRightToLeft = (language: string) => SCRIPTS.includes(locale(language)?.script ?? "");
+export const isRightToLeft = (language: string | null) =>
+  language !== null && SCRIPTS.includes(locale(language)?.script ?? "");
 
 /** The text in runs, each of which runs one way. */
 export const textRuns = (text: string, look: IRunPropertiesOptions = {}) => {

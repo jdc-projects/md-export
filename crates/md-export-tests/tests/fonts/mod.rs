@@ -194,19 +194,48 @@ fn a_word_file_holds_the_font_if_it_may() -> Result {
 
     let file = "s/Brimo/v1/Regular.ttf";
     let good = font("Regular", "Brimo")?;
-    let table = good.windows(4).position(|name| name == b"OS/2");
-    let table = table.ok_or("no OS/2")? + 8;
-    let uses = u32::from_be_bytes(good[table..table + 4].try_into()?) as usize + 8;
-    for (allowed, styles) in [(0x2, 0), (0x4, 0), (0x8, 4), (0x208, 0)] {
+    let find = |what: &[u8]| good.windows(what.len()).position(|bytes| bytes == what);
+    let uses = table(&good, b"OS/2")? + 8;
+    // The first name as that of the family on old Macs, which is not the one that Word goes by.
+    let first = table(&good, b"name")? + 6;
+    let mut old = good[first..first + 8].to_vec();
+    old[..2].copy_from_slice(&[0, 1]);
+    old[6..].copy_from_slice(&[0, 1]);
+    let list = find(b"OS/2").ok_or("no OS/2")?;
+    let changes: [(usize, &[u8], usize); 6] = [
+        (uses, &[0, 0x2], 0),
+        (uses, &[0, 0x4], 0),
+        (uses, &[0, 0x8], 4),
+        (uses, &[0x2, 0x8], 0),
+        (first, &old, 4),
+        (0, b"OTTO", 0),
+    ];
+    let convert = |at: usize, bytes: &[u8]| -> Result {
         let mut other = good.clone();
-        other[uses..uses + 2].copy_from_slice(&u16::to_be_bytes(allowed));
+        other[at..at + bytes.len()].copy_from_slice(bytes);
         computer.publish(file, &other)?;
         fs::remove_dir_all(computer.fonts_folder())?;
         fs::remove_file(computer.project().join("md-export.lock"))?;
         computer.succeeds(&INSTALL)?;
-        assert_eq!(computer.word()?.1, styles, "{allowed}");
+        Ok(())
+    };
+    for (at, bytes, styles) in changes {
+        convert(at, bytes)?;
+        assert_eq!(computer.word()?.1, styles, "{at}: {bytes:?}");
     }
+    convert(list, b"OS/X")?;
+    computer.fails(
+        &["convert", "page.md", "-o", "page.docx"],
+        "not a font that works",
+    )?;
     Ok(())
+}
+
+/// Where a table of a font starts.
+fn table(font: &[u8], name: &[u8]) -> Result<usize> {
+    let entry = font.windows(4).position(|bytes| bytes == name);
+    let at = entry.ok_or("no such table")? + 8;
+    Ok(u32::from_be_bytes(font[at..at + 4].try_into()?) as usize)
 }
 
 #[test]

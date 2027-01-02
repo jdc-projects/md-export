@@ -1,0 +1,43 @@
+# Only a paragraph of text after the title is larger, not a formula, a list or a quote.
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document", "styles"]
+
+[files]
+"page.md" = '''
+# One
+
+Larger
+
+Not this one
+
+# Two
+
+$$
+a
+$$
+
+# Three
+
+- An item
+
+# Four
+
+> A quote
+
+# Five
+
+| A   |
+| --- |
+| 1   |
+'''
+"look/design.yaml" = "{ version: 1, extends: plain, body: { lead: { size: 1.3 } } }"
+"md-export.yaml" = "{ version: 1, design: ./look, plugins: { maths: { enabled: true } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = []

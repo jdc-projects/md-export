@@ -17,28 +17,19 @@ export class Notes {
     return [...this.#numbers.keys()];
   }
 
-  /** What the text has where it refers to a note: the note, and those that only it leads to. */
+  /** What the text has where it refers to a note: the note, and those that only it leads to, or only its number if it is elsewhere. */
   refer(name: string): ParagraphChild[] {
-    if (this.#numbers.has(name)) return this.again(name);
-    const names = this.#leads[name] ?? [name];
-    return names
-      .filter((name) => !this.#numbers.has(name))
-      .flatMap((name, index) => {
-        const number = this.#numbers.size + 1;
-        this.#numbers.set(name, number);
-        const reference = new FootnoteReferenceRun(number);
-        return [
-          ...(index ? [new TextRun({ ...LOOK, text: ", " })] : []),
-          new Bookmark({ id: placeOf(number), children: [reference] }),
-        ];
-      });
-  }
-
-  /** The number of a note that is elsewhere. */
-  again(name: string): ParagraphChild[] {
-    const number = this.#numbers.get(name);
-    if (number === undefined) return [];
-    return field(`NOTEREF ${placeOf(number)} \\f \\h`, String(number), LOOK);
+    const known = this.#numbers.get(name);
+    if (known !== undefined) return field(`NOTEREF ${placeOf(known)} \\f \\h`, String(known), LOOK);
+    return (this.#leads[name] ?? []).flatMap((name, index) => {
+      const number = this.#numbers.size + 1;
+      this.#numbers.set(name, number);
+      const reference = new FootnoteReferenceRun(number);
+      return [
+        ...(index ? [new TextRun({ ...LOOK, text: ", " })] : []),
+        new Bookmark({ id: placeOf(number), children: [reference] }),
+      ];
+    });
   }
 }
 

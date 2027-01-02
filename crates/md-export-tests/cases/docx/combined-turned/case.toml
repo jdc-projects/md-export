@@ -1,0 +1,50 @@
+# Each document starts a page, and a page that is turned the other way already starts one.
+args = ["run", "book"]
+approved_word = ["document"]
+
+[files]
+"a.md" = '''
+# First
+
+Text
+'''
+"b.md" = '''
+<!-- landscape -->
+
+# Second
+
+Wide
+'''
+"c.md" = '''
+# Third
+
+Text with [a link](#here)
+
+<a id="here"></a>
+
+<!-- landscape -->
+
+Wide
+
+<!-- portrait -->
+
+Text
+'''
+"d.md" = '''
+# Fourth
+
+Text
+'''
+"md-export.yaml" = '''
+version: 1
+jobs: { book: { files: [a.md, b.md, c.md, d.md], output: book.docx, mode: combined } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "book.docx"
+has = []
