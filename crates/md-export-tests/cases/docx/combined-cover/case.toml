@@ -1,0 +1,27 @@
+# The cover has the title of all, so it is not there again.
+args = ["run", "book"]
+approved_word = ["document"]
+
+[files]
+"a.md" = '''
+# First
+
+Text
+'''
+"b.md" = '''
+Text
+'''
+"md-export.yaml" = '''
+version: 1
+design: { extends: bold, cover: true }
+jobs: { book: { files: [a.md, b.md], output: book.docx, mode: combined, title: The book, author: Ann } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "book.docx"
+has = []

@@ -4,7 +4,7 @@ import { type Place, roomIn } from "./place.ts";
 import { points } from "./styles.ts";
 import { widthOf } from "./text.ts";
 
-const BULLETS = ["•", "◦", "▪"];
+const BULLETS = "•◦▪";
 /** Takes no space. After a per cent sign, it keeps Word from putting a number there. */
 const JOINER = "\u2060";
 /** Word has no more. */
@@ -54,7 +54,7 @@ export class Lists {
     if (!this.#shapes.has(reference)) {
       const levels = Array.from({ length: LEVELS }, (_, level): ILevelsOptions => {
         const text = Array.from({ length: level + 1 }, (_, above) => `%${above + 1}`).join(".");
-        return { level, format: "decimal", text, alignment: "left", suffix: "space", start: 1 };
+        return { level, format: "decimal", text, suffix: "space", start: 1 };
       });
       this.#shapes.set(reference, levels);
     }
@@ -71,8 +71,7 @@ export class Lists {
         format: list.ordered || (list.mark?.length ?? 0) > 1 ? "decimal" : "bullet",
         text: list.ordered
           ? `%${level + 1}.`
-          : (list.mark?.replaceAll("%", `%${JOINER}`) ?? BULLETS[level % BULLETS.length] ?? "•"),
-        alignment: "left",
+          : (list.mark?.replaceAll("%", `%${JOINER}`) ?? BULLETS.charAt(level % BULLETS.length)),
         start: list.ordered && level === list.level ? list.start : 1,
         style: { paragraph: { indent: { left, hanging: list.hanging } } },
       };

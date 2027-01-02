@@ -1,0 +1,17 @@
+# Each address as Word takes it, or the words alone with a warning. Links may have up to 2083 characters.
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["_rels/document", "document"]
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "line 9: link to an address that cannot be read: irc://exa!mple/",
+  "line 35: link to an address that cannot be read: ftp://a b/",
+  "line 37: link to an address that cannot be read: https://bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.x y/ccccccc\n",
+]
+stderr_lines = 3
+
+[docx]
+file = "page.docx"
+has = ["<w:t xml:space=\"preserve\">longest</w:t>"]

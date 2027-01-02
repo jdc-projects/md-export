@@ -66,7 +66,6 @@ export const marked = (
 };
 
 export const drawList = (writer: Writer, node: Of<"list">, place: Place): Block[] => {
-  const items = node.children.filter((item) => item.type === "listItem");
   const mark = node.data?.marker ?? undefined;
   const ordered = node.ordered && mark === undefined;
   // Without a marker, only a list in another is further in.
@@ -77,12 +76,12 @@ export const drawList = (writer: Writer, node: Of<"list">, place: Place): Block[
           ordered,
           mark,
           start: node.start ?? 1,
-          count: items.length,
+          count: node.children.length,
           depth: place.depth,
           indent: place.indent,
           width: place.width,
         });
-  const blocks = items.flatMap((item) => {
+  const blocks = node.children.flatMap((item) => {
     const isTask = item.checked !== null && !node.ordered;
     const room = isTask ? roomIn(place.width, points(place.size * TASK_INDENT)) : list.hanging;
     const inside: Place = {

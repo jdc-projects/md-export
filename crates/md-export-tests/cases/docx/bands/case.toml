@@ -1,0 +1,25 @@
+# Each kind of thing in a header and footer, on each side.
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["header", "footer", "_rels/header", "_rels/footer", "docProps/core"]
+
+[files]
+"look/logo.svg" = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#2b6a99"/></svg>'
+"page.md" = "---\ntitle: The title\nauthors: [Ann Brown, Bo Lee]\ndate: 2026-03-04\n---\n# Heading\n\nText"
+"look/design.yaml" = '''
+version: 1
+extends: plain
+text: "#222222"
+logo: logo.svg
+header: { left: "{logo} {authors}", middle: "{title}", right: "{page}", size: 0.8, weight: bold, colour: text, line: { width: 1pt }, bar: { width: 4pt } }
+footer: { left: "A long text at the left of the footer", middle: "{logo}", right: "{page} / {pages}", line: { width: 1pt }, bar: { width: 3pt, colour: "#123456" } }
+'''
+"md-export.yaml" = "{ version: 1, design: ./look }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = []

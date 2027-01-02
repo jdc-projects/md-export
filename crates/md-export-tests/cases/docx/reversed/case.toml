@@ -1,0 +1,35 @@
+# In a document that runs from right to left, the line of a quote is at its right. Code on a dark page has light text.
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document", "styles"]
+
+[files]
+"page.md" = '''
+---
+lang: ar
+---
+
+# عنوان
+
+> نص
+
+```text
+code
+```
+
+- بند
+
+| ا   |  ب  |
+| --- | :-: |
+| ج   |  د  |
+'''
+"look/design.yaml" = "{ version: 1, extends: plain, headings: { 1: { align: start } }, tables: { align: center }, captions: { align: start }, quotes: { bar: { width: 2pt } } }"
+"md-export.yaml" = "{ version: 1, design: ./look, plugins: { docx: { options: { code_theme: dark } } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = []

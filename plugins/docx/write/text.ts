@@ -51,8 +51,6 @@ export const inline = (writer: Writer, node: View, place: Place, look: Look): Pa
     case "text":
       return drawText(writer, node, place, look);
     case "inlineCode":
-    case "inlineMath":
-    case "math":
       return drawText(writer, node, place, look, "Code");
     case "emphasis":
       return runsOf(writer, node.children, place, { ...look, italics: true });
@@ -65,11 +63,9 @@ export const inline = (writer: Writer, node: View, place: Place, look: Look): Pa
     case "link":
       return drawLink(writer, node, place, look);
     case "image":
-      return drawImage(writer, node, place, look);
+      return [writer.pictures.draw(node, place)];
     case "footnoteReference":
-      return writer.isInNote
-        ? writer.notes.again(node.identifier)
-        : writer.notes.refer(node.identifier);
+      return writer.notes.refer(node.identifier);
     default:
       return "children" in node ? runsOf(writer, node.children, place, look) : [];
   }
@@ -77,7 +73,7 @@ export const inline = (writer: Writer, node: View, place: Place, look: Look): Pa
 
 const drawText = (
   writer: Writer,
-  node: Of<"text" | "inlineCode" | "inlineMath" | "math">,
+  node: Of<"text" | "inlineCode">,
   place: Place,
   look: Look,
   own = look.style,
@@ -150,38 +146,33 @@ const onBlock = (
   };
 };
 
-const drawImage = (
-  writer: Writer,
-  node: Of<"image">,
-  place: Place,
-  look: Look,
-): ParagraphChild[] => {
-  const picture = writer.pictures.draw(node, place);
-  return picture ? [picture] : textRuns(node.alt ?? "", look);
-};
-
 const drawLink = (writer: Writer, node: Of<"link">, place: Place, look: Look): ParagraphChild[] => {
   if (writer.isInContents || writer.isInLink) return runsOf(writer, node.children, place, look);
   if (node.data?.page && node.target) {
     const page = `PAGEREF ${writer.bookmark(node.target)} \\h`;
     return field(page, node.children.map(textOf).join(""), look);
   }
-  let link: string | undefined;
-  try {
-    link = node.target === null ? addressOf(node.url) : undefined;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    writer.warnings.push({ message, line: node.line, file: node.file });
-    return runsOf(writer, node.children, place, look);
-  }
+  const end = endOf(writer, node);
+  if (!end) return runsOf(writer, node.children, place, look);
   writer.isInLink = true;
   writer.target = node.target;
   const children = runsOf(writer, node.children, place, { ...look, style: "Hyperlink" });
   writer.isInLink = false;
   writer.target = null;
-  if (link === undefined)
-    return [new InternalHyperlink({ anchor: writer.bookmark(node.target ?? ""), children })];
+  if (end.link === undefined) return [new InternalHyperlink({ ...end, children })];
   const tip = forXml(node.title ?? "");
   const tooltip = tip && tip.length <= LONGEST_TIP ? tip : undefined;
-  return [new ExternalHyperlink({ link, children, tooltip })];
+  return [new ExternalHyperlink({ ...end, children, tooltip })];
+};
+
+/** Where a link leads. Nothing if Word cannot follow it, which the user hears of. */
+const endOf = (writer: Writer, node: Of<"link">) => {
+  if (node.target !== null) return { anchor: writer.bookmark(node.target) };
+  try {
+    return { link: addressOf(node.url) };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    writer.warnings.push({ message, line: node.line, file: node.file });
+    return undefined;
+  }
 };

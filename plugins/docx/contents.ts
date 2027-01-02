@@ -48,8 +48,7 @@ const placesIn = (nodes: View[], list: List): Array<Heading | List> =>
     node === list || node.type === "heading" ? [node] : placesIn(childrenOf(node), list),
   );
 
-const hasPlace = (node: View): boolean =>
-  (node.type !== "notes" && Boolean(node.place)) || childrenOf(node).some(hasPlace);
+const hasPlace = (node: View): boolean => Boolean(node.place) || childrenOf(node).some(hasPlace);
 
 /** Dots, or the number of the page that `target` is on. */
 const isPageOf = (node: View, target: string) =>
@@ -65,9 +64,10 @@ const entriesOf = (list: List, depths: Pick<Map<string, number>, "get">): Entry[
   if (list.ordered) return undefined;
   const entries: Entry[] = [];
   for (const item of list.children) {
-    if (item.type !== "listItem" || typeof item.checked === "boolean") return undefined;
+    if (typeof item.checked === "boolean") return undefined;
     const [line, below, ...more] = item.children;
-    const [link, ...rest] = line?.type === "paragraph" ? line.children : [];
+    if (line?.type !== "paragraph") return undefined;
+    const [link, ...rest] = line.children;
     if (link?.type !== "link" || !link.target || more.length) return undefined;
     const { target: id, children: title } = link;
     const depth = depths.get(id);
@@ -87,10 +87,10 @@ export const captionsList = (
   counts: Counts,
   { runs, bookmark }: Pick<Drawing, "runs" | "bookmark">,
 ): Block[] | undefined => {
-  const entries = entriesOf(list, { get: () => 1 });
-  const counted = entries?.map(({ id }) => counts.at(id));
-  const kind = counted?.[0]?.kind;
-  if (!entries || !counted || !kind || list.children.some(hasPlace)) return undefined;
+  const entries = entriesOf(list, { get: () => 1 }) ?? [];
+  const counted = entries.map(({ id }) => counts.at(id));
+  const kind = counted[0]?.kind;
+  if (!kind || list.children.some(hasPlace)) return undefined;
   const all = counts.all(kind);
   if (all.length !== counted.length || all.some((one, index) => one !== counted[index]))
     return undefined;
@@ -134,11 +134,10 @@ export class ContentsLists {
     const entries = entriesOf(list, new Map(after.map(({ id, depth }) => [id, depth])));
     if (!entries?.length || list.children.some(hasPlace)) return undefined;
 
-    const listed = new Set(entries.map(({ id }) => id));
     const depths = entries.map(({ depth }) => depth);
     const top = around.depth ? 1 : Math.min(...depths);
     const last = Math.max(...depths);
-    const isCut = after.some(({ id, depth }) => depth > last && !listed.has(id));
+    const isCut = after.some(({ depth }) => depth > last);
     const usual = isCut ? last : Math.min(6, Math.max(last, top + USUAL_LEVELS - 1));
     const levels = `${top}-${around.depth ?? usual}`;
     // Word would list the headings before it too, such as the title of the document, and those of other parts.

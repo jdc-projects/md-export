@@ -33,9 +33,16 @@ type Added = {
 type Changed<Type extends Node["type"], Of = Extract<Node, { type: Type }>> = (Of extends {
   children: unknown;
 }
-  ? Omit<Of, "children"> & { children: View[] }
+  ? Omit<Of, "children"> & { children: Type extends keyof Inside ? Inside[Type][] : View[] }
   : Of) &
   (Type extends keyof Added ? Added[Type] : unknown);
+
+/** What only holds nodes of one type, as md-export checks. */
+type Inside = {
+  list: Changed<"listItem"> & Start;
+  table: Changed<"tableRow"> & Start;
+  tableRow: Changed<"tableCell"> & Start;
+};
 
 /** `place` is an ID that links lead to, as they do to that of a heading. */
 type Start = { place?: string | null };
@@ -44,9 +51,9 @@ type Start = { place?: string | null };
 export type View =
   | { [Type in Node["type"]]: Changed<Type> & Start }[Node["type"]]
   | ({ type: "part" | "span"; children: View[]; data?: Data | null } & Start)
-  | { type: "notes"; data?: undefined };
+  | { type: "notes"; data?: undefined; place?: undefined };
 
-export const childrenOf = (node: View) => ("children" in node ? node.children : []);
+export const childrenOf = (node: View): View[] => ("children" in node ? node.children : []);
 
 /** A node of one type. */
 export type Of<Type extends View["type"]> = Extract<View, { type: Type }>;

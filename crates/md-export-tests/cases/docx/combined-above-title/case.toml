@@ -1,0 +1,27 @@
+# So has what is above the title.
+args = ["run", "book"]
+approved_word = ["document"]
+
+[files]
+"a.md" = '''
+# First
+
+Text
+'''
+"b.md" = '''
+Text
+'''
+"md-export.yaml" = '''
+version: 1
+design: bold
+jobs: { book: { files: [a.md, b.md], output: book.docx, mode: combined, title: The book, author: Ann } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "book.docx"
+has = []

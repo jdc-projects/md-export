@@ -75,6 +75,24 @@ pub(crate) fn check(data: &[u8], expected: &[&String]) -> Result<()> {
     }
 }
 
+/// An archive has the sum and the sizes of each file twice, and programs differ in where they read them.
+fn check_heads(data: &[u8]) -> Result<()> {
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(data))?;
+    for index in 0..archive.len() {
+        let file = archive.by_index_raw(index)?;
+        let start = usize::try_from(file.header_start())?;
+        let number = |from: usize| -> Result<u64> {
+            let bytes = data.get(start + from..start + from + 4).ok_or("no head")?;
+            Ok(u32::from_le_bytes(bytes.try_into()?).into())
+        };
+        let own = [number(14)?, number(18)?, number(22)?];
+        if own != [file.crc32().into(), file.compressed_size(), file.size()] {
+            return Err(format!("{} has another sum or size in its head", file.name()?).into());
+        }
+    }
+    Ok(())
+}
+
 /// Puts it where `mise run test-looks` finds each file that a test makes, to check it by the rules of the format itself.
 pub(crate) fn keep(name: &str, data: &[u8]) -> Result<()> {
     let Some(folder) = env::var_os("MD_EXPORT_KEEP_WORD") else {
@@ -115,6 +133,7 @@ pub(crate) struct Word {
 
 impl Word {
     pub(crate) fn read(data: &[u8]) -> Result<Self> {
+        check_heads(data)?;
         let entries = made::entries(std::io::Cursor::new(data))?;
         let count = entries.len();
         let data: BTreeMap<_, _> = entries.into_iter().collect();
@@ -376,6 +395,13 @@ impl Word {
             if !data.starts_with(start) {
                 return Err(format!("{name} is not what it is called").into());
             }
+            if extension(name) != "svg" {
+                image::load_from_memory(data).map_err(|error| format!("{name}: {error}"))?;
+            }
+            // Only some readers need its end.
+            if extension(name) == "png" && !data.ends_with(b"IEND\xaeB`\x82") {
+                return Err(format!("{name} does not end").into());
+            }
             if extension(name) == "svg" && String::from_utf8_lossy(data).contains("<text") {
                 return Err(format!("{name} needs fonts").into());
             }
@@ -432,6 +458,7 @@ fn extension(name: &str) -> &str {
 
 fn check_link(kind: &str, target: &str) -> Result<()> {
     let start = target.split(['/', '?', '#']).next().unwrap_or_default();
+    let start = start.to_ascii_lowercase();
     let is_safe = !start.contains(':') || SAFE_LINKS.iter().any(|safe| start.starts_with(safe));
     if kind.ends_with("/hyperlink")
         && is_safe

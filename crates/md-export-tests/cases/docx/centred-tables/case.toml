@@ -1,0 +1,21 @@
+# A table is in the middle if the design says so.
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document"]
+
+[files]
+"page.md" = '''
+| A   |
+| --- |
+| 1   |
+'''
+"look/design.yaml" = "{ version: 1, extends: plain, tables: { align: center } }"
+"md-export.yaml" = "{ version: 1, design: ./look }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = []

@@ -19,8 +19,9 @@ import { Gaps } from "./gaps.ts";
 import { isInPart, isOnlyForWord, ONLY_WORD } from "./parts.ts";
 
 const root = join(import.meta.dirname, "../..");
-const cases = process.env["MUTATION_CASES"] ?? "";
-if (!cases) throw new Error("needs $MUTATION_CASES");
+/** The programs with the tests, by name. A test is called by that and its own name, such as `cases run::corpus/text`. */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- plugins.ts made it
+const programs = JSON.parse(process.env["MUTATION_TESTS"] ?? "{}") as Record<string, string>;
 /** How long each test took, for the other processes that run this. */
 const times = join(root, "target/mutation/times.json");
 const exe = process.platform === "win32" ? ".exe" : "";
@@ -29,21 +30,27 @@ const OWN = "the plugins' own tests";
 const AT_LEAST = 20_000;
 const TIMES = 5;
 
-const start = (args: string[], limit: number, env: NodeJS.ProcessEnv = {}) =>
+const start = (test: string, limit: number, env: NodeJS.ProcessEnv = {}) =>
   new Promise<{ code: number | null; output: string; isLate: boolean }>((done) => {
     const built = join(process.cwd(), "built");
-    const isOwn = args[0] === OWN;
-    const child = spawn(isOwn ? "bun" : cases, isOwn ? ["test", "plugins"] : args, {
-      cwd: isOwn ? process.cwd() : join(root, "crates/md-export-tests"),
-      detached: true, // so that all that it starts can be stopped with it
-      env: {
-        ...process.env,
-        MD_EXPORT_BIN: join(built, `md-export${exe}`),
-        // They start Bun without our settings file.
-        ...(isOwn && { BUN_OPTIONS: `--preload=${join(import.meta.dirname, "cover.ts")}` }),
-        ...env,
+    const isOwn = test === OWN;
+    const [program = "", name = "--list"] = test.split(" ");
+    const args = name === "--list" ? [name] : [name, "--exact"];
+    const child = spawn(
+      isOwn ? "bun" : (programs[program] ?? ""),
+      isOwn ? ["test", "plugins"] : args,
+      {
+        cwd: isOwn ? process.cwd() : join(root, "crates/md-export-tests"),
+        detached: true, // so that all that it starts can be stopped with it
+        env: {
+          ...process.env,
+          MD_EXPORT_BIN: join(built, `md-export${exe}`),
+          // They start Bun without our settings file.
+          ...(isOwn && { BUN_OPTIONS: `--preload=${join(import.meta.dirname, "cover.ts")}` }),
+          ...env,
+        },
       },
-    });
+    );
     let output = "";
     let isLate = false;
     const add = (text: Buffer) => (output += text.toString());
@@ -68,9 +75,12 @@ class Cases implements TestRunner {
 
   /** Runs each test alone, to learn which changes it reaches. */
   async dryRun(): Promise<DryRunResult> {
-    const { output } = await start(["--list"], 60_000);
-    const names = [...output.matchAll(/^(run::.*): test$/gm)].map(([, name = ""]) => name);
-    names.unshift(OWN);
+    const names = [OWN];
+    for (const program of Object.keys(programs)) {
+      const { output } = await start(program, 60_000);
+      for (const [, name = ""] of output.matchAll(/^(.*): test$/gm))
+        if (!name.startsWith("random::")) names.push(`${program} ${name}`);
+    }
     const tests: TestResult[] = [];
     const perTest: Record<string, Record<string, number>> = {};
     const work = async () => {
@@ -78,7 +88,7 @@ class Cases implements TestRunner {
         const folder = mkdtempSync(join(tmpdir(), "cover-"));
         const from = performance.now();
         const env = { MUTATION_COVERAGE: folder };
-        const { code, output: log } = await start([name, "--exact"], 300_000, env);
+        const { code, output: log } = await start(name, 300_000, env);
         const timeSpentMs = performance.now() - from;
         const reached = readdirSync(folder).flatMap((file) =>
           readFileSync(join(folder, file), "utf8").trim().split("\n"),
@@ -126,7 +136,7 @@ class Cases implements TestRunner {
         ...(isOnlyForWord(activeMutant.fileName) && ONLY_WORD),
       };
       const limit = Math.min(timeout, Math.max(AT_LEAST, TIMES * (this.#times[name] ?? 0)));
-      const { code, output, isLate } = await start([name, "--exact"], limit, env);
+      const { code, output, isLate } = await start(name, limit, env);
       if (isLate) return { status: MutantRunStatus.Timeout };
       if (code !== 0)
         return {

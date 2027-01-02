@@ -32,7 +32,7 @@ export const drawBand = (writer: Writer, band: Band, side: "top" | "bottom") => 
   const slots = [band.left ?? [], band.middle ?? [], band.right ?? []];
   const natural = slots.map((slot) => Math.max(1, widthOfPieces(writer, slot, size)));
   const [left = 1, middle = 1, right = 1] = natural;
-  const isCentred = slots[1]?.length;
+  const isCentred = band.middle?.length;
   const shares = isCentred
     ? [Math.max(left, right), middle, Math.max(left, right)]
     : [left, 0, right];
@@ -117,6 +117,5 @@ const drawPiece = (writer: Writer, piece: Piece, place: Place, look: Look): Para
   } as const;
   // So that text beside it is at its middle.
   const depth = Math.max(0, height / 2 - place.size * 0.35);
-  const picture = writer.pictures.draw(image, place, depth);
-  return picture ? [picture] : textRuns(alt, look);
+  return [writer.pictures.draw(image, place, depth)];
 };

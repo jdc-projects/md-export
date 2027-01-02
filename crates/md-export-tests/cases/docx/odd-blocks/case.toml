@@ -1,0 +1,25 @@
+# Blocks where nobody would write them, in a design that draws the first paragraph, the title and its subtitle in its own way.
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document", "footnotes", "numbering"]
+trust = ["."]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { tree: { path: tree }, numbering: { enabled: true } }, design: ./look }"
+"tree/md-export-plugin.yaml" = "{ contract: 1, name: tree, kind: transform, command: [python, tree.py], match: [{ type: code, lang: tree }] }"
+"tree/tree.py" = '''
+import json, sys
+
+request = json.load(sys.stdin.buffer)
+made = [{"id": asked["id"], "nodes": json.loads(asked["node"]["value"])} for asked in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": made}))
+'''
+"look/design.yaml" = "{ version: 1, extends: bold, subtitle: { above: 0.5 }, body: { lead: { size: 1.3 } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = []

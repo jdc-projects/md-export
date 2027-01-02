@@ -7,7 +7,7 @@ const LONGEST = 2083;
 
 /** Word calls a file broken that has other names of computers, or several email addresses. */
 const HOST = String.raw`(\[[\da-f:.]+\]|[\w-]+(\.[\w-]+)*\.?)`;
-const WEB = new RegExp(`^${HOST}$`, "i");
+const WEB = new RegExp(`^${HOST}$`);
 const MAIL = new RegExp(`^mailto:([^@,:;/?#()]+@${HOST})?([?#]|$)`, "i");
 
 /** The address of a link to somewhere else, or an error. */
@@ -16,7 +16,7 @@ export const addressOf = (url: string) => {
   const plain = forXml(url)
     .trim()
     .replace(/[\t\n\r]/g, "");
-  const scheme = /^([a-z][a-z\d+.-]*):/i.exec(plain)?.[1]?.toLowerCase();
+  const scheme = /^[a-z][a-z\d+.-]*(?=:)/.exec(plain.toLowerCase())?.[0];
   if (/^[\\/]{2}/.test(plain)) throw new Error("link to another computer without https: in front");
   const hasHost = /^(https?|ftp):|^[^/?#]*:\/\//i.test(plain);
   const web = hasHost ? URL.parse(plain) : undefined;
@@ -33,25 +33,22 @@ export const addressOf = (url: string) => {
 };
 
 /** Browsers take a backslash in a path for a slash. */
-const withSlashes = (url: string) => url.replace(/^[^?#]*/, (path) => path.replaceAll("\\", "/"));
+const withSlashes = (url: string) => url.replace(/[^?#]*/, (path) => path.replaceAll("\\", "/"));
 
 /** Word calls a file broken if a character in an address should have been encoded. */
-const encoded = (url: string) => {
-  const [address = "", ...fragments] = url.toWellFormed().split("#");
-  const parts = [address, ...(fragments.length ? [fragments.join("%23")] : [])];
-  return parts
-    .map((part) =>
-      part
-        .replace(/%(?![\da-f]{2})/gi, "%25")
-        .replace(/[^\w\-.~:/?[\]@!$&'()*+,;=%]/gu, encodeURIComponent)
-        .replace(/[[\]]/g, (bracket, at: number) =>
-          /^[a-z][a-z\d+.-]*:\/\/[^/]*$/i.test(part.slice(0, at))
-            ? bracket
-            : encodeURIComponent(bracket),
-        ),
-    )
-    .join("#");
-};
+const encoded = (url: string) =>
+  url
+    .toWellFormed()
+    .replace(/%(?![\da-f]{2})/gi, "%25")
+    .replace(/[^\w\-.~:/?#[\]@!$&'()*+,;=%]/gu, encodeURIComponent)
+    // Only the first starts a place in the page.
+    .replace(/#/g, (sign, at: number, all: string) => (at === all.indexOf("#") ? sign : "%23"))
+    // They may only be around the host.
+    .replace(/[[\]]/g, (bracket, at: number, all: string) =>
+      /^[a-z][a-z\d+.-]*:\/\/[^/#]*$/i.test(all.slice(0, at))
+        ? bracket
+        : encodeURIComponent(bracket),
+    );
 
 /** A name that Word takes: at most 40 letters, digits and `_`, and like no other, whatever the case. */
 export const bookmarkOf = (id: string, number: number) =>

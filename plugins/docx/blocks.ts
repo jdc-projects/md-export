@@ -13,7 +13,7 @@ const GAP: Block = { paragraph: { style: "Gap" } };
 /** Word draws two of these in a row as one. */
 const JOINED = ["CodeBlock", "Quote"];
 
-const isTable = (block: Block | undefined) => block !== undefined && "table" in block;
+const isTable = (block: Block) => "table" in block;
 const styleOf = (block: Block | undefined) =>
   block && "paragraph" in block ? block.paragraph.style : undefined;
 
@@ -24,7 +24,7 @@ const withGaps = (blocks: Block[]) =>
     const style = styleOf(block);
     const isOpen = "paragraph" in block && block.isOpen;
     const isJoined =
-      !isOpen && style !== undefined && JOINED.includes(style) && style === styleOf(next);
+      !isOpen && JOINED.some((joined) => joined === style) && style === styleOf(next);
     if (isJoined && "paragraph" in block)
       return [{ paragraph: { ...block.paragraph, spacing: { after: 0 } } }, GAP];
     return isTable(block) ? [block, GAP] : [block];

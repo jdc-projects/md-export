@@ -1,0 +1,29 @@
+# Paper that is wide anyway stays as it is.
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document"]
+
+[files]
+"page.md" = '''
+Text
+
+<!-- landscape -->
+
+Wide
+
+<!-- portrait -->
+
+Text
+'''
+"md-export.yaml" = '''
+version: 1
+plugins: { docx: { options: { paper: presentation-16-9 } } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = []

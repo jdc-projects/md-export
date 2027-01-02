@@ -2,7 +2,7 @@
 import { TableCell, TableRow } from "docx";
 import { type Block, finish } from "../blocks.ts";
 import type { Place } from "../place.ts";
-import { childrenOf, type Of, type View } from "../prepared.ts";
+import type { Of } from "../prepared.ts";
 import { cellPadding, halves } from "../styles.ts";
 import { columnsOf, stretched } from "../tables.ts";
 import type { Writer } from "../write.ts";
@@ -17,8 +17,7 @@ export const tablePlace = (writer: Writer, place: Place) => {
 };
 
 export const drawTable = (writer: Writer, node: Of<"table">, place: Place): Block => {
-  const rows = node.children.map(childrenOf);
-  const { columns: own, padding, size } = columnsOf(rows, place, writer.pictures);
+  const { columns: own, padding, size } = columnsOf(node, place, writer.pictures);
   const look = size < place.size ? { size: halves(size) } : {};
   const { width: wide, align: usual, stripes, header } = writer.theme.design.tables ?? {};
   const align = node.data?.align ?? (usual === "center" ? usual : undefined);
@@ -26,21 +25,20 @@ export const drawTable = (writer: Writer, node: Of<"table">, place: Place): Bloc
   const isStretched = wide === "full" || (writer.isRightToLeft && align !== "center");
   const widths = isStretched ? stretched(own, place.width) : own;
   const hasHeader = !node.data?.headless;
-  const cells = (row: View[], number: number) => {
+  const cells = (row: Of<"tableRow">, number: number) => {
     const block = number === 0 && hasHeader ? writer.theme.block(header ?? {}) : undefined;
-    writer.startsAt(node.children[number]);
-    return widths.map((width, index) => {
-      const cell = row[index];
+    writer.startsAt(row);
+    return row.children.map((cell, index) => {
+      const width = widths[index] ?? 0;
       writer.startsAt(cell);
       const inside = { ...place, indent: 0, size, width: width - 2 * padding, block };
-      const children =
-        cell && "children" in cell ? runsOf(writer, cell.children, inside, look) : [];
+      const children = runsOf(writer, cell.children, inside, look);
       const paragraph = {
         style: "TableText",
-        alignment: writer.side(cell?.data?.align ?? node.align[index]),
-        ...(cell && dotsTo(cell, inside)),
+        alignment: writer.side(cell.data?.align ?? node.align[index]),
+        ...dotsTo(cell, inside),
         // A header alone at the end of a page says nothing, and LibreOffice would lose the rows after it.
-        keepNext: (number === 0 && hasHeader && rows.length > 1) || undefined,
+        keepNext: (number === 0 && hasHeader && node.children.length > 1) || undefined,
         children,
       };
       return new TableCell({
@@ -56,8 +54,8 @@ export const drawTable = (writer: Writer, node: Of<"table">, place: Place): Bloc
       width: { size: widths.reduce((all, width) => all + width, 0), type: "dxa" },
       columnWidths: widths,
       ...(padding < cellPadding("table") && { margins: { left: padding, right: padding } }),
-      rows: rows.map((row, index) => {
-        const isTall = writer.pictures.isIn(row);
+      rows: node.children.map((row, index) => {
+        const isTall = writer.pictures.isIn(row.children);
         const isHeader = index === 0 && hasHeader;
         return new TableRow({
           children: cells(row, index),

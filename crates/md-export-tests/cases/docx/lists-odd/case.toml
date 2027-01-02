@@ -1,0 +1,25 @@
+# Lists with what has no first line for a bullet, and with marks and numbers of all lengths.
+args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document", "numbering"]
+trust = ["."]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { tree: { path: tree } } }"
+"tree/md-export-plugin.yaml" = "{ contract: 1, name: tree, kind: transform, command: [python, tree.py], match: [{ type: code, lang: tree }] }"
+"tree/tree.py" = '''
+import json, sys
+
+request = json.load(sys.stdin.buffer)
+made = [{"id": asked["id"], "nodes": json.loads(asked["node"]["value"])} for asked in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": made}))
+'''
+"icon.svg" = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#2b6a99"/></svg>'
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = []

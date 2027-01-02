@@ -55,11 +55,14 @@ fn follow_design(node: &mut Node, design: &Design) {
         return;
     }
     let boxes = design.boxes.as_ref();
+    let is_filled = boxes.is_some_and(|boxes| boxes.title_fill == Some(true));
+    // What renderers draw a plain box in anyway.
+    let usual = || is_filled.then(|| Colour::One(tone("quiet")));
     let is_plain = node.marker().is_none()
         && !node.has_columns()
         && !node.is_group()
         && node.look().is_none_or(|look| *look == Look::default());
-    if is_plain && let Some(colour) = boxes.and_then(|boxes| boxes.colour.clone()) {
+    if is_plain && let Some(colour) = boxes.and_then(|boxes| boxes.colour.clone().or_else(usual)) {
         node.data.get_or_insert_default().look = Some(Look {
             accent: Some(colour),
             ..Look::default()
@@ -69,9 +72,12 @@ fn follow_design(node: &mut Node, design: &Design) {
     if let Some(look) = look
         && let Some(accent) = &look.accent
     {
-        let is_filled = boxes.is_some_and(|boxes| boxes.title_fill == Some(true));
         look.title = colours::title_ink(accent, &design.colours, is_filled);
     }
+}
+
+fn tone(text: &str) -> Tone {
+    Tone::try_from(text.to_owned()).expect("they are colours")
 }
 
 fn follow_name(node: &mut Node, design: Option<&Design>) {
@@ -92,7 +98,6 @@ fn follow_name(node: &mut Node, design: Option<&Design>) {
         data.role.get_or_insert_with(|| COLLAPSIBLE.into());
     } else if let Some((_, light, dark)) = ACCENTS.iter().find(|(known, ..)| known == name) {
         let own = design.and_then(|design| design.boxes.as_ref()?.colour.clone());
-        let tone = |text: &str| Tone::try_from(text.to_owned()).expect("they are colours");
         node.data.get_or_insert_default().look = Some(Look {
             // What needs no attention is as the rest of the design.
             accent: own.filter(|_| name == "note").or(Some(Colour::Two {
