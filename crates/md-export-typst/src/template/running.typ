@@ -1,6 +1,7 @@
 // Headers and footers.
 #import "design.typ": *
 #import "pictures.typ": described
+#import "words.typ": in-font
 
 #let first-role = {
   let first = doc.root.at("children", default: ()).at(0, default: (:))
@@ -18,7 +19,7 @@
   set par(leading: 0.5em, justify: false)
   let draw-piece(piece) = {
     if "pieces" in piece {
-      for (_, value, is-emoji) in piece.pieces { if is-emoji { text(font: "Noto Color Emoji", value) } else { value } }
+      for (_, value, font) in piece.pieces { in-font(font, value) }
     }
     else if "page" in piece { if options.is_whole { } else { context str((if piece.page == "number" { counter(page).get() } else { counter(page).final() }).first()) } }
     else {

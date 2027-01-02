@@ -32,6 +32,7 @@ use crate::{
     options::Options,
     page::{Assets, Tree},
     sources::Sources,
+    words::Whole,
 };
 use md_export_text::fonts::Choice;
 
@@ -75,7 +76,8 @@ pub(crate) fn prepare(
         leads,
         ..
     } = Tree::of(request, warnings);
-    let colours = Colours::of(request, is_dark);
+    let fonts = Whole::new();
+    let colours = Colours::of(request, is_dark, &fonts);
     colours.place(&mut root);
     for note in notes.values_mut() {
         colours.place(note);

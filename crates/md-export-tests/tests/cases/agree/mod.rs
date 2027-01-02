@@ -12,7 +12,7 @@ use percent_encoding::percent_decode_str;
 use unicode_normalization::{UnicodeNormalization, char::canonical_combining_class};
 use url::Url;
 
-use self::order::{Anew, Expected};
+use self::order::{Anew, Expected, Spelled};
 use crate::{Result, pdf::squeeze};
 
 /// What a document, or a footnote in it, says, without how it looks.
@@ -78,11 +78,9 @@ struct Reader {
 
 /// An address as a browser writes it, such as `https://example.com/` for `https://example.com`.
 fn as_browsers_do(address: &str) -> String {
-    let address = address
-        .trim()
-        .replace(|c| is_unseen(c) || "\t\n\r".contains(c), "");
+    let address = address.trim().replace(|c| "\t\n\r".contains(c), "");
     if address.starts_with('#') {
-        return address;
+        return address.replace(is_unseen, "");
     }
     // That of a file, from which `https:name` leads to the site `name`, and not to a page beside this one.
     let base = Url::parse("file:///folder/page");
@@ -93,7 +91,13 @@ fn as_browsers_do(address: &str) -> String {
     let whole = kept.iter().fold(whole, |whole, sign| {
         whole.replace(sign, &sign.replace('%', "%25"))
     });
-    percent_decode_str(&whole).decode_utf8_lossy().into_owned()
+    let whole = percent_decode_str(&whole).decode_utf8_lossy();
+    whole.replace(is_unseen, "")
+}
+
+/// As links lead to it, see `as_browsers_do`.
+fn place_name(name: &str) -> String {
+    as_browsers_do(&format!("#{name}"))[1..].into()
 }
 
 /// The links that Word alone does without, by how they start.
@@ -131,6 +135,14 @@ impl Reader {
         end.push_str(&squeeze(text).replace(is_unseen, ""));
         // With what was there, as marks have an order that is theirs, whichever way they come.
         all.push_str(&marks_apart(&end));
+    }
+
+    /// The number of the one that is being read.
+    fn note(&self) -> Option<String> {
+        self.open.iter().rev().find_map(|(part, ..)| match part {
+            Part::Note(number) => Some(number.clone()),
+            _ => None,
+        })
     }
 
     /// A title is only shown by some formats.
@@ -171,7 +183,7 @@ impl Reader {
             .iter()
             .find(|(part, ..)| matches!(part, Part::Header));
         let at = header.map_or(self.found.text.len(), |(_, from, _)| *from);
-        self.found.places.insert(name.into(), at);
+        self.found.places.insert(place_name(name), at);
     }
 
     fn start(&mut self, part: Part) {
@@ -255,6 +267,16 @@ impl Content {
         self.notes
             .iter_mut()
             .for_each(|note| note.replace(is_unknown));
+    }
+
+    /// As large letters may be in lines of their own, where they are not joined.
+    fn join(&mut self) {
+        let links = self.links.iter_mut().map(|link| &mut link.text);
+        let parts = self.headings.iter_mut().chain(&mut self.cells).chain(links);
+        for text in parts.chain([&mut self.text]) {
+            *text = order::join(text);
+        }
+        self.notes.iter_mut().for_each(Self::join);
     }
 
     /// Pictures that nothing is said of, which PDFs do not tell of. How they look is compared with the approved pages.
@@ -421,14 +443,17 @@ pub(crate) fn differences(files: &Files) -> Result<Vec<String>> {
     let unknown = warned.filter_map(|line| Some(line.split_once(OF_FONTS[1])?.1));
     let unknown: String = unknown.collect();
     let is_unknown = |character: char| unknown.contains(character) && !": ".contains(character);
-    let page = order::join(&files.html.0.replace(is_unknown, UNKNOWN));
-    let mut html = html::read(&page)?;
+    let mut html = html::read(&files.html.0.replace(is_unknown, UNKNOWN))?;
     html.leave_out_decoration();
-    let notes = html.notes.iter().map(|note| &*note.text);
-    let texts: Vec<_> = [&*html.text].into_iter().chain(notes).collect();
+
+    let notes = html.notes.iter();
+    let notes = notes.filter_map(|note| Some((note.number.clone()?, Spelled::of(&note.text))));
     let expected = Expected {
-        text: texts.join("\n"),
-        anew: if files.html.0.contains(is_direction) {
+        text: Spelled::of(&html.text),
+        notes: notes.collect(),
+        anew: if files.html.0.contains(['\u{202d}', '\u{202e}']) {
+            Anew::Forced
+        } else if files.html.0.contains(is_direction) {
             Anew::Anywhere
         } else if files.html.0.contains(" dir=\"rtl\"") {
             Anew::Nowhere
@@ -438,6 +463,8 @@ pub(crate) fn differences(files: &Files) -> Result<Vec<String>> {
     };
     let mut pdf = pdf::read(files.pdf.0, &is_unknown, &expected)?;
     pdf.content.replace(&is_unknown);
+    pdf.content.join();
+    html.join();
     compare_pdf(&html, &pdf, &mut found);
 
     for (name, there) in [

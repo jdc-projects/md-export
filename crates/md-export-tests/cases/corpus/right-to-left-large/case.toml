@@ -1,0 +1,17 @@
+# Large letters can be in lines of their own, where they are not joined.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+| [سَلَامٌ](mailto:a@example.com) **سَلَامٌ** | سَلَامٌ text | a | b |
+| - | - | - | - |
+| q سَلَامٌ سَلَامٌ، | c | d | e |
+
+سَلَامٌ لا، text
+'''
+"md-export.yaml" = "{ version: 1, plugins: { pdf: { options: { font_size: 75pt } } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []

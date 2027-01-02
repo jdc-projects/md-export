@@ -1,0 +1,17 @@
+# Code from right to left that breaks in narrow lines.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+75. oaskbyy1234567890) سَل
+
+```
+| ~~sxlxf oggkrya~~ negircdhd [xgxncjnv frxm](tel:+441234567890) | **jqeff Ywo** [iqwpkzfol](#first) _![Rlkkxcc](icon.svg)_ [سَلَامٌ لا،](file:///a) |
+```
+'''
+"md-export.yaml" = "{ version: 1, plugins: { pdf: { options: { paper: a8 } } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []

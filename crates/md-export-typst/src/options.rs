@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Number, Value, json};
 use typst::layout::{Abs, Paper};
 
-use crate::words::apart;
+use crate::words::{Whole, apart};
 
 /// The least width and height that margins may leave, in millimetres.
 const LEAST_SPACE: f64 = 10.0;
@@ -174,13 +174,13 @@ impl Room {
 }
 
 /// A header or footer whose text is in pieces.
-pub(crate) fn band(band: &Band) -> Value {
+pub(crate) fn band(band: &Band, fonts: &Whole) -> Value {
     let mut view = json!(band);
     for side in ["left", "middle", "right"] {
         let pieces = view.get_mut(side).and_then(Value::as_array_mut);
         for piece in pieces.into_iter().flatten() {
             if let Some(text) = piece["text"].as_str() {
-                piece["pieces"] = apart(text, 0);
+                piece["pieces"] = apart(text, 0, fonts);
             }
         }
     }

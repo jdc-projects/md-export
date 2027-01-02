@@ -1,0 +1,28 @@
+# Signs and paragraphs next to text from right to left.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+[ن،](ا،
+
+[«ن،](ا،
+
+abc <sup><b>شَكْلٌ. cancmtgl</b></sup> x
+
+| شَكْلٌ. | «ن، | <kbd>لا،</kbd> cdref |
+| - | - | - |
+| abc شَكْلٌ.\| x | [«ن،](c&d) لا، | a |
+
+ך$$مْ
+
+$مْ
+
+ب[
+
+ب
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []

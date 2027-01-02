@@ -10,7 +10,6 @@ use ::image::ImageReader;
 use jiff::{Timestamp, tz::TimeZone};
 use md_export_contract::{Asset, Drawn, ImageFormat, Kind, Node, Problem, RenderRequest};
 use md_export_render::{collect_text, inline_images, problem, problem_at, title_of};
-use md_export_text::fonts::Choice;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use typst::{
@@ -56,16 +55,14 @@ pub(crate) fn render(
     };
     let mut view = options.view(image.is_some_and(|(_, is_separate)| !is_separate), request)?;
     let texts = all_texts(request);
-    let Choice {
-        fonts, fallbacks, ..
-    } = choose_fonts(
+    let choice = choose_fonts(
         &options.font,
         &other_fonts(request.design.as_ref()),
         &texts,
         request,
         warnings,
     )?;
-    view["fallbacks"] = fallbacks.into();
+    view["fallbacks"] = choice.fallbacks.into();
 
     let inline = inline_images(request);
     let Tree {
@@ -74,9 +71,9 @@ pub(crate) fn render(
         leads,
         names,
     } = Tree::of(request, warnings);
-    let colours = Colours::of(request, view["dark_code"] == true);
+    let colours = Colours::of(request, view["dark_code"] == true, &choice.whole);
     for view in notes.values_mut().chain([&mut root]) {
-        place_text(view);
+        place_text(view, &choice.whole);
         colours.place(view);
     }
     let input = json!({
@@ -86,18 +83,18 @@ pub(crate) fn render(
         "leads": leads,
         "title": request.metadata.title,
         "file_title": title_of(request, &inline),
-        "drawn_title": request.metadata.title.as_deref().map(|title| placed(title, LONG_WORD)),
+        "drawn_title": request.metadata.title.as_deref().map(|title| placed(title, LONG_WORD, &choice.whole)),
         "authors": request.metadata.authors,
         "lang": request.metadata.lang,
         "options": view,
         "design": request.design.clone().unwrap_or_default(),
-        "header": request.header.as_ref().map(band),
-        "footer": request.footer.as_ref().map(band),
+        "header": request.header.as_ref().map(|header| band(header, &choice.whole)),
+        "footer": request.footer.as_ref().map(|footer| band(footer, &choice.whole)),
         "inline": inline,
         "sides": sides(&request.assets),
     });
     let document = compile(
-        &Sources::new(input, mem::take(&mut request.assets), fonts),
+        &Sources::new(input, mem::take(&mut request.assets), choice.fonts),
         warnings,
     )?;
     match image {

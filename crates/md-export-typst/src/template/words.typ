@@ -3,10 +3,11 @@
 
 // Marks where a piece of text starts in the whole that `fit` is given, from 1. No font has such a feature.
 #let starts(at, body) = text(features: (from: at), body)
-// Text in pieces of ordinary text and of emoji.
-#let in-pieces(pieces) = for (at, value, is-emoji) in pieces {
-  if is-emoji { text(font: ("Noto Color Emoji", ..others), starts(at, value)) } else { starts(at, value) }
+// Text in a font of its own, upright as that may lack it in italics. What is emphasised has the other style than it is given.
+#let in-font(font, body, is-italic: false) = {
+  if font == none { body } else { text(font: (font, ..others), style: if is-italic { "italic" } else { "normal" }, body) }
 }
+#let in-pieces(pieces, is-italic: false) = for (at, value, font) in pieces { in-font(font, starts(at, value), is-italic: is-italic) }
 // A column as wide as a word may be less than that by a rounding error.
 #let slack = 0.01pt
 
@@ -52,7 +53,7 @@
 
 // Some of a line of code that has one look.
 #let code-piece(piece) = {
-  let body = text(piece.text)
+  let body = in-font(piece.at("font", default: none), text(piece.text), is-italic: piece.italic)
   if piece.colour != none { body = text(fill: rgb(piece.colour), body) }
   if piece.bold { body = strong(body) }
   if piece.underline { body = underline(body) }
@@ -84,8 +85,8 @@
   let side = side-of(node)
   if side == none { body } else { align(side, { set par(justify: false); body }) }
 }
-// A highlight, unlike a box, can go on in the next line. One that may have to break has no line around it, as each of its
-// pieces would.
+// A highlight, unlike a box, can go on in the next line. One that may have to break, or has several fonts, has no
+// line around it, as each of its pieces would.
 #let key(body, is-long: false) = {
   h(0.25em)
   highlight(
@@ -102,7 +103,7 @@
     // Not the font's own letters, as it lacks some in bold.
     body = if style == "sub" { sub(typographic: false, body) }
     else if style == "sup" { super(typographic: false, body) }
-    else if style == "kbd" { key(on-light(body), is-long: node.value.len() > 40) }
+    else if style == "kbd" { key(on-light(body), is-long: node.value.len() > 40 or node.at("pieces", default: ()).len() > 1) }
     else { highlight(fill: rgb("#fff3a8"), on-light(body)) }
   }
   let look = data-of(node, "look")

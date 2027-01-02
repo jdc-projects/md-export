@@ -1,0 +1,18 @@
+# Characters that nobody sees turn letters around.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+‮x́d
+
+<kbd>❤️ ttps://e‮xample.co`m), 👩‍❤️‍👨</kbd>
+
+x̣‮
+
+[n](‮) a‭שלום‬ b
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []

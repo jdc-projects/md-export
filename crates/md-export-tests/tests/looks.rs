@@ -69,6 +69,10 @@ const MEANT_IN_WORD: &Meant = &[
         "corpus-letters-of-several-marks: ",
         "is on \"\u{fb2c}\\u{5b8}\"",
     ),
+    // Nor one that is turned around.
+    ("corpus-direction-forced: ", "has no"),
+    // It draws pictures of keycaps, and vowels on signs, several times.
+    ("corpus-right-to-left-once", "is on"),
     // Cells side by side go on to the next page.
     ("designs-options-tight: ", "has no \"here\" after \"And\""),
 ];

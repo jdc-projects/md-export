@@ -1,0 +1,39 @@
+# A sign with a mark that its font lacks, and a joined emoji, are there once from right to left.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+# ل-َا
+
+ل-َا and «ن`َعَمْ»،
+
+*ل-َا* **ل-َا** ***ل-َا*** *a*ل-َا*b*
+
+| ل-َا |
+| - |
+| ل`َا |
+
+- `ل-َا` -َ x
+
+> [ل-َا](https://example.com)
+
+Text[^a]
+
+שלום 👩‍❤️‍👨 שלום **שלום 👩‍❤️‍👨**
+
+<kbd>שלום 👩‍❤️‍👨 שלום</kbd> <kbd>ل-َا</kbd> <kbd>abc 👩‍❤️‍👨 1️⃣</kbd>
+
+`שלום 👩‍❤️‍👨 1️⃣ שלום` *`ل-َا`*
+
+```
+שלום 👩‍❤️‍👨 1️⃣ שלום
+ل-َا
+```
+
+[^a]: ل-َا
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []

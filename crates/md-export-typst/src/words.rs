@@ -1,6 +1,9 @@
 //! Finds the words that may be too wide to fit, and the emoji.
 
+use std::collections::BTreeMap;
+
 use icu_segmenter::{LineSegmenter, options::LineBreakOptions};
+use md_export_text::fonts::EMOJI;
 use serde_json::{Map, Value, json};
 use typst::syntax::is_newline;
 use unicode_segmentation::UnicodeSegmentation;
@@ -10,27 +13,32 @@ use crate::code::expand_tabs;
 /// In bytes. Shorter words fit on any line but those of narrow cells.
 pub(crate) const LONG_WORD: usize = 8;
 
+/// The font for each character that has one of its own, see `Choice::whole`.
+pub(crate) type Whole = BTreeMap<String, String>;
+
 /// Finds the text that may be too wide to fit. Each paragraph, heading, cell, line of code and title gets its `text`, and
 /// each piece of a text in several gets the byte it starts `from` there, so that the template can also break words that are
 /// in several styles. Bytes count from 1.
-pub(crate) fn place_text(view: &mut Value) {
+pub(crate) fn place_text(view: &mut Value, fonts: &Whole) {
     let shortest = match view["type"].as_str() {
         Some("paragraph" | "heading") => LONG_WORD,
         Some("tableCell") => 2,
-        Some("code") => return place_lines(view),
+        Some("code") => return place_lines(view, fonts),
         _ => {
             if let Some(title) = view.pointer("/attributes/title").and_then(Value::as_str) {
-                view["title"] = placed(title, LONG_WORD);
+                view["title"] = placed(title, LONG_WORD, fonts);
             }
             if let Some(children) = view.get_mut("children").and_then(Value::as_array_mut) {
-                children.iter_mut().for_each(place_text);
+                for child in children {
+                    place_text(child, fonts);
+                }
             }
             return;
         }
     };
     let mut whole = String::new();
-    place_pieces(view, &mut whole);
-    view["text"] = placed(&whole, shortest);
+    place_pieces(view, &mut whole, fonts, false);
+    view["text"] = placed(&whole, shortest, fonts);
 }
 
 /// Whether any of it has a size of its own, as few documents do.
@@ -40,7 +48,7 @@ pub(crate) fn has_sizes(view: &Value) -> bool {
 }
 
 /// The text with the start and end of each part of at least `shortest` bytes that a line cannot break, by Typst's rules.
-pub(crate) fn placed(whole: &str, shortest: usize) -> Value {
+pub(crate) fn placed(whole: &str, shortest: usize, fonts: &Whole) -> Value {
     let mut words = vec![];
     let mut start = 0;
     let segmenter = LineSegmenter::new_auto(LineBreakOptions::default());
@@ -51,32 +59,36 @@ pub(crate) fn placed(whole: &str, shortest: usize) -> Value {
         }
         start = end;
     }
-    json!({ "whole": whole, "words": words, "pieces": apart(whole, 1) })
+    json!({ "whole": whole, "words": words, "pieces": apart(whole, 1, fonts) })
 }
 
 /// By the text of the line, as Typst draws it.
-fn place_lines(view: &mut Value) {
+fn place_lines(view: &mut Value, fonts: &Whole) {
     let code = view["value"].as_str().unwrap_or_default();
     let mut lines = Map::new();
     for line in code.split(is_newline) {
         let line = expand_tabs(line).map(|(_, text)| text).collect::<String>();
         if line.len() >= LONG_WORD {
-            let text = placed(&line, LONG_WORD);
+            let text = placed(&line, LONG_WORD, fonts);
             lines.insert(line, text);
         }
     }
     view["lines"] = lines.into();
 }
 
-fn place_pieces(view: &mut Value, whole: &mut String) {
+fn place_pieces(view: &mut Value, whole: &mut String, fonts: &Whole, is_italic: bool) {
+    let is_italic = is_italic != (view["type"] == "emphasis");
     match view["type"].as_str() {
         Some("text" | "inlineCode") => {
             // Typst would draw tabs as several characters.
             let text = view["value"].as_str().unwrap_or_default();
             let text = text.replace(['\n', '\t'], " ");
             view["from"] = (whole.len() + 1).into();
-            if view["type"] == "text" && text.contains(AS_EMOJI) {
-                view["pieces"] = apart(&text, whole.len() + 1);
+            // A key has a line around each of its pieces, so it is one if it can be, and code has its own font for all.
+            let is_text = view["type"] == "text" && !is_key(view);
+            if has_any(&text, fonts) || is_text && text.contains(AS_EMOJI) {
+                view["pieces"] = apart(&text, whole.len() + 1, fonts);
+                view["is_italic"] = is_italic.into();
             }
             whole.push_str(&text);
             view["value"] = text.into();
@@ -86,29 +98,47 @@ fn place_pieces(view: &mut Value, whole: &mut String) {
     }
     if let Some(children) = view.get_mut("children").and_then(Value::as_array_mut) {
         for child in children {
-            place_pieces(child, whole);
+            place_pieces(child, whole, fonts, is_italic);
         }
     }
+}
+
+fn is_key(view: &Value) -> bool {
+    let styles = view.pointer("/data/style").and_then(Value::as_array);
+    styles.is_some_and(|styles| styles.iter().any(|style| style == "kbd"))
 }
 
 /// Asks for the character before it as an emoji, where many fonts have a black one too, such as for ❤.
 pub(crate) const AS_EMOJI: char = '\u{fe0f}';
 pub(crate) const JOINER: char = '\u{200d}';
 
-/// The text in pieces, each with its place and whether it is of such emoji, which the font for text must not draw.
-pub(crate) fn apart(text: &str, start: usize) -> Value {
-    if !text.contains(AS_EMOJI) {
-        return json!([[start, text, false]]);
+fn has_any(text: &str, fonts: &Whole) -> bool {
+    fonts.keys().any(|character| text.contains(character))
+}
+
+fn font_of<'a>(cluster: &str, fonts: &'a Whole) -> Option<&'a str> {
+    let own = fonts.get(cluster).map(String::as_str);
+    if cluster.contains(AS_EMOJI) {
+        Some(EMOJI)
+    } else {
+        own
+    }
+}
+
+/// The text in pieces, each with its place and the font that it needs, if it is not that of the text. Such emoji need one.
+pub(crate) fn apart(text: &str, start: usize, fonts: &Whole) -> Value {
+    if !text.contains(AS_EMOJI) && !has_any(text, fonts) {
+        return json!([[start, text, null]]);
     }
     let clusters: Vec<_> = text
         .grapheme_indices(true)
-        .map(|(at, cluster)| (at, cluster, cluster.contains(AS_EMOJI)))
+        .map(|(at, cluster)| (at, cluster, font_of(cluster, fonts)))
         .collect();
     let pieces = clusters.chunk_by(|(.., one), (.., next)| one == next);
     let pieces = pieces.map(|piece| {
-        let (at, _, is_emoji) = piece[0];
+        let (at, _, font) = piece[0];
         let text: String = piece.iter().map(|(_, cluster, _)| *cluster).collect();
-        json!([start + at, text, is_emoji])
+        json!([start + at, text, font])
     });
     pieces.collect()
 }
