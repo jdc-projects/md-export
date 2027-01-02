@@ -3622,7 +3622,7 @@ dependencies = [
 
 [[package]]
 name = "md-export"
-version = "2.9.1"
+version = "2.9.2"
 dependencies = [
  "clap",
  "ctrlc",
@@ -3644,7 +3644,7 @@ dependencies = [
 
 [[package]]
 name = "md-export-contract"
-version = "2.9.1"
+version = "2.9.2"
 dependencies = [
  "base64 0.23.1",
  "jsonschema",
@@ -3655,7 +3655,7 @@ dependencies = [
 
 [[package]]
 name = "md-export-core"
-version = "2.9.1"
+version = "2.9.2"
 dependencies = [
  "base64 0.23.1",
  "comrak",
@@ -3686,14 +3686,14 @@ dependencies = [
 
 [[package]]
 name = "md-export-heap"
-version = "2.9.1"
+version = "2.9.2"
 dependencies = [
  "heapscope",
 ]
 
 [[package]]
 name = "md-export-html"
-version = "2.9.1"
+version = "2.9.2"
 dependencies = [
  "base64 0.23.1",
  "md-export-contract",
@@ -3710,7 +3710,7 @@ dependencies = [
 
 [[package]]
 name = "md-export-install"
-version = "2.9.1"
+version = "2.9.2"
 dependencies = [
  "flate2",
  "gix",
@@ -3729,7 +3729,7 @@ dependencies = [
 
 [[package]]
 name = "md-export-render"
-version = "2.9.1"
+version = "2.9.2"
 dependencies = [
  "icu_locale",
  "md-export-contract",
@@ -3739,7 +3739,7 @@ dependencies = [
 
 [[package]]
 name = "md-export-tests"
-version = "2.9.1"
+version = "2.9.2"
 dependencies = [
  "base64 0.23.1",
  "datatest-stable",
@@ -3770,7 +3770,7 @@ dependencies = [
 
 [[package]]
 name = "md-export-text"
-version = "2.9.1"
+version = "2.9.2"
 dependencies = [
  "fontdb",
  "harfrust",
@@ -3782,7 +3782,7 @@ dependencies = [
 
 [[package]]
 name = "md-export-text-addon"
-version = "2.9.1"
+version = "2.9.2"
 dependencies = [
  "md-export-text",
  "napi",
@@ -3792,7 +3792,7 @@ dependencies = [
 
 [[package]]
 name = "md-export-typst"
-version = "2.9.1"
+version = "2.9.2"
 dependencies = [
  "base64 0.23.1",
  "filedescriptor",
