@@ -11,11 +11,11 @@
 #let (header, footer) = (doc.header, doc.footer)
 #let has-foot = options.is_whole and footer != none and options.bottom.height > 0
 #set page(
-  background: if header != none or footer != none { on-each-page({
+  background: on-each-page({
     if header != none { bar-of(header, top) }
     if footer != none { bar-of(footer, bottom) }
-  }) },
-  ..if header != none { (header-ascent: 0pt) },
+  }),
+  header-ascent: 0pt,
   ..if footer != none { (footer-descent: 0pt) },
   header: if header != none and not options.is_whole { on-each-page(block(width: 100%, height: options.top.margin * 1pt,
     place(top, dy: options.top.start * 1pt, pad(..((side): -indent), band-of(header, options.top, false))))) },
@@ -27,8 +27,8 @@
     let margin = options.margin * 1pt
     // In the margin, as notes are at the end of the page.
     let foot = if has-foot { options.bottom.height * 1pt + 2 * size + 6pt } else { 0pt }
-    let all = if options.is_whole { (x: margin, top: calc.max(margin, 0.6 * size), bottom: calc.max(margin, 0.6 * size) + foot) } else { (x: margin, top: options.top.margin * 1pt, bottom: options.bottom.margin * 1pt) }
-    if indent > 0pt { (top: all.top, bottom: all.bottom, (side): margin + indent, (other-side): margin) } else { all }
+    let (top, bottom) = if options.is_whole { (calc.max(margin, 0.6 * size), calc.max(margin, 0.6 * size) + foot) } else { (options.top.margin * 1pt, options.bottom.margin * 1pt) }
+    (top: top, bottom: bottom, (side): margin + indent, (other-side): margin)
   },
   numbering: if options.page_numbers { "1 / 1" },
   footer: if options.page_numbers {
@@ -62,14 +62,14 @@
   set text(..letters-of(look, look.at("size", default: 1)))
   block(
     width: 100%, spacing: spacing * 1em,
-    inset: ((side): quote-indent, y: 2pt), stroke: if stroke != none { ((side): stroke) },
+    inset: ((side): quote-indent, y: 2pt), stroke: ((side): stroke),
     { set block(spacing: spacing * 1em); it.body }, // Typst spaces what is in a quote further apart
   )
 }
 // Typst loses a line of a block that crosses a page if notes make the next page too short to keep two lines together:
 // https://github.com/typst/typst/issues/8890. Remove this once that is fixed (#132).
 #show block: set text(costs: if doc.notes.len() > 0 { (widow: 0%, orphan: 0%) } else { (:) })
-#set table(stroke: 0.5pt + line-colour(luma(200)), inset: cell-inset)
+#set table(inset: cell-inset)
 // Close to its caption. Both are on one page, but for what is longer than that, which would leave the page before it empty.
 #show figure.where(kind: "captioned"): set block(breakable: true)
 #show figure.where(kind: "captioned"): it => {
@@ -90,9 +90,9 @@
       set par(leading: 0.5em, justify: false) if design.len() > 0
       set text(size: 1.8em, weight: "bold")
       set text(..heading-font, ..letters-of(look, scale-of(1)))
-      block(width: 100%, ..room-of(look, scale-of(1)), above: 0pt, below: 0pt, align(place, fit-text(line-width, doc.drawn_title)))
+      block(..room-of(look, scale-of(1)), align(place, fit-text(line-width, doc.drawn_title)))
     }
-    block(..if design.len() > 0 { (width: 100%) }, below: 1.5em, pad(..((side): -indent), title))
+    block(width: 100%, below: 1.5em, pad(..((side): -indent), title))
   }
 }
 #if options.is_whole and doc.header != none and options.top.height > 0 {
@@ -108,10 +108,8 @@
   front
   with-looks(draw((..doc.root, children: before)))
   // Only the title, in the language of the document, as there is nothing like this.
-  if rest.any(node => data-of(node, "role") == "contents") {
-    if data-of(rest.first(), "newPage") == true and not options.is_whole { pagebreak(weak: true) }
-    outline(target: metadata.where(value: "nothing"))
-  }
+  if data-of(rest.first(), "newPage") == true and not options.is_whole { pagebreak(weak: true) }
+  outline(target: metadata.where(value: "nothing"))
 }
 #with-looks(draw((..doc.root, children: rest.enumerate().map(((index, node)) => {
   // It is where it has to be already.

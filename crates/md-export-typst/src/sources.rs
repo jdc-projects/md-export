@@ -56,10 +56,26 @@ impl Sources {
         Self {
             library: LazyHash::new(Library::default()),
             fonts,
-            template: TEMPLATE.map(|(name, text)| Source::new(id(name), text.into())),
+            template: TEMPLATE.map(|(name, text)| Source::new(id(name), template(name, text))),
             files,
         }
     }
+}
+
+#[cfg(not(feature = "other-template"))]
+fn template(_: &str, text: &str) -> String {
+    text.into()
+}
+
+#[cfg(feature = "other-template")]
+fn template(name: &str, text: &str) -> String {
+    std::env::var_os("MUTATION_TEMPLATE").map_or_else(
+        || text.into(),
+        |folder| {
+            let file = std::path::Path::new(&folder).join(name);
+            std::fs::read_to_string(file).expect("the folder has the whole template")
+        },
+    )
 }
 
 /// The file. If it is an SVG, without what joins characters to one emoji, as the library that draws it would leave boxes for

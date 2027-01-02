@@ -1,0 +1,207 @@
+# Rows of columns and groups go to the next page if they fit there, on turned pages too, and an image of all has no pages.
+args = []
+trust = ["."]
+
+[files]
+"turned.md" = '''
+# Upright
+
+Text
+
+<!-- landscape -->
+
+iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+
+A iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+'''
+"turned-groups.md" = '''
+# Upright
+
+<!-- landscape -->
+
+```nodes
+[line("Before"), box({"group": True}, *lines(9)), box({"columns": [1, 1]}, box({}, *lines(9)), line("Beside"))]
+```
+'''
+"turned-tall.md" = '''
+# Upright
+
+<!-- landscape -->
+
+```nodes
+[line("Before"), box({"group": True}, *lines(14))]
+```
+'''
+"empty.md" = '''
+```nodes
+[line("Before"), box({"marker": "1."}), box({"marker": "1."}, title="Only a title"), box({"marker": "▼"}, heading(2, "A heading"), line("In it")), line("After")]
+```
+'''
+"rows.md" = '''
+```nodes
+[*lines(12), box({"columns": [1, 1]}, box({}, *lines(6)), line("Beside"), box({}, *lines(6)), line("Beside"))]
+```
+'''
+"rows-tall.md" = '''
+```nodes
+[line("Before"), box({"columns": [1, 1]}, box({}, *lines(24)), box({}, line("Beside")))]
+```
+'''
+"group.md" = '''
+```nodes
+[*lines(12), box({"group": True}, *lines(6), line("Signed", space=2))]
+```
+'''
+"group-tall.md" = '''
+```nodes
+[line("Before"), box({"group": True}, *lines(24))]
+```
+'''
+"group-of-columns.md" = '''
+```nodes
+[*lines(12), box({"group": True}, line("Together"), box({"columns": [1, 1]}, box({}, *lines(5)), line("Beside")), box({"group": True}, *lines(2)))]
+```
+'''
+"group-in-group.md" = '''
+```nodes
+[box({"group": True}, box({"group": True}, table(["One", "Two"], ["a", "b"]), line("The caption", caption=True)), line("After it"))]
+```
+'''
+"many-columns.md" = '''
+```nodes
+[box({"columns": [1] * 12}, *[line(str(number)) for number in range(1, 15)]), box({"columns": [3, 1]}, line("Three of four"), line("One"), line("Alone in its row")), box({"columns": [1, 1]}, box({"marker": "▼"}, line("In it"), title="Open"), box({"columns": [1, 1]}, line("In one"), line("Too")))]
+```
+'''
+"nodes/md-export-plugin.yaml" = '''
+{ contract: 1, name: nodes, kind: transform, command: [python, nodes.py], match: [{ type: code, lang: nodes }] }
+'''
+"nodes/nodes.py" = '''
+import json, sys
+
+
+def text(value, **look):
+    return {"type": "text", "value": value, **({"data": {"look": look}} if look else {})}
+
+
+def line(*children, **data):
+    children = [text(child) if isinstance(child, str) else child for child in children]
+    return {"type": "paragraph", "children": children, "data": data}
+
+
+def heading(depth, value, **data):
+    return {"type": "heading", "depth": depth, "children": [text(value)], "data": data}
+
+
+def box(data, *children, title=None):
+    attributes = {"title": title} if title else {}
+    return {"type": "containerDirective", "name": "card", "attributes": attributes, "data": data, "children": children}
+
+
+def items(*children, start=None, **data):
+    children = [{"type": "listItem", "children": child} for child in children]
+    return {"type": "list", "ordered": start is not None, "start": start, "children": children, "data": data}
+
+
+def table(*rows, **data):
+    cells = [[{"type": "tableCell", "children": [text(cell)]} for cell in row] for row in rows]
+    return {"type": "table", "align": [None] * len(rows[0]), "children": [{"type": "tableRow", "children": row} for row in cells], "data": data}
+
+
+def lines(count):
+    return [line(f"Line {number} of {count}") for number in range(1, count + 1)]
+
+
+request = json.load(sys.stdin.buffer)
+replacements = [{"id": node["id"], "nodes": eval(node["node"]["value"])} for node in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+"md-export.yaml" = '''
+version: 1
+plugins:
+  nodes: { path: nodes }
+  png: { options: { paper: a6, margin: 10mm, scale: 1 } }
+jobs:
+  pages: { files: ['*.md'], output: pages, mode: files, format: png, options: { png: { pages: separate } } }
+  banded: { files: [turned.md], output: pages/banded.png, mode: combined, design: { extends: plain, header: { left: A long text that needs more than one line on an upright page, right: Another long text that needs more than one line }, footer: { left: Left, right: Right } }, options: { png: { pages: separate } } }
+  whole: { files: ['*.md'], exclude: ['turned*.md'], output: whole, mode: files, format: png }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[png]
+files = [
+  "pages/turned-1.png",
+  "pages/turned-2.png",
+  "pages/turned-3.png",
+  "pages/turned-groups-1.png",
+  "pages/turned-groups-2.png",
+  "pages/turned-groups-3.png",
+  "pages/turned-tall-2.png",
+  "pages/turned-tall-3.png",
+  "pages/banded-2.png",
+  "pages/banded-3.png",
+  "pages/empty-1.png",
+  "pages/rows-1.png",
+  "pages/rows-2.png",
+  "pages/rows-tall-1.png",
+  "pages/rows-tall-2.png",
+  "pages/group-1.png",
+  "pages/group-2.png",
+  "pages/group-tall-1.png",
+  "pages/group-tall-2.png",
+  "pages/group-of-columns-1.png",
+  "pages/group-of-columns-2.png",
+  "pages/many-columns-1.png",
+  "pages/group-in-group-1.png",
+  "whole/empty.png",
+  "whole/rows.png",
+  "whole/rows-tall.png",
+  "whole/group.png",
+  "whole/group-tall.png",
+  "whole/group-of-columns.png",
+  "whole/group-in-group.png",
+  "whole/many-columns.png",
+]

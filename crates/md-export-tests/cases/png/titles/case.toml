@@ -1,0 +1,122 @@
+# Titles and subtitles of each kind of design, of one document and of several.
+args = []
+
+[files]
+"sub.md" = '''
+---
+subtitle: iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+---
+# Title
+
+The lead, in words enough for more than one line of it, so here are some more.
+
+Text
+'''
+"sub-text.md" = '''
+---
+subtitle: A longer one of several words, which needs two lines or more of this narrow page to be read
+---
+# A title
+
+## Part
+
+Text
+'''
+"a.md" = '''
+# First
+
+Text
+
+<!-- page break -->
+'''
+"turned.md" = '''
+# Turned
+
+<!-- landscape -->
+
+Text
+'''
+"text.md" = '''
+Only text
+'''
+"more.md" = '''
+More of it
+'''
+"b.md" = '''
+# Second
+
+## Inside
+
+Text
+'''
+"lead/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+spacing: roomy
+body: { align: justify, indent: 3, lead: { colour: primary } }
+subtitle: { size: 1.5 }
+'''
+"centred/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+body: { align: justify }
+headings: { 1: { align: center, line_below: { colour: primary }, size: 1.5 } }
+'''
+"md-export.yaml" = '''
+version: 1
+plugins:
+  png: { options: { paper: a6, margin: 5mm, scale: 1 } }
+jobs:
+  sub-plain: { files: ['sub*.md'], output: sub-plain, mode: files, format: png, design: { extends: plain, primary: "#c8102e" } }
+  sub-bold: { files: ['sub*.md'], output: sub-bold, mode: files, format: png, design: bold }
+  sub-swiss: { files: ['sub*.md'], output: sub-swiss, mode: files, format: png, design: swiss }
+  sub-lead: { files: ['sub*.md'], output: sub-lead, mode: files, format: png, design: ./lead }
+  book-plain: { files: [a.md, b.md], output: book-plain.png, mode: combined, title: A title that is long enough for two lines or even three of this narrow page, design: { extends: plain, primary: "#c8102e" } }
+  book-bold: { files: [a.md, b.md], output: book-bold.png, mode: combined, title: A title that is long enough for two lines or even three of this narrow page, design: bold }
+  book-swiss: { files: [a.md, b.md], output: book-swiss.png, mode: combined, title: A title that is long enough for two lines or even three of this narrow page, design: swiss }
+  book-lead: { files: [a.md, b.md], output: book-lead.png, mode: combined, title: A title that is long enough for two lines or even three of this narrow page, design: ./lead }
+  book-centred: { files: [a.md, b.md], output: book-centred.png, mode: combined, title: A title that is long enough for two lines or even three of this narrow page, design: ./centred }
+  book-none: { files: [a.md, b.md], output: book-none.png, mode: combined, title: A title that is long enough for two lines or even three of this narrow page }
+  no-contents: { files: [text.md, more.md], output: no-contents.png, mode: combined, title: A title that is long enough for two lines or even three of this narrow page }
+  turned: { files: [turned.md, b.md], output: turned.png, mode: combined, options: { png: { pages: separate } } }
+  pages-book: { files: [a.md, b.md], output: pages-book.png, mode: combined, options: { png: { pages: separate } }, title: A title that is long enough for two lines or even three of this narrow page, design: { extends: plain } }
+  pages-cover: { files: [a.md, b.md], output: pages-cover.png, mode: combined, options: { png: { pages: separate } }, title: A title that is long enough for two lines or even three of this narrow page, design: { extends: modern, cover: true } }
+  pages-no-title: { files: [a.md, b.md], output: pages-no-title.png, mode: combined, options: { png: { pages: separate } } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[png]
+files = [
+  "sub-plain/sub.png",
+  "sub-plain/sub-text.png",
+  "sub-bold/sub.png",
+  "sub-bold/sub-text.png",
+  "sub-swiss/sub.png",
+  "sub-swiss/sub-text.png",
+  "sub-lead/sub.png",
+  "sub-lead/sub-text.png",
+  "book-plain.png",
+  "book-bold.png",
+  "book-swiss.png",
+  "book-lead.png",
+  "book-centred.png",
+  "book-none.png",
+  "no-contents.png",
+  "turned-3.png",
+  "turned-4.png",
+  "pages-book-1.png",
+  "pages-book-2.png",
+  "pages-book-3.png",
+  "pages-cover-1.png",
+  "pages-cover-2.png",
+  "pages-cover-3.png",
+  "pages-no-title-1.png",
+  "pages-no-title-2.png",
+  "pages-no-title-3.png",
+]

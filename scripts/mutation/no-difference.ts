@@ -19,6 +19,20 @@ const always = (
   line,
 });
 
+/** The same for the template of PDFs and images: each such as `if a «>» b -> >=`, with enough beside it to be the only one. */
+const inTemplate = (why: string, file: string, ...changes: string[]): Known[] =>
+  changes.map((change) => {
+    const at = change.lastIndexOf(" -> ");
+    const [place, to] = [change.slice(0, at), change.slice(at + 4)].map((text) =>
+      RegExp.escape(text),
+    );
+    return {
+      why,
+      file: `crates/md-export-typst/src/template/${file}`,
+      change: new RegExp(`^\\w+: .* -> ${to} in: .*${place}`),
+    };
+  });
+
 /** Changes that nobody could notice, each with the reason. */
 export const NO_DIFFERENCE: Known[] = [
   {
@@ -601,4 +615,223 @@ export const NO_DIFFERENCE: Known[] = [
     change: /^Regex: /,
     line: /list\.match/,
   },
+  ...inTemplate(
+    "nothing follows in the block that it could be kept with",
+    "boxes.typ",
+    "others.len() «>» 0 -> >=",
+  ),
+  ...inTemplate(
+    "what is in it, or around it, is kept on one page too, or there is only one page",
+    "boxes.typ",
+    "#let whole(body) = { «set block(breakable: false)» -> none",
+    "set block(breakable: «false»); body } -> true",
+    "std.grid.cell(breakable: «false», whole(drawn)) -> true",
+    "return all(_ => «false») -> true",
+    "{ all(_ => «false») } -> true",
+  ),
+  ...inTemplate(
+    "it is as tall either way, and only that is measured",
+    "boxes.typ",
+    "row(cells, «true») -> false",
+  ),
+  ...inTemplate(
+    "what fits exactly, or all but a rounding error, could be on either side",
+    "boxes.typ",
+    ".height «<» 0.9 * page-height() -> <=",
+    ".height «<» most * page-height() -> <=",
+  ),
+  ...inTemplate(
+    "what fits exactly, or all but a rounding error, could be on either side",
+    "draw.typ",
+    "height «<» most, ..head -> <=",
+    "height «>» 0.9 -> >=",
+  ),
+  ...inTemplate(
+    "what fits exactly, or all but a rounding error, could be on either side",
+    "running.typ",
+    "own.height «<=» room.height -> <",
+    "scale «<=» page-line() -> <",
+    "calc.max(«0.01», used.map -> 0.02",
+  ),
+  ...inTemplate(
+    "what fits exactly, or all but a rounding error, could be on either side",
+    "tables.typ",
+    "measure(strong(longest)).width + 2 * cell-inset «+» slack -> -",
+    "measure(cell).width + 2 * cell-inset «+» slack -> -",
+    "if rest «<» 0pt -> <=",
+    "if rest < «0pt» -> 1pt",
+    "own => own «<=» share -> <",
+  ),
+  ...inTemplate(
+    "what fits exactly, or all but a rounding error, could be on either side",
+    "words.typ",
+    "#let slack = «0.01pt» -> 0.02pt",
+    "* scale > width «+» slack -> -",
+    "* scale «>» width + slack -> >=",
+    "start - from, end - from))).width «>» width + slack -> >=",
+  ),
+  ...inTemplate(
+    "a flexible column that is alone, or has others like it, has the same share",
+    "boxes.typ",
+    "columns: («1fr»,) -> 2fr",
+    "share * «1fr» -> 2fr",
+  ),
+  ...inTemplate(
+    "a flexible column that is alone, or has others like it, has the same share",
+    "draw.typ",
+    "box(width: «1fr», repeat -> 2fr",
+    "(0.75em, «1fr») -> 2fr",
+    "1pt * «1fr» -> 2fr",
+    "own / «1pt» * 1fr -> 2pt",
+  ),
+  ...inTemplate(
+    "a flexible column that is alone, or has others like it, has the same share",
+    "running.typ",
+    "column-gutter: «1fr» -> 2fr",
+  ),
+  ...inTemplate(
+    "it only saves time, as what it leaves out would change nothing",
+    "boxes.typ",
+    "if «options.is_whole» { return all -> false",
+    "context if «not block.breakable» { all -> false",
+  ),
+  ...inTemplate(
+    "it only saves time, as what it leaves out would change nothing",
+    "draw.typ",
+    "if «data.len() > 0» { -> true",
+    "if data.len() «>» 0 { -> >=",
+    'if «kind == "text" and data.len() == 0 and "pieces" not in node» -> false',
+    "if «is-narrow(node, column)» -> false",
+    "if «height >= most» -> true",
+    "if height «>=» most -> >",
+  ),
+  ...inTemplate(
+    "it only saves time, as what it leaves out would change nothing",
+    "tables.typ",
+    "fold(«0», (most -> 1",
+    "end «-» start -> +",
+    "longest * «1.4» * largest -> 2.8",
+    "size «<=» column -> <",
+    "column - «2» * cell-inset -> 4",
+  ),
+  ...inTemplate(
+    "it only saves time, as what it leaves out would change nothing",
+    "words.typ",
+    "if «words.len() == 0» { body } -> false",
+    "if «words.len() == 0» { return body } -> false",
+    "width / («1.4» * scale -> 2.8",
+    "end «-» start > most -> +",
+    "end - start «>» most -> >=",
+    "if «wide.len() == 0» -> false",
+    "if «not doc.has_sizes» -> false",
+    "if «doc.has_sizes» -> true",
+  ),
+  ...inTemplate(
+    "a line can break there already, as what cannot break is one word",
+    "words.typ",
+    "start «<» to and -> <=",
+    "end «>» from -> >=",
+  ),
+  ...inTemplate(
+    "what is only measured is not in what breaks words",
+    "words.typ",
+    "measure(starts(«0», body)) -> 1",
+  ),
+  ...inTemplate(
+    "text in its usual size is as far apart either way",
+    "words.typ",
+    "scale «<=» 1 -> <",
+  ),
+  ...inTemplate(
+    "Typst and md-export find the same lines in code, so this is only for a mistake of ours",
+    "words.typ",
+    "sum(default: «0») != -> 1",
+    "pieces == none «or» pieces.map -> and",
+    "if «pieces == none or pieces.map(piece => piece.text.len()).sum(default: 0) != line.text.len()» -> false",
+    "line.text.len() «+» 1),))) -> -",
+    "((«1», line.text.len() -> 2",
+    "line.text.len() + «1»),))) -> 2",
+  ),
+  ...inTemplate(
+    "nothing lists these, as the outline has only what md-export puts there",
+    "boxes.typ",
+    "outlined: «false» -> true",
+  ),
+  ...inTemplate(
+    "only text in a paragraph, heading, cell or title is measured, and that has a place",
+    "draw.typ",
+    'text(features: (from: node.at("from", default: «0») -> 1',
+    'if "pieces" not in node { starts(node.at("from", default: «0») -> 1',
+    'if words == none { starts(node.at("from", default: «0») -> 1',
+  ),
+  ...inTemplate(
+    "Typst lays out again until it has found the place, and only the last time counts",
+    "draw.typ",
+    "if «places.len() > 0» { str -> true",
+    "if places.len() «>» 0 { str -> >=",
+  ),
+  ...inTemplate(
+    "no column is narrower than what is beside its text",
+    "draw.typ",
+    "calc.max(«1pt», width -> 2pt",
+  ),
+  ...inTemplate(
+    "nothing of another kind gets there",
+    "draw.typ",
+    'if «kind == "root" or kind == "part"» -> true',
+  ),
+  ...inTemplate(
+    "nothing before it has ended the page already",
+    "draw.typ",
+    "pagebreak(weak: «true») } } -> false",
+  ),
+  ...inTemplate(
+    "nothing before it has ended the page already",
+    "page.typ",
+    "not options.is_whole { pagebreak(weak: «true») } -> false",
+  ),
+  ...inTemplate(
+    "without an indent, nothing starts further out, and none is as small as a point",
+    "headings.typ",
+    "indent > «0pt» -> 1pt",
+  ),
+  ...inTemplate("a heading has at most six levels", "headings.typ", "range(1, «7») -> 14"),
+  ...inTemplate(
+    "there is nothing of this height, or much more than a point",
+    "page.typ",
+    "options.bottom.height > «0» -> 1",
+    "options.top.height > «0» -> 1",
+  ),
+  ...inTemplate(
+    "a PDF without labels for its pages counts them in the same way",
+    "page.typ",
+    "numbering: if «options.page_numbers» -> true",
+  ),
+  ...inTemplate("nothing is below it", "page.typ", "height: «100%», place -> 200%"),
+  ...inTemplate(
+    "it is at the edge of the page, and ends there",
+    "running.typ",
+    "rect(width: «100%» -> 200%",
+  ),
+  ...inTemplate(
+    "it only counts with a size, which then is there",
+    "page.typ",
+    'look.at("size", default: «1») -> 2',
+  ),
+  ...inTemplate(
+    "it only changes the space above and below, which nothing has at its own edge",
+    "page.typ",
+    "room-of(look, scale-of(«1»)), align -> 2",
+  ),
+  ...inTemplate(
+    "a point is less than any word or logo, and goes into the space between",
+    "running.typ",
+    "calc.max(«0», ..pieces -> 1",
+    "sum(default: «0»), widest-word -> 1",
+  ),
+  ...inTemplate(
+    "one of the columns is always narrow enough to count",
+    "tables.typ",
+    "sum(default: «0pt») -> 1pt",
+  ),
 ];

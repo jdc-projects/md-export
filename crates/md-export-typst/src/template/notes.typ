@@ -13,7 +13,6 @@
   for (index, child) in item.at("children", default: ()).enumerate() {
     if index == 0 and child.type == "paragraph" {
       aligned(child, fit(width, child.text, { anchor(child); for part in child.children { draw(part) } }, scale: largest(child)))
-      if item.children.len() > 1 and item.children.at(1).type != "list" { parbreak() }
     } else { draw(child) }
   }
 }

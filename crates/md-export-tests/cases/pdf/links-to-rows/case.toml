@@ -1,0 +1,29 @@
+# A link leads to a row of a table, however many cells that has.
+args = ["convert", "page.md", "--format", "pdf"]
+
+[files]
+"page.md" = '''
+To [one](#one) and [three](#three).
+
+<table>
+<tr><th>A</th></tr>
+<tr id="one"><td>a</td></tr>
+</table>
+
+<table>
+<tr><th>A</th><th>B</th><th>C</th></tr>
+<tr id="three"><td>a</td><td>b</td><td>c</td></tr>
+</table>
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["To one and three."]
+headings = ["one", "three"]
+look = false

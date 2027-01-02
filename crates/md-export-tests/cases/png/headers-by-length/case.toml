@@ -1,0 +1,311 @@
+# What is in a header or footer shares its width, and is smaller if it has to be.
+args = []
+
+[files]
+"page.md" = '''
+Text
+'''
+"long.md" = '''
+Paragraph 1
+
+Paragraph 2
+
+Paragraph 3
+
+Paragraph 4
+
+Paragraph 5
+
+Paragraph 6
+
+Paragraph 7
+
+Paragraph 8
+
+Paragraph 9
+
+Paragraph 10
+
+Paragraph 11
+
+Paragraph 12
+
+Paragraph 13
+
+Paragraph 14
+
+Paragraph 15
+
+Paragraph 16
+
+Paragraph 17
+
+Paragraph 18
+
+Paragraph 19
+
+Paragraph 20
+
+Paragraph 21
+
+Paragraph 22
+
+Paragraph 23
+
+Paragraph 24
+
+Paragraph 25
+
+Paragraph 26
+
+Paragraph 27
+
+Paragraph 28
+
+Paragraph 29
+
+Paragraph 30
+
+Paragraph 31
+
+Paragraph 32
+
+Paragraph 33
+
+Paragraph 34
+
+Paragraph 35
+
+Paragraph 36
+
+Paragraph 37
+
+Paragraph 38
+
+Paragraph 39
+
+Paragraph 40
+
+Paragraph 41
+
+Paragraph 42
+
+Paragraph 43
+
+Paragraph 44
+
+Paragraph 45
+
+Paragraph 46
+
+Paragraph 47
+
+Paragraph 48
+
+Paragraph 49
+
+Paragraph 50
+
+Paragraph 51
+
+Paragraph 52
+
+Paragraph 53
+
+Paragraph 54
+
+Paragraph 55
+
+Paragraph 56
+
+Paragraph 57
+
+Paragraph 58
+
+Paragraph 59
+
+Paragraph 60
+
+Paragraph 61
+
+Paragraph 62
+
+Paragraph 63
+
+Paragraph 64
+
+Paragraph 65
+
+Paragraph 66
+
+Paragraph 67
+
+Paragraph 68
+
+Paragraph 69
+
+Paragraph 70
+
+Paragraph 71
+
+Paragraph 72
+
+Paragraph 73
+
+Paragraph 74
+
+Paragraph 75
+
+Paragraph 76
+
+Paragraph 77
+
+Paragraph 78
+
+Paragraph 79
+
+Paragraph 80
+
+Paragraph 81
+
+Paragraph 82
+
+Paragraph 83
+
+Paragraph 84
+
+Paragraph 85
+
+Paragraph 86
+
+Paragraph 87
+
+Paragraph 88
+
+Paragraph 89
+
+Paragraph 90
+
+Paragraph 91
+
+Paragraph 92
+
+Paragraph 93
+
+Paragraph 94
+
+Paragraph 95
+
+Paragraph 96
+
+Paragraph 97
+
+Paragraph 98
+
+Paragraph 99
+
+Paragraph 100
+
+Paragraph 101
+
+Paragraph 102
+
+Paragraph 103
+
+Paragraph 104
+
+Paragraph 105
+
+Paragraph 106
+
+Paragraph 107
+
+Paragraph 108
+
+Paragraph 109
+
+Paragraph 110
+'''
+"logo.svg" = '''
+<svg xmlns="http://www.w3.org/2000/svg" width="90" height="30"><rect width="90" height="30" fill="#c8102e"/></svg>
+'''
+"small.svg" = '''
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30"><rect width="30" height="30" fill="#c8102e"/></svg>
+'''
+"wide.svg" = '''
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="30"><rect width="400" height="30" fill="#c8102e"/></svg>
+'''
+"md-export.yaml" = '''
+version: 1
+plugins: { png: { options: { paper: a7, margin: 12mm, scale: 2, pages: separate } } }
+jobs:
+  length-1: { files: [page.md], output: length-1, mode: files, format: png, design: { extends: plain, header: { left: "Quarterly review of", right: Right } } }
+  length-2: { files: [page.md], output: length-2, mode: files, format: png, design: { extends: plain, header: { left: "Quarterly review of the harbour ferries and of", right: Right } } }
+  length-3: { files: [page.md], output: length-3, mode: files, format: png, design: { extends: plain, header: { left: "Quarterly review of the harbour ferries and of the new terminal building", right: Right } } }
+  three: { files: [page.md], output: three, mode: files, format: png, design: { extends: plain, header: { left: "A long text at the left side", middle: "In the middle", right: R }, footer: { left: L, middle: "A much longer text in the middle of it", right: "At the right" } } }
+  no-middle: { files: [page.md], output: no-middle, mode: files, format: png, design: { extends: plain, header: { left: "Short", right: "This is the much longer text of the two at the right" }, footer: { left: "Nothing at the right" } } }
+  only-middle: { files: [page.md], output: only-middle, mode: files, format: png, design: { extends: plain, header: { middle: "Only this is there, and it is long enough to need two lines" } } }
+  logo-first: { files: [page.md], output: logo-first, mode: files, format: png, design: { extends: plain, logo: logo.svg, header: { left: "{logo} Beside it, on more than one line of text", right: "Right" }, footer: { left: "{logo} {page}", right: "{pages}" } } }
+  logo-within: { files: [page.md], output: logo-within, mode: files, format: png, design: { extends: plain, logo: logo.svg, header: { left: "Before {logo} after", right: "A text for the rest of the line, which is long" }, footer: { left: "{logo}", middle: "{page} {logo}", right: "{logo} {logo}" } } }
+  narrow-2: { files: [page.md], output: narrow-2, mode: files, format: png, design: { extends: plain, logo: { file: small.svg, height: 4mm }, header: { left: "{logo} Quarterly review", middle: "the harbour", right: "and of" } }, options: { png: { paper: a8, margin: 5mm } } }
+  narrow-3: { files: [page.md], output: narrow-3, mode: files, format: png, design: { extends: plain, logo: { file: small.svg, height: 4mm }, header: { left: "{logo} Quarterly review of", middle: "the harbour ferries", right: "and of the" } }, options: { png: { paper: a8, margin: 5mm } } }
+  narrow-4: { files: [page.md], output: narrow-4, mode: files, format: png, design: { extends: plain, logo: { file: small.svg, height: 4mm }, header: { left: "{logo} Quarterly review of the", middle: "the harbour ferries and", right: "and of the new" } }, options: { png: { paper: a8, margin: 5mm } } }
+  narrow-5: { files: [page.md], output: narrow-5, mode: files, format: png, design: { extends: plain, logo: { file: small.svg, height: 4mm }, header: { left: "{logo} Quarterly review of the harbour", middle: "the harbour ferries and of", right: "and of the new terminal" } }, options: { png: { paper: a8, margin: 5mm } } }
+  narrow-6: { files: [page.md], output: narrow-6, mode: files, format: png, design: { extends: plain, logo: { file: small.svg, height: 4mm }, header: { left: "{logo} Quarterly review of the harbour ferries", middle: "the harbour ferries and of the", right: "and of the new terminal building" } }, options: { png: { paper: a8, margin: 5mm } } }
+  narrow-7: { files: [page.md], output: narrow-7, mode: files, format: png, design: { extends: plain, logo: { file: small.svg, height: 4mm }, header: { left: "{logo} Quarterly review of the harbour ferries and", middle: "the harbour ferries and of the new", right: "and of the new terminal building with" } }, options: { png: { paper: a8, margin: 5mm } } }
+  logo-word-11: { files: [page.md], output: logo-word-11, mode: files, format: png, design: { extends: plain, logo: { file: small.svg, height: 4mm }, header: { left: "{logo} AAAAAAAAAAA", right: CCCCCCCCCCCCCCC } }, options: { png: { paper: a8, margin: 5mm } } }
+  logo-word-12: { files: [page.md], output: logo-word-12, mode: files, format: png, design: { extends: plain, logo: { file: small.svg, height: 4mm }, header: { left: "{logo} AAAAAAAAAAAA", right: CCCCCCCCCCCCCCCC } }, options: { png: { paper: a8, margin: 5mm } } }
+  logo-word-13: { files: [page.md], output: logo-word-13, mode: files, format: png, design: { extends: plain, logo: { file: small.svg, height: 4mm }, header: { left: "{logo} AAAAAAAAAAAAA", right: CCCCCCCCCCCCCCCCC } }, options: { png: { paper: a8, margin: 5mm } } }
+  logo-word-14: { files: [page.md], output: logo-word-14, mode: files, format: png, design: { extends: plain, logo: { file: small.svg, height: 4mm }, header: { left: "{logo} AAAAAAAAAAAAAA", right: CCCCCCCCCCCCCCCCCC } }, options: { png: { paper: a8, margin: 5mm } } }
+  logo-word-15: { files: [page.md], output: logo-word-15, mode: files, format: png, design: { extends: plain, logo: { file: small.svg, height: 4mm }, header: { left: "{logo} AAAAAAAAAAAAAAA", right: CCCCCCCCCCCCCCCCCCC } }, options: { png: { paper: a8, margin: 5mm } } }
+  long-words-12: { files: [page.md], output: long-words-12, mode: files, format: png, design: { extends: plain, header: { left: AAAAAAAAAAAA, middle: BBBBBBBBBBBB, right: CCCCCCCCCCCC }, footer: { left: "-َ q̇ {page}" } }, options: { png: { paper: a8, margin: 5mm } } }
+  long-words-14: { files: [page.md], output: long-words-14, mode: files, format: png, design: { extends: plain, header: { left: AAAAAAAAAAAAAA, middle: BBBBBBBBBBBBBB, right: CCCCCCCCCCCCCC }, footer: { left: "-َ q̇ {page}" } }, options: { png: { paper: a8, margin: 5mm } } }
+  long-words-16: { files: [page.md], output: long-words-16, mode: files, format: png, design: { extends: plain, header: { left: AAAAAAAAAAAAAAAA, middle: BBBBBBBBBBBBBBBB, right: CCCCCCCCCCCCCCCC }, footer: { left: "-َ q̇ {page}" } }, options: { png: { paper: a8, margin: 5mm } } }
+  long-words-24: { files: [page.md], output: long-words-24, mode: files, format: png, design: { extends: plain, header: { left: AAAAAAAAAAAAAAAAAAAAAAAA, middle: BBBBBBBBBBBBBBBBBBBBBBBB, right: CCCCCCCCCCCCCCCCCCCCCCCC }, footer: { left: "-َ q̇ {page}" } }, options: { png: { paper: a8, margin: 5mm } } }
+  long-words-34: { files: [page.md], output: long-words-34, mode: files, format: png, design: { extends: plain, header: { left: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA, middle: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB, right: CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC }, footer: { left: "-َ q̇ {page}" } }, options: { png: { paper: a8, margin: 5mm } } }
+  long-words-48: { files: [page.md], output: long-words-48, mode: files, format: png, design: { extends: plain, header: { left: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA, middle: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB, right: CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC }, footer: { left: "-َ q̇ {page}" } }, options: { png: { paper: a8, margin: 5mm } } }
+  broken-address: { files: [page.md], output: broken-address, mode: files, format: png, design: { extends: plain, header: { left: "Quarterly review of the harbour", right: https://example.com/2026/harbour/quarterly-review/final } }, options: { png: { paper: a6, margin: 15mm } } }
+  broken-hyphens: { files: [page.md], output: broken-hyphens, mode: files, format: png, design: { extends: plain, header: { left: "quarterly-review-of-the-harbour-ferries-2026-final", right: Right } }, options: { png: { paper: a6, margin: 15mm } } }
+  many-pages: { files: [long.md], output: many-pages, mode: files, format: png, design: { extends: bold, footer: { left: "Quarterly review of the harbour ferries and of the new terminal building with its piers", right: "{page} / {pages}" } }, options: { png: { margin: 8mm } } }
+  logos: { files: [page.md], output: logos, mode: files, format: png, design: { extends: plain, logo: { file: small.svg, height: 4mm }, header: { left: "{logo}{logo}", right: "{logo}{page}", bar: { colour: primary } }, primary: "#c8102e" } }
+  logo-wide: { files: [page.md], output: logo-wide, mode: files, format: png, design: { extends: plain, logo: { file: wide.svg, height: 10mm }, header: { left: "{logo} Beside it, and long enough to be smaller on a page like this one" } } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[png]
+files = [
+  "length-1/page-1.png",
+  "length-2/page-1.png",
+  "length-3/page-1.png",
+  "three/page-1.png",
+  "no-middle/page-1.png",
+  "only-middle/page-1.png",
+  "logo-first/page-1.png",
+  "logo-within/page-1.png",
+  "narrow-2/page-1.png",
+  "narrow-3/page-1.png",
+  "narrow-4/page-1.png",
+  "narrow-5/page-1.png",
+  "narrow-6/page-1.png",
+  "narrow-7/page-1.png",
+  "logo-word-11/page-1.png",
+  "logo-word-12/page-1.png",
+  "logo-word-13/page-1.png",
+  "logo-word-14/page-1.png",
+  "logo-word-15/page-1.png",
+  "long-words-12/page-1.png",
+  "long-words-14/page-1.png",
+  "long-words-16/page-1.png",
+  "long-words-24/page-1.png",
+  "long-words-34/page-1.png",
+  "long-words-48/page-1.png",
+  "broken-address/page-1.png",
+  "broken-hyphens/page-1.png",
+  "many-pages/long-10.png",
+  "logos/page-1.png",
+  "logo-wide/page-1.png",
+]

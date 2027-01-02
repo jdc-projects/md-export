@@ -1,6 +1,6 @@
 //! Finds the words that may be too wide to fit, and the emoji.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use icu_segmenter::{LineSegmenter, options::LineBreakOptions};
 use md_export_text::fonts::EMOJI;
@@ -49,17 +49,43 @@ pub(crate) fn has_sizes(view: &Value) -> bool {
 
 /// The text with the start and end of each part of at least `shortest` bytes that a line cannot break, by Typst's rules.
 pub(crate) fn placed(whole: &str, shortest: usize, fonts: &Whole) -> Value {
-    let mut words = vec![];
+    let words = unbroken(whole).filter(|(_, word)| word.len() >= shortest);
+    let words: Vec<_> = words
+        .map(|(start, word)| [start + 1, start + word.len() + 1])
+        .collect();
+    json!({ "whole": whole, "words": words, "pieces": apart(whole, 1, fonts) })
+}
+
+/// What a line cannot break, by Typst's rules, and where it starts.
+pub(crate) fn unbroken(text: &str) -> impl Iterator<Item = (usize, &str)> {
     let mut start = 0;
     let segmenter = LineSegmenter::new_auto(LineBreakOptions::default());
-    for end in segmenter.segment_str(whole).skip(1) {
-        let length = whole[start..end].trim_end().len();
-        if length >= shortest {
-            words.push([start + 1, start + length + 1]);
-        }
+    let ends: Vec<_> = segmenter.segment_str(text).skip(1).collect();
+    ends.into_iter().map(move |end| {
+        let word = (start, text[start..end].trim_end());
         start = end;
+        word
+    })
+}
+
+/// Marks the keys whose text is in more than one font. `place_of` says where the font for a character is among those to try.
+pub(crate) fn place_keys(view: &mut Value, place_of: &impl Fn(char) -> usize) {
+    if is_key(view) {
+        let text = view["value"].as_str().unwrap_or_default();
+        // All of a cluster is in the font that has its rarest character.
+        let fonts = text.graphemes(true).filter_map(|cluster| {
+            let drawn = cluster
+                .chars()
+                .filter(|one| ![AS_EMOJI, JOINER].contains(one));
+            drawn.map(place_of).max()
+        });
+        let fonts: BTreeSet<_> = fonts.collect();
+        view["is_mixed"] = (fonts.len() > 1).into();
     }
-    json!({ "whole": whole, "words": words, "pieces": apart(whole, 1, fonts) })
+    let children = view.get_mut("children").and_then(Value::as_array_mut);
+    for child in children.into_iter().flatten() {
+        place_keys(child, place_of);
+    }
 }
 
 /// By the text of the line, as Typst draws it.

@@ -1,0 +1,255 @@
+# Words that each are a little longer than the last, wherever one may have to break: one that fits stays whole.
+args = []
+trust = ["."]
+
+[files]
+"blocks.md" = """
+```ladder
+text 82 93
+text-styles 82 93
+heading-1 46 57
+heading-1-styles 42 57
+heading-2 55 66
+heading-3 67 78
+quote 79 90
+sized 51 62
+key 38 43
+code 44 62
+```
+"""
+"styles.md" = """
+```ladder
+text-styles-after-more 25 50
+```
+"""
+"boxes.md" = """
+```ladder
+box 75 86
+box-title 62 73
+details 78 89
+details-title 78 89
+marker 77 88
+marker-title 77 88
+marker-heading 45 56
+marker-heading-2 52 63
+label 72 83
+```
+"""
+"lists.md" = """
+```ladder
+list 78 89
+list-9 78 89
+list-10 78 89
+list-100 74 86
+tasks 77 88
+tasks-9 74 85
+marks 79 90
+marks-3 76 87
+nested 75 86
+bare 82 93
+bare-in-list 74 85
+```
+"""
+"columns.md" = """
+```ladder
+columns 20 31
+columns-box 14 25
+cell 33 44
+cell-sized 19 30
+```
+"""
+"blocks-after.md" = """
+```ladder
+text 82 93 after
+text-styles 60 93 after
+heading-1 46 57 after
+heading-1-styles 30 57 after
+heading-2 55 66 after
+heading-2-sized 30 42 after
+heading-3 67 78 after
+quote 79 90 after
+sized 51 62 after
+key 38 54 after
+code 44 64 after
+```
+"""
+"boxes-after.md" = """
+```ladder
+box 75 86 after
+box-title 62 73 after
+details 78 89 after
+details-title 78 89 after
+marker 55 88 after
+marker-title 77 88 after
+marker-heading 45 56 after
+marker-heading-2 52 63 after
+label 72 83 after
+```
+"""
+"lists-after.md" = """
+```ladder
+list 78 89 after
+list-9 78 89 after
+list-10 78 89 after
+list-100 74 86 after
+tasks 77 88 after
+tasks-9 74 85 after
+marks 66 90 after
+marks-3 52 87 after
+nested 75 86 after
+bare 82 93 after
+bare-in-list 74 85 after
+```
+"""
+"columns-after.md" = """
+```ladder
+columns 20 31 after
+columns-box 14 25 after
+cell 33 44 after
+cell-sized 19 30 after
+```
+"""
+"md-export.yaml" = """
+version: 1
+plugins:
+  ladder: { path: ladder }
+  png: { options: { paper: a6, margin: 5mm, scale: 1 } }
+jobs:
+  plain: { files: ['*.md'], output: plain, mode: files, format: png }
+  filled: { files: ['*.md'], output: filled, mode: files, format: png, design: ./filled-design }
+"""
+"filled-design/design.yaml" = """
+version: 1
+extends: plain
+primary: '#123456'
+body: { indent: 2 }
+headings:
+  1: { size: 1.7, fill: primary, colour: '#ffffff' }
+  2: { size: 1.3 }
+boxes: { title_fill: true }
+quotes: { indent: 3 }
+"""
+"ladder/md-export-plugin.yaml" = "{ contract: 1, name: ladder, kind: transform, command: [python, ladder.py], match: [{ type: code, lang: ladder }] }"
+"ladder/ladder.py" = '''
+import json, sys
+
+
+def text(value, **look):
+    return {"type": "text", "value": value, **({"data": {"look": look}} if look else {})}
+
+
+def line(*children):
+    return {"type": "paragraph", "children": list(children)}
+
+
+def heading(depth, child):
+    return {"type": "heading", "depth": depth, "children": [child]}
+
+
+def box(data, *children, title=None):
+    attributes = {"title": title} if title else {}
+    return {"type": "containerDirective", "name": "card", "attributes": attributes, "data": data, "children": children}
+
+
+def items(*children, start=None, checked=None, data={}):
+    children = [{"type": "listItem", "checked": checked, "children": child} for child in children]
+    return {"type": "list", "ordered": start is not None, "start": start, "children": children, "data": data}
+
+
+def table(child):
+    rows = [[text("A"), text("B")], [child, child]]
+    rows = [{"type": "tableRow", "children": [{"type": "tableCell", "children": [cell]} for cell in row]} for row in rows]
+    return {"type": "table", "align": [None, None], "children": rows}
+
+
+def label(word):
+    return {**line(text(word)), "data": {"directiveLabel": True}}
+
+
+def in_styles(word):
+    return [text(word[:-5]), {"type": "emphasis", "children": [text(word[-5:])]}]
+
+
+OTHER = line(text("And"))
+WHERE = {
+    "text": lambda word: line(text(word)),
+    "text-styles": lambda word: line(*in_styles(word)),
+    "text-styles-after-more": lambda word: line(text("With much before it, for half a line or more: "), *in_styles(word)),
+    "heading-1": lambda word: heading(1, text(word)),
+    "heading-1-styles": lambda word: {**heading(1, text(word[5:])), "children": in_styles(word)},
+    "code": lambda word: {"type": "code", "lang": "js", "value": word},
+    "heading-2": lambda word: heading(2, text(word)),
+    "heading-2-sized": lambda word: heading(2, text(word, size=1.5)),
+    "heading-3": lambda word: heading(3, text(word)),
+    "quote": lambda word: {"type": "blockquote", "children": [line(text(word))]},
+    "sized": lambda word: line(text(word, size=1.5), text("-1")),
+    "key": lambda word: line({"type": "inlineCode", "value": word, "data": {"style": ["kbd"]}}),
+    "box": lambda word: box({}, line(text(word))),
+    "box-title": lambda word: box({}, OTHER, title=word),
+    "details": lambda word: box({"marker": "▼"}, line(text(word)), title="Title"),
+    "details-title": lambda word: box({"marker": "▼"}, OTHER, title=word),
+    "marker": lambda word: box({"marker": "(1)"}, OTHER, line(text(word))),
+    "marker-title": lambda word: box({"marker": "(1)"}, OTHER, title=word),
+    "marker-heading": lambda word: box({"marker": "1."}, heading(1, text(word)), OTHER),
+    "marker-heading-2": lambda word: box({"marker": "1."}, heading(2, text(word)), OTHER),
+    "label": lambda word: box({"marker": "12345"}, label(word), OTHER),
+    "list": lambda word: items([line(text(word))]),
+    "list-9": lambda word: items([OTHER], [line(text(word))], start=9),
+    "list-100": lambda word: items([line(text(word))], start=100),
+    "list-10": lambda word: items([line(text(word))], start=10),
+    "tasks": lambda word: items([line(text(word))], checked=True),
+    "tasks-9": lambda word: items([line(text(word))], start=1, checked=False),
+    "marks": lambda word: items([line(text(word))], data={"marker": "-"}),
+    "marks-3": lambda word: items([line(text(word))], data={"marker": "---"}),
+    "nested": lambda word: items([OTHER, items([line(text(word))])]),
+    "bare": lambda word: items([line(text(word))], data={"marker": ""}),
+    "bare-in-list": lambda word: items([OTHER, items([line(text(word))], data={"marker": ""})]),
+    "columns": lambda word: box({"columns": [1, 2]}, line(text(word)), OTHER),
+    "columns-box": lambda word: box({"columns": [1, 2]}, box({}, line(text(word))), OTHER),
+    "cell": lambda word: table(text(word)),
+    "cell-sized": lambda word: table(text(word, size=1.5)),
+}
+
+
+# A word after another goes to the next line whole if it fits there.
+def ladder(where, start, end, *after):
+    before = "Before it " if after else ""
+    yield line({"type": "strong", "children": [text(where)]})
+    for length in range(int(start), int(end)):
+        yield WHERE[where](before + "i" * length)
+    yield WHERE[where](before + "m" * (int(end) // 3))
+
+
+request = json.load(sys.stdin.buffer)
+replacements = [
+    {"id": node["id"], "nodes": [one for row in node["node"]["value"].splitlines() for one in ladder(*row.split())]}
+    for node in request["nodes"]
+]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[png]
+files = [
+  "plain/blocks.png",
+  "plain/blocks-after.png",
+  "plain/styles.png",
+  "plain/boxes.png",
+  "plain/boxes-after.png",
+  "plain/lists.png",
+  "plain/lists-after.png",
+  "plain/columns.png",
+  "plain/columns-after.png",
+  "filled/blocks.png",
+  "filled/blocks-after.png",
+  "filled/boxes.png",
+  "filled/boxes-after.png",
+  "filled/lists.png",
+  "filled/lists-after.png",
+  "filled/columns.png",
+  "filled/columns-after.png",
+]

@@ -1,0 +1,110 @@
+# Each setting of a design alone, as what one draws could otherwise be due to another.
+args = []
+
+[files]
+"page.md" = """
+# A title that is long enough for two lines of it
+
+First words of the document, in a paragraph of more than one line.
+
+## Part
+
+> A quote
+
+| One | Two |
+| --- | --- |
+| a   | b   |
+| c   | d   |
+| e   | f   |
+
+: What it has
+
+> [!NOTE]
+> In a box
+
+```js
+const a = 1;
+```
+"""
+"md-export.yaml" = """
+version: 1
+plugins:
+  callouts: { enabled: true }
+  png: { options: { paper: a6, margin: 10mm } }
+jobs:
+  table-line: { files: [page.md], output: table-line.png, mode: combined, design: ./table-line }
+  table-below: { files: [page.md], output: table-below.png, mode: combined, design: ./table-below }
+  table-head: { files: [page.md], output: table-head.png, mode: combined, design: ./table-head }
+  table-stripes: { files: [page.md], output: table-stripes.png, mode: combined, design: ./table-stripes }
+  table-rows: { files: [page.md], output: table-rows.png, mode: combined, design: ./table-rows }
+  table-ends: { files: [page.md], output: table-ends.png, mode: combined, design: ./table-ends }
+  lines: { files: [page.md], output: lines.png, mode: combined, design: ./lines }
+  boxes: { files: [page.md], output: boxes.png, mode: combined, design: ./boxes }
+  boxes-none: { files: [page.md], output: boxes-none.png, mode: combined, design: ./boxes-none }
+"""
+"table-line/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+tables: { line: { width: 3pt, colour: primary } }
+'''
+"table-below/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+tables: { header: { line: { width: 3pt, colour: primary } } }
+'''
+"table-head/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+tables: { header: { fill: primary, colour: "#ffffff" } }
+'''
+"table-stripes/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+tables: { stripes: "#9ec5fe" }
+'''
+"table-rows/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+tables: { lines: rows }
+'''
+"table-ends/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+tables: { lines: ends, width: full }
+'''
+"lines/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+headings: { 1: { line_above: { colour: primary } }, 2: { line_below: { width: 0pt, colour: primary }, italic: false } }
+quotes: { bar: { colour: primary } }
+'''
+"boxes/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+boxes: { border: { colour: primary }, bar: 0pt }
+captions: { italic: true }
+body: { align: justify }
+'''
+"boxes-none/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+boxes: { border: { width: 0pt }, bar: 1pt }
+code: { border: all }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[png]
+files = ["table-line.png", "table-below.png", "table-head.png", "table-stripes.png", "table-rows.png", "table-ends.png", "lines.png", "boxes.png", "boxes-none.png"]

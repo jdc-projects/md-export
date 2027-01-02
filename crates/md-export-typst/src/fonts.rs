@@ -3,7 +3,7 @@
 use md_export_contract::{Design, FontFile, FontStyle, ImageFormat, Problem, RenderRequest};
 use md_export_render::{problem, wrong};
 use md_export_text::{
-    fonts::{self, Choice, Named, NoChoice},
+    fonts::{self, Choice, Fonts, Named, NoChoice},
     svg_text,
 };
 
@@ -13,6 +13,14 @@ pub(crate) const DEFAULT_FONT: &str = "Libertinus Serif";
 pub(crate) fn is_only_named(family: &str, fonts: &[FontFile]) -> bool {
     let mut fonts = fonts.iter();
     fonts.any(|font| font.path.is_none() && font.family.eq_ignore_ascii_case(family))
+}
+
+pub(crate) fn has_character(fonts: &Fonts, family: &str, character: char) -> bool {
+    let mut indices = fonts.book.select_family(&family.to_lowercase());
+    indices.any(|index| {
+        let info = fonts.book.info(index);
+        info.is_some_and(|info| info.coverage.contains(character.into()))
+    })
 }
 
 /// The fonts of a design besides that of the text, by the settings that name them.

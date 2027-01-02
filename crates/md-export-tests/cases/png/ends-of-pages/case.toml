@@ -1,0 +1,380 @@
+# No line, heading or title is alone at the end of a page.
+args = []
+trust = ["."]
+
+[files]
+"paragraphs.md" = '''
+A paragraph of four lines, which is long enough to be on two pages, and then no line of it may be alone on either of them. So it goes on for a while, with some more words, until it has four lines.
+
+A paragraph of four lines, which is long enough to be on two pages, and then no line of it may be alone on either of them. So it goes on for a while, with some more words, until it has four lines.
+
+A paragraph of four lines, which is long enough to be on two pages, and then no line of it may be alone on either of them. So it goes on for a while, with some more words, until it has four lines.
+
+A paragraph of four lines, which is long enough to be on two pages, and then no line of it may be alone on either of them. So it goes on for a while, with some more words, until it has four lines.
+
+A paragraph of four lines, which is long enough to be on two pages, and then no line of it may be alone on either of them. So it goes on for a while, with some more words, until it has four lines.
+
+A paragraph of four lines, which is long enough to be on two pages, and then no line of it may be alone on either of them. So it goes on for a while, with some more words, until it has four lines.
+
+A paragraph of four lines, which is long enough to be on two pages, and then no line of it may be alone on either of them. So it goes on for a while, with some more words, until it has four lines.
+
+A paragraph of four lines, which is long enough to be on two pages, and then no line of it may be alone on either of them. So it goes on for a while, with some more words, until it has four lines.
+
+A paragraph of four lines, which is long enough to be on two pages, and then no line of it may be alone on either of them. So it goes on for a while, with some more words, until it has four lines.
+'''
+"heading-16.md" = '''
+```nodes
+[*lines(16), heading(2, "Part"), line("After it"), line("And more")]
+```
+'''
+"group-16.md" = '''
+```nodes
+[*lines(16), box({"group": True}, *lines(20), title="Titled")]
+```
+'''
+"heading-17.md" = '''
+```nodes
+[*lines(17), heading(2, "Part"), line("After it"), line("And more")]
+```
+'''
+"group-17.md" = '''
+```nodes
+[*lines(17), box({"group": True}, *lines(20), title="Titled")]
+```
+'''
+"heading-18.md" = '''
+```nodes
+[*lines(18), heading(2, "Part"), line("After it"), line("And more")]
+```
+'''
+"group-18.md" = '''
+```nodes
+[*lines(18), box({"group": True}, *lines(20), title="Titled")]
+```
+'''
+"details-13.md" = '''
+```nodes
+[*lines(13), line("Before"), box({"marker": "▼"}, *lines(20), title="Title")]
+```
+'''
+"untitled-13.md" = '''
+```nodes
+[*lines(13), line("Before"), box({"marker": "1."}, heading(2, "Part"), *lines(20))]
+```
+'''
+"only-title-13.md" = '''
+```nodes
+[*lines(13), line("Before"), box({"marker": "1."}, title="Only a title"), line("After it"), line("And more"), line("And more"), line("And more")]
+```
+'''
+"text-first-13.md" = '''
+```nodes
+[*lines(13), line("Before"), box({"marker": "1."}, line("First"), *lines(20))]
+```
+'''
+"group-plain-13.md" = '''
+```nodes
+[*lines(13), line("Before"), box({"marker": "", "group": True}, *lines(20), title="Title")]
+```
+'''
+"subtitle-13.md" = '''
+```nodes
+[*lines(15), line("Before"), line("A subtitle", role="subtitle"), line("After it"), line("And more")]
+```
+'''
+"details-14.md" = '''
+```nodes
+[*lines(14), line("Before"), box({"marker": "▼"}, *lines(20), title="Title")]
+```
+'''
+"untitled-14.md" = '''
+```nodes
+[*lines(14), line("Before"), box({"marker": "1."}, heading(2, "Part"), *lines(20))]
+```
+'''
+"only-title-14.md" = '''
+```nodes
+[*lines(14), line("Before"), box({"marker": "1."}, title="Only a title"), line("After it"), line("And more"), line("And more"), line("And more")]
+```
+'''
+"text-first-14.md" = '''
+```nodes
+[*lines(14), line("Before"), box({"marker": "1."}, line("First"), *lines(20))]
+```
+'''
+"group-plain-14.md" = '''
+```nodes
+[*lines(14), line("Before"), box({"marker": "", "group": True}, *lines(20), title="Title")]
+```
+'''
+"subtitle-14.md" = '''
+```nodes
+[*lines(16), line("Before"), line("A subtitle", role="subtitle"), line("After it"), line("And more")]
+```
+'''
+"details-15.md" = '''
+```nodes
+[*lines(15), line("Before"), box({"marker": "▼"}, *lines(20), title="Title")]
+```
+'''
+"untitled-15.md" = '''
+```nodes
+[*lines(15), line("Before"), box({"marker": "1."}, heading(2, "Part"), *lines(20))]
+```
+'''
+"only-title-15.md" = '''
+```nodes
+[*lines(15), line("Before"), box({"marker": "1."}, title="Only a title"), line("After it"), line("And more"), line("And more"), line("And more")]
+```
+'''
+"text-first-15.md" = '''
+```nodes
+[*lines(15), line("Before"), box({"marker": "1."}, line("First"), *lines(20))]
+```
+'''
+"group-plain-15.md" = '''
+```nodes
+[*lines(15), line("Before"), box({"marker": "", "group": True}, *lines(20), title="Title")]
+```
+'''
+"subtitle-15.md" = '''
+```nodes
+[*lines(17), line("Before"), line("A subtitle", role="subtitle"), line("After it"), line("And more")]
+```
+'''
+"details-16.md" = '''
+```nodes
+[*lines(16), line("Before"), box({"marker": "▼"}, *lines(20), title="Title")]
+```
+'''
+"untitled-16.md" = '''
+```nodes
+[*lines(16), line("Before"), box({"marker": "1."}, heading(2, "Part"), *lines(20))]
+```
+'''
+"only-title-16.md" = '''
+```nodes
+[*lines(16), line("Before"), box({"marker": "1."}, title="Only a title"), line("After it"), line("And more"), line("And more"), line("And more")]
+```
+'''
+"text-first-16.md" = '''
+```nodes
+[*lines(16), line("Before"), box({"marker": "1."}, line("First"), *lines(20))]
+```
+'''
+"group-plain-16.md" = '''
+```nodes
+[*lines(16), line("Before"), box({"marker": "", "group": True}, *lines(20), title="Title")]
+```
+'''
+"subtitle-16.md" = '''
+```nodes
+[*lines(18), line("Before"), line("A subtitle", role="subtitle"), line("After it"), line("And more")]
+```
+'''
+"notes.md" = '''
+One[^1], two[^2] and three[^3].
+
+[^1]: First.
+
+    Second of it.
+[^2]: With a list
+
+    - One
+[^3]: Alone
+'''
+"nodes/md-export-plugin.yaml" = '''
+{ contract: 1, name: nodes, kind: transform, command: [python, nodes.py], match: [{ type: code, lang: nodes }] }
+'''
+"nodes/nodes.py" = '''
+import json, sys
+
+
+def text(value, **look):
+    return {"type": "text", "value": value, **({"data": {"look": look}} if look else {})}
+
+
+def line(*children, **data):
+    children = [text(child) if isinstance(child, str) else child for child in children]
+    return {"type": "paragraph", "children": children, "data": data}
+
+
+def heading(depth, value, **data):
+    return {"type": "heading", "depth": depth, "children": [text(value)], "data": data}
+
+
+def box(data, *children, title=None):
+    attributes = {"title": title} if title else {}
+    return {"type": "containerDirective", "name": "card", "attributes": attributes, "data": data, "children": children}
+
+
+def items(*children, start=None, **data):
+    children = [{"type": "listItem", "children": child} for child in children]
+    return {"type": "list", "ordered": start is not None, "start": start, "children": children, "data": data}
+
+
+def table(*rows, **data):
+    cells = [[{"type": "tableCell", "children": [text(cell)]} for cell in row] for row in rows]
+    return {"type": "table", "align": [None] * len(rows[0]), "children": [{"type": "tableRow", "children": row} for row in cells], "data": data}
+
+
+def lines(count):
+    return [line(f"Line {number} of {count}") for number in range(1, count + 1)]
+
+
+request = json.load(sys.stdin.buffer)
+replacements = [{"id": node["id"], "nodes": eval(node["node"]["value"])} for node in request["nodes"]]
+print(json.dumps({"contract": 1, "replacements": replacements}))
+'''
+"set-in/design.yaml" = '''
+version: 1
+extends: plain
+primary: "#c8102e"
+body: { indent: 3 }
+headings: { 2: { line_above: { colour: primary } } }
+'''
+"md-export.yaml" = '''
+version: 1
+plugins:
+  nodes: { path: nodes }
+  png: { options: { paper: a6, margin: 10mm, scale: 1, pages: separate } }
+jobs:
+  pages: { files: ['*.md'], output: pages, mode: files, format: png }
+  set-in: { files: ['*.md'], output: set-in, mode: files, format: png, design: ./set-in }
+  no-numbers: { files: [notes.md], output: no-numbers, mode: files, format: png, options: { png: { page_numbers: false } } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[png]
+files = [
+  "pages/paragraphs-1.png",
+  "pages/paragraphs-2.png",
+  "pages/heading-16-1.png",
+  "pages/heading-16-2.png",
+  "pages/group-16-1.png",
+  "pages/group-16-2.png",
+  "pages/heading-17-1.png",
+  "pages/heading-17-2.png",
+  "pages/group-17-1.png",
+  "pages/group-17-2.png",
+  "pages/heading-18-1.png",
+  "pages/heading-18-2.png",
+  "pages/group-18-1.png",
+  "pages/group-18-2.png",
+  "pages/details-13-1.png",
+  "pages/details-13-2.png",
+  "pages/untitled-13-1.png",
+  "pages/untitled-13-2.png",
+  "pages/only-title-13-1.png",
+  "pages/only-title-13-2.png",
+  "pages/text-first-13-1.png",
+  "pages/text-first-13-2.png",
+  "pages/group-plain-13-1.png",
+  "pages/group-plain-13-2.png",
+  "pages/subtitle-13-1.png",
+  "pages/subtitle-13-2.png",
+  "pages/details-14-1.png",
+  "pages/details-14-2.png",
+  "pages/untitled-14-1.png",
+  "pages/untitled-14-2.png",
+  "pages/only-title-14-1.png",
+  "pages/only-title-14-2.png",
+  "pages/text-first-14-1.png",
+  "pages/text-first-14-2.png",
+  "pages/group-plain-14-1.png",
+  "pages/group-plain-14-2.png",
+  "pages/subtitle-14-1.png",
+  "pages/subtitle-14-2.png",
+  "pages/details-15-1.png",
+  "pages/details-15-2.png",
+  "pages/untitled-15-1.png",
+  "pages/untitled-15-2.png",
+  "pages/only-title-15-1.png",
+  "pages/only-title-15-2.png",
+  "pages/text-first-15-1.png",
+  "pages/text-first-15-2.png",
+  "pages/group-plain-15-1.png",
+  "pages/group-plain-15-2.png",
+  "pages/subtitle-15-1.png",
+  "pages/subtitle-15-2.png",
+  "pages/details-16-1.png",
+  "pages/details-16-2.png",
+  "pages/untitled-16-1.png",
+  "pages/untitled-16-2.png",
+  "pages/only-title-16-1.png",
+  "pages/only-title-16-2.png",
+  "pages/text-first-16-1.png",
+  "pages/text-first-16-2.png",
+  "pages/group-plain-16-1.png",
+  "pages/group-plain-16-2.png",
+  "pages/subtitle-16-1.png",
+  "pages/subtitle-16-2.png",
+  "set-in/paragraphs-1.png",
+  "set-in/paragraphs-2.png",
+  "set-in/heading-16-1.png",
+  "set-in/heading-16-2.png",
+  "set-in/group-16-1.png",
+  "set-in/group-16-2.png",
+  "set-in/heading-17-1.png",
+  "set-in/heading-17-2.png",
+  "set-in/group-17-1.png",
+  "set-in/group-17-2.png",
+  "set-in/heading-18-1.png",
+  "set-in/heading-18-2.png",
+  "set-in/group-18-1.png",
+  "set-in/group-18-2.png",
+  "set-in/details-13-1.png",
+  "set-in/details-13-2.png",
+  "set-in/untitled-13-1.png",
+  "set-in/untitled-13-2.png",
+  "set-in/only-title-13-1.png",
+  "set-in/only-title-13-2.png",
+  "set-in/text-first-13-1.png",
+  "set-in/text-first-13-2.png",
+  "set-in/group-plain-13-1.png",
+  "set-in/group-plain-13-2.png",
+  "set-in/subtitle-13-1.png",
+  "set-in/subtitle-13-2.png",
+  "set-in/details-14-1.png",
+  "set-in/details-14-2.png",
+  "set-in/untitled-14-1.png",
+  "set-in/untitled-14-2.png",
+  "set-in/only-title-14-1.png",
+  "set-in/only-title-14-2.png",
+  "set-in/text-first-14-1.png",
+  "set-in/text-first-14-2.png",
+  "set-in/group-plain-14-1.png",
+  "set-in/group-plain-14-2.png",
+  "set-in/subtitle-14-1.png",
+  "set-in/subtitle-14-2.png",
+  "set-in/details-15-1.png",
+  "set-in/details-15-2.png",
+  "set-in/untitled-15-1.png",
+  "set-in/untitled-15-2.png",
+  "set-in/only-title-15-1.png",
+  "set-in/only-title-15-2.png",
+  "set-in/text-first-15-1.png",
+  "set-in/text-first-15-2.png",
+  "set-in/group-plain-15-1.png",
+  "set-in/group-plain-15-2.png",
+  "set-in/subtitle-15-1.png",
+  "set-in/subtitle-15-2.png",
+  "set-in/details-16-1.png",
+  "set-in/details-16-2.png",
+  "set-in/untitled-16-1.png",
+  "set-in/untitled-16-2.png",
+  "set-in/only-title-16-1.png",
+  "set-in/only-title-16-2.png",
+  "set-in/text-first-16-1.png",
+  "set-in/text-first-16-2.png",
+  "set-in/group-plain-16-1.png",
+  "set-in/group-plain-16-2.png",
+  "set-in/subtitle-16-1.png",
+  "set-in/subtitle-16-2.png",
+  "pages/notes-1.png",
+  "no-numbers/notes-1.png",
+]

@@ -18,11 +18,9 @@
   (:
     ..if "above" in look { (above: (look.above * stretch + around-lines(scale)) * size) },
     ..if "below" in look { (below: (look.below * stretch + around-lines(scale)) * size) },
-    ..if fill != none or above != none or below != none { (
-      width: 100%, fill: fill, stroke: (top: above, bottom: below),
-      inset: (x: if fill != none { 0.3em + 4pt } else { 0pt }, top: if fill != none { 0.3em + 2pt } else if above != none { 0.4em } else { 0pt },
-        bottom: if fill != none { 0.3em + 2pt } else if below != none { 0.3em } else { 0pt }),
-    ) },
+    width: 100%, fill: fill, stroke: (top: above, bottom: below),
+    inset: (x: if fill != none { 0.3em + 4pt } else { 0pt }, top: if fill != none { 0.3em + 2pt } else if above != none { 0.4em } else { 0pt },
+      bottom: if fill != none { 0.3em + 2pt } else if below != none { 0.3em } else { 0pt }),
   )
 }
 

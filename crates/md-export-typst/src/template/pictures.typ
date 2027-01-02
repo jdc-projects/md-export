@@ -23,7 +23,7 @@
 }
 
 // Never wider than the page, nor so tall that a heading cannot fit above.
-#let picture(node, width: 0pt) = described(node.alt, {
+#let picture(node, width) = described(node.alt, {
   let show-at = image.with(node.url.trim("asset:", at: start), alt: node.alt, width: auto)
   let inline = doc.inline.at(node.url, default: none)
   if inline != none {
@@ -46,7 +46,7 @@
 
 #let has-picture(node) = node.type == "image" or node.at("children", default: ()).any(has-picture)
 #let checkbox(checked) = figure(alt: if checked { "Done" } else { "Not done" }, box(
-  width: 0.75em, height: 0.75em, stroke: 0.6pt, radius: 1.5pt, baseline: 0.05em,
+  width: 0.75em, height: 0.75em, stroke: 0.6pt, radius: 1.5pt,
   if checked { place(center + horizon, curve(
     stroke: 0.9pt, curve.move((0em, 0.2em)), curve.line((0.17em, 0.37em)), curve.line((0.45em, 0em)),
   )) },
