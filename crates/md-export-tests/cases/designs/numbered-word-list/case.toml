@@ -1,5 +1,6 @@
 # Word has one number or bullet for a line, so here all numbers are text.
 args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document", "footer", "footnotes", "header", "numbering", "settings"]
 
 [files]
 "page.md" = '''

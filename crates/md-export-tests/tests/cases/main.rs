@@ -45,6 +45,9 @@ struct Case {
     /// Whether the case only makes sense on Linux and macOS.
     #[serde(default)]
     unix_only: bool,
+    /// The parts of the Word file that `approved-word.xml` has, such as `styles`.
+    #[serde(default)]
+    approved_word: Vec<String>,
     expect: Expect,
     pdf: Option<pdf::Expect>,
     html: Option<html::Expect>,
@@ -83,6 +86,10 @@ fn run(path: &Path) -> datatest_stable::Result<()> {
     let case: Case = toml::from_str(&fs::read_to_string(path)?)?;
     let source = path.parent().ok_or("a case needs a directory")?;
 
+    let is_word_made = case.docx.is_some() || is_for_all_formats(source);
+    if !case.approved_word.is_empty() && !is_word_made {
+        return Err("it has approved_word, but makes no Word file".into());
+    }
     if case.unix_only && !cfg!(unix) {
         return Ok(());
     }
@@ -145,7 +152,9 @@ fn check_documents(
     }
     if let Some(expected) = &case.docx {
         let (again, _) = start(case, source, home)?;
-        if expected.check(folder)? != expected.check(again.path())? {
+        let word = expected.check(folder)?;
+        docx::approve(&word, &case.approved_word, source)?;
+        if word != expected.check(again.path())? {
             return Err("a second run gave a different file".into());
         }
     }
@@ -229,6 +238,9 @@ fn check_formats(case: &Case, source: &Path, home: &Path) -> Result<()> {
     }
     // Pictures in Word hold the shapes of their text, so what the page has in pictures is not looked for.
     docx::check(&word.data, &html::outside_pictures(&page, expected)?)?;
+    if case.docx.is_none() {
+        docx::approve(&word.data, &case.approved_word, source)?;
+    }
     let png = check_as_png(png, source)?;
 
     let files = agree::Files {
@@ -263,6 +275,9 @@ fn check_word(case: &Case, source: &Path, home: &Path) -> Result<()> {
     let expected = case.pdf.as_ref().map(|pdf| pdf.text.as_slice());
     let expected = html::outside_pictures(&page, expected.unwrap_or_default())?;
     docx::check(&word.data, &expected)?;
+    if case.docx.is_none() {
+        docx::approve(&word.data, &case.approved_word, source)?;
+    }
     let html = (&*page, &*html.warnings);
     let mut found = agree::differences_in_word(html, (&word.data, &word.warnings))?;
     let name = source.file_name().and_then(OsStr::to_str);
@@ -353,11 +368,9 @@ struct Converted {
 /// Runs a case again for another output.
 fn convert_to(name: &str, case: &Case, source: &Path, home: &Path) -> Result<Converted> {
     let mut args = case.args.clone();
-    args.truncate(
-        args.iter()
-            .position(|arg| arg == "-o")
-            .unwrap_or(args.len()),
-    );
+    if let Some(at) = args.iter().position(|arg| arg == "-o") {
+        args.drain(at..at + 2);
+    }
     args.extend(["-o", name].map(Into::into));
     let (folder, output) = start_with(&args, case, source, home)?;
     let warnings = String::from_utf8_lossy(&output.stderr).into_owned();

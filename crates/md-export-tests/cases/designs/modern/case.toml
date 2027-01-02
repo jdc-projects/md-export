@@ -1,4 +1,5 @@
 args = ["convert", "everything.md", "--design", "modern"]
+approved_word = ["document", "footnotes", "numbering", "styles"]
 shared = ["everything.md"]
 
 [files]

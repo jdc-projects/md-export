@@ -1,5 +1,6 @@
 # Text in two directions, and where its links lead, which the formats are compared for.
 args = ["convert", "page.md"]
+approved_word = ["document", "footnotes"]
 
 [expect]
 code = 0

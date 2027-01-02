@@ -1,5 +1,6 @@
 # The header is on each page, but its note only on the first.
 args = ["convert", "page.md"]
+approved_word = ["document", "footnotes"]
 files = { "md-export.yaml" = "{ version: 1, plugins: { pdf: { options: { paper: a6 } } } }" }
 
 [expect]

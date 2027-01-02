@@ -1,4 +1,5 @@
 args = ["convert", "everything.md", "--design", "datasheet"]
+approved_word = ["styles"]
 shared = ["everything.md"]
 
 [files]

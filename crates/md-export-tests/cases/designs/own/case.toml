@@ -1,5 +1,6 @@
 # From a folder that starts from ours by way of another, next to the config and not where the command runs.
 args = ["convert", "page.md", "-o", "page.html", "--config", "settings/mine.yaml"]
+approved_word = ["document", "footnotes", "styles"]
 
 [files]
 "page.md" = "# Title\n\nText\n"

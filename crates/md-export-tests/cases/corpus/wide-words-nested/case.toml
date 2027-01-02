@@ -1,5 +1,6 @@
 # Words that fit stay whole however deep they are, and code splits after an unusual end of line or a tab.
 args = ["convert", "page.md"]
+approved_word = ["document", "footnotes"]
 files = { "md-export.yaml" = "{ version: 1, plugins: { pdf: { options: { paper: a6, margin: 50pt } } } }" }
 
 [expect]

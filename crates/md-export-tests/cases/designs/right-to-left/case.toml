@@ -1,4 +1,5 @@
 args = ["convert", "page.md", "--design", "swiss"]
+approved_word = ["document", "footnotes", "styles"]
 
 [files]
 "page.md" = '''

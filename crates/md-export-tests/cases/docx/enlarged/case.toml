@@ -1,5 +1,6 @@
 # The PNG beside a drawing has two pixels for each that the document shows, where it is largest. The page has 642 for text.
 args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document", "footer", "footnotes", "header", "settings"]
 
 [files]
 "own.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='10'><rect fill='red' width='40' height='10'/></svg>"

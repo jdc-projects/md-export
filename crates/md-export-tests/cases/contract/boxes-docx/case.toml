@@ -1,5 +1,6 @@
 # Each look is a style of its own, that a reader can change.
 args = ["convert", "page.md", "--format", "docx"]
+approved_word = ["document", "footer", "footnotes", "header", "settings"]
 trust = ["."]
 
 [files]

@@ -1,5 +1,6 @@
 # Names and markers that Word has another use for, or that could end what they are in.
 args = ["convert", "page.md", "--format", "docx"]
+approved_word = ["document", "footer", "footnotes", "header", "settings"]
 trust = ["."]
 
 [files]

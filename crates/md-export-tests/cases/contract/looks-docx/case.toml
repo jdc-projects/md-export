@@ -1,5 +1,6 @@
 # A group is a row, which Word keeps on one page.
 args = ["convert", "page.md", "--format", "docx"]
+approved_word = ["document", "footer", "footnotes", "header", "settings"]
 trust = ["."]
 
 [files]

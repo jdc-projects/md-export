@@ -1,4 +1,5 @@
 args = ["run", "book"]
+approved_word = ["document", "footer", "footnotes", "header", "settings"]
 
 [files]
 "a.md" = "# First[^1]\n\nTo [b](b.md).\n\n[^1]: Note a."

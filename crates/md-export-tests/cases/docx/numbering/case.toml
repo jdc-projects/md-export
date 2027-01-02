@@ -1,5 +1,6 @@
 # Word counts captions itself, and its own fields say their numbers and list them, so that they stay right when the file changes.
 args = ["convert", "page.md", "-o", "page.docx", "--config", "config.yaml"]
+approved_word = ["document", "footer", "footnotes", "header", "numbering", "settings"]
 
 [files]
 "config.yaml" = "{ version: 1, plugins: { numbering: { enabled: true } } }"

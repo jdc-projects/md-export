@@ -1,4 +1,5 @@
 args = ["convert", "page.md", "-o", "page.html"]
+approved_word = ["styles"]
 
 [files]
 "page.md" = "`a`\n"

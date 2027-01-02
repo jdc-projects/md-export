@@ -45,7 +45,7 @@ pub(crate) fn check(pdf: &[u8], source: &Path) -> Result<()> {
 }
 
 /// Where pages that differ go.
-fn made(source: &Path) -> PathBuf {
+pub(crate) fn made(source: &Path) -> PathBuf {
     PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(source)
 }
 

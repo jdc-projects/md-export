@@ -1,5 +1,6 @@
 # A cover, key figures, badges and a signature. A group that does not fit goes to the next page.
 args = ["convert", "page.md"]
+approved_word = ["document", "footnotes"]
 trust = ["."]
 
 [files]

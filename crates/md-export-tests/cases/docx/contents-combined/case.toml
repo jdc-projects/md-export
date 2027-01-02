@@ -1,5 +1,6 @@
 # The list of a block keeps to its own document, by a bookmark around that, and links to it lead to a place before it, as Word replaces the list.
 args = ["run", "book"]
+approved_word = ["document", "footer", "footnotes", "header", "settings"]
 
 [files]
 "a.md" = "# A\n\n[To the list](#toc)\n\n<a id=toc></a>\n\n```contents\n```\n\n## In A\n"

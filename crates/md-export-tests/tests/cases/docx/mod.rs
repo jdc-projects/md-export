@@ -1,6 +1,7 @@
 //! Checks Word files for what makes Word repair or refuse them, or load something by itself, though the rules of the format
 //! allow it. Those rules are checked in `looks/word_format.rs`.
 
+mod approved;
 mod tree;
 
 use std::{
@@ -19,6 +20,7 @@ use crate::{
     made,
     pdf::squeeze,
 };
+pub(crate) use approved::approve;
 pub(crate) use tree::Node;
 
 pub(crate) const DOCUMENT: &str = "word/document.xml";

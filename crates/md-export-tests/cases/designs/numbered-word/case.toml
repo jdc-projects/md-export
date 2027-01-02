@@ -1,5 +1,6 @@
 # Word counts by itself, so that the numbers stay right when it is edited.
 args = ["convert", "page.md", "-o", "page.docx"]
+approved_word = ["document", "footer", "footnotes", "header", "numbering", "settings"]
 
 [files]
 "page.md" = '''
