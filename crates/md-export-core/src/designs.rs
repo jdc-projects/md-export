@@ -32,7 +32,7 @@ pub(crate) use options::{has, option, setting};
 
 use base::{Base, Place};
 use check::{check, check_offered, join_all};
-use layers::{lay, place_logo};
+use layers::{lay, place_logo, with_named_colours};
 use look::resolve;
 
 /// What a design that names no other starts from, and what applies without one.
@@ -123,7 +123,7 @@ impl Designs {
         let mut changes = changes;
         place_logo(&mut changes, folder, &self.listener)
             .map_err(|message| wrong(&join(key, "logo"), message))?;
-        let settings = lay(settings, changes);
+        let settings = with_named_colours(lay(settings, changes));
         let file: DesignFile =
             serde_json::from_value(settings.into()).map_err(|error| fail(error.to_string()))?;
         let whole = Whole {

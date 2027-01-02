@@ -38,6 +38,12 @@ const ALERTS: [Rgb; 3] = [
 /// How much of its colour the background of a box has, as formats draw it.
 const BOX_TINT: [f64; 2] = [0.07, 0.14];
 
+/// Those that a design can name without setting them.
+pub(crate) fn usual() -> [(&'static str, Colour); 3] {
+    [("text", TEXT), ("quiet", QUIET), ("line", LINE)]
+        .map(|(name, [light, dark])| (name, pair(light, dark)))
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Rgb([f64; 3]);
 
