@@ -1,0 +1,38 @@
+# A list of nothing is not there, but what leads to it stays.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+[To it](#here)
+
+<a id="here"></a>
+
+```figures
+```
+
+```tables
+of: tables
+```
+
+```figures
+of: tables
+```
+
+Text
+'''
+"md-export.yaml" = '''
+version: 1
+on_error: warn
+plugins:
+  numbering: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 5: numbering: there are no figures with a caption to list\n",
+  "WARN page.md: line 12: numbering: there are no tables with a caption to list\n",
+]
+stderr_lines = 2

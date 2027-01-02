@@ -209,3 +209,60 @@ fn word_files_run_the_way_their_language_does() -> Result {
     }
     Ok(())
 }
+
+/// A plugin may draw for many documents, and what it drew before must not change the next.
+#[test]
+fn charts_are_the_same_in_each_document() -> Result {
+    let folder = tempfile::tempdir()?;
+    let folder = folder.path();
+    let config = "{ version: 1, plugins: { charts: { enabled: true } }, \
+        jobs: { all: { files: ['*.md'], output: out, mode: files, format: html } } }";
+    // Gradients and what is cut have names, which Vega counts.
+    let chart = r#"{
+  "data": { "values": [{ "a": 1 }, { "a": 2 }] },
+  "mark": { "type": "bar", "clip": true, "color": { "gradient": "linear", "stops": [{ "offset": 0, "color": "red" }, { "offset": 1, "color": "blue" }] } },
+  "encoding": { "x": { "field": "a", "type": "quantitative" } }
+}"#;
+    fs::write(folder.join("md-export.yaml"), config)?;
+    for number in 0..8 {
+        let page = format!("```vega-lite\n{chart}\n```\n");
+        fs::write(folder.join(format!("{number}.md")), page)?;
+    }
+    let output = run(folder, &["run", "all"])?;
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let drawn = |number: usize| -> Result<String> {
+        let page = fs::read_to_string(folder.join(format!("out/{number}.html")))?;
+        let (_, picture) = page.split_once("data:image").ok_or("no chart")?;
+        Ok(picture.split('"').next().unwrap_or_default().into())
+    };
+    for number in 1..8 {
+        assert_eq!(drawn(number)?, drawn(0)?, "{number}");
+    }
+    Ok(())
+}
+
+/// Files that each include another twice would otherwise take all the memory.
+#[test]
+fn what_files_bring_in_has_a_limit() -> Result {
+    let folder = tempfile::tempdir()?;
+    let folder = folder.path();
+    let config = "{ version: 1, plugins: { includes: { enabled: true } } }";
+    fs::write(folder.join("md-export.yaml"), config)?;
+    let long = "x\n".repeat(3_500_000);
+    fs::write(folder.join("long.txt"), &long)?;
+    fs::write(folder.join("long.md"), format!("```text\n{long}```\n"))?;
+    for name in ["long.txt", "long.md"] {
+        let include = format!("```include\nfile: {name}\n```\n\n");
+        fs::write(folder.join("page.md"), include.repeat(3))?;
+        let output = run(folder, &["convert", "page.md", "-o", "page.html"])?;
+        let stderr = String::from_utf8(output.stderr)?;
+        assert_eq!(output.status.code(), Some(1), "{stderr}");
+        let expected = "brings in more than 20 million characters";
+        assert!(stderr.contains(expected), "{name}: {stderr}");
+    }
+    Ok(())
+}

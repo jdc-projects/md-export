@@ -1,0 +1,36 @@
+# Each wrong list stays as it was.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```figures
+of: pictures
+```
+
+```figures
+of: toString
+```
+
+```figures
+of: [figures]
+```
+
+Text
+'''
+"md-export.yaml" = '''
+version: 1
+on_error: warn
+plugins:
+  numbering: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 5: numbering: of must be figures or tables\n",
+  "WARN page.md: line 9: numbering: of must be text\n",
+  "WARN page.md: line 1: numbering: left as it was: of must be figures or tables\n",
+]
+stderr_lines = 3

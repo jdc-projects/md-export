@@ -1,0 +1,188 @@
+# Files with blank lines, empty cells, odd names and numbers of many kinds.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```table
+file: blank.csv
+```
+
+```table
+file: ends.csv
+```
+
+```table
+file: comma.csv
+```
+
+```table
+file: quoted.csv
+```
+
+```table
+file: quoted-comma.csv
+```
+
+```table
+file: spaces.csv
+```
+
+```table
+file: unnamed.csv
+```
+
+```table
+file: sep.csv
+```
+
+```table
+file: one.csv
+```
+
+```table
+file: one-semi.csv
+separator: ","
+```
+
+```table
+file: two-semi.csv
+```
+
+```table
+file: bom.csv
+```
+
+```table
+file: spaced-name.csv
+columns: [a]
+```
+
+```table
+file: numbers.csv
+```
+
+```table
+file: not-numbers.csv
+```
+
+```table
+file: names.json
+
+```
+
+```table
+file: lists.json
+```
+
+```table
+file: breaks.csv
+```
+
+```table
+file: UPPER.CSV
+```
+
+```table
+file: blank.csv
+columns: [b: The b, b: Again]
+```
+'''
+"spaced-name.csv" = '''
+ a ,b
+1,2
+'''
+"blank.csv" = '''
+
+  
+
+a,b
+
+1,2
+	
+3,4
+
+ 
+'''
+"ends.csv" = "a,b\n1,2"
+"comma.csv" = "a,b\n1,\n3,"
+"quoted.csv" = "a,\"b\"\n1,\"2\""
+"quoted-comma.csv" = '''
+"a,1","b ""c"""
+"",""
+"x
+y
+",z
+'''
+"spaces.csv" = '''
+ a , b 
+ 1 ,  
+ 2 , 3 
+'''
+"unnamed.csv" = '''
+a,
+1,2
+'''
+"sep.csv" = '''
+sep=|
+a|b
+1|2
+'''
+"one.csv" = '''
+  One  
+
+" "
+yes
+
+'''
+"one-semi.csv" = '''
+a;b
+1;2
+'''
+"two-semi.csv" = '''
+a;b,c
+1,2
+'''
+"bom.csv" = "\ufeffa,b\ufeffc\n1,2\n"
+"numbers.csv" = '''
+a,b,c,d,e,f,g,h
+"1","-1","1,000","1.000.000,5","£5","5 €","USD 5","5 USD"
+"12","+1","12,34,567","1'000","-£5","5€","EUR 5.50","5.50 EUR"
+".5","−1","1,234.5","1 000","£-5","(5)","(£5.00)","5 %"
+"1e5","- 1","1.5E-3","1’000","£ 5","(5 €)","$1,000","5%"
+"10","  7  ","","1  000"," ","","","2.5e+10 %"
+'''
+"not-numbers.csv" = '''
+a,b,c,d,e,f,g
+"1.2.3","1,0","x1","US 5","5 usd","1-2","2026-01-02"
+"1","1","1","1","1","1","1"
+'''
+"names.json" = '''
+[{"b": "x: y", "10": 1.10, "a \"q\" \\": "\"k\": 1", "2" : {"deep": [{"er": "]"}]}, "n": null}, {"z": [1, "{"], "b": false, "\u00e9\n": ""}]
+'''
+"lists.json" = '''
+[{"a": -0.0, "b": 1E400}, {"a": 12345678901234567890}]
+'''
+"breaks.csv" = '''
+a
+"
+
+one
+
+two
+"
+'''
+"UPPER.CSV" = '''
+a
+1
+'''
+"md-export.yaml" = '''
+version: 1
+plugins:
+  tables: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []

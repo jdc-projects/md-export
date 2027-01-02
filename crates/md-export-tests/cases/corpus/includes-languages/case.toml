@@ -1,0 +1,58 @@
+# The ends of names that a config can give, and those that it cannot.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```include
+file: a.X
+```
+
+```include
+file: a.b.c.d
+```
+
+```include
+file: a.c.d
+```
+
+```include
+file: a.d
+```
+
+```include
+file: .hidden
+```
+
+```include
+file: a.y
+```
+'''
+"a.X" = '''
+let x = 1;
+'''
+"a.b.c.d" = '''
+def b(): return 1
+'''
+"a.c.d" = '''
+def c(): return 1
+'''
+"a.d" = '''
+fn d() -> i32 { 1 }
+'''
+".hidden" = '''
+h
+'''
+"a.y" = '''
+a { color: red }
+'''
+"md-export.yaml" = '''
+version: 1
+plugins:
+  includes: { enabled: true, options: { languages: { .x: js, c.d: python, d: rust, .Y: css } } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []

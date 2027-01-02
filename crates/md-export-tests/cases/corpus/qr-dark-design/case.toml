@@ -1,0 +1,21 @@
+# A code has the dark colour of the design, by how light each of its parts is.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```qr
+text: a
+```
+'''
+"md-export.yaml" = '''
+version: 1
+design: { extends: modern, primary: "#0a0a80" }
+plugins:
+  qr: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []

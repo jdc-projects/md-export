@@ -1,0 +1,97 @@
+<h1 id="callouts">Callouts</h1>
+<div class="box" style="--colour:light-dark(#0969da,#6cb6ff)">
+<p class="box-title">Note</p>
+<p>Text with <strong>bold</strong> and a <a href="#callouts">link</a>.</p>
+</div>
+<div class="box" style="--colour:light-dark(#1a7f37,#57d364)">
+<p class="box-title">Astuce</p>
+<p><strong>Bold</strong> from the start, in small letters.</p>
+</div>
+<div class="box" style="--colour:light-dark(#8250df,#c297ff)">
+<p class="box-title">Important</p>
+<p>After an empty line.</p>
+<ul>
+<li>A list
+</li>
+<li>of two
+</li>
+</ul>
+</div>
+<div class="box" style="--colour:light-dark(#976500,#e3b341)">
+<p class="box-title">Warning</p>
+<p>After a hard line break.</p>
+</div>
+<div class="box" style="--colour:light-dark(#cf222e,#ff8a80)">
+<p class="box-title">Caution</p>
+<blockquote><p>An ordinary quote inside.</p>
+</blockquote>
+<div class="box" style="--colour:light-dark(#0969da,#6cb6ff)">
+<p class="box-title">Note</p>
+<p>A callout inside.</p>
+</div>
+</div>
+<blockquote><p>An ordinary quote with</p>
+<div class="box" style="--colour:light-dark(#1a7f37,#57d364)">
+<p class="box-title">Astuce</p>
+<p>a callout inside.</p>
+</div>
+</blockquote>
+<ul>
+<li><p>In a list:</p>
+<div class="box" style="--colour:light-dark(#0969da,#6cb6ff)">
+<p class="box-title">Note</p>
+<p>With a diagram:</p>
+<p><img src="
+<svg xmlns="http://www.w3.org/2000/svg" id="m" class="mermaid mermaid-flowchart" viewBox="0 0 370 57" role="img" aria-roledescription="flowchart" data-mermaid-version="13.0.0" style="max-width:370px" font-family="Arimo" font-size="14" width="370" height="57">
+<style>@font-face{font-family:Arimo;src:local("Arimo"),local("Arial"),local("Liberation Sans"),local("Helvetica")}@font-face{font-family:Arimo;font-weight:bold;src:local("Arimo Bold"),local("Arial Bold"),local("Liberation Sans Bold"),local("Helvetica Bold")}</style>
+<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round">
+<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_a_b_0" data-ast="e:a&gt;b">
+<path d="M160,28.04L196.5,28.04" fill="none"/>
+<path class="marker" d="M206,28.04L195.5,34.43L195.5,21.65Z" fill="#1f2240" stroke="none"/>
+</g>
+</g>
+<g class="edgeLabels"/>
+<g class="nodes" fill="#1f2240">
+<g class="node default" data-id="a" data-ast="n:a" transform="translate(84,28.04)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">a</text>
+</g>
+<g class="node default" data-id="b" data-ast="n:b" transform="translate(286,28.04)">
+<rect x="-76" y="-20.04" width="152" height="40.09" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2"/>
+<text x="0" y="4.63" text-anchor="middle">b</text>
+</g>
+</g>
+</svg>
+" alt="Diagram (flowchart)"/></p>
+</div>
+</li>
+</ul>
+<p>In a footnote.<sup id="from:1"><a href="#note:1" role="doc-noteref">1</a></sup></p>
+<h2 id="not-callouts">Not callouts</h2>
+<blockquote><p>An ordinary quote.</p>
+</blockquote>
+<blockquote><p>[!NOTE] with a title</p>
+</blockquote>
+<blockquote><p><code>[!NOTE]</code>
+in code</p>
+</blockquote>
+<blockquote><p>[!NOTE]</p>
+</blockquote>
+<blockquote></blockquote>
+<blockquote><p>[!INFO]
+Not one of the five.</p>
+</blockquote>
+<blockquote><p>Inside another:</p>
+<blockquote><p>[!DANGER]
+Nor this.</p>
+</blockquote>
+</blockquote>
+<section class="notes" role="doc-endnotes">
+<ol>
+<li id="note:1"><div class="box" style="--colour:light-dark(#cf222e,#ff8a80)">
+<p class="box-title">Caution</p>
+<p>A callout there.</p>
+</div>
+ <a href="#from:1" role="doc-backlink" aria-label="Back to 1">↩︎</a></li>
+</ol>
+</section>

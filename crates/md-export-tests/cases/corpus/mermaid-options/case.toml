@@ -1,4 +1,5 @@
 args = ["convert", "page.md"]
+approved_page = true
 
 [expect]
 code = 0

@@ -1,0 +1,146 @@
+# Text of each kind has the room that it takes, and a chart says what it is in some way.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"x": {"field": "v", "type": "quantitative"}, "y": {"field": "n", "type": "nominal"}}, "config": {"axis": {"labelFontWeight": "bold"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"x": {"field": "v", "type": "quantitative"}, "y": {"field": "n", "type": "nominal"}}, "config": {"axis": {"labelFontWeight": 600}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"x": {"field": "v", "type": "quantitative"}, "y": {"field": "n", "type": "nominal"}}, "config": {"axis": {"labelFontWeight": 599}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"x": {"field": "v", "type": "quantitative"}, "y": {"field": "n", "type": "nominal"}}, "config": {"axis": {"labelFontStyle": "italic", "labelFont": "serif"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"x": {"field": "v", "type": "quantitative"}, "y": {"field": "n", "type": "nominal"}}, "config": {"axis": {"labelFont": "DejaVu Sans Mono"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"x": {"field": "v", "type": "quantitative"}, "y": {"field": "n", "type": "nominal"}}, "config": {"axis": {"labelFont": null}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"x": {"field": "v", "type": "quantitative"}, "y": {"field": "n", "type": "nominal"}}, "config": {"axis": {"labelLimit": 0}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"x": {"field": "v", "type": "quantitative"}, "y": {"field": "n", "type": "nominal"}}, "config": {"axis": {"labelLimit": 1000}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"x": {"field": "v", "type": "quantitative"}, "y": {"field": "n", "type": "nominal"}}, "config": {"axis": {"labelFontSize": null}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Wavy, of a slant, for widths", "v": 1}]}, "mark": "bar", "config": {"axis": {"labelFont": "serif", "labelFontStyle": "italic"}}, "encoding": {"y": {"field": "n", "type": "nominal"}, "x": {"field": "v", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Wavy, of a slant, for widths", "v": 1}]}, "mark": "bar", "config": {"axis": {"labelFont": "serif", "labelFontStyle": "normal"}}, "encoding": {"y": {"field": "n", "type": "nominal"}, "x": {"field": "v", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"x": {"field": "v", "type": "quantitative"}, "y": {"field": "n", "type": "nominal"}}, "title": "A title", "description": "What it is"}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"x": {"field": "v", "type": "quantitative"}, "y": {"field": "n", "type": "nominal"}}, "title": "A title", "description": " "}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"x": {"field": "v", "type": "quantitative"}, "y": {"field": "n", "type": "nominal"}}, "title": ["Two", "lines"]}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"x": {"field": "v", "type": "quantitative"}, "y": {"field": "n", "type": "nominal"}}, "title": {"text": ["An", "object"], "subtitle": "Below"}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"x": {"field": "v", "type": "quantitative"}, "y": {"field": "n", "type": "nominal"}}, "title": {"text": " "}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"x": {"field": "v", "type": "quantitative"}, "y": {"field": "n", "type": "nominal"}}, "title": 7}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"x": {"field": "v", "type": "quantitative"}, "y": {"field": "n", "type": "nominal"}}, "description": 7}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"x": {"field": "v", "type": "quantitative"}, "y": {"field": "n", "type": "nominal"}}, "title": {"text": null, "subtitle": "Only below"}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "rect", "encoding": {"x": {"field": "a", "type": "ordinal"}, "y": {"field": "b", "type": "ordinal"}, "color": {"field": "a", "type": "ordinal"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "rect", "encoding": {"x": {"field": "a", "type": "ordinal"}, "y": {"field": "b", "type": "ordinal"}, "color": {"field": "a", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "point", "encoding": {"x": {"field": "a", "type": "quantitative"}, "color": {"field": "b", "type": "ordinal"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}, "color": {"field": "b", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": {"type": "bar", "clip": true, "color": {"gradient": "linear", "stops": [{"offset": 0, "color": "red"}, {"offset": 1, "color": "blue"}]}}, "encoding": {"x": {"field": "a", "type": "quantitative"}, "y": {"field": "b", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"t": null}, {"t": true}, {"t": 1.5}, {"t": "a\nb"}]}, "mark": {"type": "text", "lineBreak": "\n"}, "encoding": {"text": {"field": "t"}, "x": {"field": "t", "type": "nominal"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"url": "data//cars.csv"}, "mark": "line", "encoding": {"x": {"field": "hp", "type": "quantitative"}, "y": {"field": "mpg", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"url": "empty.csv"}, "mark": "line", "encoding": {"x": {"field": "hp", "type": "quantitative"}, "y": {"field": "mpg", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"sequence": {"start": 600000, "stop": 600010, "step": 1, "as": "a"}}, "mark": "tick", "encoding": {"x": {"field": "a", "type": "quantitative", "scale": {"zero": false}}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"sequence": {"start": 0, "stop": 900000, "step": 100000, "as": "a"}}, "mark": "tick", "encoding": {"x": {"field": "a", "type": "quantitative"}}}
+```
+'''
+"data/cars.csv" = '''
+hp,mpg
+100,30
+150,20
+'''
+"empty.csv" = '''
+hp,mpg
+'''
+"md-export.yaml" = '''
+version: 1
+design: { extends: modern, primary: "#ffd400", secondary: "#8fe3ff", accent: "#ffb3c7" }
+on_error: warn
+plugins:
+  charts: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 105: charts: there is nothing to draw for \"hp\": does the data have it?\n",
+  "WARN page.md: line 105: charts: there is nothing to draw for \"mpg\": does the data have it?\n",
+]
+stderr_lines = 2

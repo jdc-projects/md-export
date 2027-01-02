@@ -17,6 +17,7 @@ export const brief = (node: Node): NewNode[] => {
 const linked = (url: string, title: NewNode[]): NewNode[] => {
   const at = title.findIndex((node) => node.type === "link");
   const [before, own] = at < 0 ? [title, []] : [title.slice(0, at), title.slice(at, at + 1)];
+  // A heading may say nothing, and still has a line that leads to it.
   const link: NewNode[] = before.length || at < 0 ? [{ type: "link", url, children: before }] : [];
   const rest = at < 0 ? [] : title.slice(at + 1);
   return [...link, ...own, ...(rest.length ? linked(url, rest) : [])];

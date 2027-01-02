@@ -93,9 +93,8 @@ const everywhere = (font: string) => ({ ascii: font, hAnsi: font, cs: font, east
 const headingFont = ({ fonts }: Theme) =>
   fonts.heading === fonts.body ? {} : { font: everywhere(fonts.heading) };
 const BOX_PADDING = 9;
-const CELL_PADDING = { x: 5, y: 3 };
-export const cellPadding = (kind: "box" | "table") =>
-  points(kind === "box" ? BOX_PADDING : CELL_PADDING.x);
+const TABLE_PADDING = { x: 5, y: 3 };
+export const CELL_PADDING = { box: points(BOX_PADDING), table: points(TABLE_PADDING.x) };
 
 const tableStyle = (id: string, name: string, properties: string) =>
   `<w:style w:type="table" w:customStyle="1" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="99"/>${properties}</w:style>`;
@@ -185,7 +184,7 @@ const documentTable = (theme: Theme) => {
   return tableStyle(
     "DocumentTable",
     "Document Table",
-    `<w:tblPr>${stripes && '<w:tblStyleRowBandSize w:val="1"/>'}${lines && `<w:tblBorders>${lines}</w:tblBorders>`}${margins(CELL_PADDING.x, CELL_PADDING.y)}</w:tblPr><w:tblStylePr w:type="firstRow"><w:rPr><w:b/><w:bCs/>${ink}</w:rPr><w:tcPr>${under}${shading(head)}</w:tcPr></w:tblStylePr>${stripes}`,
+    `<w:tblPr>${stripes && '<w:tblStyleRowBandSize w:val="1"/>'}${lines && `<w:tblBorders>${lines}</w:tblBorders>`}${margins(TABLE_PADDING.x, TABLE_PADDING.y)}</w:tblPr><w:tblStylePr w:type="firstRow"><w:rPr><w:b/><w:bCs/>${ink}</w:rPr><w:tcPr>${under}${shading(head)}</w:tcPr></w:tblStylePr>${stripes}`,
   );
 };
 

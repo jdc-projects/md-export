@@ -1,0 +1,74 @@
+# Diagrams of each kind have the colours of the design, unless they choose a theme.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```mermaid
+venn-beta
+  set A["One"]
+  set B["Two"]
+  union A,B["Both"]
+```
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor A
+  A->>B: Hi
+  B-->>A: Hello
+```
+
+```mermaid
+pie
+  "a": 1
+  "b": 2
+```
+
+```mermaid
+flowchart LR
+  a["`**Bold** and *italic*`"] --> b["H<sub>2</sub>O and x<sup>2</sup>"]
+```
+
+```mermaid
+%%{init: {"theme":"forest"}}%%
+flowchart LR
+  a --> b
+```
+
+```mermaid
+---
+config:
+  flowchart:
+    theme: dark
+---
+flowchart LR
+  a --> b
+```
+
+```mermaid
+---
+config:
+  pie:
+    theme: dark
+---
+flowchart LR
+  a --> b
+```
+
+```mermaid
+classDiagram
+  A <|-- B
+```
+'''
+"md-export.yaml" = '''
+version: 1
+design: { extends: modern, primary: "#ffd400", secondary: "#8fe3ff", accent: "#ffb3c7" }
+plugins:
+  mermaid: { options: { theme: design, config: { class: { theme: neutral } } } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []

@@ -1,0 +1,227 @@
+# What is wrong is found within other charts too, and says what it is.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```vega-lite
+{"data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "layer": [{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}, "y": {"field": "b", "type": "quantitative"}, "color": {"field": "c", "type": "nominal"}}}, {"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "nope", "encoding": {"x": {"field": "a", "type": "quantitative"}, "y": {"field": "b", "type": "quantitative"}, "color": {"field": "c", "type": "nominal"}}}]}
+```
+
+```vega-lite
+{"data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "concat": [{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}, "y": {"field": "b", "type": "quantitative"}, "color": {"field": "c", "type": "nominal"}}}, {"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "nope", "encoding": {"x": {"field": "a", "type": "quantitative"}, "y": {"field": "b", "type": "quantitative"}, "color": {"field": "c", "type": "nominal"}}}]}
+```
+
+```vega-lite
+{"data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "hconcat": [{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}, "y": {"field": "b", "type": "quantitative"}, "color": {"field": "c", "type": "nominal"}}}, {"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "nope", "encoding": {"x": {"field": "a", "type": "quantitative"}, "y": {"field": "b", "type": "quantitative"}, "color": {"field": "c", "type": "nominal"}}}]}
+```
+
+```vega-lite
+{"data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "vconcat": [{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}, "y": {"field": "b", "type": "quantitative"}, "color": {"field": "c", "type": "nominal"}}}, {"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "nope", "encoding": {"x": {"field": "a", "type": "quantitative"}, "y": {"field": "b", "type": "quantitative"}, "color": {"field": "c", "type": "nominal"}}}]}
+```
+
+```vega-lite
+{"data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "facet": {"column": {"field": "c", "type": "nominal"}}, "spec": {"layer": [{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": {"type": "nope"}, "encoding": {"x": {"field": "a", "type": "quantitative"}, "y": {"field": "b", "type": "quantitative"}, "color": {"field": "c", "type": "nominal"}}}]}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": {"type": 5}, "encoding": {"x": {"field": "a", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": null, "encoding": {"x": {"field": "a", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": ["bar"], "encoding": {"x": {"field": "a", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": -1, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 0, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": null, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": {"type": "boxplot", "median": {"type": "image"}}, "encoding": {"y": {"field": "b", "type": "quantitative"}, "url": {"value": "a.png"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"url": "ab:c.csv"}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"url": "my ab:c.csv"}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"url": "https://example.com/a.csv"}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"url": "//host/a.csv"}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"url": "C:/a.csv"}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"url": "gone.csv"}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"url": "list.json"}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"url": "map.json", "format": {"type": "topojson", "feature": "x"}}, "mark": "geoshape", "encoding": {}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}, "color": {"field": "c", "type": "nominal", "scale": {"scheme": "nope"}}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative", "axis": {"format": "zzz"}}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": null}}]}, "mark": "geoshape", "encoding": {}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}}, "transform": [{"calculate": "datum.a.b.c", "as": "d"}]}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"url": "lines.json"}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"sequence": {"stop": 5, "as": "a"}}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"sequence": {"start": 2000000, "stop": 1000000, "step": -0.5, "as": "a"}}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "bar", "encoding": {"x": {"field": "length", "type": "quantitative", "bin": true}, "y": {"aggregate": "count"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "bar", "encoding": {"x": {"field": "amount", "type": "quantitative", "stack": "zero"}, "color": {"field": "c", "type": "nominal"}}}
+```
+
+```vega-lite
+{"width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "boxplot", "encoding": {"y": {"field": "lost", "type": "quantitative"}}}
+```
+
+```vega-lite
+{"data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "hconcat": [{"mark": "boxplot", "encoding": {"y": {"field": "b", "type": "quantitative"}}}, {"mark": "bar", "encoding": {"y": {"field": "gone", "type": "quantitative"}}}]}
+```
+
+```vega-lite
+{"width": 9950, "height": 60, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"x": {"field": "v", "type": "quantitative"}, "y": {"field": "n", "type": "nominal"}}}
+```
+
+```vega-lite
+{"width": 40, "height": 9990, "data": {"values": [{"n": "Coffee, long and wide", "v": 1}, {"n": "Tea", "v": 2}, {"n": "Water with a very long name that is cut when it is drawn, as it takes too much room", "v": 3}]}, "mark": "bar", "encoding": {"y": {"field": "v", "type": "quantitative"}, "x": {"field": "n", "type": "nominal"}}}
+```
+
+```vega-lite
+{"$schema": "https://vega.github.io/schema/vega-lite/v2.json", "width": 120, "height": 60, "data": {"values": [{"a": 1, "b": 2, "c": "x"}, {"a": 2, "b": 4, "c": "x"}, {"a": 3, "b": 3, "c": "y"}, {"a": 4, "b": 5, "c": "y"}]}, "mark": "bar", "encoding": {"x": {"field": "a", "type": "quantitative"}}}
+```
+
+```vega-lite
+"text"
+```
+
+```vega-lite
+null
+```
+
+```vega-lite
+[]
+```
+
+```vega-lite
+{ "mark": "bar", }
+```
+
+```vega-lite
+
+{ "mark":
+
+  nope }
+```
+'''
+"list.json" = '''
+[1, 2
+'''
+"map.json" = '''
+{ "type": "Topology", "objects": {}, "arcs": [] }
+'''
+"lines.json" = '''
+[
+
+{ "a": x }]
+'''
+"md-export.yaml" = '''
+version: 1
+on_error: warn
+plugins:
+  charts: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 109: charts: there is nothing to draw for \"length\": does the data have it?\n",
+  "WARN page.md: line 109: charts: there is nothing to draw for \"__count\": does the data have it?\n",
+  "WARN page.md: line 113: charts: there is nothing to draw for \"amount\": does the data have it?\n",
+  "WARN page.md: line 117: charts: there is nothing to draw for \"lost\": does the data have it?\n",
+  "WARN page.md: line 121: charts: there is nothing to draw for \"gone\": does the data have it?\n",
+  "WARN page.md: line 1: charts: left as it was: unknown mark \"nope\"; expected one of: arc, area, bar, boxplot, circle, errorband, errorbar, geoshape, line, point, rect, rule, square, text, tick, trail\n",
+  "WARN page.md: line 5: charts: left as it was: unknown mark \"nope\"; expected one of: arc, area, bar, boxplot, circle, errorband, errorbar, geoshape, line, point, rect, rule, square, text, tick, trail\n",
+  "WARN page.md: line 9: charts: left as it was: unknown mark \"nope\"; expected one of: arc, area, bar, boxplot, circle, errorband, errorbar, geoshape, line, point, rect, rule, square, text, tick, trail\n",
+  "WARN page.md: line 13: charts: left as it was: unknown mark \"nope\"; expected one of: arc, area, bar, boxplot, circle, errorband, errorbar, geoshape, line, point, rect, rule, square, text, tick, trail\n",
+  "WARN page.md: line 17: charts: left as it was: unknown mark \"nope\"; expected one of: arc, area, bar, boxplot, circle, errorband, errorbar, geoshape, line, point, rect, rule, square, text, tick, trail\n",
+  "WARN page.md: line 21: charts: left as it was: unknown mark 5; expected one of: arc, area, bar, boxplot, circle, errorband, errorbar, geoshape, line, point, rect, rule, square, text, tick, trail\n",
+  "WARN page.md: line 25: charts: left as it was: unknown mark null; expected one of: arc, area, bar, boxplot, circle, errorband, errorbar, geoshape, line, point, rect, rule, square, text, tick, trail\n",
+  "WARN page.md: line 29: charts: left as it was: unknown mark undefined; expected one of: arc, area, bar, boxplot, circle, errorband, errorbar, geoshape, line, point, rect, rule, square, text, tick, trail\n",
+  "WARN page.md: line 33: charts: left as it was: width must be more than 0\n",
+  "WARN page.md: line 37: charts: left as it was: height must be more than 0\n",
+  "WARN page.md: line 45: charts: left as it was: images in charts are not supported\n",
+  "WARN page.md: line 49: charts: left as it was: ab:c.csv is not a file on this computer\n",
+  "WARN page.md: line 53: charts: left as it was: my ab:c.csv: not found\n",
+  "WARN page.md: line 57: charts: left as it was: https://example.com/a.csv is not a file on this computer\n",
+  "WARN page.md: line 61: charts: left as it was: //host/a.csv is not a file on this computer\n",
+  "WARN page.md: line 65: charts: left as it was: C:/a.csv: not found\n",
+  "WARN page.md: line 69: charts: left as it was: gone.csv: not found\n",
+  "WARN page.md: line 73: charts: left as it was: list.json cannot be read: Expected ']'\n",
+  "WARN page.md: line 77: charts: left as it was: map.json cannot be read: Invalid TopoJSON object: x\n",
+  "WARN page.md: line 81: charts: left as it was: Error: Unrecognized scheme name: nope\n",
+  "WARN page.md: line 85: charts: left as it was: Error: invalid format: zzz\n",
+  "WARN page.md: line 89: charts: left as it was: the data lacks something that the chart reads, such as the `a` in `datum.a.b`, or has it in another form\n",
+  "WARN page.md: line 93: charts: left as it was: the data lacks something that the chart reads, such as the `a` in `datum.a.b`, or has it in another form\n",
+  "WARN page.md: line 97: charts: left as it was: lines.json cannot be read: Unexpected identifier \"x\"\n",
+  "WARN page.md: line 101: charts: left as it was: Missing required \"sequence\" parameter: \"start\"\n",
+  "WARN page.md: line 105: charts: left as it was: `sequence` makes more than a million rows\n",
+  "WARN page.md: line 125: charts: left as it was: is more than 10,000 pixels wide or high\n",
+  "WARN page.md: line 129: charts: left as it was: is more than 10,000 pixels wide or high\n",
+  "WARN page.md: line 137: charts: left as it was: must be a chart, such as { \"data\": …, \"mark\": \"bar\", \"encoding\": … }\n",
+  "WARN page.md: line 141: charts: left as it was: must be a chart, such as { \"data\": …, \"mark\": \"bar\", \"encoding\": … }\n",
+  "WARN page.md: line 145: charts: left as it was: must be a chart, such as { \"data\": …, \"mark\": \"bar\", \"encoding\": … }\n",
+  "WARN page.md: line 149: charts: left as it was: is not JSON: Property name must be a string literal\n",
+  "WARN page.md: line 153: charts: left as it was: is not JSON: Unexpected identifier \"nope\"\n",
+]
+stderr_lines = 38

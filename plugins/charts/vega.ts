@@ -55,12 +55,12 @@ const check = (chart: unknown) => {
   const { mark, data, width, height } = chart;
   const type = isObject(mark) ? mark.type : mark;
   if (type === "image") throw new Error("images in charts are not supported");
-  if (mark !== undefined && !(typeof type === "string" && MARKS.includes(type)))
+  if (mark !== undefined && !MARKS.some((known) => known === type))
     throw new Error(`unknown mark ${JSON.stringify(type)}; expected one of: ${MARKS.join(", ")}`);
   for (const [name, size] of Object.entries({ width, height }))
     if (typeof size === "number" && size <= 0) throw new Error(`${name} must be more than 0`);
   const sequence = isObject(data) && isObject(data.sequence) ? data.sequence : {};
-  const { start = 0, stop, step = 1 } = sequence;
+  const { start, stop, step = 1 } = sequence;
   if (Math.abs((Number(stop) - Number(start)) / Number(step)) > MOST_ROWS)
     throw new Error("`sequence` makes more than a million rows");
   for (const inside of ["layer", "concat", "hconcat", "vconcat"]) {
@@ -86,13 +86,28 @@ const checkSize = async (view: View) => {
 };
 
 /** Makes Vega's warnings clearer. Those about data that it cannot read become errors. */
-const explain = (message: string): { error?: string; warning?: string } => {
+const explain = (message: string): { error?: string; empty?: string; warning?: string } => {
   const [, url, why] =
     /^(?:Loading|Data ingestion) failed (\S+) (?:\w*Error: )?(.*)/s.exec(message) ?? [];
   if (url) return { error: `${url} cannot be read: ${why?.replace("JSON Parse error: ", "")}` };
   const [, field] = /^Infinite extent for field "(.*?)(?:_start|_end)?"/.exec(message) ?? [];
-  if (field) return { warning: `there is nothing to draw for "${field}": does the data have it?` };
+  if (field) return { empty: field };
   return { warning: message };
+};
+
+const NOT_THERE =
+  "the data lacks something that the chart reads, such as the `a` in `datum.a.b`, or has it in another form";
+
+const LOWER_BOX = "lower_box_";
+/** What Vega-Lite makes of a field for a box plot. */
+const OF_BOX = /^(?:lower|mid|upper)_(?:box|whisker)_/;
+
+/** The fields that nothing is drawn for. Vega also names that of a box plot if only its outliers are missing. */
+const missing = (empty: Set<string>, spec: unknown) => {
+  const all = JSON.stringify(spec);
+  const hasBox = (field: string) =>
+    all.includes(JSON.stringify(LOWER_BOX + field)) && !empty.has(LOWER_BOX + field);
+  return [...empty].filter((field) => !OF_BOX.test(field) && !hasBox(field));
 };
 
 /** Whether something in a chart is so thin that a pale colour would be hard to see. */
@@ -150,14 +165,21 @@ export const draw = async (
   check(chart);
   vega.setRandom(vega.randomLCG(1)); // the same for each chart, each time
   const warnings = new Set<string>();
+  const empty = new Set<string>();
   const errors: string[] = [];
   const logger: LoggerInterface = {
     level: () => logger,
-    error: (...parts: unknown[]) => (errors.push(parts.join(" ")), logger),
+    error: (...parts: unknown[]) => {
+      // JavaScript's own words for this are about the code of Vega.
+      const isUnreadable = parts[0] instanceof TypeError;
+      errors.push(isUnreadable ? NOT_THERE : parts.join(" "));
+      return logger;
+    },
     warn: (...parts: unknown[]) => {
-      const { error, warning } = explain(parts.join(" "));
-      if (error) errors.push(error);
-      else if (warning !== undefined) warnings.add(warning);
+      const found = explain(parts.join(" "));
+      if (found.error) errors.push(found.error);
+      if (found.empty) empty.add(found.empty);
+      if (found.warning) warnings.add(found.warning);
       return logger;
     },
     info: () => logger,
@@ -192,11 +214,14 @@ export const draw = async (
     renderer: "none",
   });
   await checkSize(view);
+  // It may not be able to draw what it has found a mistake in.
   if (errors.length) throw new Error(errors[0]);
   const drawn = await view.toSVG();
   // Data may have characters that no SVG can.
   const svg = forXml(drawn, "\ufffd");
   view.finalize();
   if (errors.length) throw new Error(errors[0]);
+  for (const field of missing(empty, spec))
+    warnings.add(`there is nothing to draw for "${field}": does the data have it?`);
   return { svg, warnings: [...warnings] };
 };

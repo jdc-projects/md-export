@@ -37,7 +37,8 @@ const reader = (node: Node, files: Files) => (url: string) => {
 };
 
 const describe = ({ description, title }: Chart, labels: string) => {
-  const heading = [(isObject(title) ? title.text : undefined) ?? title].flat().join(" ");
+  const words = isObject(title) && !Array.isArray(title) ? (title.text ?? title.subtitle) : title;
+  const heading = [words].flat().join(" ");
   return [description, heading, labels].find(
     (text): text is string => typeof text === "string" && text.trim() !== "",
   );

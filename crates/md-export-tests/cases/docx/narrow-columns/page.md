@@ -10,6 +10,12 @@ Boxes in boxes:
 [{"type": "containerDirective", "children": [{"type": "containerDirective", "children": [{"type": "containerDirective", "children": [{"type": "containerDirective", "children": [{"type": "paragraph", "children": [{"type": "text", "value": "Deepest"}]}], "name": "box", "attributes": {}}], "name": "box", "attributes": {}}], "name": "box", "attributes": {"title": "A title"}}, {"type": "paragraph", "children": [{"type": "text", "value": "Wide"}]}], "name": "box", "attributes": {}, "data": {"columns": [1, 6]}}]
 ```
 
+Text after a list:
+
+```tree
+[{"type": "containerDirective", "children": [{"type": "list", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"type": "text", "value": "Item"}]}]}], "ordered": false}, {"type": "paragraph", "children": [{"type": "text", "value": "Text"}]}], "name": "box", "attributes": {}}, {"type": "containerDirective", "children": [{"type": "containerDirective", "children": [{"type": "list", "children": [{"type": "listItem", "children": [{"type": "paragraph", "children": [{"type": "text", "value": "Item"}]}]}], "ordered": false}, {"type": "paragraph", "children": [{"type": "text", "value": "Text"}]}], "name": "box", "attributes": {}}, {"type": "paragraph", "children": [{"type": "text", "value": "Wide"}]}], "name": "box", "attributes": {}, "data": {"columns": [1, 1]}}]
+```
+
 A quote with a wide formula:
 
 ```tree

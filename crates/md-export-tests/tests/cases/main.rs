@@ -1,4 +1,5 @@
 mod agree;
+mod approved;
 mod docx;
 mod html;
 mod look;
@@ -48,6 +49,9 @@ struct Case {
     /// The parts of the Word file that `approved-word.xml` has, such as `styles`.
     #[serde(default)]
     approved_word: Vec<String>,
+    /// Whether `approved-page.html` has what the HTML page says.
+    #[serde(default)]
+    approved_page: bool,
     expect: Expect,
     pdf: Option<pdf::Expect>,
     html: Option<html::Expect>,
@@ -89,6 +93,9 @@ fn run(path: &Path) -> datatest_stable::Result<()> {
     let is_word_made = case.docx.is_some() || is_for_all_formats(source);
     if !case.approved_word.is_empty() && !is_word_made {
         return Err("it has approved_word, but makes no Word file".into());
+    }
+    if case.approved_page && !is_for_all_formats(source) {
+        return Err("it has approved_page, but makes no page to compare".into());
     }
     if case.unix_only && !cfg!(unix) {
         return Ok(());
@@ -232,6 +239,9 @@ fn check_formats(case: &Case, source: &Path, home: &Path) -> Result<()> {
     let expected = case.pdf.as_ref().map(|pdf| pdf.text.as_slice());
     let expected = expected.unwrap_or_default();
     html::check(&page)?;
+    if case.approved_page {
+        approved::compare_page(&page, source)?;
+    }
     // Notes that only notes refer to come last, as on GitHub.
     if !source.ends_with("footnote-loops") {
         html::check_text(&page, expected)?;

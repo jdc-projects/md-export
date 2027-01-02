@@ -1,5 +1,6 @@
 # Each way to write one.
 args = ["convert", "page.md", "--config", "config.yaml"]
+approved_page = true
 
 [files]
 "config.yaml" = "{ version: 1, plugins: { charts: { enabled: true }, includes: { enabled: true } } }"

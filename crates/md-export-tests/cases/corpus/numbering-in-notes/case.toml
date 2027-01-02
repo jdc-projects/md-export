@@ -1,0 +1,91 @@
+# Captions in notes are listed after the others, and those in notes that are not drawn are not there.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```figures
+of: tables
+```
+
+Text[^a] and [](#tab:one), [](#after), [](#trips), [Table 9](https://example.com/a)
+
+```include
+file: part.md
+```
+
+[^never]: Not drawn[^only]
+
+[^only]: Only for that one
+
+    | A |
+    | - |
+    | 1 |
+
+    : Trips
+
+[^a]: A note
+
+    | A |
+    | - |
+    | 2 |
+
+    : In a note
+
+| A |
+| - |
+| 3 |
+
+: <a id="tab:one"></a>The same
+
+| A |
+| - |
+| 4 |
+
+: With a place at its end <a id="after"></a>
+
+| A |
+| - |
+| 8 |
+
+: Trips
+
+| A |
+| - |
+| 5 |
+
+: *With [a link](https://example.com)*
+
+| A |
+| - |
+| 6 |
+
+: [](#tab:one)[](#after) together
+'''
+"part.md" = '''
+Of a part[^a]
+
+[^a]: Its note
+
+    | A |
+    | - |
+    | 7 |
+
+    : In the note of a part
+'''
+"md-export.yaml" = '''
+version: 1
+on_error: warn
+plugins:
+  includes: { enabled: true }
+  numbering: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 11: footnote is left out, as nothing in the text refers to it\n",
+  "WARN page.md: line 13: footnote is left out, as nothing in the text refers to it\n",
+]
+stderr_lines = 2

@@ -1,5 +1,6 @@
 # Headings of included files are listed, and so are formulas in headings. A block in an included file lists what is after it too.
 args = ["convert", "page.md", "-o", "page.html"]
+approved_page = true
 
 [files]
 "md-export.yaml" = "{ version: 1, plugins: { contents: { enabled: true }, includes: { enabled: true }, maths: { enabled: true } } }"

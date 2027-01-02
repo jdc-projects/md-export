@@ -1,0 +1,19 @@
+# No name is not that of the usual theme.
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = '''
+version: 1
+plugins:
+  mermaid:
+    options:
+      theme: ""
+'''
+
+[expect]
+code = 2
+stdout = []
+stderr = [
+  "ERROR md-export.yaml: plugins.mermaid.options.theme: unknown theme \"\"",
+]
+stderr_lines = 1

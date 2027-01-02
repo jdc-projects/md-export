@@ -1,5 +1,6 @@
 # The page is at the end of each line of the list, whatever the direction of the words before it.
 args = ["convert", "page.md"]
+approved_page = true
 
 [files]
 "page.md" = '''

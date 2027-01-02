@@ -1,0 +1,9 @@
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { includes: { enabled: true, options: { languages: { a/b: css } } } } }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ["plugins.includes.options.languages.a/b: must be the end of a file's name, such as puml\n"]

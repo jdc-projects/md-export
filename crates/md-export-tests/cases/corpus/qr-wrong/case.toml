@@ -1,0 +1,84 @@
+# Sizes outside the limits, and texts that no code holds.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```qr
+text: a
+size: 4.99mm
+```
+
+```qr
+text: a
+size: 1000.1mm
+```
+
+```qr
+text: a
+size: x30mm
+```
+
+```qr
+text: a
+size: 30mm wide
+```
+
+```qr
+text: a
+size: 30
+```
+
+```qr
+text: a
+size: mm
+```
+
+```qr
+text: a
+size: 30px
+```
+
+```qr
+text: a
+size: "3,5cm"
+```
+
+```qr
+text: a
+size: 1.2.3cm
+```
+
+```qr
+text: a
+size: 30 toString
+```
+
+```qr
+text: "a\ud83d"
+```
+'''
+"md-export.yaml" = '''
+version: 1
+on_error: warn
+plugins:
+  qr: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 1: qr: left as it was: size must be such as 30mm, 3cm or 1.2in, from 5mm to 1m\n",
+  "WARN page.md: line 6: qr: left as it was: size must be such as 30mm, 3cm or 1.2in, from 5mm to 1m\n",
+  "WARN page.md: line 11: qr: left as it was: size must be such as 30mm, 3cm or 1.2in, from 5mm to 1m\n",
+  "WARN page.md: line 16: qr: left as it was: size must be such as 30mm, 3cm or 1.2in, from 5mm to 1m\n",
+  "WARN page.md: line 21: qr: left as it was: size must be such as 30mm, 3cm or 1.2in, from 5mm to 1m\n",
+  "WARN page.md: line 26: qr: left as it was: size must be such as 30mm, 3cm or 1.2in, from 5mm to 1m\n",
+  "WARN page.md: line 31: qr: left as it was: size must be such as 30mm, 3cm or 1.2in, from 5mm to 1m\n",
+  "WARN page.md: line 36: qr: left as it was: size must be such as 30mm, 3cm or 1.2in, from 5mm to 1m\n",
+  "WARN page.md: line 41: qr: left as it was: size must be such as 30mm, 3cm or 1.2in, from 5mm to 1m\n",
+  "WARN page.md: line 46: qr: left as it was: size must be such as 30mm, 3cm or 1.2in, from 5mm to 1m\n",
+  "WARN page.md: line 51: qr: left as it was: text has half a character, which no code can hold\n",
+]
+stderr_lines = 11

@@ -1,0 +1,88 @@
+# Each says what is wrong with it and where, in one line that is not too long.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```mermaid
+nope
+ a
+```
+
+```mermaid
+flowchart LR
+  a -->
+  --> b
+```
+
+```mermaid
+pie
+ "a": x
+```
+
+```mermaid
+flowchart LR
+  a["x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x 
+```
+
+```mermaid
+flowchart LR
+  a --> b
+  style a nope:1
+```
+
+```mermaid
+flowchart LR
+  a --> b
+
+
+  style b nope:1
+```
+
+```mermaid
+flowchart LR
+  a@{ shape: yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy }
+```
+
+```mermaid
+%%{init: {"theme":"nope"}}%%
+flowchart LR
+  a --> b
+```
+
+```mermaid
+---
+config:
+  nope: 1
+---
+flowchart LR
+  a --> b
+```
+
+```mermaid
+flowchart LR
+  a --> b
+  click a href "javascript:x"
+```
+'''
+"md-export.yaml" = '''
+version: 1
+on_error: warn
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 22: mermaid: Style property \"nope\" is not supported and was dropped.\n",
+  "WARN page.md: line 28: mermaid: Style property \"nope\" is not supported and was dropped.\n",
+  "WARN page.md: line 41: mermaid: Theme \"nope\" is not available; using default.\n",
+  "WARN page.md: line 47: mermaid: Unknown config key \"nope\"; ignored.\n",
+  "WARN page.md: line 56: mermaid: The link \"javascript:x\" was removed: only http, https, mailto and relative links are allowed.\n",
+  "WARN page.md: line 2: mermaid: left as it was: not a type of diagram that Mermaid knows\n",
+  "WARN page.md: line 9: mermaid: left as it was: Expected a node id, got `-->`; links are written like `-->`, `---`, `-.->`, `==>` or `~~~`.\n",
+  "WARN page.md: line 14: mermaid: left as it was: Unexpected character `x`.\n",
+  "WARN page.md: line 19: mermaid: left as it was: Unclosed string: this string has no closing quote. Add `\"` to close it.\n",
+  "WARN page.md: line 38: mermaid: left as it was: No such shape: yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy…\n",
+]
+stderr_lines = 10

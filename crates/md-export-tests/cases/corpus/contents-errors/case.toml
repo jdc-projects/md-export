@@ -1,0 +1,45 @@
+# Each is a mistake of the one line.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```contents
+depth: 0
+```
+
+```contents
+depth: 7
+```
+
+```contents
+depth: 11
+```
+
+```contents
+depth: 1 or 2
+```
+
+# Last
+
+```contents
+```
+'''
+"md-export.yaml" = '''
+version: 1
+on_error: warn
+plugins:
+  contents: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 5: contents: depth must be from 1 to 6\n",
+  "WARN page.md: line 9: contents: depth must be from 1 to 6\n",
+  "WARN page.md: line 13: contents: depth must be from 1 to 6\n",
+  "WARN page.md: line 19: contents: no heading comes after this list of contents\n",
+  "WARN page.md: line 1: contents: left as it was: depth must be from 1 to 6\n",
+]
+stderr_lines = 5

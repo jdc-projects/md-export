@@ -1,5 +1,6 @@
 # On such small paper, a table with a caption goes over several pages.
 args = ["convert", "page.md"]
+approved_page = true
 
 [files]
 "md-export.yaml" = "{ version: 1, plugins: { numbering: { enabled: true }, pdf: { options: { paper: a8 } } } }"

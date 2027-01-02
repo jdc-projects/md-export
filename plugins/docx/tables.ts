@@ -2,7 +2,7 @@
 import { childrenOf, type Of, type View } from "./prepared.ts";
 import type { Pictures } from "./pictures.ts";
 import type { Place } from "./place.ts";
-import { cellPadding, points } from "./styles.ts";
+import { CELL_PADDING, points } from "./styles.ts";
 import { widthOf } from "./text.ts";
 
 /** Code and bold text are wider. */
@@ -67,7 +67,7 @@ export const columnsOf = (table: Of<"table">, { width, size }: Place, pictures: 
     const widest = (of: keyof Needs) => Math.max(...needs.map((need) => need[of]));
     return { most: widest("most"), least: widest("least"), letter: widest("letter") };
   });
-  const usual = cellPadding("table");
+  const usual = CELL_PADDING.table;
   const most = columns.map((column) => column.most + 2 * usual);
   if (sum(most) <= width) return { columns: most, padding: usual, size };
 

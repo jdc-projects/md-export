@@ -126,3 +126,42 @@ fn the_longest_text_fits_and_one_more_does_not() -> Result {
     assert!(error.contains(expected), "{error}");
     Ok(())
 }
+
+/// Readers need dark squares, so a colour that is too light becomes black.
+#[test]
+fn a_code_has_the_colour_of_the_design_if_it_is_dark_enough() -> Result {
+    let folder = start(&page(&["a"], "30mm"))?;
+    let folder = folder.path();
+    // Each pair is as light as it may be, by the formula of WCAG, and a little lighter.
+    let limits = [
+        ("#767676", "#777777"),
+        ("#ee0000", "#ef0000"),
+        ("#008a00", "#008b00"),
+        ("#6161ff", "#6262ff"),
+        ("#bf00ff", "#c000ff"),
+        ("#807900", "#807a00"),
+    ];
+    for (dark, light) in limits {
+        for (primary, expected) in [(dark, dark), (light, "#000000")] {
+            let design = format!("{{ extends: modern, primary: '{primary}' }}");
+            let config = format!(
+                "{{ version: 1, design: {design}, plugins: {{ qr: {{ enabled: true }} }} }}"
+            );
+            fs::write(folder.join("md-export.yaml"), config)?;
+            let output = run(
+                folder,
+                &["convert", "page.md", "-o", "page.html", "--strict"],
+            )?;
+            assert!(output.status.success(), "{}", described(&output));
+            let html = fs::read_to_string(folder.join("page.html"))?;
+            let (_, picture) = html
+                .split_once("data:image/svg+xml;base64,")
+                .ok_or("no code")?;
+            let (data, _) = picture.split_once('"').ok_or("no end")?;
+            let svg = String::from_utf8(BASE64_STANDARD.decode(data)?)?;
+            let fill = format!(r#"<path fill="{expected}" shape-rendering"#);
+            assert!(svg.contains(&fill), "{primary}: {svg}");
+        }
+    }
+    Ok(())
+}

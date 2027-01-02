@@ -1,0 +1,118 @@
+# Sizes at their limits and in each unit, and what is nearly an address.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```qr
+text: a
+size: 5mm
+```
+
+```qr
+text: a
+size: 100cm
+```
+
+```qr
+text: a
+size: 1in
+```
+
+```qr
+text: a
+size: 72pt
+```
+
+```qr
+text: a
+size: .5in
+```
+
+```qr
+text: a
+size: "  3 CM "
+```
+
+```qr
+text: a
+size: 12.75mm
+```
+
+```qr
+text: a
+correction: low
+```
+
+```qr
+text: a
+correction: medium
+```
+
+```qr
+text: a
+correction: high
+```
+
+```qr
+text: a
+correction: highest
+```
+
+```qr
+text: http://example.com
+```
+
+```qr
+text: HTTPS://EXAMPLE.COM/A
+```
+
+```qr
+text: https://example.com/é
+```
+
+```qr
+text: https://example.com/a é
+```
+
+```qr
+text: "see https://example.com"
+```
+
+```qr
+text: "https://example.com and more"
+```
+
+```qr
+text: https://[
+```
+
+```qr
+text: ftp://example.com
+```
+
+```qr
+text: tel:+44
+```
+
+```qr
+text: é
+```
+
+```qr
+text: url:https://example.com
+```
+'''
+"md-export.yaml" = '''
+version: 1
+plugins:
+  qr: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 1: qr: so much text makes squares of 0.17 mm, which phones may not read; use a size of 8mm or more\n",
+]
+stderr_lines = 1

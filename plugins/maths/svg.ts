@@ -17,7 +17,6 @@ const attributesOf = (node: Part, adaptor: Adaptor): Record<string, string> => {
     "stroke-width": "70",
     fill: "none",
     ...(kind === "mjx-dashed" && { "stroke-dasharray": "140" }),
-    ...(kind === "mjx-dotted" && { "stroke-dasharray": "0,140", "stroke-linecap": "round" }),
   };
 };
 
@@ -38,7 +37,7 @@ export const clean = (node: Part, adaptor: Adaptor) => {
 };
 
 /** An attribute that MathJax always gives. */
-export const needed = (value: string | undefined, name: string) => {
+export const needed = <T>(value: T | undefined, name: string) => {
   if (value === undefined) throw new Error(`MathJax gives no ${name}`);
   return value;
 };
@@ -81,56 +80,21 @@ const matrixOf = (text = "") => {
   return matrix;
 };
 
-/** The ends of an arc, and those of its ellipse's furthest points that it goes through. */
-const arcPoints = (
-  at: Point,
-  [rx, ry]: Point,
-  isLarge: boolean,
-  isClockwise: boolean,
-  end: Point,
-) => {
-  // In a circle of 1: half of the way between the ends, and from the middle of that way to the centre.
-  const way: Point = [(end[0] - at[0]) / 2 / rx, (end[1] - at[1]) / 2 / ry];
-  const length = Math.hypot(...way);
-  const grown = Math.max(1, length); // one that is too small to reach
-  const aside = (isLarge === isClockwise ? 1 : -1) * Math.sqrt((grown / length) ** 2 - 1);
-  const [x, y] = [
-    (at[0] + end[0]) / 2 + aside * way[1] * rx,
-    (at[1] + end[1]) / 2 - aside * way[0] * ry,
-  ];
-  const furthest: Point[] = [
-    [x - rx * grown, y],
-    [x + rx * grown, y],
-    [x, y - ry * grown],
-    [x, y + ry * grown],
-  ];
-  // An arc is all of its ellipse at one side of the line between its ends.
-  const side = ([px, py]: Point) =>
-    (end[0] - at[0]) * (py - at[1]) - (end[1] - at[1]) * (px - at[0]);
-  return [at, end, ...furthest.filter((point) => side(point) < 0 === isClockwise)];
-};
-
 /** The points that a path goes through, and how far out its curves can be. */
 const pathPoints = (path: string) => {
   const points: Point[] = [];
   let at: Point = [0, 0];
   for (const [, command = "", list = ""] of path.matchAll(/([A-Za-z])([^A-Za-z]*)/g)) {
     const n = (list.match(/-?(\d+\.?\d*|\.\d+)/g) ?? []).map(Number);
-    const point = (i: number): Point => [n[i] ?? NaN, n[i + 1] ?? NaN];
-    const from = (i: number): Point => [at[0] + (n[i] ?? NaN), at[1] + (n[i + 1] ?? NaN)];
-    const go = (...through: Point[]) => {
-      points.push(...through);
-      at = points.at(-1) ?? at;
-    };
-    if (command === "H") n.forEach((x) => go([x, at[1]]));
-    else if (command === "V") n.forEach((y) => go([at[0], y]));
-    else if (command === "a") {
-      const end = from(5);
-      go(...arcPoints(at, point(0), n[3] === 1, n[4] === 1, end), end);
-    } else if (/^[MLCl]$/.test(command)) {
+    if ("MLCl".includes(command)) {
       // The points that pull a curve are at least as far out as it goes.
-      for (let i = 0; i < n.length; i += 2) go(command === "l" ? from(i) : point(i));
-    } else if (!/^z$/i.test(command)) throw new Error(`MathJax uses ${command} in a path`);
+      for (let i = 0; i < n.length; i += 2) {
+        const [x = NaN, y = NaN] = n.slice(i);
+        at = command === "l" ? [at[0] + x, at[1] + y] : [x, y];
+        points.push(at);
+      }
+      // Only long division has an arc, which bends into its frame, and so goes no further out than what is after it.
+    } else if (!"aZz".includes(command)) throw new Error(`MathJax uses ${command} in a path`);
   }
   return points;
 };
@@ -144,6 +108,13 @@ const corners = (left: number, top: number, width: number, height: number): Poin
 
 const SHIFTS: Record<string, number> = { Min: 0, Mid: 0.5, Max: 1 };
 
+/**
+ * For a picture in another, with a line of a formula or its tag, at which side of the other it is. Others are parts of
+ * tall or wide signs, which they cut to their length.
+ */
+export const alignOf = (svg: Part, adaptor: Adaptor) =>
+  /^x(Min|Mid|Max)/.exec(adaptor.getAttribute(svg, "preserveAspectRatio") ?? "")?.[1];
+
 /** What `node` draws, in the units of the picture. */
 export const bounds = (svg: Part, adaptor: Adaptor) => {
   const all = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
@@ -155,6 +126,7 @@ export const bounds = (svg: Part, adaptor: Adaptor) => {
     const number = (name: string) => Number.parseFloat(get(name) ?? "0");
     let matrix = multiply(outer, matrixOf(get("transform")));
     let points: Point[] = [];
+    let isCut = false;
     if (kind === "path") points = pathPoints(get("d") ?? "");
     else if (kind === "rect")
       points = corners(number("x"), number("y"), number("width"), number("height"));
@@ -175,21 +147,15 @@ export const bounds = (svg: Part, adaptor: Adaptor) => {
         (/\p{Emoji_Presentation}/u.test(text) ? 1.25 : 0);
       points = width ? corners(0, -0.95 * size, width * size, 1.2 * size) : [];
     } else if (kind === "svg" && node !== svg) {
-      // Its view box is a line that is placed in the middle, or at one side, of the picture.
-      const [left, top, width, height] = viewBoxOf(node, adaptor);
-      const [w, h] = [number("width") || frame[0], number("height") || frame[1]];
-      const scale = Math.min(w / width, h / height);
-      const [, align = ""] = /^x(Min|Mid|Max)/.exec(get("preserveAspectRatio") ?? "xMid") ?? [];
-      const shift = (w - width * scale) * (SHIFTS[align] ?? NaN);
-      const down = (h - height * scale) / 2;
-      matrix = multiply(matrix, [
-        scale,
-        0,
-        0,
-        scale,
-        number("x") + shift - left * scale,
-        number("y") + down - top * scale,
-      ]);
+      const align = alignOf(node, adaptor);
+      if (align) {
+        const [left, top, width, height] = viewBoxOf(node, adaptor);
+        const scale = Math.min(frame[0] / width, frame[1] / height);
+        const shift = (frame[0] - width * scale) * needed(SHIFTS[align], align);
+        const down = (frame[1] - height * scale) / 2;
+        matrix = multiply(matrix, [scale, 0, 0, scale, shift - left * scale, down - top * scale]);
+      } else points = corners(number("x"), number("y"), number("width"), number("height"));
+      isCut = !align;
     }
     // A line is as far out as half of its width.
     const half = number("stroke-width") / 2;
@@ -202,6 +168,7 @@ export const bounds = (svg: Part, adaptor: Adaptor) => {
       all.top = Math.min(all.top, py);
       all.bottom = Math.max(all.bottom, py);
     }
+    if (isCut) return;
     for (const child of adaptor.childNodes(node)) visit(child, matrix, frame, level + 1);
   };
   const [, , width, height] = viewBoxOf(svg, adaptor);

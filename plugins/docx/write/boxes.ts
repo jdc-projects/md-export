@@ -6,7 +6,7 @@ import { childrenOf, type Of, type View } from "../prepared.ts";
 import {
   barOf,
   cellLook,
-  cellPadding,
+  CELL_PADDING,
   FURTHEST,
   type OwnBox,
   points,
@@ -151,7 +151,7 @@ const drawCell = (writer: Writer, node: View | undefined, size: number, place: P
       ? { paragraph: { ...block.paragraph, shading: shade(own.band) } }
       : block,
   );
-  const pad = Math.min(cellPadding("box"), Math.floor(size / 4 / boxesIn(node)));
+  const pad = Math.min(CELL_PADDING.box, Math.floor(size / 4 / boxesIn(node)));
   const blocks = [...title, ...writer.blocks(node.children, { ...inside, width: size - 2 * pad })];
   const margins = { ...BOX_MARGINS, left: pad, right: pad };
   return new TableCell({ width, ...cell, margins, children: finish(blocks, 0) });
@@ -165,7 +165,7 @@ const drawBox = (
   place: Place,
   title: Block[],
   band?: string,
-  pad = { left: cellPadding("box"), right: cellPadding("box") },
+  pad = { left: CELL_PADDING.box, right: CELL_PADDING.box },
 ): Block => {
   const width = { size: place.width, type: "dxa" } as const;
   // Boxes in this one need room too.

@@ -1,5 +1,6 @@
 # Each stays as it was written.
 args = ["--config", "docs/md-export.yaml", "convert", "docs/page.md"]
+approved_page = true
 
 [files]
 "secret.md" = "Secret"

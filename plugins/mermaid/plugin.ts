@@ -7,7 +7,7 @@ import { draw, type Found, type Options, setUp } from "./host.ts";
 const LONGEST_MESSAGE = 300; // longer ones may quote much of the diagram
 
 const shorten = (message: string) => {
-  const characters = [...message.trim().replace(/\s+/g, " ")];
+  const characters = [...message.replace(/\s+/g, " ")];
   return characters.length <= LONGEST_MESSAGE
     ? characters.join("")
     : characters.slice(0, LONGEST_MESSAGE).join("") + "…";

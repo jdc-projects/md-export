@@ -1,0 +1,29 @@
+# Dates are in UTC, unless they say where.
+args = ["convert", "page.md"]
+env = { SOURCE_DATE_EPOCH = "1767225600", TZ = "America/New_York" }
+approved_page = true
+
+[files]
+"page.md" = '''
+```vega-lite
+{"data": {"values": [{"d": "2026-01-02"}, {"d": "2026-01-02 03:04"}, {"d": " 2026-01-02 "}, {"d": "2026-01-02T03:04:05"}, {"d": "2026-01-02T03:04:05Z"}, {"d": " 2026-01-02T03:04:05 "}, {"d": "2 Jan 2026 03:04 GMT+0200"}, {"d": "2026-01-02T03:04:05+02:00"}, {"d": "2026-01-02 03:04:05.678 -05:00"}, {"d": "Jan 2, 2026"}, {"d": "2 January 2026 10:00"}, {"d": "Jan 2 2026 GMT"}, {"d": "Fri Jan 02 2026 03:04:05 GMT-0500 (EST)"}, {"d": "1/2/2026 3:04 PM"}, {"d": "1/2/2026 3:04 PM EST"}, {"d": "Jan-02-2026"}, {"d": "2026"}], "format": {"parse": {"d": "date"}}}, "mark": "text", "encoding": {"y": {"field": "d", "type": "ordinal", "axis": {"formatType": "time", "format": "%d %b %Y %H:%M:%S.%L"}}, "text": {"field": "d", "type": "temporal", "format": "%A %H:%M"}}}
+```
+
+```vega-lite
+{"width": 300, "height": 40, "data": {"values": [{"d": "2026-03-01"}, {"d": "2026-04-20"}]}, "mark": "tick", "encoding": {"x": {"field": "d", "type": "temporal", "axis": {"tickCount": "week", "format": "%d %b %H:%M"}}}}
+```
+
+```vega-lite
+{"width": 100, "height": 40, "data": {"values": [{}]}, "transform": [{"calculate": "toString(datetime(2026, 2, 29, 2, 30))", "as": "t"}, {"calculate": "hours(datetime(2026, 2, 29, 2, 30)) + ' ' + timezoneoffset(now()) + ' ' + toString(now())", "as": "n"}], "layer": [{"mark": {"type": "text", "dy": -10}, "encoding": {"text": {"field": "t"}}}, {"mark": {"type": "text", "dy": 10}, "encoding": {"text": {"field": "n"}}}]}
+```
+'''
+"md-export.yaml" = '''
+version: 1
+plugins:
+  charts: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []

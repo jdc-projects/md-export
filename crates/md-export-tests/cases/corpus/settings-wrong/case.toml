@@ -1,0 +1,147 @@
+# Settings in a block follow the same rules for each plugin.
+args = ["convert", "page.md"]
+approved_page = true
+
+[files]
+"page.md" = '''
+```qr
+
+```
+
+```qr
+# only
+```
+
+```qr
+- a
+```
+
+```qr
+text
+```
+
+```qr
+text: [a]
+```
+
+```qr
+text: ""
+```
+
+```qr
+text:
+```
+
+```qr
+text: &a b
+size: *a
+```
+
+```qr
+text: "a" # b
+```
+
+```qr
+text: a
+text: b
+```
+
+```qr
+size: 3cm
+```
+
+```qr
+!!x text: a
+```
+
+```qr
+text: a: b
+```
+
+```qr
+text: a
+
+# at the end
+```
+```table
+
+```
+
+```table
+file: a.csv # shown
+```
+
+```table
+# shown too
+file: a.csv
+```
+
+```table
+columns: [a]
+```
+
+```table
+file: [a.csv]
+```
+
+```table
+file: a.csv
+columns: []
+```
+
+```table
+- file: a.csv
+```
+```contents
+# shown
+```
+
+```contents
+- 1
+```
+
+```contents
+depth: 2 # shown
+```
+
+## Last
+'''
+"a.csv" = '''
+a
+1
+'''
+"md-export.yaml" = '''
+version: 1
+on_error: warn
+plugins:
+  qr: { enabled: true }
+  tables: { enabled: true }
+  contents: { enabled: true }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = [
+  "WARN page.md: line 60: tables: left as it was: needs a line such as `file: name`\n",
+  "WARN page.md: line 73: tables: left as it was: needs `file`\n",
+  "WARN page.md: line 77: tables: left as it was: file must be text\n",
+  "WARN page.md: line 81: tables: left as it was: columns is empty\n",
+  "WARN page.md: line 86: tables: left as it was: needs a line such as `file: name`\n",
+  "WARN page.md: line 93: contents: left as it was: needs a line such as `depth: 2`\n",
+  "WARN page.md: line 1: qr: left as it was: needs a line such as `text: https://example.com`\n",
+  "WARN page.md: line 5: qr: left as it was: needs a line such as `text: https://example.com`\n",
+  "WARN page.md: line 9: qr: left as it was: needs a line such as `text: https://example.com`\n",
+  "WARN page.md: line 13: qr: left as it was: needs a line such as `text: https://example.com`\n",
+  "WARN page.md: line 17: qr: left as it was: text must be text\n",
+  "WARN page.md: line 21: qr: left as it was: text is empty\n",
+  "WARN page.md: line 25: qr: left as it was: text is empty\n",
+  "WARN page.md: line 29: qr: left as it was: aliases are not allowed\n",
+  "WARN page.md: line 34: qr: left as it was: what is after ` #` would be left out; put the text in quotes\n",
+  "WARN page.md: line 38: qr: left as it was: is not YAML: Map keys must be unique\n",
+  "WARN page.md: line 43: qr: left as it was: needs `text`, such as `text: https://example.com`\n",
+  "WARN page.md: line 47: qr: left as it was: is not YAML: Unresolved tag: tag:yaml.org,2002:x\n",
+  "WARN page.md: line 51: qr: left as it was: is not YAML: Nested mappings are not allowed in compact mappings; put text with `: ` in quotes\n",
+  "WARN page.md: line 55: qr: left as it was: what is after ` #` would be left out; put the text in quotes\n",
+]
+stderr_lines = 20

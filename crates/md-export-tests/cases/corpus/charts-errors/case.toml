@@ -1,5 +1,6 @@
 # Each stays as it was written, and those with other warnings are drawn.
 args = ["convert", "page.md"]
+approved_page = true
 
 [files]
 "page.md" = '''

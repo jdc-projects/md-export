@@ -151,11 +151,11 @@ export class Writer {
     const all = childrenOf(root);
     const parts = all.flatMap((node) => (node.type === "part" ? [node.children] : []));
     const part = parts.find((nodes) => nodes.includes(list));
-    if (part) return { nodes: part, isPart: true, depth: undefined };
+    if (part) return { nodes: part, depth: undefined };
     if (!all.includes(list)) return undefined;
     // That of a combined document is the core's.
     const depth = parts.length ? this.prepared.options.contents_depth : undefined;
-    return { nodes: all, isPart: false, depth };
+    return { nodes: all, depth };
   }
 
   /** What goes after all of a document: places that nothing else came after, and the end of what is listed. */
@@ -240,7 +240,7 @@ export class Writer {
     const lines = this.#lines(node, place);
     if (node.data?.role === "subtitle") {
       // Its look is that of the style, but for the colour of a block that it is on.
-      const isOnBlock = place !== this.page && this.theme.heading(1).fill !== undefined;
+      const isOnBlock = place !== this.page;
       const color = isOnBlock ? colourIn(node, this.theme) : undefined;
       const beside = points(FILL_PADDING);
       const indent = isOnBlock ? { indent: { left: beside, right: beside } } : {};
