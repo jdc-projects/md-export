@@ -161,7 +161,7 @@ A colour is `#rrggbb`, one for each of `light` and `dark`, or a name:
 - `primary`, `secondary`, `accent`, `text`, `quiet`, `line` or `soft`, or `page` for that of the page itself
 - one of the first three with `-light`, a tint for backgrounds, or `-dark`, a shade for text
 
-A name whose colour is not set counts as a setting that is left out. **The rest follows from the colours**, also those of dark mode:
+Without a value, `text`, `quiet` and `line` are what md-export has by itself, and another name counts as a setting that is left out. **The rest follows from the colours**, also those of dark mode:
 
 - **Text is always readable**, with a contrast of at least 4.5 to 1. On a block of colour, it is black or white if the design's own
   is not. On the page, one that is too light is made darker, and in dark mode the other way round.

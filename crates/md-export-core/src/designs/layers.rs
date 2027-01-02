@@ -6,10 +6,28 @@ use serde_json::{Value, json};
 
 use super::look::Drawn;
 use crate::{
+    colours::usual,
     config::{Table, put_over},
     files::Listener,
     parts::is_relative,
 };
+
+/// The settings that are a colour, or have one for each kind of page.
+const COLOURED: [&str; 13] = [
+    "primary",
+    "secondary",
+    "accent",
+    "text",
+    "charts",
+    "quiet",
+    "line",
+    "soft",
+    "colour",
+    "fill",
+    "stripes",
+    "light",
+    "dark",
+];
 
 /// Puts a design over the one that it extends. Colours that go by another then go by the new one.
 pub(super) fn lay(mut lower: Table, upper: Table) -> Table {
@@ -25,11 +43,9 @@ pub(super) fn lay(mut lower: Table, upper: Table) -> Table {
     let options = options.map(|option| (option, upper.shift_remove(option)));
     for (option, choice) in options {
         if let Some(choice) = choice.as_ref().and_then(Value::as_str) {
-            let has_soft = [&lower, &upper].iter().any(|it| has_soft(it));
-            lower = put_over(
-                without_old(lower, choice),
-                details(option, choice, has_soft),
-            );
+            let has = |name: &str| [&lower, &upper].iter().any(|it| sets_other(it, name));
+            let details = details(option, choice, has("line"), has("soft"));
+            lower = put_over(without_old(lower, choice), details);
         }
     }
     put_over(lower, upper)
@@ -73,9 +89,40 @@ pub(super) fn place_logo(settings: &mut Table, folder: &Path, listener: &Listene
     Ok(())
 }
 
-fn has_soft(settings: &Table) -> bool {
+/// Sets `text`, `quiet` and `line` if the design names them without a colour for them. Not in any other design, so that each
+/// format keeps its own.
+pub(super) fn with_named_colours(mut settings: Table) -> Table {
+    for (name, colour) in usual() {
+        let is_set = settings.contains_key(name) || sets_other(&settings, name);
+        if is_set || !settings.iter().any(|(key, it)| names(key, it, name)) {
+            continue;
+        }
+        let colour = json!(colour);
+        let own = if name == "text" {
+            json!({ name: colour })
+        } else {
+            json!({ "colours": { name: colour } })
+        };
+        if let Value::Object(own) = own {
+            settings = put_over(settings, own);
+        }
+    }
+    settings
+}
+
+/// Whether the setting `key` has the colour `name`, or anything in it does.
+fn names(key: &str, setting: &Value, name: &str) -> bool {
+    match setting {
+        Value::String(own) => own == name && COLOURED.contains(&key),
+        Value::Array(all) => all.iter().any(|it| names(key, it, name)),
+        Value::Object(all) => all.iter().any(|(key, it)| names(key, it, name)),
+        _ => false,
+    }
+}
+
+fn sets_other(settings: &Table, name: &str) -> bool {
     let colours = settings.get("colours");
-    colours.is_some_and(|colours| colours.get("soft").is_some())
+    colours.is_some_and(|colours| colours.get(name).is_some())
 }
 
 /// Takes from a design what tables of another style do not have.
@@ -93,8 +140,8 @@ fn without_old(mut design: Table, choice: &str) -> Table {
 }
 
 /// The settings that a choice of an option stands for.
-fn details(option: &str, choice: &str, has_soft: bool) -> Table {
-    let line = json!({ "width": "0.75pt", "colour": "line" });
+fn details(option: &str, choice: &str, has_line: bool, has_soft: bool) -> Table {
+    let line = json!({ "width": "0.75pt", "colour": has_line.then_some("line") });
     let soft = if has_soft {
         json!("soft")
     } else {

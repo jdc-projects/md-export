@@ -1,0 +1,36 @@
+# Names of colours that the design does not set are md-export's own, or else as if nothing were named.
+args = ["convert", "page.md", "-o", "page.pdf"]
+
+[files]
+"page.md" = '''
+---
+subtitle: A subtitle
+---
+
+# The title
+
+| A   |
+| --- |
+| 1   |
+
+: A caption
+'''
+"md-export.yaml" = "{ version: 1, design: ./look }"
+"look/design.yaml" = '''
+version: 1
+header: { left: Header, colour: text, line: { width: 1pt, colour: quiet } }
+subtitle: { colour: text }
+captions: { colour: text }
+headings: { 1: { colour: quiet, line_below: { width: 2pt, colour: line } } }
+tables: { header: { colour: soft } }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["A caption"]
