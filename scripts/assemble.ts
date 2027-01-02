@@ -10,6 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { bundle } from "./bundle.ts";
 
 const [built, to, licences, bun = process.execPath] = process.argv.slice(2);
 if (!built || !to) throw new Error("needs the folder of Cargo's output, and the one to replace");
@@ -106,32 +107,10 @@ for (const [name, from] of Object.entries(files)) {
 }
 writeFileSync(join(to, "runtimes/bunfig.toml"), "");
 
-// Each script with its libraries in one file, and that file as Bun would otherwise translate it at every start. MathJax stays out,
-// as it finds its own files by where it is.
 const bundled = new Set<string>();
-for (const plugin of scripts) {
-  const { metafile } = await Bun.build({
-    entrypoints: [join(root, "plugins", plugin, "plugin.ts")],
-    outdir: join(to, "plugins", plugin),
-    target: "bun",
-    format: "cjs", // the only one that can have bytecode
-    bytecode: true,
-    // Not made smaller, as an error shows a piece of it, and it would start no faster.
-    metafile: true,
-    external: ["mathjax", "*/text.node"],
-    plugins: [
-      {
-        name: "Vega in one file, without what draws on a canvas",
-        setup: (build) => {
-          build.onResolve({ filter: /^vega(-lite)?$/ }, ({ path }) => ({
-            path: join(root, "node_modules", path, `build/${path}.min.js`),
-          }));
-        },
-      },
-    ],
-  });
-  for (const name of Object.keys(metafile?.inputs ?? {})) bundled.add(name.replaceAll("\\", "/"));
-}
+for (const plugin of scripts)
+  for (const name of await bundle(join(root, "plugins", plugin), join(to, "plugins", plugin)))
+    bundled.add(name);
 if (licences) {
   cpSync(licences, join(to, "licences"), { recursive: true });
   const texts = readdirSync(licences, { recursive: true, withFileTypes: true })

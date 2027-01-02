@@ -89,6 +89,9 @@ fn run(path: &Path) -> datatest_stable::Result<()> {
 
     let home = tempfile::tempdir()?;
     let user = user_folder(home.path(), source)?;
+    if is_only_word() && case.docx.is_none() && is_for_all_formats(source) {
+        return check_formats(&case, source, home.path());
+    }
     let (folder, output) = start(&case, source, home.path())?;
     let here = folder.path().canonicalize()?;
     let shown = |text| shown(text, &user, &here);
@@ -155,13 +158,21 @@ fn check_documents(
     if let Some(expected) = &case.pdf {
         check_pdf(case, expected, source, home, (folder, output))?;
     }
-    if source
-        .parent()
-        .is_some_and(|suite| suite.ends_with("corpus") || suite.ends_with("designs"))
-    {
+    if is_for_all_formats(source) {
         check_formats(case, source, home)?;
     }
     Ok(())
+}
+
+fn is_for_all_formats(source: &Path) -> bool {
+    source
+        .parent()
+        .is_some_and(|suite| suite.ends_with("corpus") || suite.ends_with("designs"))
+}
+
+/// Whether to leave out what a change to the Word renderer cannot affect. The mutation tests set it, as they run so many cases.
+fn is_only_word() -> bool {
+    env::var_os("MD_EXPORT_ONLY_WORD").is_some()
 }
 
 fn check_pdf(
@@ -192,6 +203,9 @@ fn name_of(source: &Path) -> String {
 
 /// Every page of the corpus must also work in the other formats, whatever that looks like, and say the same in each.
 fn check_formats(case: &Case, source: &Path, home: &Path) -> Result<()> {
+    if is_only_word() {
+        return check_word(case, source, home);
+    }
     let [html, pdf, word, png] =
         ["as.html", "as.pdf", "as.docx", "as.png"].map(|name| convert_to(name, case, source, home));
     let (html, pdf, word) = (html?, pdf?, word?);
@@ -232,12 +246,30 @@ fn check_formats(case: &Case, source: &Path, home: &Path) -> Result<()> {
         .file_name()
         .and_then(OsStr::to_str)
         .unwrap_or_default();
-    agree::leave_out_meant(name, &mut found);
+    agree::leave_out_meant(name, "", &mut found);
     if found.is_empty() {
         return Ok(());
     }
     let fonts = pdf::fonts(&pdf.data)?;
     found.push(format!("PDF with {fonts:?} and:\n{}", pdf.warnings));
+    Err(found.join("\n").into())
+}
+
+/// What `check_formats` says of Word.
+fn check_word(case: &Case, source: &Path, home: &Path) -> Result<()> {
+    let [html, word] = ["as.html", "as.docx"].map(|name| convert_to(name, case, source, home));
+    let (html, word) = (html?, word?);
+    let page = String::from_utf8(html.data)?;
+    let expected = case.pdf.as_ref().map(|pdf| pdf.text.as_slice());
+    let expected = html::outside_pictures(&page, expected.unwrap_or_default())?;
+    docx::check(&word.data, &expected)?;
+    let html = (&*page, &*html.warnings);
+    let mut found = agree::differences_in_word(html, (&word.data, &word.warnings))?;
+    let name = source.file_name().and_then(OsStr::to_str);
+    agree::leave_out_meant(name.unwrap_or_default(), "Word:", &mut found);
+    if found.is_empty() {
+        return Ok(());
+    }
     Err(found.join("\n").into())
 }
 

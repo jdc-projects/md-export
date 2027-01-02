@@ -379,9 +379,12 @@ pub(crate) struct Files<'a> {
     pub(crate) png: Option<&'a str>,
 }
 
-/// Takes out what is meant for a case, and adds what was meant but is no longer there.
-pub(crate) fn leave_out_meant(case: &str, found: &mut Vec<String>) {
-    for (_, start) in MEANT.iter().filter(|(name, _)| *name == case) {
+/// Takes out what is meant for a case, and adds what was meant but is no longer there, of the format `Word:` or of all.
+pub(crate) fn leave_out_meant(case: &str, format: &str, found: &mut Vec<String>) {
+    let meant = MEANT
+        .iter()
+        .filter(|(name, start)| *name == case && start.starts_with(format));
+    for (_, start) in meant {
         let count = found.len();
         found.retain(|what| !what.starts_with(start));
         if found.len() == count {
@@ -390,6 +393,19 @@ pub(crate) fn leave_out_meant(case: &str, found: &mut Vec<String>) {
             ));
         }
     }
+}
+
+/// Each difference between Word and HTML, with what each warned about.
+pub(crate) fn differences_in_word(html: (&str, &str), word: (&[u8], &str)) -> Result<Vec<String>> {
+    let mut found = vec![];
+    compare_word(html::read(html.0)?, word::read(word.0)?, word.1, &mut found);
+    found.extend(other_warnings("Word", word.1, html.1));
+    Ok(found)
+}
+
+fn other_warnings(name: &str, there: &str, here: &str) -> Option<String> {
+    let [here, there] = [here, there].map(warnings_of_content);
+    (there != here).then(|| format!("{name}: warnings: {there:#?}, but in HTML {here:#?}"))
 }
 
 /// Each difference between the formats.
@@ -421,17 +437,12 @@ pub(crate) fn differences(files: &Files) -> Result<Vec<String>> {
     pdf.content.replace(&is_unknown);
     compare_pdf(&html, &pdf, &mut found);
 
-    let here = warnings_of_content(files.html.1);
     for (name, there) in [
         ("PDF", Some(files.pdf.1)),
         ("Word", Some(files.word.1)),
         ("PNG", files.png),
     ] {
-        let there = there.map(warnings_of_content);
-        let there = there.filter(|there| *there != here);
-        let shown =
-            there.map(|there| format!("{name}: warnings: {there:#?}, but in HTML {here:#?}"));
-        found.extend(shown);
+        found.extend(there.and_then(|there| other_warnings(name, there, files.html.1)));
     }
     Ok(found)
 }

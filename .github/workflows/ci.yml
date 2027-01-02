@@ -130,6 +130,47 @@ jobs:
           git diff "$BASE...HEAD" > "$RUNNER_TEMP/changes.diff"
           MUTATION_DIFF="$RUNNER_TEMP/changes.diff" mise run mutation
 
+  # Not required, as it takes long for a large change, and not every gap needs a test.
+  mutation-plugins:
+    name: Mutation of plugins
+    needs: changes
+    if: needs.changes.outputs.changed != 'website' && needs.changes.outputs.changed != 'documentation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # to compare with the base
+          persist-credentials: false
+      - id: plugins
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: git diff --quiet "$BASE...HEAD" -- 'plugins/*.ts' || echo "changed=true" >> "$GITHUB_OUTPUT"
+      - if: steps.plugins.outputs.changed
+        uses: $/.github/actions/setup
+        with:
+          cache: tests
+      - if: steps.plugins.outputs.changed
+        id: change
+        timeout-minutes: 30 # which fails, while a job that takes too long is cancelled and reports nothing
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        # Some changes make a loop go on for ever and take more memory each time, which would end the whole computer.
+        run: >
+          sudo --preserve-env systemd-run --quiet --scope --uid="$(id -u)" --gid="$(id -g)" --property=MemoryMax=12G --property=MemorySwapMax=0 --property=OOMPolicy=continue
+          env "PATH=$PATH" mise run mutation-plugins --since "$BASE"
+      - name: Say what no test noticed
+        if: always() && steps.plugins.outputs.changed
+        env:
+          OUTCOME: ${{ steps.change.outcome }}
+        run: |
+          [ "$OUTCOME" = success ] || echo "Not all changes were tried." >> "$GITHUB_STEP_SUMMARY"
+          [ -s target/mutation/missed.txt ] || exit 0
+          echo "::warning::Tests do not notice some changes to the plugins: see the summary of this run."
+          printf '%s\n' "No test failed after each of these changes:" "" '```text' "$(head -c 60000 target/mutation/missed.txt)" '```' >> "$GITHUB_STEP_SUMMARY"
+
   required:
     name: Required
     if: always()

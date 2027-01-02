@@ -36,7 +36,8 @@ if installed; then
   echo "md-export $version is there already"
 else
   command -v curl > /dev/null || fail "this needs curl"
-  rm -f "$named" # names a folder that somebody has deleted
+  # Looks again, as another job may just have finished.
+  if [ -e "$named" ] && ! installed; then rm -f "$named"; fi # names a folder that somebody has deleted
   mkdir -p "$cache"
   new=$(mktemp -d "$cache/$RUNNER_ARCH.XXXXXX")
   work=$(mktemp -d)
