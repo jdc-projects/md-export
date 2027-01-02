@@ -86,6 +86,10 @@ fn run(path: &Path) -> datatest_stable::Result<()> {
     let case: Case = toml::from_str(&fs::read_to_string(path)?)?;
     let source = path.parent().ok_or("a case needs a directory")?;
 
+    let is_word_made = case.docx.is_some() || is_for_all_formats(source);
+    if !case.approved_word.is_empty() && !is_word_made {
+        return Err("it has approved_word, but makes no Word file".into());
+    }
     if case.unix_only && !cfg!(unix) {
         return Ok(());
     }
@@ -364,11 +368,9 @@ struct Converted {
 /// Runs a case again for another output.
 fn convert_to(name: &str, case: &Case, source: &Path, home: &Path) -> Result<Converted> {
     let mut args = case.args.clone();
-    args.truncate(
-        args.iter()
-            .position(|arg| arg == "-o")
-            .unwrap_or(args.len()),
-    );
+    if let Some(at) = args.iter().position(|arg| arg == "-o") {
+        args.drain(at..at + 2);
+    }
     args.extend(["-o", name].map(Into::into));
     let (folder, output) = start_with(&args, case, source, home)?;
     let warnings = String::from_utf8_lossy(&output.stderr).into_owned();

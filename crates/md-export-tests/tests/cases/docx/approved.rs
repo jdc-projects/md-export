@@ -28,6 +28,9 @@ pub(crate) fn approve(data: &[u8], parts: &[String], source: &Path) -> Result<()
         return Ok(());
     }
     let made = in_lines(&Word::read(data)?, parts);
+    if made.is_empty() {
+        return Err(format!("the Word file has no part that starts with any of {parts:?}").into());
+    }
     let approved = source.join(NAME);
     let before = fs::read_to_string(&approved).unwrap_or_default();
     if made == before {
