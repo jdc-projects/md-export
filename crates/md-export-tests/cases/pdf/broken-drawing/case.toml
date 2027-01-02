@@ -1,0 +1,10 @@
+args = ["convert", "page.md", "-o", "page.pdf"]
+
+[files]
+"a.svg" = "<svg xmlns='http://www.w3.org/2000/svg' width='0' height='5'><rect width='5' height='5'/></svg>"
+"page.md" = "![A](a.svg)\n"
+
+[expect]
+code = 1
+stdout = []
+stderr = ["page.md: pdf: failed to parse SVG (width, height, or viewbox is invalid)"]

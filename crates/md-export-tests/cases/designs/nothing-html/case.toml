@@ -1,0 +1,56 @@
+# Lines without a width, and the other value of each setting.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+---
+subtitle: All of it
+---
+
+# Title
+
+```rust
+let a = "b"; // c
+```
+'''
+"md-export.yaml" = "{ version: 1, design: ./own }"
+"own/design.yaml" = '''
+version: 1
+body: { indent: 0 }
+headings:
+  1: { line_above: { width: 0pt }, line_below: { width: 0pt }, fill: "#004400" }
+subtitle: { above: 0.4 }
+tables: { width: auto, align: start, lines: rows, header: { fill: "#007700", line: { width: 0pt } } }
+boxes: { bar: 0pt, title_fill: false }
+quotes: { bar: { width: 0pt } }
+code: { border: all }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ['''
+:root{--em:1rem}
+@media print{:root{--em:11pt}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+body{font-size:var(--em)}
+kbd,mark{color:var(--text)}
+.box{--title:var(--colour)}
+.box-title{color:var(--title)}
+h1,.title{color:light-dark(#ffffff,#e6edf3);background:#004400;padding:calc(0.25em + 2pt) calc(0.3em + 4pt)}
+:is(h1,.title) a{color:inherit}
+:is(h1,.title) code{background:none}
+table{width:auto}
+th,td{border:0;border-bottom:0.75pt solid var(--line)}
+th{background:#007700;color:light-dark(#ffffff,#e6edf3)}
+:is(th) a{color:inherit}
+:is(th) code{background:none}
+.box{border-inline-start-width:0}
+blockquote{border-inline-start:0}
+pre{border:0.75pt solid var(--line)}
+.subtitle{margin-top:calc(0.4*var(--em))}
+.group>.subtitle{padding-inline:calc(calc(0.6*var(--em)) + 4pt)}
+</style>''']

@@ -9,6 +9,7 @@ mod word;
 use std::collections::{BTreeMap, BTreeSet};
 
 use percent_encoding::percent_decode_str;
+use unicode_normalization::{UnicodeNormalization, char::canonical_combining_class};
 use url::Url;
 
 use self::order::{Anew, Expected};
@@ -124,9 +125,12 @@ impl Refused {
 
 impl Reader {
     fn text(&mut self, text: &str) {
-        self.found
-            .text
-            .push_str(&squeeze(text).replace(is_unseen, ""));
+        let all = &mut self.found.text;
+        let last_letter = all.rfind(|c| canonical_combining_class(c) == 0);
+        let mut end = all.split_off(last_letter.unwrap_or(0));
+        end.push_str(&squeeze(text).replace(is_unseen, ""));
+        // With what was there, as marks have an order that is theirs, whichever way they come.
+        all.push_str(&marks_apart(&end));
     }
 
     /// A title is only shown by some formats.
@@ -230,7 +234,8 @@ impl Reader {
 impl Content {
     fn after(&self, at: usize) -> String {
         let after = self.text.get(at..).unwrap_or_default();
-        format!("{:?}", after.chars().take(20).collect::<String>())
+        // Without `{:?}`, which writes marks as codes.
+        format!("\"{}\"", after.chars().take(20).collect::<String>())
     }
 
     /// What is at a place, in the document or a note.
@@ -555,6 +560,11 @@ fn text_difference(here: &Content, there: &Content) -> Option<String> {
     };
     let (here, there) = (near(&here.text), near(&there.text));
     Some(format!("text: {there:?}, but in HTML {here:?}"))
+}
+
+/// As `squeeze`, and with each letter apart from its marks, as it is the same in one character as in several.
+fn marks_apart(text: &str) -> String {
+    squeeze(text).nfd().collect()
 }
 
 /// Formats keep these or not, which nobody can see.

@@ -3761,6 +3761,7 @@ dependencies = [
  "tempfile",
  "toml 1.2.3+spec-1.1.0",
  "unicode-bidi",
+ "unicode-normalization",
  "url",
  "vt100",
  "zip",
@@ -3812,6 +3813,7 @@ dependencies = [
  "typst-render",
  "typst-timing",
  "unicode-bidi",
+ "unicode-normalization",
  "unicode-segmentation",
 ]
 

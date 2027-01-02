@@ -1,0 +1,13 @@
+# Letters with a mark of their own and more, and marks without a letter, which the formats are compared for: each says them once.
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = []
+look = false

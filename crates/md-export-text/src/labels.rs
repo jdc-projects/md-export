@@ -185,7 +185,7 @@ impl Labeller {
                 .map_err(|e| e.to_string())?;
             let number = || value.trim_end_matches("px").parse::<f64>().ok();
             match attribute.key.as_ref() {
-                "x" if element.role == Role::Drawn => self.start = number(),
+                "x" => self.start = number(),
                 "dx" if element.role == Role::Drawn => self.shift += number().unwrap_or_default(),
                 "id" if value == "m-title" => element.role = Role::Title,
                 "id" if value == "m-desc" => element.role = Role::Description,

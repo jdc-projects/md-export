@@ -1,0 +1,10 @@
+# A page without a width would show nothing.
+args = ["config", "check"]
+
+[files]
+"md-export.yaml" = "{ version: 1, plugins: { html: { options: { width: 0rem } } } }"
+
+[expect]
+code = 2
+stdout = []
+stderr = ['"0rem" is neither "none" nor a width in']

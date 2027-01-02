@@ -60,6 +60,15 @@ const MEANT_IN_WORD: &Meant = &[
         "corpus-marks-between-directions: ",
         "has no \"and\" after \"x\\u{323}\\u{323}\"",
     ),
+    // Nor one with a joiner, and it puts letters of a font without them on each other.
+    (
+        "corpus-letters-of-several-marks: ",
+        "has no \"and\" after \"a\\u{200d}\\u{301}x\\u{301}\"",
+    ),
+    (
+        "corpus-letters-of-several-marks: ",
+        "is on \"\u{fb2c}\\u{5b8}\"",
+    ),
     // Cells side by side go on to the next page.
     ("designs-options-tight: ", "has no \"here\" after \"And\""),
 ];

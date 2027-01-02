@@ -1,0 +1,14 @@
+# A heading in a note is not what the document is about.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = "Text[^1]\n\n[^1]: # Only in a note\n"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ["<title>Document</title>"]

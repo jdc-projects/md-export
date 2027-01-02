@@ -1,0 +1,14 @@
+# Shapes side by side that share a text, which is not divided, do not each repeat it.
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = ["👍\u0301🏽\u0323x"]
+absent = ["🏽\u0323👍"]
+look = false

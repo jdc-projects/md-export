@@ -5,13 +5,10 @@ use pdf_extract::{
 };
 
 use super::{
-    Content, Part, Reader, UNKNOWN,
+    Content, Part, Reader, UNKNOWN, marks_apart,
     order::{self, Expected, Spot, Spots, is_right_to_left},
 };
-use crate::{
-    Result,
-    pdf::{places, squeeze},
-};
+use crate::{Result, pdf::places};
 
 /// The text of each marked part of a page, by page and number.
 pub(super) type Marked = BTreeMap<(ObjectId, i64), String>;
@@ -52,7 +49,7 @@ pub(super) fn read(
     let content = walk.reader.finish();
     let text_of = |page| {
         let own = marked.range((page, 0)..=(page, i64::MAX));
-        own.map(|(_, text)| squeeze(text)).collect::<String>()
+        marks_apart(&own.map(|(_, text)| text.as_str()).collect::<String>())
     };
     let places = places(&pdf)?.into_iter();
     let pages = places.map(|(name, page)| (name, text_of(page))).collect();
@@ -511,7 +508,7 @@ impl<'a> Walk<'a> {
                 _ => {}
             }
         }
-        Ok(squeeze(&found))
+        Ok(marks_apart(&found))
     }
 
     /// Where the first annotation of a link leads.

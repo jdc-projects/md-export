@@ -271,9 +271,7 @@ fn drawing(
         .map_err(|error| broken(error, data))?;
     let options = WriteOptions {
         coordinates_precision: 4,
-        transforms_precision: 6,
         indent: Indent::None,
-        attributes_indent: Indent::None,
         ..WriteOptions::default()
     };
     Ok(json!({
@@ -299,8 +297,7 @@ fn zoom(drawing: &Drawing, uses: &[Use]) -> f32 {
         let sides = sides.filter_map(|(wanted, own)| Some((*wanted)? as f32 / own));
         sides.reduce(f32::max).unwrap_or(1.0)
     });
-    let largest = zooms.reduce(f32::max).unwrap_or(1.0);
-    if largest > 0.0 { largest } else { 1.0 }
+    zooms.reduce(f32::max).unwrap_or(1.0)
 }
 
 fn bitmap(drawing: &Drawing, uses: &[Use]) -> Result<Vec<u8>, Problem> {

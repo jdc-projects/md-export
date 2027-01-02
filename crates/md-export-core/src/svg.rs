@@ -34,7 +34,8 @@ pub(crate) fn is_svg(data: &[u8]) -> bool {
     }
 }
 
-/// Removes everything an SVG would load from elsewhere, leaving `#fragment` and `data:` references, and gives it a size.
+/// Removes everything an SVG would load from elsewhere, leaving `#fragment` and `data:` references, and gives it a size
+/// and the namespace that browsers and Typst want.
 pub(crate) fn clean(data: &[u8]) -> Result<Cleaned, String> {
     clean_nested(data, 0)
 }
@@ -85,7 +86,7 @@ fn clean_nested(data: &[u8], depth: usize) -> Result<Cleaned, String> {
                 style = (tag.local_name().as_ref() == "style").then(String::new);
                 let tag = cleaner.tag(&tag)?;
                 Event::Start(if replace(&mut is_root, false) {
-                    size::complete(tag)
+                    size::complete(named(&tag, text))
                 } else {
                     tag
                 })
@@ -99,6 +100,26 @@ fn clean_nested(data: &[u8], depth: usize) -> Result<Cleaned, String> {
         data: writer.into_inner(),
         removed: cleaner.removed,
     })
+}
+
+/// With the namespaces that it lacks, as the HTML that it may be from needs none. They are first, as Typst looks for them only near the
+/// start.
+fn named(root: &BytesStart<'static>, whole: &str) -> BytesStart<'static> {
+    let has = |name: &str| {
+        let mut attributes = root.attributes().flatten();
+        attributes.any(|one| one.key.as_ref() == name)
+    };
+    let mut named = BytesStart::new(root.name().as_ref().to_owned());
+    if root.name().as_ref() == "svg" && !has("xmlns") {
+        named.push_attribute(("xmlns", "http://www.w3.org/2000/svg"));
+    }
+    if whole.contains("xlink:") && !whole.contains("xmlns:xlink") {
+        named.push_attribute(("xmlns:xlink", "http://www.w3.org/1999/xlink"));
+    }
+    for attribute in root.attributes().flatten() {
+        named.push_attribute(attribute);
+    }
+    named
 }
 
 struct Cleaner {

@@ -77,8 +77,10 @@ fn texts(body: &str) -> [String; 4] {
     let mut texts = [const { String::new() }; 4];
     let mut reader = Reader::from_str(body);
     let mut open = vec![];
-    let mut add = |text: &str, open: &[usize]| {
-        let style = open.iter().fold(0, |all, style| all | style);
+    let mut add = |text: &str, open: &[(bool, bool)]| {
+        let is_bold = open.iter().any(|(is_bold, _)| *is_bold);
+        let is_italic = open.iter().any(|(_, is_italic)| *is_italic);
+        let style = usize::from(is_bold) + 2 * usize::from(is_italic);
         texts[0].push_str(text);
         if style != 0 {
             texts[style].push_str(text);
@@ -92,8 +94,7 @@ fn texts(body: &str) -> [String; 4] {
                 let is_title = tag.try_get_attribute("class").is_ok_and(|class| {
                     class.is_some_and(|class| ["title", "box-title"].contains(&&*class.value))
                 });
-                let bold = usize::from(is_title || has(&BOLD));
-                open.push(bold | (usize::from(has(&ITALIC)) << 1));
+                open.push((is_title || has(&BOLD), has(&ITALIC)));
             }
             Ok(Event::End(_)) => drop(open.pop()),
             Ok(Event::Text(text)) => add(&text, &open),

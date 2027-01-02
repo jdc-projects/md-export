@@ -1,0 +1,82 @@
+# Every setting, and all that a page gets from them.
+args = ["convert", "page.md", "-o", "page.html"]
+
+[files]
+"page.md" = '''
+---
+subtitle: All of it
+---
+
+# Title
+
+```rust
+let a = "b"; // c
+```
+'''
+"md-export.yaml" = "{ version: 1, design: ./own }"
+"own/design.yaml" = '''
+version: 1
+spacing: roomy
+body_font: Arimo
+heading_font: Libertinus Serif
+code_font: DejaVu Sans Mono
+body: { size: 12pt, line_height: 1.5, space: 0.8, align: justify, indent: 2, lead: { size: 1.2, colour: "#111111" } }
+headings:
+  1: { size: 2, weight: bold, italic: true, colour: "#222222", align: center, letter_spacing: 0.1, above: 1, below: 0.5, line_above: { width: 2pt, colour: "#333333" }, line_below: { width: 3pt } }
+  2: { size: 1.9, weight: regular, italic: false, align: start, fill: "#004400" }
+subtitle: { size: 1.3, weight: bold, italic: true, colour: "#555555", above: 0.4, below: 0.6 }
+tables: { width: full, align: center, lines: ends, line: { width: 1pt, colour: "#666666" }, header: { fill: "#007700", colour: "#ffffff", line: { width: 2pt } }, stripes: "#eeeeee" }
+boxes: { bar: 4pt, border: { width: 1pt }, tint: false, title_fill: true, radius: 5pt }
+quotes: { size: 1.1, weight: bold, italic: true, colour: "#777777", bar: { width: 2pt, colour: "#888888" }, indent: 1.5 }
+code: { fill: "#f0f0f0", border: ends, line: { width: 1pt }, radius: 3pt }
+captions: { size: 0.9, weight: bold, italic: true, colour: "#999999" }
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[html]
+file = "page.html"
+has = ['--font:"Arimo","Liberation Sans",Arial,Helvetica,sans-serif;', "--c1:#6a6a72;", ".c1{color:var(--c1)}", '<p class="subtitle center">', '''
+:root{--em:1.0909090909090908rem}
+@media print{:root{--em:12pt}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+body{font-size:var(--em)}
+body{line-height:1.5}
+p,ul,ol,pre,blockquote,.table,.box,figure,details{margin-bottom:calc(0.8*var(--em))}
+p:not(.title,.box-title,[class]),li{text-align:justify;hyphens:auto}
+@media print,(min-width:44rem){:is(main,.part,.landscape,.new-page)>:not(h1,h2,.title,.subtitle,.part,.landscape,.new-page){margin-inline-start:calc(2*var(--em))}}
+@media print,(min-width:44rem){[dir=rtl] :is(main,.part,.landscape,.new-page)>pre{margin-inline:0 calc(2*var(--em))}}
+:is(main,.part,.landscape,.new-page)>:is(h1+p:not(.subtitle),h1+.subtitle+p),:is(main,.part,.landscape,.new-page)>:is(h1,h1+.subtitle)+:is(.landscape,.new-page)>p:first-child:not(.subtitle),:is(main,.part,.landscape,.new-page)>:is(h1,h1+.subtitle)+.landscape>.new-page:first-child>p:first-child{font-size:calc(1.2*var(--em));line-height:1.45;color:light-dark(#111111,#9b9b9b)}
+kbd,mark{color:var(--text)}
+.box{--title:var(--colour)}
+.box-title{color:var(--title)}
+:is(h1,h2,h3,h4,h5,h6),.title,.subtitle{font-family:"Libertinus Serif","Linux Libertine O",Cambria,Georgia,serif}
+code,kbd{font-family:"DejaVu Sans Mono",ui-monospace,Menlo,Consolas,monospace}
+h1,.title{font-size:calc(2*var(--em));font-weight:bold;font-style:italic;color:light-dark(#222222,#999999);text-align:center;letter-spacing:0.1em;line-height:1.1;margin-top:calc(1*var(--em));margin-bottom:calc(0.5*var(--em));border-top:2pt solid light-dark(#333333,#434343);padding-top:0.25em;border-bottom:3pt solid currentcolor;padding-bottom:0.25em}
+h2{font-size:calc(1.9*var(--em));font-weight:normal;font-style:normal;color:light-dark(#ffffff,#e6edf3);text-align:start;background:#004400;padding:calc(0.25em + 2pt) calc(0.3em + 4pt)}
+:is(h2) a{color:inherit}
+:is(h2) code{background:none}
+table{width:100%;border-block:1pt solid #666666}
+table:not(.left,.right){margin-inline:auto}
+th,td{border:0}
+th{background:#007700;color:#ffffff;border-bottom:2pt solid var(--line)}
+:is(th) a{color:inherit}
+:is(th) code{background:none}
+tbody tr:nth-child(even){background:light-dark(#eeeeee,#67696d)}
+.box{border-block:1pt solid var(--colour);border-inline-end:1pt solid var(--colour);border-inline-start:1pt solid var(--colour);border-inline-start:4pt solid var(--colour);background:none;border-radius:5pt}
+.box-title{margin:-0.8em -1em 0.8em;padding:0.35em 1em;border-bottom:1pt solid var(--colour);background:var(--colour)}
+blockquote{font-size:calc(1.1*var(--em));font-weight:bold;font-style:italic;color:light-dark(#757575,#989898);border-inline-start:2pt solid #888888;padding-inline-start:calc(1.5*var(--em))}
+pre{background:light-dark(#f0f0f0,#2d3035);border-block:1pt solid var(--line);border-radius:3pt}
+figcaption{font-size:calc(0.9*var(--em));font-weight:bold;font-style:italic;color:light-dark(#747474,#999999)}
+.subtitle{margin-top:calc(0.52*var(--em));margin-bottom:calc(0.78*var(--em))}
+body{line-height:1.65}
+p,ul,ol,pre,blockquote,.table,.box,figure,details{margin-bottom:calc(1.04*var(--em))}
+h1{margin-top:calc(1.3*var(--em));margin-bottom:calc(0.65*var(--em))}
+h2{margin-top:2.08em;margin-bottom:0.78em}
+h3{margin-top:2.08em;margin-bottom:0.78em}
+h4{margin-top:2.08em;margin-bottom:0.78em}
+h5{margin-top:2.08em;margin-bottom:0.78em}
+h6{margin-top:2.08em;margin-bottom:0.78em}
+</style>''']

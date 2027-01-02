@@ -561,3 +561,21 @@ fn draws_placeholders(family: &str) -> bool {
         .iter()
         .any(|name| family.contains(name))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::draws_placeholders;
+
+    #[test]
+    fn fonts_that_only_have_boxes_are_known_by_name() {
+        for name in [
+            ".LastResort",
+            "Last Resort",
+            "Noto Sans NotDef",
+            "Adobe Blank 2",
+        ] {
+            assert!(draws_placeholders(name), "{name}");
+        }
+        assert!(!draws_placeholders("Noto Sans"));
+    }
+}

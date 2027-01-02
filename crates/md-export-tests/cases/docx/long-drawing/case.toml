@@ -1,0 +1,12 @@
+# The bitmap of a drawing, for programs that show no SVG, has no side of more than 2,000 pixels.
+args = ["convert", "page.md", "-o", "page.docx"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[docx]
+file = "page.docx"
+has = ['descr="Long"']
+pngs = [[2000, 100]]

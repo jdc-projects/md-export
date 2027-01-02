@@ -1,0 +1,15 @@
+# It breaks at the edge of the page, as others do.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij ❤️"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = []

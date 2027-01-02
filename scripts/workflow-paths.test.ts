@@ -7,6 +7,7 @@ const others = [
   "check-diagrams.ts",
   "check-published.ts",
   "code-changed.sh",
+  "mutation",
   "profile-read.ts",
   "profile.ts",
 ];

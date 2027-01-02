@@ -436,6 +436,8 @@ fn damaged_and_huge_images_are_errors() {
     }
 }
 
+const SVG: &str = "http://www.w3.org/2000/svg";
+
 #[test]
 fn an_svg_says_both_of_its_sides() {
     // Without a shape, only what draws it can tell how large it is.
@@ -479,9 +481,33 @@ fn an_svg_says_both_of_its_sides() {
         ),
         ("width='100%' x='&lt;é'", r#"width="100%" x="&lt;é""#),
     ] {
-        let svg = format!("<svg {given}><svg/></svg>");
+        let svg = format!("<svg xmlns='{SVG}' {given}><svg/></svg>");
         let found = asset(&[], svg.as_bytes()).unwrap();
-        let expected = format!("<svg {sized}><svg/></svg>");
+        let expected = format!(r#"<svg xmlns="{SVG}" {sized}><svg/></svg>"#);
+        assert_eq!(String::from_utf8(found.data).unwrap(), expected);
+    }
+}
+
+/// Browsers and Typst draw no other.
+#[test]
+fn an_svg_says_that_it_is_one() {
+    for (given, expected) in [
+        (
+            "<svg width='9' height='5'><a/></svg>",
+            format!(r#"<svg xmlns="{SVG}" width="9" height="5"><a/></svg>"#),
+        ),
+        (
+            "<s:svg xmlns:s='a' width='9' height='5'></s:svg>",
+            r#"<s:svg xmlns:s="a" width="9" height="5"></s:svg>"#.into(),
+        ),
+        (
+            "<svg width='9' height='5'><use xlink:href='#a'/></svg>",
+            format!(
+                r##"<svg xmlns="{SVG}" xmlns:xlink="http://www.w3.org/1999/xlink" width="9" height="5"><use xlink:href="#a"/></svg>"##
+            ),
+        ),
+    ] {
+        let found = asset(&[], given.as_bytes()).unwrap();
         assert_eq!(String::from_utf8(found.data).unwrap(), expected);
     }
 }

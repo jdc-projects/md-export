@@ -285,7 +285,112 @@ fn short(number: usize) -> u16 {
 
 #[cfg(test)]
 mod tests {
+    use read_fonts::tables::cmap::CmapSubtable;
+
     use super::*;
+
+    const FONT: &[u8] = include_bytes!("../../md-export-text/fonts/Arimo-Regular.ttf");
+
+    fn text_of(font: &FontRef, id: NameId) -> Option<String> {
+        let names = font.name().unwrap();
+        let mut all = names.name_record().iter().filter(|own| own.name_id() == id);
+        let text = |own: &read_fonts::tables::name::NameRecord| own.string(names.string_data());
+        all.next().map(|own| text(own).unwrap().to_string())
+    }
+
+    /// Browsers say nothing of a font that is not right. They only draw the text in another.
+    #[test]
+    fn what_it_keeps_is_as_it_was() {
+        let copy = subset(FONT, "\u{e9}f", "Copy").unwrap().unwrap();
+        let (font, copy) = (FontRef::new(FONT).unwrap(), FontRef::new(&copy).unwrap());
+        let (old, new) = (font.cmap().unwrap(), copy.cmap().unwrap());
+        let count = font.maxp().unwrap().num_glyphs();
+        assert_eq!(copy.maxp().unwrap().num_glyphs(), count);
+
+        let mapped: String = ('\0'..='\u{ffff}')
+            .filter(|c| new.map_codepoint(*c).is_some())
+            .collect();
+        assert_eq!(mapped, " -.0123456789ef\u{a0}\u{e9}\u{301}\u{2010}\u{25cc}");
+        for c in mapped.chars() {
+            assert_eq!(new.map_codepoint(c), old.map_codepoint(c), "{c:?}");
+        }
+        // The digits are next to each other in both.
+        let CmapSubtable::Format12(map) = new.subtable(0).unwrap() else {
+            panic!("another format");
+        };
+        assert!(map.num_groups() < 12, "{}", map.num_groups());
+        let size = 12 + usize::try_from(map.length()).unwrap();
+        assert_eq!(new.offset_data().len(), size);
+
+        let drawn = |font: &FontRef, glyph: u16| {
+            let places = font.loca(None).unwrap();
+            let glyph = places.get_glyf(glyph.into(), &font.glyf().unwrap());
+            glyph.unwrap().map(|glyph| match glyph {
+                Glyph::Simple(simple) => simple.offset_data().as_bytes().to_vec(),
+                Glyph::Composite(whole) => whole.offset_data().as_bytes().to_vec(),
+            })
+        };
+        let width = |font: &FontRef, glyph: u16| {
+            let widths = font.hmtx().unwrap();
+            (
+                widths.advance(glyph.into()),
+                widths.side_bearing(glyph.into()),
+            )
+        };
+        let (mut kept, mut left_out) = (0, 0);
+        for glyph in 0..count {
+            let is_mapped = mapped
+                .chars()
+                .any(|c| old.map_codepoint(c) == Some(glyph.into()));
+            match drawn(&copy, glyph) {
+                None if drawn(&font, glyph).is_none() => {}
+                None => {
+                    assert!(!is_mapped, "{glyph}");
+                    let is_last = glyph + 1 == font.hhea().unwrap().number_of_h_metrics();
+                    let none = (Some(0), Some(0));
+                    assert!(is_last || width(&copy, glyph) == none, "{glyph}");
+                    left_out += 1;
+                }
+                own => {
+                    let was = drawn(&font, glyph).unwrap();
+                    assert!(own.unwrap().starts_with(&was), "{glyph}");
+                    assert_eq!(width(&copy, glyph), width(&font, glyph), "{glyph}");
+                    kept += 1;
+                }
+            }
+        }
+        assert!((16..100).contains(&kept), "{kept}");
+        assert!(left_out > 1000, "{left_out}");
+    }
+
+    #[test]
+    fn it_says_who_made_it_under_another_name() {
+        let copy = subset(FONT, "a", "Copy").unwrap().unwrap();
+        let (font, copy) = (FontRef::new(FONT).unwrap(), FontRef::new(&copy).unwrap());
+        for id in NOTICES {
+            assert_eq!(text_of(&copy, id), text_of(&font, id), "{id:?}");
+        }
+        assert!(text_of(&copy, NameId::COPYRIGHT_NOTICE).is_some());
+        for id in [NameId::FAMILY_NAME, NameId::FULL_NAME] {
+            assert_eq!(text_of(&copy, id).as_deref(), Some("Copy"));
+        }
+        assert_eq!(
+            text_of(&copy, NameId::SUBFAMILY_NAME).as_deref(),
+            Some("Regular")
+        );
+        // Names of glyphs take much room, and nobody needs them.
+        assert_eq!(copy.post().unwrap().version().to_major_minor(), (3, 0));
+    }
+
+    /// For programs that look for a table by halves.
+    #[test]
+    fn its_start_says_how_to_find_a_table() {
+        let copy = subset(FONT, "a", "Copy").unwrap().unwrap();
+        let tables = FontRef::new(&copy).unwrap().table_directory().num_tables();
+        assert!((8..16).contains(&tables), "{tables}");
+        let numbers = [128, 3, tables * 16 - 128].map(u16::to_be_bytes).concat();
+        assert_eq!(copy[6..12], numbers);
+    }
 
     /// Few fonts have all of these letters, and browsers put them together from what there is.
     #[test]

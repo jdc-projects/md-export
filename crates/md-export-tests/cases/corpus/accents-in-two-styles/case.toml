@@ -1,0 +1,13 @@
+# The same letter next to itself in another style, which has a shape of its own there: both are in the text.
+args = ["convert", "page.md"]
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 1
+text = []
+look = false

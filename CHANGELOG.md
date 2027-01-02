@@ -6,6 +6,12 @@ What changed for those who use md-export or write plugins for it, in the format 
 
 ## [Unreleased]
 
+### Fixed
+
+- An SVG without its `xmlns` or `xmlns:xlink`, such as one copied from an HTML page, no longer makes a PDF, image or Word file fail, and shows on an HTML page.
+- In a PDF, more letters with marks are there once for a screen reader and in what is copied: one with a mark of its own and another one, such as `Ǜ` with a dot below, a Hebrew one with its vowel, and an Arabic one that comes again in another shape. They were there twice.
+- In a PDF, an accent typed as a character of its own no longer loses its letter where the same one is next to it in italics or bold, as in a table. The page looked right already.
+
 ## [2.9.1] - 2027-01-01
 
 ### Fixed
