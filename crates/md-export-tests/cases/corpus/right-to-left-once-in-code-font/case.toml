@@ -1,0 +1,40 @@
+# As in `right-to-left-once`, with another font.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+# ل-َا
+
+ل-َا and «ن`َعَمْ»،
+
+*ل-َا* **ل-َا** ***ل-َا*** *a*ل-َا*b*
+
+| ل-َا |
+| - |
+| ل`َا |
+
+- `ل-َا` -َ x
+
+> [ل-َا](https://example.com)
+
+Text[^a]
+
+שלום 👩‍❤️‍👨 שלום **שלום 👩‍❤️‍👨**
+
+<kbd>שלום 👩‍❤️‍👨 שלום</kbd> <kbd>ل-َا</kbd> <kbd>abc 👩‍❤️‍👨 1️⃣</kbd>
+
+`שלום 👩‍❤️‍👨 1️⃣ שלום` *`ل-َا`*
+
+```
+שלום 👩‍❤️‍👨 1️⃣ שלום
+ل-َا
+```
+
+[^a]: ل-َا
+'''
+"md-export.yaml" = "{ version: 1, plugins: { pdf: { options: { font: DejaVu Sans Mono } } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []

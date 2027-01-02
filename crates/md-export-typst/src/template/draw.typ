@@ -38,9 +38,7 @@
   if kind == "text" and data.len() == 0 and "pieces" not in node { text(features: (from: node.at("from", default: 0)), node.value) }
   else if kind == "text" and data.at("filler", default: none) == true and not options.is_whole { [ ]; way-mark(); box(width: 1fr, repeat(gap: 0.15em)[.]); [ ] }
   else if kind == "text" {
-    // A key has a line around each of its pieces, so it is one.
-    let is-whole = "pieces" not in node or "kbd" in data.at("style", default: ())
-    styled(node, if is-whole { starts(node.at("from", default: 0), node.value) } else { in-pieces(node.pieces) })
+    styled(node, if "pieces" not in node { starts(node.at("from", default: 0), node.value) } else { in-pieces(node.pieces, is-italic: node.is_italic) })
   }
   else if kind == "paragraph" {
     if node.children.len() == 1 and node.children.first().type == "image" {
@@ -80,7 +78,9 @@
   else if kind == "span" { inner() }
   else if kind == "inlineCode" {
     let is-key = "kbd" in node.at("data", default: (:)).at("style", default: ())
-    styled(node, starts(node.at("from", default: 0), if is-key { node.value } else { raw(node.value) }))
+    let words = if "pieces" in node { in-pieces(node.pieces, is-italic: node.is_italic) }
+    styled(node, if words == none { starts(node.at("from", default: 0), if is-key { node.value } else { raw(node.value) }) }
+    else if is-key { words } else { show raw: words; raw(node.value) })
   }
   else if kind == "code" {
     let code = raw(node.value, block: true)

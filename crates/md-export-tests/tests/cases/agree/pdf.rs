@@ -6,7 +6,8 @@ use pdf_extract::{
 
 use super::{
     Content, Part, Reader, UNKNOWN, marks_apart,
-    order::{self, Expected, Spot, Spots, is_right_to_left},
+    order::{self, Expected, Spot, Spots, Starts, is_right_to_left},
+    place_name,
 };
 use crate::{Result, pdf::places};
 
@@ -34,31 +35,39 @@ pub(super) fn read(
     for text in marked.values_mut() {
         *text = text.replace(is_unknown, UNKNOWN);
     }
-    order::sort(&pdf, &spots, &mut marked, expected);
-    let mut walk = Walk {
-        pdf: &pdf,
-        marked: &marked,
-        pages: pdf.page_iter().collect(),
-        reader: Reader::default(),
-        depth: 0,
-        is_note_start: false,
-    };
-    if let Ok(root) = pdf.catalog()?.get_deref(b"StructTreeRoot", &pdf) {
-        walk.children(root.as_dict()?, None)?;
-    }
-    let content = walk.reader.finish();
+    let (_, starts) = walk(&pdf, &marked)?;
+    order::sort(&pdf, &spots, &mut marked, expected, &starts);
+    let (content, _) = walk(&pdf, &marked)?;
     let text_of = |page| {
         let own = marked.range((page, 0)..=(page, i64::MAX));
         marks_apart(&own.map(|(_, text)| text.as_str()).collect::<String>())
     };
     let places = places(&pdf)?.into_iter();
-    let pages = places.map(|(name, page)| (name, text_of(page))).collect();
+    let pages = places
+        .map(|(name, page)| (place_name(&name), text_of(page)))
+        .collect();
     let first_page = pdf.page_iter().next().map_or_default(text_of);
     Ok(Pdf {
         content,
         pages,
         first_page,
     })
+}
+
+fn walk(pdf: &Document, marked: &Marked) -> Result<(Content, Starts)> {
+    let mut walk = Walk {
+        pdf,
+        marked,
+        starts: Starts::new(),
+        pages: pdf.page_iter().collect(),
+        reader: Reader::default(),
+        depth: 0,
+        is_note_start: false,
+    };
+    if let Ok(root) = pdf.catalog()?.get_deref(b"StructTreeRoot", pdf) {
+        walk.children(root.as_dict()?, None)?;
+    }
+    Ok((walk.reader.finish(), walk.starts))
 }
 
 fn read_page(pdf: &Document, page: ObjectId, marked: &mut Marked, spots: &mut Spots) -> Result<()> {
@@ -242,6 +251,7 @@ fn bytes(hex: &str) -> Result<Vec<u8>> {
 struct Walk<'a> {
     pdf: &'a Document,
     marked: &'a Marked,
+    starts: Starts,
     /// In order.
     pages: Vec<ObjectId>,
     reader: Reader,
@@ -351,6 +361,8 @@ impl<'a> Walk<'a> {
     fn marked(&mut self, page: Option<ObjectId>, number: i64) -> Result<()> {
         let page = page.ok_or("text is on no page")?;
         if let Some(text) = self.marked.get(&(page, number)) {
+            let start = (self.reader.note(), self.reader.found.text.len());
+            self.starts.entry((page, number)).or_insert(start);
             self.reader.text(text);
         }
         Ok(())

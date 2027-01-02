@@ -22,6 +22,7 @@ What changed for those who use md-export or write plugins for it, in the format 
 - A box plot without outliers no longer warns that there is nothing to draw.
 - A chart that reads a part of something that is not in the data, such as `datum.a.b`, now gives an error that says so. It was about Vega's own code.
 - A chart whose `title` only has a `subtitle` has that as its alternative text, not “[object Object]”.
+- In a PDF or PNG with text from right to left, a sign with a vowel that its font lacks, such as `-َ`, is no longer drawn twice. In keys and code, neither is a part of a joined emoji, such as the heart in 👩‍❤️‍👨.
 
 ## [2.9.1] - 2027-01-01
 

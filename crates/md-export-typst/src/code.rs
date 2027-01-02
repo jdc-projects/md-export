@@ -9,18 +9,22 @@ use typst::syntax::is_newline;
 use unicode_bidi::{BidiClass, bidi_class};
 use unicode_segmentation::UnicodeSegmentation;
 
+use crate::words::Whole;
+
 /// The same as in `template/page.typ`.
 const TAB_SIZE: usize = 4;
 const SPACES: &str = "    ";
 
 pub(crate) struct Colours<'a> {
+    fonts: &'a Whole,
     all: &'a [Colour],
     is_dark: bool,
 }
 
 impl<'a> Colours<'a> {
-    pub(crate) fn of(request: &'a RenderRequest, is_dark: bool) -> Self {
+    pub(crate) fn of(request: &'a RenderRequest, is_dark: bool, fonts: &'a Whole) -> Self {
         Self {
+            fonts,
             all: &request.code_colours,
             is_dark,
         }
@@ -68,7 +72,7 @@ impl<'a> Colours<'a> {
             let from = start;
             start += text.len();
             let text = text.trim_end_matches(is_newline);
-            let drawn = drawn_in(text, |at| {
+            let drawn = drawn_in(text, self.fonts, |at| {
                 &line[ends.partition_point(|end| *end <= from + at)]
             });
             drawn.iter().map(|drawn| self.piece(drawn)).collect()
@@ -81,7 +85,12 @@ impl<'a> Colours<'a> {
         lines
     }
 
-    fn piece(&self, Drawn { text, piece, .. }: &Drawn<'_>) -> Value {
+    fn piece(
+        &self,
+        Drawn {
+            text, piece, font, ..
+        }: &Drawn<'_>,
+    ) -> Value {
         let colour = piece.colour.and_then(|colour| self.all.get(colour));
         let tone = colour.map(|colour| {
             if self.is_dark {
@@ -90,13 +99,17 @@ impl<'a> Colours<'a> {
                 colour.light()
             }
         });
-        json!({
+        let mut view = json!({
             "text": text,
             "colour": tone,
             "bold": piece.bold,
             "italic": piece.italic,
             "underline": piece.underline,
-        })
+        });
+        if let Some(font) = font {
+            view["font"] = (*font).into();
+        }
+        view
     }
 }
 
@@ -105,21 +118,30 @@ struct Drawn<'a> {
     text: String,
     piece: &'a CodePiece,
     is_rtl: bool,
+    font: Option<&'a str>,
 }
 
 /// The text of a line of code, with the piece at each byte of it.
-fn drawn_in<'a>(line: &str, piece_at: impl Fn(usize) -> &'a CodePiece) -> Vec<Drawn<'a>> {
+fn drawn_in<'a>(
+    line: &str,
+    fonts: &'a Whole,
+    piece_at: impl Fn(usize) -> &'a CodePiece,
+) -> Vec<Drawn<'a>> {
     let mut all: Vec<Drawn<'_>> = vec![];
     for (at, text) in expand_tabs(line) {
         let piece = piece_at(at);
         let is_rtl = text.chars().any(is_rtl);
+        let font = fonts.get(text).map(String::as_str);
         let last = all.last_mut();
-        match last.filter(|last| last.is_rtl == is_rtl && ptr::eq(last.piece, piece)) {
+        match last
+            .filter(|last| (last.is_rtl, last.font) == (is_rtl, font) && ptr::eq(last.piece, piece))
+        {
             Some(last) => last.text.push_str(text),
             None => all.push(Drawn {
                 text: text.into(),
                 piece,
                 is_rtl,
+                font,
             }),
         }
     }

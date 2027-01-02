@@ -65,6 +65,12 @@ fn is_mark(character: char) -> bool {
     bidi_class(character) == BidiClass::NSM
 }
 
+fn is_direction(character: char) -> bool {
+    use BidiClass::{FSI, LRE, LRI, LRO, PDF, PDI, RLE, RLI, RLO};
+    let class = bidi_class(character);
+    matches!(class, FSI | LRE | LRI | LRO | PDF | PDI | RLE | RLI | RLO)
+}
+
 fn divide(frame: &mut Frame) {
     let mut shapes = vec![];
     let texts = frame.items().filter_map(|(_, item)| match item {
@@ -158,10 +164,11 @@ fn divide_letter(letter: &mut [Shape]) {
     }
 }
 
-/// The letter, and as many of its last marks, each with the joiners after it, which nobody sees.
+/// The letter, and as many of its last marks, each with the joiners and signs of direction after it, which nobody sees.
 fn divide_text(text: impl Iterator<Item = char>, count: usize) -> Option<Vec<String>> {
     let text: Vec<_> = text.collect();
-    let is_joiner = |character: char| bidi_class(character) == BidiClass::BN;
+    let is_joiner =
+        |character: char| bidi_class(character) == BidiClass::BN || is_direction(character);
     let is_letter = |character: &char| !is_mark(*character) && !is_joiner(*character);
     let mut letters = text.iter().copied().filter(is_letter);
     let can_divide =

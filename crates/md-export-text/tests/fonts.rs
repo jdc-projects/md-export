@@ -181,3 +181,22 @@ fn a_mark_that_no_font_has_changes_no_font() {
     let svg = String::from_utf8(svg.svg).expect("text");
     assert!(svg.contains(&text), "{svg}");
 }
+
+#[test]
+fn only_what_typst_would_draw_twice_has_a_font_of_its_own() {
+    let whole = |family: &str, text: &str| {
+        let whole = choose(family, &[], &[], text).whole;
+        whole.into_iter().collect::<Vec<_>>()
+    };
+    let sign = "-\u{64e}";
+    // Letters stay in their word, such as an alef maksura with a mark that the font for code lacks.
+    let text = format!("ל{sign} ל\u{5b8} e\u{301} ى\u{670}");
+    assert_eq!(whole(SERIF, &text), [(sign.into(), MONO.into())]);
+    // That for code lacks it in italics.
+    assert_eq!(whole(MONO, &text), [(sign.into(), MONO.into())]);
+    let emoji = "👩\u{200d}❤\u{fe0f}\u{200d}👨";
+    let found = whole(SERIF, &format!("ל {emoji}"));
+    assert_eq!(found, [(emoji.into(), "Noto Color Emoji".into())]);
+    // From left to right, nothing is drawn twice.
+    assert_eq!(whole(SERIF, &format!("a{sign} {emoji}")), []);
+}

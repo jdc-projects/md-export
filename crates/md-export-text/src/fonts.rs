@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     path::PathBuf,
     sync::{Arc, LazyLock, Mutex, OnceLock, PoisonError},
 };
@@ -14,6 +14,7 @@ use typst::{
     },
     utils::LazyHash,
 };
+use unicode_bidi::{BidiClass, bidi_class};
 use unicode_segmentation::UnicodeSegmentation;
 
 pub(crate) const SANS: &str = "Arimo";
@@ -207,6 +208,9 @@ pub struct Choice {
     pub fonts: &'static Fonts,
     /// Named fonts to try for what the others lack, in order.
     pub fallbacks: Vec<String>,
+    /// The font for each sign with marks, and each joined emoji, of which Typst would draw a part twice from right to left.
+    /// It does if the first font that has some of it lacks the rest. Letters are not here, though it does so to them too.
+    pub whole: BTreeMap<String, String>,
     pub from_system: String,
     pub missing: String,
 }
@@ -244,6 +248,7 @@ pub fn choose_for(
         let family = family.to_lowercase();
         infos(fonts).filter(move |info| info.family.to_lowercase() == family)
     };
+    let all_texts = texts;
     let mut texts = lacking(loaded.infos(), characters(texts));
     if is_from_system {
         texts = lacking(of(&WITH_SYSTEM, family), texts);
@@ -279,12 +284,64 @@ pub fn choose_for(
         base = honest(&WITH_SYSTEM, like.as_ref(), lacked.clone());
         missing = lacking(infos(base), lacked.clone());
     }
+    let fonts = loaded.over(base);
+    let named = fallbacks.iter().map(String::as_str);
+    let families = [family, SERIF].into_iter().chain(named).chain([MONO]);
+    let families: Vec<_> = families.chain(others.iter().copied()).collect();
+    let whole = whole_fonts(all_texts, &families, fonts);
     Ok(Choice {
         from_system: lacked.difference(&missing).collect(),
         missing: missing.iter().collect(),
-        fonts: loaded.over(base),
+        whole,
+        fonts,
         fallbacks,
     })
+}
+
+/// The signs with marks and the joined emoji, if anything goes from right to left.
+fn marked<'a>(texts: &[&'a str]) -> BTreeSet<&'a str> {
+    use BidiClass::{AL, NSM, R, RLE, RLI, RLO};
+    // Those before are letters of other languages, as most are.
+    let is_from_right = |c| c >= '\u{590}' && matches!(bidi_class(c), R | AL | RLE | RLI | RLO);
+    let mut all = texts.iter().flat_map(|text| text.chars());
+    if !all.any(is_from_right) {
+        return BTreeSet::new();
+    }
+    let is_joined = |c| bidi_class(c) == NSM || c == '\u{200d}';
+    let with_marks = texts.iter().filter(|text| text.contains(is_joined));
+    let clusters = with_marks.flat_map(|text| text.graphemes(true));
+    // Letters would not join those beside them from a font of their own.
+    let is_sign = |cluster: &&str| !cluster.starts_with(char::is_alphabetic);
+    clusters
+        .filter(|cluster| is_sign(cluster) && cluster.chars().skip(1).any(is_joined))
+        .collect()
+}
+
+/// The fonts for `Choice::whole`. Text can be in any of `families`, and what its font lacks is in the first that has it.
+fn whole_fonts(texts: &[&str], families: &[&str], fonts: &Fonts) -> BTreeMap<String, String> {
+    let all = marked(texts).into_iter();
+    all.filter_map(|cluster| Some((cluster.into(), whole_font(cluster, families, fonts)?)))
+        .collect()
+}
+
+/// None if each of `families` has all of it, or nothing.
+fn whole_font(cluster: &str, families: &[&str], fonts: &Fonts) -> Option<String> {
+    let needed = || cluster.chars().filter(|c| !is_invisible(*c));
+    let has = |info: &FontInfo, c: char| info.coverage.contains(c.into());
+    let has_all = |info: &FontInfo| needed().all(|c| has(info, c));
+    let of = |family: &str| {
+        let family = family.to_lowercase();
+        infos(fonts).filter(move |info| info.family.to_lowercase() == family)
+    };
+    let has_only_some = |info: &FontInfo| !has_all(info) && needed().any(|c| has(info, c));
+    if !families.iter().any(|family| of(family).any(has_only_some)) {
+        return None;
+    }
+    // It is drawn upright, as fewer fonts have it in italics.
+    let can_draw = |info: &&FontInfo| info.variant.style == FontStyle::Normal && has_all(info);
+    let mut own = families.iter().flat_map(|family| of(family));
+    let found = own.find(can_draw).or_else(|| infos(fonts).find(can_draw));
+    found.map(|info| info.family.clone())
 }
 
 /// Without the letters that a font names but Typst does not find in it, as with a few. It would take that font for them and
