@@ -9,6 +9,7 @@ use std::{
     path::{Path, PathBuf},
     process::Command,
     thread,
+    time::{Duration, Instant},
 };
 
 type Result<T = ()> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
@@ -207,5 +208,53 @@ fn run(folder: &Path, files: &str, out: &str, format: &str) -> Result {
     assert!(output.status.success(), "{files}: {log}");
     // Else a plugin that fails with its second document would not show.
     assert!(!log.contains("asked again"), "{files}: {log}");
+    Ok(())
+}
+
+/// It cannot get another document, but goes on running.
+#[test]
+fn a_plugin_that_closes_its_input_early_is_not_asked_again() -> Result {
+    let folder = tempfile::tempdir()?;
+    let folder = folder.path();
+    fs::create_dir(folder.join("early"))?;
+    let manifest = "{ contract: 1, name: early, kind: transform, reuse: true, timeout: 20s, command: [python, early.py], match: [{ type: code, lang: x }] }";
+    fs::write(folder.join("early/md-export-plugin.yaml"), manifest)?;
+    let script = r#"
+import json, os, re, time
+start = os.read(0, 20000)
+os.close(0)
+id = re.search(rb'"id":"([^"]+)"', start)[1].decode()
+nodes = [{'type': 'paragraph', 'children': [{'type': 'text', 'value': 'Early'}]}]
+print(json.dumps({'contract': 1, 'replacements': [{'id': id, 'nodes': nodes}]}), flush=True)
+time.sleep(60)
+"#;
+    fs::write(folder.join("early/early.py"), script)?;
+    let config = "{ version: 1, plugins: { early: { path: ./early } }, jobs: { all: { files: ['*.md'], output: out, mode: files, format: html } } }";
+    fs::write(folder.join("md-export.yaml"), config)?;
+    let long = "word ".repeat(600_000);
+    for name in ["a.md", "b.md"] {
+        fs::write(folder.join(name), format!("```x\n{name} {long}\n```\n"))?;
+    }
+    let start = Instant::now();
+    let binary = env::var_os("MD_EXPORT_BIN").ok_or("MD_EXPORT_BIN is not set")?;
+    for args in [&["trust", "add", "."][..], &["run", "all"]] {
+        let output = Command::new(&binary)
+            .args(args)
+            .current_dir(folder)
+            .env("HOME", folder)
+            .env("XDG_CONFIG_HOME", folder.join("settings"))
+            .env("APPDATA", folder.join("settings"))
+            .env("MD_EXPORT_AT_ONCE", "1")
+            .output()?;
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+    assert!(start.elapsed() < Duration::from_secs(15), "it waited");
+    for name in ["out/a.html", "out/b.html"] {
+        assert!(fs::read_to_string(folder.join(name))?.contains("Early"));
+    }
     Ok(())
 }

@@ -1,0 +1,17 @@
+# `..` after a link to a folder leads to where that folder is, as it does for the system.
+args = ["run", "all", "--config", "way/../md-export.yaml"]
+unix_only = true
+links = { "way" = "real/deep" }
+
+[files]
+"real/deep/note.txt" = ""
+"real/a.md" = "In the folder"
+"real/md-export.yaml" = "{ version: 1, jobs: { all: { files: ['*.md'], output: out, mode: files, format: html } } }"
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[expect.made]
+"real/out" = [["a.html", "In the folder"]]

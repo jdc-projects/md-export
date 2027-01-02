@@ -1,0 +1,23 @@
+# A page break at the start is for a cover or title from the front matter, also if there is only a subtitle.
+args = ["convert", "page.md"]
+
+[files]
+"page.md" = '''
+---
+subtitle: Only a subtitle
+---
+
+<!-- page break -->
+
+The text
+'''
+
+[expect]
+code = 0
+stdout = []
+stderr = []
+
+[pdf]
+file = "page.pdf"
+pages = 2
+text = ["Only a subtitle", "The text"]

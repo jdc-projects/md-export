@@ -26,7 +26,7 @@ const BYTES_OF_PHOTO: usize = 1;
 /// The bytes of memory that all pictures may take at the same time, whatever the number of documents.
 const MEMORY: u64 = 800 << 20;
 /// The bytes to keep for other documents of the same run.
-const KEPT: usize = 64 << 20;
+const KEPT: usize = 64_000_000;
 /// Where the white, red, green and blue of most screens are, as a PNG says it.
 const SRGB: [u32; 8] = [
     31_270, 32_900, 64_000, 33_000, 30_000, 60_000, 15_000, 6_000,
@@ -114,11 +114,14 @@ impl Done {
             return None;
         }
         let used = lock(&self.memory);
-        let is_full = |used: &mut u64| *used + bytes > MEMORY;
-        let used = self.is_free.wait_while(used, is_full);
+        let used = self.is_free.wait_while(used, |used| is_full(*used, bytes));
         *used.unwrap_or_else(PoisonError::into_inner) += bytes;
         Some(Memory { of: self, bytes })
     }
+}
+
+const fn is_full(used: u64, bytes: u64) -> bool {
+    used + bytes > MEMORY
 }
 
 /// Memory that a picture has until this goes.
